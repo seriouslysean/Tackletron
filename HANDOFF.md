@@ -64,6 +64,10 @@ Owner chose "Pole on: next step + close" and "Yes, while fishing" for the bobber
 - Owner chose F. **Fish with F** (default on): while a pole is equipped, out of combat, and no Tackletron key is bound, F is overridden: Interact Key action with something in reach, the button with nothing in reach, the bobber/guard rule while the line is out. Pole off or a Tackletron key bound: F is untouched. F cannot equip the pole (it is only taken while one is equipped); the first equip is by hand or with an own key.
 - First pole always gets the tip (owner: "We can default but should prompt probably, right?"): "Press F to fish while your pole is on. To use another key, right-click this button, then press it." (or the bound key's name; or "needs a key" when there is none). Once: closed or a key picked. Right-click picks a key at any time; key bindings arrive as LeftButton, so pressing the key always fishes. With no key at all, any click picks one.
 
+## In-game results
+
+- 2026-11-23, owner on a level 6 character (Fishing 7): "F didn't work". The pole equip was seen (`TackletronCharDB.weapons` saved: 727 main, 6176 off). Cause: templates were `SecureActionButtonTemplate, ActionButtonTemplate`; templates apply in order and `FlyoutButtonTemplate` (inherited by `ActionButtonTemplate`) sets `OnClick = Flyout_OnClick` (`Blizzard_Flyout/Flyout.xml:30`), replacing `SecureActionButton_OnClick`, so every press clicked a button that did nothing. Fixed by ordering `ActionButtonTemplate, SecureActionButtonTemplate` (Blizzard's own comment, `ActionButton.lua:1668`). The offline test's stand-in client does not apply templates, so it could not catch this.
+
 ## Copied or custom
 
 - Lure table (6 lures: ID, bonus, required skill) from another addon `Data.lua`, MIT; notice in `THIRD-PARTY-NOTICES.md`.

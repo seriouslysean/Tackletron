@@ -17,9 +17,12 @@ _G["BINDING_NAME_" .. ns.BINDING] = "Tackletron: cast and hook"
 -- another addon notes the spell attribute may not cast Fishing on this client, and Forever blocks
 -- equipping from addon code (another addon Gear.lua), so equip and lure go through /equipslot and /use.
 -- It is also the visible button above the cast bar (UI.lua), so it carries Blizzard's action button
--- look; a CheckButton because ActionButtonTemplate is one.
+-- look; a CheckButton because ActionButtonTemplate is one. SecureActionButtonTemplate comes last:
+-- templates apply in order, and ActionButtonTemplate's FlyoutButtonTemplate sets its own OnClick
+-- (Flyout.xml), which would replace the secure click and make the button do nothing. Blizzard names
+-- this "barebones combo of ActionButtonTemplate + SecureActionButtonTemplate" (ActionButton.lua:1668).
 ns.holder = CreateFrame("Frame", nil, UIParent)
-local button = CreateFrame("CheckButton", ns.BUTTON_NAME, ns.holder, "SecureActionButtonTemplate, ActionButtonTemplate")
+local button = CreateFrame("CheckButton", ns.BUTTON_NAME, ns.holder, "ActionButtonTemplate, SecureActionButtonTemplate")
 button:RegisterForClicks("AnyDown", "AnyUp")
 button:SetAttribute("type", "macro")
 ns.button = button

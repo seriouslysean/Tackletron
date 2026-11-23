@@ -12,11 +12,18 @@ local function Status()
 		"Client: " .. table.concat({ GetBuildInfo() }, " ", 1, 4),
 		"Fishing spell name: " .. tostring(ns.FishingName()),
 		"Key: " .. (#keys > 0 and table.concat(keys, ", ") or "not bound"),
-		"Hooking (override on): " .. tostring(ns.IsHooking()),
+		"Pole equipped: " .. tostring(ns.PoleEquipped()),
+		"Lure on pole: " .. tostring(ns.LureOn()),
+		"Zone needs a lure (a fish got away here): " .. tostring(ns.ZoneNeedsLure()),
+		"Next press: " .. tostring(ns.NextStep()):gsub("\n", " / "),
+		"Line out (key hooks): " .. tostring(ns.IsHooking()),
+		"Bobber soft-targeted: " .. tostring(ns.BobberTargeted()),
+		"Sound lowered: " .. tostring(ns.SoundLowered()),
 		"Channel: " .. tostring((UnitChannelInfo("player"))),
 	}
 	for _, cvar in ipairs({ "SoftTargetInteract", "SoftTargetInteractRange", "SoftTargetInteractArc",
-		"ActionButtonUseKeyDown" }) do
+		"ActionButtonUseKeyDown", "Sound_SFXVolume", "Sound_MusicVolume", "Sound_AmbienceVolume",
+		"Sound_DialogVolume" }) do
 		table.insert(lines, ("%s: %s (default %s)"):format(cvar, tostring(GetCVar(cvar)),
 			tostring(GetCVarDefault(cvar))))
 	end

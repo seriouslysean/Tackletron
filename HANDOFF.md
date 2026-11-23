@@ -29,8 +29,17 @@ Run the in-game checks below. Nothing has run in the client yet.
 | another addon 1.11.40 | `CLICK` binding in `Bindings.xml`, `BINDING_NAME_CLICK ...` global | MIT, another addon |
 | another addon Forever, another addon, another addon | one key; extras (gear, lures, sound, logs) | see session handoff |
 
+## Gear, lure, sound, guard (built 2026-11-23)
+
+- `PreClick` (out of combat) sets the macro for the next step (`Gear.lua` `ns.NextStep`): `/equipslot 16 <bag> <slot>` for the highest item-level pole in the bags when none is equipped; `/use item:<lure>` + `/use 16` when the zone needs a lure and none is on; otherwise `/cast Fishing`.
+- A zone (`C_Map.GetBestMapForUnit`) needs a lure after `ERR_FISH_ESCAPED` there, for the session. Best lure: first in the table the character's rank allows and the bags hold.
+- While the line is out, the key points at `INTERACTTARGET` only when `UnitGUID("softinteract")` is a GameObject (`PLAYER_SOFT_INTERACT_CHANGED`), otherwise at an inert `TackletronGuardButton`.
+- While a pole is equipped and "Quieter while fishing" is on (default), music, ambience and dialog drop to 20% through `C_CVar.SetTempCVar`; restored on unequip unless the player moved the slider meanwhile. Sound effects are untouched.
+
 ## Copied or custom
 
+- Lure table (6 lures: ID, bonus, required skill) from another addon `Data.lua`, MIT; notice in `THIRD-PARTY-NOTICES.md`.
+- `QUIET_SHARE` 0.2: the owner's "Lower, not mute"; tune by ear.
 - Spell ID 7620 (Fishing on Forever), from another addon's table. No API names the Fishing spell; another addon also falls back to 7620.
 - TOC icon `Interface\Icons\Trade_Fishing`: not in the UI source; verify it shows in the AddOns list.
 
@@ -45,11 +54,45 @@ Run the in-game checks below. Nothing has run in the client yet.
 7. Cast, then get attacked: the key stops hooking in combat (expected); after combat with the line still out, it hooks again.
 8. Cast on Key Down on and off (`ActionButtonUseKeyDown`): one press gives one cast, never two.
 9. Run another addon or another addon alongside: note any binding clash.
+10. No pole equipped, pole in bags: first press equips it (`/equipslot` with bag and slot); second press casts. Two poles: the higher item level is chosen.
+11. Press right after casting, before the bobber lands: nothing happens (guard), even with an NPC or mob targeted.
+12. After "Your fish got away!": `/tackletron status` shows the zone needs a lure; the next press applies the best usable lure, the one after casts. In another zone, no lure.
+13. Equip the pole: music, ambience and dialog drop; unequip: they come back. Move the music slider while fishing, then unequip: your new value stays. `/reload` while fishing, then check the Sound page shows your original volumes.
+14. Eat a fishing food: does `GetProfessionInfo`'s modifier rise? (`/dump GetProfessionInfo(select(4, GetProfessions()))`). Not used yet; answers the food question.
+15. If the game shows a "skill not high enough" style message while fishing, copy its exact text (owner remembers one).
 
 ## Known gaps
 
 - If the channel starts in combat, the override is not set (protected), so a second press recasts instead of hooking.
-- Whether `C_CVar.SetTempCVar` on `SoftTargetInteract` is allowed in combat is untested.
+- Whether `C_CVar.SetTempCVar` on `SoftTargetInteract` or sound CVars is allowed in combat, and whether temp values really stay out of the saved config, is untested.
+- Any soft-targeted GameObject (an herb or chest near the water) counts as the bobber; the bobber's object ID on Forever is unmeasured.
+- Lure-needed zones last for the session only; after a reload one more fish gets away first.
+- Lure table covers six Classic lures; Forever-only lures, if any, are not in it.
+- Swap back to weapons: not built; the owner is thinking about it ("modifier magic", or a frame whose close re-equips).
+
+## Owner decisions on gear, lure, sound (2026-11-23)
+
+- Gear: "Pole only to start, not everyone will use equipment manager".
+- Swap back: open. "Needed to think about it, but we might open a frame and on close will the gear again. I reed to think on it. Feels like modifier magic can do it".
+- Lure need: "There's also a skill level isn't high enough message we could use. We're need to be rough skill, like adding 50 lure, is it enough?" Neither another addon nor another addon watches a skill-too-low message; both watch `ERR_FISH_ESCAPED` (and another addon `ERR_FISH_NOT_HOOKED`, a timing miss). Built on `ERR_FISH_ESCAPED` until the owner's message is captured in game.
+- Sound: "Lower, not mute".
+
+## Research: gear, lure, sound, key (2026-11-23)
+
+Owner's asks: easy keybinding; hooking into other events; one tap cast, one tap catch; sound with only the splash; lures only when needed; food buffs. Owner's priorities: "easy swap for gear, lure only if needed and sound".
+
+Sources: Forever UI source (Gethe `forever`, commit 734f065); another addon (MIT, another addon, commit 5c5ad64); another addon 0.9.224 (ARR, read locally, not copied); another addon (MIT).
+
+| Topic | Finding |
+|---|---|
+| Smart key | One secure button can do the next needed step: in `PreClick` (out of combat) set `type=macro` and the macrotext to equip, lure or cast (another addon Cast.lua:30-50). |
+| Gear | Blizzard's Equipment Manager exists on Forever (`Camelot/PaperDollFrame.lua:101`, `EquipmentManagerPane`); `C_EquipmentSet` API present; `/equipset` is a secure macro command. another addon reads sets (Systems.lua:1169). another addon instead equips the best pole by a copied bonus table and `/equipslot 16 item:<id>`, saving weapons to swap back. Poles are detectable without data: `Enum.ItemWeaponSubclass.Fishingpole` = 20. |
+| Lure state | `C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND)` or `GetWeaponEnchantInfo()` (another addon Core.lua:75-85). Apply: macro `/use item:<lure>` then `/use 16` (another addon Gear.lua:82; another addon Systems.lua:607). |
+| Lure "needed" | Two ways. Zone table: another addon ships Classic zone skill values by enUS zone name, Forever zones estimated (Data.lua:35-64). Event: `ERR_FISH_ESCAPED` ("Your fish got away") arrives as a UI error or info message (another addon Stats.lua:83-85; another addon Core.lua:2450 also watches `ERR_FISH_NOT_HOOKED`). Lures: no API lists them; another addon keeps an ID/bonus table (Data.lua:14-21). |
+| Food buffs | Fishing skill reads as rank plus modifier (`C_SkillInfo.GetSkillLineInfoByID(356)` or `GetProfessionInfo`); food should show in the modifier (unverified). With escape-based lure timing, food needs no handling. |
+| Sound | Splash is a sound effect; CVars cannot single it out. Prior art: SFX on and full, music, ambience and dialog down while fishing (another addon Core.lua:1674-1700; another addon, another addon). another addon saves originals in saved variables and restores at login after a crash (CVars.lua). `MuteSoundFile` is not in Forever's source or API docs (untested). |
+| Key safety | `INTERACTTARGET` runs `C_PlayerInteractionManager.InteractUnit("anyinteract")` (Bindings_Camelot.xml:1140). Pressed before the bobber is soft-targeted, it can act on the current target (another addon Cast.lua:108-112 warns about this). `PLAYER_SOFT_INTERACT_CHANGED` gives the soft target's GUID; a GameObject GUID means the bobber (another addon Cast.lua:101-105). another addon routes early presses to an inert guard button. |
+| Range | another addon sets `SoftTargetInteractRange` 60 and `Arc` 2; another addon raises range to 30 (Core.lua:1411-1414). Default on Forever unmeasured; `/tackletron status` shows it. |
 
 ## Next
 

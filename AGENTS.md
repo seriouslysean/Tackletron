@@ -10,15 +10,17 @@ Client: WoW Forever 1.60.1 (build 71037, Interface 16001). Blizzard's UI source 
 - Blizzard's own pieces: Keybindings, the Interact Key action, Settings initializers, global strings, enums. Copy a Blizzard value only when no API exposes it, and mark the copy.
 - Every cast and every hook is a player key press (protected actions). Never automate either.
 - Patterns established addons use, cited in a short comment. DRY, KISS. Comments say why; decision history goes in `HANDOFF.md`.
-- Globals: only the secure button `TackletronButton`, its `BINDING_NAME_*` string, and the toolkit's header and slash commands (see `.luacheckrc`).
+- Globals: only `TackletronDB`, the buttons `TackletronButton` and `TackletronGuardButton`, the `BINDING_NAME_*` string, and the toolkit's header and slash commands (see `.luacheckrc`).
 
 ## Layout
 
 | File | What it does |
 |---|---|
 | `Bindings.xml` | The key binding, under the toolkit's Keybindings header |
-| `Core.lua` | Secure cast button; Interact Key override and temporary soft-interact CVar while the line is out |
-| `Settings.lua` | Options page: Blizzard's key binding row, commands |
+| `Core.lua` | Secure button; while the line is out, the key hooks only when the bobber is soft-targeted (inert before), with a temporary soft-interact CVar |
+| `Gear.lua` | The next step: equip a pole, apply a lure where a fish got away, or cast; lure table copied from another addon (MIT) |
+| `Sound.lua` | Music, ambience and dialog lowered while a pole is equipped (temporary CVars) |
+| `Settings.lua` | Saved options; options page: Blizzard's key binding row, Quieter while fishing, commands |
 | `Troubleshooting.lua` | `/tackletron status` |
 | `Libs/JigBoltgripToolkit` | Shared toolkit page, commands, help and copy window |
 

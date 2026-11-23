@@ -7,6 +7,18 @@ table.insert(ns.commands, 1, { action = "", description = "Open Tackletron's opt
 	Settings.OpenToCategory(ns.module.category:GetID())
 end })
 
+-- Saved options, ready before PLAYER_LOGIN.
+local DEFAULTS = { quietWhileFishing = true }
+EventUtil.ContinueOnAddOnLoaded(addonName, function()
+	TackletronDB = TackletronDB or {}
+	for key, value in pairs(DEFAULTS) do
+		if TackletronDB[key] == nil then
+			TackletronDB[key] = value
+		end
+	end
+	ns.db = TackletronDB
+end)
+
 -- Called at login, once the client has read Bindings.xml.
 function ns.InitSettings()
 	local toolkit = LibStub("JigBoltgripToolkit-1.0")
@@ -23,6 +35,15 @@ function ns.InitSettings()
 		initializer:AddSearchTags(GetBindingName(ns.BINDING))
 		module.layout:AddInitializer(initializer)
 	end
+
+	module.layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Sound"))
+	local quiet = Settings.RegisterAddOnSetting(module.category, addonName .. "_quietWhileFishing",
+		"quietWhileFishing", ns.db, Settings.VarType.Boolean, "Quieter while fishing", DEFAULTS.quietWhileFishing)
+	quiet:SetValueChangedCallback(function()
+		ns.UpdateSound()
+	end)
+	Settings.CreateCheckbox(module.category, quiet,
+		"While a fishing pole is equipped, play music, ambience and dialog lower so the splash stands out.")
 
 	toolkit:RegisterCommands(module, "tackletron", ns.commands)
 	toolkit:FinishModule(module)

@@ -5,11 +5,14 @@
 ## Author: Jig Boltgrip
 ## Version: @project-version@
 ## X-License: GPL-3.0
+## SavedVariables: TackletronDB
 ## IconTexture: Interface\Icons\Trade_Fishing
 
 Libs\LibStub\LibStub.lua
 Libs\JigBoltgripToolkit\JigBoltgripToolkit.lua
 
 Core.lua
+Gear.lua
+Sound.lua
 Settings.lua
 Troubleshooting.lua

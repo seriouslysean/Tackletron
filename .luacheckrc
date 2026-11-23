@@ -6,3 +6,6 @@ exclude_files = { "Libs/LibStub" }
 globals = { "TackletronDB", "TackletronCharDB", "SlashCmdList", "SLASH_BOLTGRIP1", "BINDING_HEADER_JIGBOLTGRIPTOOLKIT" }
 max_line_length = false
 ignore = { "113", "21./self", "212" }
+
+-- The offline tests stand in for the client, so they define its globals on purpose.
+files["tests"] = { ignore = { "111", "112", "121", "122", "211", "212", "213", "542" } }

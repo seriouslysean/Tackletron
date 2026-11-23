@@ -40,7 +40,11 @@ button:SetScript("PreClick", function(self)
 	if InCombatLockdown() then
 		return
 	end
-	-- With no key yet, a click chooses one (UI.lua) instead of fishing.
+	-- With no key yet, a click chooses one (UI.lua) instead of fishing. A key bound in Keybindings
+	-- since the last check counts.
+	if not ns.fishingKey then
+		ns.ApplyBindings()
+	end
 	if not ns.fishingKey then
 		self:SetAttribute("macrotext", "")
 		ns.ChooseKey()

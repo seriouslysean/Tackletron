@@ -33,6 +33,7 @@ Run before every commit:
 for f in $(git ls-files '*.lua' | grep -v '^Libs/LibStub'); do luac -p "$f" || exit 1; done
 luacheck .
 xmllint --noout Bindings.xml
+luajit tests/behavior.lua .
 ```
 
-`luacheck` comes from LuaRocks (`~/.luarocks/bin`). Behavior is checked in game; see `HANDOFF.md`.
+`luacheck` comes from LuaRocks (`~/.luarocks/bin`), `luajit` from Homebrew. `tests/behavior.lua` runs the real addon files against a stand-in client and checks what the player would see: key routing, the next step, the close button, CVars, sound, the first-time key tip. Protected actions (casting, equipping, hooking) only run in the client; see the in-game checks in `HANDOFF.md`.

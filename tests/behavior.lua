@@ -122,6 +122,7 @@ bit = require("bit")
 Enum = { SoftTargetEnableFlags = { Kbm = 2 }, ItemClass = { Weapon = 2 }, ItemWeaponSubclass = { Fishingpole = 20 } }
 INVSLOT_MAINHAND, INVSLOT_OFFHAND, BACKPACK_CONTAINER, NUM_BAG_SLOTS = 16, 17, 0, 4
 ERR_FISH_ESCAPED = "Your fish got away!"
+NORMAL_FONT_COLOR = { WrapTextInColorCode = function(_, text) return text end }
 InCombatLockdown = function() return state.combat end
 RegisterStateDriver = function() end
 RunNextFrame = function(fn) table.insert(state.nextFrame, fn) end
@@ -307,7 +308,7 @@ end
 do
 	reset(); state.bindings = {}; TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	HelpTip.shown = {}
-	EquipPole(); ns.RefreshButton()
+	EquipPole(); ns.RefreshButton(); FlushFrame()
 	local tip = next(HelpTip.shown)
 	check("first pole: the tip names F", tip ~= nil and tip:find("Press F to fish") ~= nil)
 	check("tip showing: F still fishes", Press("F") == "macro")
@@ -324,7 +325,7 @@ do
 	reset(); state.bindings = {}; TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	ns.db.useDefaultKey = false
 	HelpTip.shown = {}
-	EquipPole(); ns.RefreshButton()
+	EquipPole(); ns.RefreshButton(); FlushFrame()
 	local tip = next(HelpTip.shown)
 	check("F turned off, no key: the tip asks for one", tip ~= nil and tip:find("press a key") ~= nil)
 	ns.db.keyTipDone = true; HelpTip.shown = {}; ns.RefreshButton()

@@ -95,9 +95,16 @@ end)
 -- The first time a pole is in hand: one Blizzard tutorial tip on the button, naming the key that
 -- fishes (F by default, so it is never taken over unannounced) or asking for one when there is none.
 -- Shown until the player closes it or picks a key. Right-clicking the button picks a key at any time.
-local KEY_TIP = "Press %s to fish. Right-click to change the key."
-local NO_KEY_TIP = "Click, then press a key to fish with."
-local LISTEN_TIP = "Press a key to fish with. Escape cancels."
+-- Worded and colored as Blizzard's own Interact Key tip (INTERACT_KEY_TUTORIAL): a gold title line,
+-- white text, the key in gold.
+local function Gold(text)
+	return NORMAL_FONT_COLOR:WrapTextInColorCode(text)
+end
+local function KeyTip(key)
+	return Gold("Tackletron") .. "\nPress " .. Gold(key) .. " to fish. Right-click this button to change the key."
+end
+local NO_KEY_TIP = Gold("Tackletron") .. "\nClick this button, then press a key to fish with."
+local LISTEN_TIP = Gold("Tackletron") .. "\nPress a key to fish with. Press Escape to cancel."
 local shownTip
 
 local function TipInfo(text, acknowledged)
@@ -111,16 +118,22 @@ end
 
 local function UpdateKeyTip()
 	local wanted = holder:IsShown() and not ns.db.keyTipDone and not ns.listening
-	local text = wanted and (ns.fishingKey and KEY_TIP:format(GetBindingText(ns.fishingKey)) or NO_KEY_TIP)
+	local text = wanted and (ns.fishingKey and KeyTip(GetBindingText(ns.fishingKey)) or NO_KEY_TIP)
 	if shownTip and shownTip ~= text then
 		HelpTip:Hide(button, shownTip)
 		shownTip = nil
 	end
 	if text and not shownTip then
 		shownTip = text
-		HelpTip:Show(button, TipInfo(text, function()
-			ns.db.keyTipDone = true
-		end))
+		-- A frame later: shown during login, the tip measured its text before the font was ready and
+		-- cut off the last line (owner's screenshot).
+		RunNextFrame(function()
+			if shownTip == text then
+				HelpTip:Show(button, TipInfo(text, function()
+					ns.db.keyTipDone = true
+				end))
+			end
+		end)
 	end
 end
 

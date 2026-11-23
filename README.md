@@ -11,7 +11,9 @@ For WoW Forever. A module of Jig Boltgrip's Toolkit.
 
 ## Setup
 
-Bind a key under Settings → AddOns → Jig Boltgrip's Toolkit → Tackletron, or under Keybindings → Jig Boltgrip's Toolkit. Nothing else to set: Tackletron turns on the Interact Key for keyboard and mouse only while your line is out, and puts it back after.
+Nothing to set up: equip a fishing pole and press F. F fishes only while the pole is equipped; when nothing is in reach it casts, otherwise it interacts as an Interact Key would. Prefer another key? Bind one under Settings → AddOns → Jig Boltgrip's Toolkit → Tackletron, or under Keybindings → Jig Boltgrip's Toolkit; it can also equip the pole for you. If you have an Interact Key bound, it fishes too.
+
+ Tackletron turns on the Interact Key for keyboard and mouse only while your line is out, and puts it back after.
 
 ## Commands
 

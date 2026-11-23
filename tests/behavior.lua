@@ -102,6 +102,7 @@ UISpecialFrames = {}
 SlashCmdList = {}
 DEFAULT_CHAT_FRAME = inert
 ChatTypeInfo = { SYSTEM = {} }
+tContains = function(t, v) for _, x in ipairs(t) do if x == v then return true end end return false end
 strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
 bit = require("bit")
 Enum = { SoftTargetEnableFlags = { Kbm = 2 }, ItemClass = { Weapon = 2 }, ItemWeaponSubclass = { Fishingpole = 20 } }
@@ -210,6 +211,21 @@ do
 	end
 end
 
+-- Default F when the Interact Key is unbound (Forever's default) and there is no Tackletron key.
+do
+	local rows = {
+		{ "no keys, pole off: F is left alone", function() end, nil },
+		{ "no keys, pole on: F fishes", function() EquipPole() end, "macro" },
+		{ "no keys, pole on, NPC in reach: F interacts", function() EquipPole(); state.soft = "Creature-0-1-2-3-4-5"; Fire("PLAYER_SOFT_INTERACT_CHANGED") end, "INTERACTTARGET" },
+		{ "own key G bound, pole on: F is left alone", function() state.bindings.G = "CLICK TackletronButton:LeftButton"; EquipPole() end, nil },
+	}
+	for _, row in ipairs(rows) do
+		reset(); state.bindings = {}; TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+		row[2]()
+		check(row[1], Press("F") == row[3])
+	end
+end
+
 -- The next step a press takes.
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
@@ -269,6 +285,7 @@ end
 -- First time with no key: the tip shows once; a click then a key binds it.
 do
 	reset(); state.bindings = {}; TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	ns.db.useDefaultKey = false -- the tip is for players who turned F off
 	HelpTip.shown = {}
 	EquipPole(); ns.RefreshButton()
 	local tipShown = next(HelpTip.shown) ~= nil

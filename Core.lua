@@ -113,18 +113,26 @@ local function RestoreCVars()
 	end
 end
 
--- The keys that fish: Tackletron's own binding, and, while a pole is equipped, the player's Interact
--- Key (owner chose this default, 2026-11-23). Read with Tackletron's overrides cleared, since an
--- override hides a key from GetBindingKey's action.
+-- Forever leaves the Interact Key unbound, so with no Tackletron key of their own, players fish with
+-- this key while a pole is equipped, as another addon does with F (owner chose F, 2026-11-23).
+ns.DEFAULT_KEY = "F"
+
+-- The keys that fish: Tackletron's own binding; while a pole is equipped, also the player's Interact
+-- Key (owner, 2026-11-23) and, with no own key, the default key. Read with Tackletron's overrides
+-- cleared, since an override hides a key from GetBindingKey's action.
 local function FishingKeys()
 	local own = { GetBindingKey(ns.BINDING) }
 	local borrowed = {}
-	if ns.db and ns.db.useInteractKey and ns.PoleEquipped() then
-		borrowed = { GetBindingKey("INTERACTTARGET") }
+	if ns.db and ns.PoleEquipped() then
+		if ns.db.useInteractKey then
+			borrowed = { GetBindingKey("INTERACTTARGET") }
+		end
+		if ns.db.useDefaultKey and #own == 0 and not tContains(borrowed, ns.DEFAULT_KEY) then
+			table.insert(borrowed, ns.DEFAULT_KEY)
+		end
 	end
 	return own, borrowed
 end
-
 
 local function SomethingToInteract()
 	return UnitGUID("softinteract") ~= nil
@@ -132,8 +140,8 @@ end
 
 -- Points every fishing key at the right action, out of combat:
 -- line out: the Interact Key action when the bobber is targeted, otherwise the inert guard;
--- otherwise a borrowed Interact Key keeps its own job while an NPC or object is in reach and presses
--- Tackletron's button when nothing is. Own keys are bound to the button already.
+-- otherwise a borrowed key interacts while an NPC or object is in reach and presses Tackletron's
+-- button when nothing is. Own keys are bound to the button already.
 -- In combat the secure owner has dropped every override, so the Interact Key works as usual.
 local function ApplyBindings()
 	if InCombatLockdown() then
@@ -154,9 +162,16 @@ local function ApplyBindings()
 				end
 			end
 		end
-	elseif not SomethingToInteract() then
+	else
+		-- With something in reach, a borrowed key interacts (the default key too, so F works like an
+		-- Interact Key while fishing); with nothing in reach, it presses the button.
+		local inReach = SomethingToInteract()
 		for _, key in ipairs(borrowed) do
-			SetOverrideBindingClick(owner, true, key, ns.BUTTON_NAME)
+			if inReach then
+				SetOverrideBinding(owner, true, key, "INTERACTTARGET")
+			else
+				SetOverrideBindingClick(owner, true, key, ns.BUTTON_NAME)
+			end
 		end
 	end
 end

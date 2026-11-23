@@ -57,6 +57,12 @@ Owner chose "Pole on: next step + close" and "Yes, while fishing" for the bobber
 - Built: **Fish with my Interact Key** (default on). While a pole is equipped and the line is in, every key bound to `INTERACTTARGET` is overridden to click the button when nothing is soft-targeted; with an NPC or object in reach it keeps its job. While the line is out, own and borrowed keys follow the bobber/guard rule. In combat the secure owner drops all overrides, so the Interact Key works as usual. No existing addon found that hands a key between interacting and casting this way; another addon and another addon only switch a key to Interact while the line is out.
 - Fallback: when a pole is in hand and there is no own key and no Interact Key to borrow, a `HelpTip` on the button (Close button; once, `keyTipDone`) says to click the button and press a key. That click listens for one key (`IsKeyPressIgnoredForBinding`, `CreateKeyChordStringUsingMetaKeyState` from `BindingUtil.lua`), binds it with `SetBindingClick` and `SaveBindings`, as another addon's `/fok bind`.
 
+## Default key F (owner 2026-11-23)
+
+- Measured by the owner: Forever leaves the Interact Key unbound by default, so borrowing it does nothing for a new player.
+- Prior art: another addon defaults to F while a pole is equipped and out of combat; another addon to Space (overriding Jump, Shift+Space jumps); another addon, another addon and another addon offer double right-click; another addon and another addon make the player bind.
+- Owner chose F. **Fish with F** (default on): while a pole is equipped, out of combat, and no Tackletron key is bound, F is overridden: Interact Key action with something in reach, the button with nothing in reach, the bobber/guard rule while the line is out. Pole off or a Tackletron key bound: F is untouched. F cannot equip the pole (it is only taken while one is equipped); the first equip is by hand or with an own key.
+
 ## Copied or custom
 
 - Lure table (6 lures: ID, bonus, required skill) from another addon `Data.lua`, MIT; notice in `THIRD-PARTY-NOTICES.md`.

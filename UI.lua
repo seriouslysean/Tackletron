@@ -1,6 +1,6 @@
 -- While a pole is equipped, the key's button shows above the player's cast bar, with the next step's
--- icon and the key on it, the way action buttons show theirs (ActionButton.lua UpdateHotkeys). Anchored to PlayerCastingBarFrame, so it
--- follows wherever Edit Mode puts the cast bar. Its close button puts the remembered weapons back.
+-- icon and the key on it, the way action buttons show theirs (ActionButton.lua UpdateHotkeys). It sits
+-- where the cast bar appears, so it follows wherever Edit Mode puts the bar. Its close button puts the remembered weapons back.
 -- The button and close button are secure, so showing and hiding waits until combat ends. A first-time
 -- tip asks for a key when there is none.
 local _, ns = ...
@@ -10,9 +10,38 @@ local CAST_BAR_GAP = 12
 
 local holder, button = ns.holder, ns.button
 holder:SetSize(button:GetSize())
-holder:SetPoint("BOTTOM", PlayerCastingBarFrame, "TOP", 0, CAST_BAR_GAP)
 holder:Hide()
 button:SetAllPoints(holder)
+
+-- In its default spot the cast bar is one of Blizzard's bottom managed frames: the container places it
+-- only while it shows and lets it go when it hides (ManagedFrameSystem.lua AddManagedFrame and
+-- RemoveManagedFrame), so anchoring to it made the button jump after every cast. Instead the button is
+-- pinned where the bar appears: read each time the bar shows, after Blizzard's layout (HookScript runs
+-- after the bar's own OnShow), and saved so the next login starts there. Until the first cast ever,
+-- it anchors to the bar.
+local function Place()
+	local spot = ns.db and ns.db.castBarSpot
+	holder:ClearAllPoints()
+	if spot then
+		holder:SetPoint("BOTTOM", UIParent, "BOTTOMLEFT", spot.x, spot.y + CAST_BAR_GAP)
+	else
+		holder:SetPoint("BOTTOM", PlayerCastingBarFrame, "TOP", 0, CAST_BAR_GAP)
+	end
+end
+
+PlayerCastingBarFrame:HookScript("OnShow", function(bar)
+	local x, top = bar:GetCenter(), bar:GetTop()
+	if not (x and top) or InCombatLockdown() then
+		return
+	end
+	local scale = bar:GetEffectiveScale() / UIParent:GetEffectiveScale()
+	local spot = ns.db.castBarSpot or {}
+	if spot.x ~= x * scale or spot.y ~= top * scale then
+		spot.x, spot.y = x * scale, top * scale
+		ns.db.castBarSpot = spot
+		Place()
+	end
+end)
 
 -- Clicking a CheckButton checks it; an action button only flashes.
 button:SetScript("PostClick", function(self)
@@ -160,4 +189,9 @@ for _, event in ipairs({ "PLAYER_LOGIN", "BAG_UPDATE_DELAYED", "UPDATE_BINDINGS"
 end
 -- A lure applied or worn off shows as the pole changing.
 events:RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player")
-events:SetScript("OnEvent", ns.RefreshButton)
+events:SetScript("OnEvent", function(_, event)
+	if event == "PLAYER_LOGIN" then
+		Place()
+	end
+	ns.RefreshButton()
+end)

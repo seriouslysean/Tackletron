@@ -55,6 +55,8 @@ local function NewFrame(_, name)
 	function f:SetShown(v) self.shown = v and true or false end
 	function f:IsShown() return self.shown end
 	function f:GetSize() return 45, 45 end
+	function f:ClearAllPoints() self.point = nil end
+	function f:SetPoint(...) self.point = { ... } end
 	setmetatable(f, { __index = function() return function() return inert end end })
 	table.insert(state.frames, f)
 	if name then
@@ -86,7 +88,16 @@ end
 
 -- Client API used by the addon.
 CreateFrame = NewFrame
-UIParent, PlayerCastingBarFrame, GameTooltip, Settings, HelpTip = inert, inert, inert, inert, inert
+GameTooltip, Settings = inert, inert
+UIParent = setmetatable({ GetEffectiveScale = function() return 1 end }, { __index = inert })
+-- The cast bar: Blizzard's layout places it only while it shows.
+local castBar = { x = 500, top = 100, hooks = {} }
+PlayerCastingBarFrame = setmetatable({
+	HookScript = function(self, event, fn) self.hooks[event] = fn end,
+	GetCenter = function(self) return self.x, 0 end,
+	GetTop = function(self) return self.top end,
+	GetEffectiveScale = function() return 1 end,
+}, { __index = function(_, k) return castBar[k] or inert end, __newindex = castBar })
 HelpTip = setmetatable({ ButtonStyle = {}, Point = {}, shown = {} }, { __index = function() return function() return false end end })
 function HelpTip:Show(_, info) self.shown[info.text] = true end
 function HelpTip:Hide(_, text) self.shown[text] = nil end
@@ -315,6 +326,20 @@ do
 	ns.db.keyTipDone = true; HelpTip.shown = {}; ns.RefreshButton()
 	TackletronButton.scripts.PreClick(TackletronButton)
 	check("tip closed, still no key: a click still asks for a key", Listener():IsShown())
+end
+
+-- The button stays where the cast bar shows, whether or not the bar is showing.
+do
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	castBar.x, castBar.top = 500, 100
+	castBar.hooks.OnShow(PlayerCastingBarFrame) -- cast starts, Blizzard places the bar
+	local holder = ns.holder
+	local during = holder.point and holder.point[2] == UIParent and holder.point[4] == 500 and holder.point[5] == 112
+	castBar.x, castBar.top = 500, 60 -- cast ends, the container lets the bar go
+	local after = holder.point and holder.point[2] == UIParent and holder.point[5] == 112
+	check("button pinned 12 px above where the cast bar shows, and stays when it hides", during and after)
+	ns = {}; Load() -- next login
+	check("next login: the button starts at the saved spot", ns.holder.point and ns.holder.point[5] == 112)
 end
 
 os.exit(failed and 1 or 0)

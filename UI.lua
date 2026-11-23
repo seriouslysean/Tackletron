@@ -49,8 +49,13 @@ PlayerCastingBarFrame:HookScript("OnShow", function(bar)
 end)
 
 -- Clicking a CheckButton checks it; an action button only flashes.
+-- After each press the macro is emptied, so a press in combat, where PreClick can't pick the step,
+-- does nothing instead of repeating a stale equip or lure.
 button:SetScript("PostClick", function(self)
 	self:SetChecked(false)
+	if not InCombatLockdown() then
+		self:SetAttribute("macrotext", "")
+	end
 end)
 
 local function ShowStepTooltip(self)

@@ -263,6 +263,17 @@ do
 	check("another zone: no lure", macro == "/cast Fishing")
 end
 
+-- A press in combat, where the step can't be picked, does nothing.
+do
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	state.bindings.G = "CLICK TackletronButton:LeftButton"
+	Press("G") -- equips the pole
+	TackletronButton.scripts.PostClick(TackletronButton)
+	state.combat = true
+	local _, macro = Press("G")
+	check("in combat after an equip press: the key does nothing", macro == "")
+end
+
 -- The close button puts back what was in hand before the pole, however the pole went on.
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()

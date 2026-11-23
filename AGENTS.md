@@ -6,7 +6,7 @@ Client: WoW Forever 1.60.1 (build 71037, Interface 16001). Blizzard's UI source 
 
 ## Rules
 
-- Extremely low friction. No journals, stats, HUDs, sounds or bars. Each addition answers one friction the owner found in game.
+- Extremely low friction. No journals, stats, HUDs or bars; sound only makes the splash easier to hear. Each addition answers one friction the owner found in game.
 - Blizzard's own pieces: Keybindings, the Interact Key action, Settings initializers, global strings, enums. Copy a Blizzard value only when no API exposes it, and mark the copy.
 - Every cast and every hook is a player key press (protected actions). Never automate either.
 - Patterns established addons use, cited in a short comment. DRY, KISS. Comments say why; decision history goes in `HANDOFF.md`.

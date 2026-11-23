@@ -77,11 +77,11 @@ function ns.ZoneNeedsLure()
 	return zone ~= nil and needsLure[zone] or false
 end
 
--- The next press: macro text, plus what it does ("equip", "lure" or "cast") and the item or spell
--- for its icon. Nothing while the line is out: the key hooks then, and a click must not recast.
+-- The next press: macro text, plus what it does ("equip", "lure", "cast" or "hook") and the item or
+-- spell for its icon. No macro while the line is out: the key hooks then, and a click must not recast.
 function ns.NextStep()
 	if ns.IsHooking() then
-		return nil, "cast", ns.FISHING_SPELL_ID
+		return nil, "hook"
 	end
 	if not ns.PoleEquipped() then
 		local bag, slot = FindPole()

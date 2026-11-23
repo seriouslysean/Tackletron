@@ -41,7 +41,8 @@ local itemLevel = { [6256] = 1 }
 -- Frames: scripts, attributes and events are kept; the rest is inert.
 local function NewFrame(_, name)
 	local f = { scripts = {}, attributes = {}, events = {}, shown = true, name = name }
-	f.icon, f.HotKey = inert, { SetText = function(self, text) self.text = text end }
+	f.icon = { SetTexture = function(self, texture) self.texture = texture end }
+	f.HotKey = { SetText = function(self, text) self.text = text end }
 	function f:SetScript(event, fn) self.scripts[event] = fn end
 	function f:GetScript(event) return self.scripts[event] end
 	function f:HookScript() end
@@ -147,7 +148,8 @@ IsKeyPressIgnoredForBinding = function(k) return k == "LSHIFT" end
 CreateKeyChordStringUsingMetaKeyState = function(k) return k end
 UnitGUID = function(unit) return unit == "softinteract" and state.soft or nil end
 UnitChannelInfo = function() if state.channel then return "Fishing", nil, nil, nil, nil, nil, nil, state.channel end end
-C_Spell = { GetSpellName = function(id) return (id == 7620 or id == 7731) and "Fishing" or nil end, GetSpellTexture = inert }
+C_Spell = { GetSpellName = function(id) return (id == 7620 or id == 7731) and "Fishing" or nil end,
+	GetSpellTexture = function() return "fishing icon" end }
 GetInventoryItemID = function(_, slot) return state.equipped[slot] end
 C_Item = {
 	GetItemInfoInstant = function(id) local i = items[id] return id, nil, nil, nil, nil, i and i[1], i and i[2] end,
@@ -328,6 +330,18 @@ do
 	ns.db.keyTipDone = true; HelpTip.shown = {}; ns.RefreshButton()
 	TackletronButton.scripts.PreClick(TackletronButton)
 	check("tip closed, still no key: a click still asks for a key", Listener():IsShown())
+end
+
+-- The button's icon: Fishing with the line in, the Interact Key's icon while it is out.
+do
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	EquipPole()
+	local before = TackletronButton.icon.texture
+	StartChannel()
+	local during = TackletronButton.icon.texture
+	StopChannel()
+	check("button icon: Fishing, then Interact while the line is out, then Fishing",
+		before == "fishing icon" and during == "Interface\\Cursor\\Interact" and TackletronButton.icon.texture == "fishing icon")
 end
 
 -- First login, bar never shown: the button sits on the bar's container, not on the pointless bar.

@@ -56,7 +56,9 @@ end)
 local function ShowStepTooltip(self)
 	local _, step, id = ns.NextStep()
 	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-	if step == "cast" then
+	if step == "hook" then
+		GameTooltip_SetTitle(GameTooltip, GetBindingName("INTERACTTARGET"))
+	elseif step == "cast" then
 		GameTooltip:SetSpellByID(id)
 	else
 		GameTooltip:SetItemByID(id)
@@ -163,7 +165,14 @@ function ns.ChooseKey()
 	listener:Show()
 end
 
+-- While the line is out the button shows the Interact Key's icon, as Blizzard's gamepad action buttons
+-- do for interact (Blizzard_GamepadActionBars/ActionBarButton.xml SpecialActionIcon).
+local INTERACT_ICON = "Interface\\Cursor\\Interact"
+
 local function StepIcon(step, id)
+	if step == "hook" then
+		return INTERACT_ICON
+	end
 	if step == "cast" then
 		return C_Spell.GetSpellTexture(id)
 	end

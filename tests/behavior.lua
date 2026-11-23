@@ -25,6 +25,7 @@ local function reset()
 			Sound_AmbienceVolume = "0.5", Sound_DialogVolume = "1", Sound_SFXVolume = "1" },
 		equipped = { [16] = 1001, [17] = 1002 }, -- sword and shield
 		bags = { [0] = { [1] = 6256, [2] = 6529 } }, -- Fishing Pole, Shiny Bauble
+		temp = {}, -- temporary CVar values
 		soft = nil, -- soft interact GUID
 		channel = nil, -- channelled spell ID
 		lureOn = false,
@@ -126,9 +127,13 @@ NORMAL_FONT_COLOR = { WrapTextInColorCode = function(_, text) return text end }
 InCombatLockdown = function() return state.combat end
 RegisterStateDriver = function() end
 RunNextFrame = function(fn) table.insert(state.nextFrame, fn) end
-GetCVar = function(n) return state.cvars[n] end
-GetCVarDefault = GetCVar
-C_CVar = { SetTempCVar = function(n, v) state.cvars[n] = tostring(v) end }
+-- CVars: saved values plus temporary ones on top, which a reload keeps and RemoveTempCVar drops.
+GetCVar = function(n) local t = state.temp[n] if t ~= nil then return t end return state.cvars[n] end
+GetCVarDefault = function(n) return state.cvars[n] end
+C_CVar = {
+	SetTempCVar = function(n, v) state.temp[n] = tostring(v) end,
+	RemoveTempCVar = function(n) state.temp[n] = nil end,
+}
 GetBindingKey = function(action)
 	local keys = {}
 	for key, a in pairs(state.bindings) do
@@ -144,6 +149,11 @@ SetOverrideBinding = function(_, _, key, action) state.overrides[key] = action e
 SetOverrideBindingClick = function(_, _, key, name) state.overrides[key] = "CLICK " .. name end
 ClearOverrideBindings = function() state.overrides = {} end
 SetBindingClick = function(key, name) state.bindings[key] = "CLICK " .. name .. ":LeftButton" end
+SetBinding = function(key, action) state.bindings[key] = action end
+GetBindingAction = function(key) return state.bindings[key] or "" end
+KEY_UNBOUND_ERROR = "Action %s is Now Unbound!"
+RED_FONT_COLOR = { GetRGB = function() return 1, 0, 0 end }
+UIErrorsFrame = { AddMessage = function(_, text) state.errors = state.errors or {}; table.insert(state.errors, text) end }
 SaveBindings, GetCurrentBindingSet = function() end, function() end
 IsKeyPressIgnoredForBinding = function(k) return k == "LSHIFT" end
 CreateKeyChordStringUsingMetaKeyState = function(k) return k end
@@ -163,8 +173,7 @@ C_Container = {
 	GetContainerNumSlots = function(bag) return state.bags[bag] and 4 or 0 end,
 	GetContainerItemID = function(bag, slot) return state.bags[bag] and state.bags[bag][slot] end,
 }
-GetProfessions = function() return nil, nil, nil, 4 end
-GetProfessionInfo = function() return "Fishing", nil, 60 end
+C_SkillInfo = { GetSkillLineInfoByID = function(id) return id == 356 and { rank = state.rank or 60 } or nil end }
 C_PaperDollInfo = { GetTemporaryEnchantmentInfo = function() return state.lureOn and {} or nil end }
 C_Map = { GetBestMapForUnit = function() return state.map end }
 
@@ -293,23 +302,30 @@ do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	state.cvars.SoftTargetInteract = "1" -- gamepad only
 	EquipPole(); StartChannel()
-	local during = state.cvars.SoftTargetInteract == "3" and state.cvars.SoftTargetIconGameObject == "1"
+	local during = GetCVar("SoftTargetInteract") == "3" and GetCVar("SoftTargetIconGameObject") == "1"
 	StopChannel()
-	local after = state.cvars.SoftTargetInteract == "1" and state.cvars.SoftTargetIconGameObject == "0"
-	check("interact key and bobber icon on for the cast, then restored", during and after)
+	local afterCast = GetCVar("SoftTargetInteract") == "3" and GetCVar("SoftTargetIconGameObject") == "0"
+	state.equipped[16] = 1001
+	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
+	local poleOff = GetCVar("SoftTargetInteract") == "1" and next(state.temp) == nil
+	check("interact on while the pole is on, bobber icon for the cast, all temporary values gone with the pole",
+		during and afterCast and poleOff)
 end
 
--- Sound: lower with the pole, back without; a volume the player moved stays.
+-- Sound: lower with the pole, back without; a volume the player moved stays; a reload doesn't compound.
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	EquipPole()
-	local lowered = tonumber(state.cvars.Sound_MusicVolume) == 0.1 and state.cvars.Sound_SFXVolume == "1"
-	state.cvars.Sound_AmbienceVolume = "0.3" -- player moves a slider while fishing
+	local lowered = tonumber(GetCVar("Sound_MusicVolume")) == 0.1 and GetCVar("Sound_SFXVolume") == "1"
+	check("pole on: music, ambience, dialog at 20%, effects untouched", lowered)
+	ns = {}; Load() -- /reload with the pole on: temporary values survive
+	check("reload with the pole on: still 20% of the saved volume, not 20% of 20%",
+		tonumber(GetCVar("Sound_MusicVolume")) == 0.1)
+	state.cvars.Sound_AmbienceVolume = "0.3" -- player moves a slider while fishing (saved value)
 	state.equipped[16] = 1001
 	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
-	check("pole on: music, ambience, dialog at 20%, effects untouched", lowered)
-	check("pole off: volumes back, the moved slider kept",
-		state.cvars.Sound_MusicVolume == "0.5" and state.cvars.Sound_AmbienceVolume == "0.3")
+	check("pole off: saved volumes back, the moved slider kept",
+		GetCVar("Sound_MusicVolume") == "0.5" and GetCVar("Sound_AmbienceVolume") == "0.3")
 end
 
 -- First time with a pole: the tip names F; a click then a key picks another; F is then left alone.
@@ -333,6 +349,28 @@ do
 	check("right-click then H: H is bound and fishes, F is left alone, the tip is gone",
 		state.bindings.H == "CLICK TackletronButton:LeftButton" and Press("H") == "macro" and Press("F") == nil
 		and next(HelpTip.shown) == nil)
+end
+
+-- Changing the key replaces the old one and says which action lost the new key.
+do
+	reset(); state.bindings = { G = "CLICK TackletronButton:LeftButton", W = "MOVEFORWARD" }
+	TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	EquipPole()
+	TackletronButton.scripts.PreClick(TackletronButton, "RightButton")
+	local listener = Listener()
+	listener.scripts.OnKeyDown(listener, "W")
+	check("change key G to W: G is freed, W fishes, and the lost Move Forward is reported",
+		state.bindings.G == nil and state.bindings.W == "CLICK TackletronButton:LeftButton"
+		and state.errors and state.errors[1]:find("MOVEFORWARD") ~= nil)
+end
+
+-- A key bound in Keybindings after login is picked up at once.
+do
+	reset(); state.bindings = {}; TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	EquipPole()
+	state.bindings.J = "CLICK TackletronButton:LeftButton"
+	Fire("UPDATE_BINDINGS")
+	check("bound in Keybindings: F is released right away", Press("F") == nil)
 end
 
 do

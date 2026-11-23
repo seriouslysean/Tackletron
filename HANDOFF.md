@@ -80,6 +80,14 @@ Owner chose "Pole on: next step + close" and "Yes, while fishing" for the bobber
 - Owner (2026-11-23): never-bound players get lures through F (yes, same button) and maybe food (deferred: needs a food list, eating sits the player; check whether food shows in the skill modifier first); bound players get auto-equip, unequip stays manual; "What if tou forget to unequip your rod? Can we detect it at all to remind?"
 - Skill research: Blizzard string `SPELL_FAILED_FISHING_TOO_LOW` = "Requires Fishing %d" (retail enUS GlobalStrings mirror, github.com/Ketho/BlizzardInterfaceResources `live`); also `SPELL_FAILED_NOT_FISHABLE` "Your cast didn't land in fishable water", `SPELL_FAILED_NO_FISH` "There aren't any fish here", `ERR_FISH_NOT_HOOKED` "No fish are hooked.". Whether Forever shows "Requires Fishing" is untested (owner check: `/dump SPELL_FAILED_FISHING_TOO_LOW`, cast in a higher zone). No API gives water distance.
 - Forgot rod: owner "Can't equip in combat, what other options do we reasonably have? Research, or we can duck type". another addon reminds on `PLAYER_REGEN_DISABLED` ("Still holding the pole. Press %s for your weapons.") and after an idle timeout, and keeps its pole button's macro rebuilt out of combat for use in combat. Built: the close button's macro stays filled in (so it can work in combat if Forever allows weapon swaps then). Owner test pending: in a fight with the pole on, click the close button. Reminder options offered: combat start, targeting something attackable, mount, zone change, idle minutes.
+- Fable antagonist review (owner asked, 2026-11-23, HEAD 039728c), verified and fixed:
+  - Lure step read the wrong profession: `GetProfessions` on Forever returns prim1, prim2, sec1..sec5 (`Blizzard_Professions/Camelot/Blizzard_ProfessionsFrame.lua:4`). Now `C_SkillInfo.GetSkillLineInfoByID(356).rank` (another addon's first choice).
+  - Temp CVars were "restored" with another temp value. Now `C_CVar.RemoveTempCVar` (Blizzard's undo, `Blizzard_Gamepad/Core.lua:4-6`), on unequip, on `PLAYER_LOGOUT`, and at login (a reload keeps temp values; volumes no longer compound to 20% of 20%). The slider-tracking code is gone: removing the temp value brings back the saved one.
+  - "F interacts when something is in reach" never fired by default: soft interact for keyboard and mouse was only on during the channel and Enable Interact Key is off by default. Now raised while a pole is equipped.
+  - Changing the key added a key and silently took the new one: now the old Tackletron key is cleared and the lost action is reported with `KEY_UNBOUND_ERROR`, as Blizzard's Keybindings page does.
+  - A key bound in Keybindings was picked up only on the next soft-target or equipment event: `UPDATE_BINDINGS` now reapplies when Tackletron's own keys changed.
+  - Tests now model saved vs temporary CVars, reload, the skill line, key replacement and rebinding; reload and key-replace tests mutation-checked.
+  - Not changed, waiting on owner decisions: delete the range counter once measured; delete key capture and both checkboxes if the one-binding decision lands; `Place()` fallback. Known gap: removing a temp CVar also drops a temp value Blizzard's gamepad mode set (gamepad players only).
 - Owner on settings: "Fish with f is an extremely weird setting, you're barking up the wrong tree". Proposed instead: one normal Tackletron binding that reads F out of the box, no F or Interact Key checkboxes. Awaiting the owner's answer.
 
 ## Copied or custom
@@ -119,7 +127,7 @@ Owner chose "Pole on: next step + close" and "Yes, while fishing" for the bobber
 
 ## Known gaps
 
-- If the channel starts in combat, the override is not set (protected), so a second press recasts instead of hooking.
+- If the channel starts in combat, the override is not set (protected); a second press does nothing (the macro is emptied after each press), so hook with the mouse or an Interact Key.
 - Whether `C_CVar.SetTempCVar` on `SoftTargetInteract` or sound CVars is allowed in combat, and whether temp values really stay out of the saved config, is untested.
 - Any soft-targeted GameObject (an herb or chest near the water) counts as the bobber; the bobber's object ID on Forever is unmeasured.
 - Lure-needed zones last for the session only; after a reload one more fish gets away first.

@@ -163,6 +163,15 @@ listener:SetScript("OnKeyDown", function(_, key)
 		return
 	end
 	local chord = CreateKeyChordStringUsingMetaKeyState(key)
+	-- Replace Tackletron's key rather than add one, and say which action lost the key, as Blizzard's
+	-- Keybindings page does (KEY_UNBOUND_ERROR); another addon clears the old key the same way.
+	for _, old in ipairs({ GetBindingKey(ns.BINDING) }) do
+		SetBinding(old)
+	end
+	local taken = GetBindingAction(chord)
+	if taken ~= "" and taken ~= ns.BINDING then
+		UIErrorsFrame:AddMessage(KEY_UNBOUND_ERROR:format(GetBindingName(taken)), RED_FONT_COLOR:GetRGB())
+	end
 	SetBindingClick(chord, ns.BUTTON_NAME)
 	SaveBindings(GetCurrentBindingSet())
 	ns.db.keyTipDone = true

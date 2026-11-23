@@ -45,13 +45,14 @@ local function FindPole()
 	return bestBag, bestSlot
 end
 
+-- Fishing's skill line. GetProfessions returns a different order on Forever (Camelot
+-- Blizzard_ProfessionsFrame.lua: prim1, prim2, sec1..sec5), so read the skill line directly, as
+-- another addon does first (Core.lua ReadSkill).
+local FISHING_SKILL_LINE = 356
+
 local function FishingRank()
-	local fishing = select(4, GetProfessions())
-	if fishing then
-		local _, _, rank = GetProfessionInfo(fishing)
-		return rank or 0
-	end
-	return 0
+	local info = C_SkillInfo.GetSkillLineInfoByID(FISHING_SKILL_LINE)
+	return info and info.rank or 0
 end
 
 -- The best lure in the bags the character can use.

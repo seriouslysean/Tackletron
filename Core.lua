@@ -84,36 +84,46 @@ function ns.BobberTargeted()
 	return guid ~= nil and not (issecretvalue and issecretvalue(guid)) and guid:find("^GameObject") ~= nil
 end
 
--- Temporary CVars for the channel, never saved (as Blizzard's gamepad targeting does, TargetLogic.lua),
--- so players need not change a setting. The Interact Key only reaches the bobber when soft interact is
--- on for keyboard and mouse; Blizzard's Interact Key Icons (Accessibility) mark game objects such as
--- the bobber only with SoftTargetIconGameObject on.
-local CHANNEL_CVARS = {
-	SoftTargetInteract = function(value)
-		return bit.bor(value, Enum.SoftTargetEnableFlags.Kbm)
-	end,
-	SoftTargetIconGameObject = function()
-		return 1
-	end,
-}
--- name = value to put back after the channel, for CVars Tackletron changed.
-local savedCVars = {}
+-- Temporary CVars, never saved (C_CVar.SetTempCVar), undone with RemoveTempCVar as Blizzard's gamepad
+-- code does (Blizzard_Gamepad/Core.lua), so players need not change a setting:
+-- while a pole is equipped, soft interact for keyboard and mouse, so the Interact Key action reaches the
+-- bobber and an NPC or object in reach (Enable Interact Key is off by default, Controls.lua);
+-- while the line is out, Blizzard's interact icon for game objects (Accessibility's Interact Key Icons),
+-- which marks the bobber.
+local function WantedCVars()
+	local wanted = {}
+	if ns.PoleEquipped() then
+		local interact = tonumber(GetCVar("SoftTargetInteract")) or 0
+		wanted.SoftTargetInteract = bit.bor(interact, Enum.SoftTargetEnableFlags.Kbm)
+	end
+	if ns.hooking then
+		wanted.SoftTargetIconGameObject = 1
+	end
+	return wanted
+end
+-- Names of the CVars Tackletron holds a temporary value for.
+local raised = {}
 
-local function RaiseCVars()
-	for name, Wanted in pairs(CHANNEL_CVARS) do
-		local value = tonumber(GetCVar(name)) or 0
-		local wanted = Wanted(value)
-		if wanted ~= value and not savedCVars[name] then
-			savedCVars[name] = value
-			C_CVar.SetTempCVar(name, tostring(wanted))
+local function UpdateCVars()
+	local wanted = WantedCVars()
+	for name in pairs(raised) do
+		if not wanted[name] then
+			C_CVar.RemoveTempCVar(name)
+			raised[name] = nil
+		end
+	end
+	for name, value in pairs(wanted) do
+		if not raised[name] and tonumber(GetCVar(name)) ~= value then
+			C_CVar.SetTempCVar(name, tostring(value))
+			raised[name] = true
 		end
 	end
 end
 
-local function RestoreCVars()
-	for name, value in pairs(savedCVars) do
-		C_CVar.SetTempCVar(name, tostring(value))
-		savedCVars[name] = nil
+function ns.RemoveTempCVars()
+	for name in pairs(raised) do
+		C_CVar.RemoveTempCVar(name)
+		raised[name] = nil
 	end
 end
 
@@ -152,7 +162,9 @@ local function ApplyBindings()
 		return
 	end
 	ClearOverrideBindings(owner)
+	UpdateCVars()
 	local own, borrowed = FishingKeys()
+	ns.ownKeys = table.concat(own, " ")
 	-- The key shown on the button and checked for the first-time tip, kept while overrides hide it.
 	ns.fishingKey = own[1] or borrowed[1]
 	if ns.hooking then
@@ -188,7 +200,6 @@ local bobberSeen
 
 local function StartHook()
 	bobberSeen = ns.BobberTargeted()
-	RaiseCVars()
 	ns.hooking = true
 	ApplyBindings()
 	ns.RefreshButton()
@@ -201,7 +212,6 @@ local function StopHook()
 			ns.casts.outOfRange = ns.casts.outOfRange + 1
 		end
 	end
-	RestoreCVars()
 	ns.hooking = false
 	ApplyBindings()
 	ns.RefreshButton()
@@ -220,6 +230,8 @@ events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
 events:RegisterEvent("PLAYER_SOFT_INTERACT_CHANGED")
 events:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
+events:RegisterEvent("UPDATE_BINDINGS")
+events:RegisterEvent("PLAYER_LOGOUT")
 events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_START", "player")
 events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_STOP", "player")
 events:SetScript("OnEvent", function(_, event, arg1)
@@ -233,6 +245,21 @@ events:SetScript("OnEvent", function(_, event, arg1)
 		end
 		return
 	end
+	if event == "PLAYER_LOGOUT" then
+		ns.RemoveTempCVars()
+		return
+	end
+	-- A key bound in Keybindings: reapply when Tackletron's own keys changed. Overrides may fire this
+	-- event too, so it is acted on only when the own keys differ (and never while the line is out, when
+	-- the overrides hide them).
+	if event == "UPDATE_BINDINGS" then
+		local own = table.concat({ GetBindingKey(ns.BINDING) }, " ")
+		if not ns.hooking and own ~= ns.ownKeys then
+			ApplyBindings()
+			ns.RefreshButton()
+		end
+		return
+	end
 	if event == "PLAYER_EQUIPMENT_CHANGED" then
 		if arg1 == INVSLOT_MAINHAND then
 			ApplyBindings()
@@ -241,6 +268,9 @@ events:SetScript("OnEvent", function(_, event, arg1)
 		return
 	end
 	if event == "PLAYER_LOGIN" then
+		-- A reload keeps temporary values; start from the saved ones.
+		C_CVar.RemoveTempCVar("SoftTargetInteract")
+		C_CVar.RemoveTempCVar("SoftTargetIconGameObject")
 		fishingName = C_Spell.GetSpellName(ns.FISHING_SPELL_ID)
 		ns.InitSettings()
 	end

@@ -100,16 +100,13 @@ end)
 -- The first time a pole is in hand: one Blizzard tutorial tip on the button, naming the key that
 -- fishes (F by default, so it is never taken over unannounced) or asking for one when there is none.
 -- Shown until the player closes it or picks a key. Right-clicking the button picks a key at any time.
--- Worded and colored as Blizzard's own Interact Key tip (INTERACT_KEY_TUTORIAL): a gold title line,
--- white text, the key in gold.
-local function Gold(text)
-	return NORMAL_FONT_COLOR:WrapTextInColorCode(text)
-end
+-- Plain white sentences, worded like Blizzard's own tips ("Click on this icon to review new filters and
+-- bag combining options.", the bags' tip; Forever's Friends, Reputation and Currency tips are the same).
 local function KeyTip(key)
-	return Gold("Tackletron") .. "\nPress " .. Gold(key) .. " to fish. Right-click this button to change the key."
+	return ("Press %s to fish. Right-click this icon to change the key."):format(key)
 end
-local NO_KEY_TIP = Gold("Tackletron") .. "\nClick this button, then press a key to fish with."
-local LISTEN_TIP = Gold("Tackletron") .. "\nPress a key to fish with. Press Escape to cancel."
+local NO_KEY_TIP = "Click on this icon, then press a key to fish with."
+local LISTEN_TIP = "Press a key to fish with, or Escape to cancel."
 local shownTip
 
 local function TipInfo(text, acknowledged)

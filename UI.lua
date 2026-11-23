@@ -18,14 +18,19 @@ button:SetAllPoints(holder)
 -- RemoveManagedFrame), so anchoring to it made the button jump after every cast. Instead the button is
 -- pinned where the bar appears: read each time the bar shows, after Blizzard's layout (HookScript runs
 -- after the bar's own OnShow), and saved so the next login starts there. Until the first cast ever,
--- it anchors to the bar.
+-- it sits on top of the container the bar shows in (its layoutParent): a hidden managed bar has no
+-- points, so anything anchored to it isn't drawn (owner: "On reload with the pole equipped the frame
+-- is gone").
 local function Place()
 	local spot = ns.db and ns.db.castBarSpot
+	local bar = PlayerCastingBarFrame
 	holder:ClearAllPoints()
 	if spot then
 		holder:SetPoint("BOTTOM", UIParent, "BOTTOMLEFT", spot.x, spot.y + CAST_BAR_GAP)
+	elseif bar:GetNumPoints() > 0 then
+		holder:SetPoint("BOTTOM", bar, "TOP", 0, CAST_BAR_GAP)
 	else
-		holder:SetPoint("BOTTOM", PlayerCastingBarFrame, "TOP", 0, CAST_BAR_GAP)
+		holder:SetPoint("BOTTOM", bar.layoutParent or BottomManagedFrameContainer, "TOP", 0, CAST_BAR_GAP)
 	end
 end
 
@@ -88,9 +93,9 @@ end)
 -- The first time a pole is in hand: one Blizzard tutorial tip on the button, naming the key that
 -- fishes (F by default, so it is never taken over unannounced) or asking for one when there is none.
 -- Shown until the player closes it or picks a key. Right-clicking the button picks a key at any time.
-local KEY_TIP = "Press %s to fish while your pole is on. Right-click here to change the key."
-local NO_KEY_TIP = "Click here, then press the key you want to fish with."
-local LISTEN_TIP = "Press the key you want to fish with. Escape cancels."
+local KEY_TIP = "Press %s to fish. Right-click to change the key."
+local NO_KEY_TIP = "Click, then press a key to fish with."
+local LISTEN_TIP = "Press a key to fish with. Escape cancels."
 local shownTip
 
 local function TipInfo(text, acknowledged)

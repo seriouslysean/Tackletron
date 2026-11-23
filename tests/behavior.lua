@@ -97,6 +97,8 @@ PlayerCastingBarFrame = setmetatable({
 	GetCenter = function(self) return self.x, 0 end,
 	GetTop = function(self) return self.top end,
 	GetEffectiveScale = function() return 1 end,
+	GetNumPoints = function() return rawget(castBar, "shown") and 1 or 0 end,
+	layoutParent = "container",
 }, { __index = function(_, k) return castBar[k] or inert end, __newindex = castBar })
 HelpTip = setmetatable({ ButtonStyle = {}, Point = {}, shown = {} }, { __index = function() return function() return false end end })
 function HelpTip:Show(_, info) self.shown[info.text] = true end
@@ -322,10 +324,17 @@ do
 	HelpTip.shown = {}
 	EquipPole(); ns.RefreshButton()
 	local tip = next(HelpTip.shown)
-	check("F turned off, no key: the tip asks for one", tip ~= nil and tip:find("press the key you want") ~= nil)
+	check("F turned off, no key: the tip asks for one", tip ~= nil and tip:find("press a key") ~= nil)
 	ns.db.keyTipDone = true; HelpTip.shown = {}; ns.RefreshButton()
 	TackletronButton.scripts.PreClick(TackletronButton)
 	check("tip closed, still no key: a click still asks for a key", Listener():IsShown())
+end
+
+-- First login, bar never shown: the button sits on the bar's container, not on the pointless bar.
+do
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	check("first login, no cast yet: the button sits on the cast bar's container",
+		ns.holder.point and ns.holder.point[2] == "container")
 end
 
 -- The button stays where the cast bar shows, whether or not the bar is showing.

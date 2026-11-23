@@ -8,7 +8,7 @@ table.insert(ns.commands, 1, { action = "", description = "Open Tackletron's opt
 end })
 
 -- Saved options, ready before PLAYER_LOGIN.
-local DEFAULTS = { quietWhileFishing = true }
+local DEFAULTS = { quietWhileFishing = true, useInteractKey = true }
 EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	TackletronDB = TackletronDB or {}
 	for key, value in pairs(DEFAULTS) do
@@ -32,11 +32,20 @@ function ns.InitSettings()
 	local bindingIndex = C_KeyBindings.GetBindingIndex(ns.BINDING)
 	if bindingIndex then
 		module.layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Key",
-			"Press it to cast Fishing. Press it again when the bobber splashes to hook."))
+			"Press it to cast Fishing. Press it again when the bobber splashes to hook. Optional when you fish with your Interact Key."))
 		local initializer = CreateKeybindingEntryInitializer(bindingIndex, true)
 		initializer:AddSearchTags(GetBindingName(ns.BINDING))
 		module.layout:AddInitializer(initializer)
 	end
+
+	local interact = Settings.RegisterAddOnSetting(module.category, addonName .. "_useInteractKey",
+		"useInteractKey", ns.db, Settings.VarType.Boolean, "Fish with my Interact Key", DEFAULTS.useInteractKey)
+	interact:SetValueChangedCallback(function()
+		ns.ApplyBindings()
+		ns.RefreshButton()
+	end)
+	Settings.CreateCheckbox(module.category, interact,
+		"While a fishing pole is equipped, your Interact Key also casts and hooks. It still talks to people and opens things when they are in reach.")
 
 	module.layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Sound"))
 	local quiet = Settings.RegisterAddOnSetting(module.category, addonName .. "_quietWhileFishing",

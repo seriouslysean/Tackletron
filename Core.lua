@@ -37,9 +37,16 @@ end
 -- Insecure code may change a secure button's attributes out of combat, so PreClick picks the step
 -- (another addon Cast.lua). In combat the last macro stands.
 button:SetScript("PreClick", function(self)
-	if not InCombatLockdown() then
-		self:SetAttribute("macrotext", ns.NextStep() or "")
+	if InCombatLockdown() then
+		return
 	end
+	-- With no key yet, a click chooses one (UI.lua) instead of fishing.
+	if not ns.fishingKey then
+		self:SetAttribute("macrotext", "")
+		ns.ChooseKey()
+		return
+	end
+	self:SetAttribute("macrotext", ns.NextStep() or "")
 end)
 
 -- An inert button for the key while the line is out but the bobber isn't soft-targeted yet. The
@@ -102,20 +109,54 @@ local function RestoreCVars()
 	end
 end
 
--- Points the key at the Interact Key action when the bobber is targeted, otherwise at the guard.
-local function ApplyHook()
+-- The keys that fish: Tackletron's own binding, and, while a pole is equipped, the player's Interact
+-- Key (owner chose this default, 2026-11-23). Read with Tackletron's overrides cleared, since an
+-- override hides a key from GetBindingKey's action.
+local function FishingKeys()
+	local own = { GetBindingKey(ns.BINDING) }
+	local borrowed = {}
+	if ns.db and ns.db.useInteractKey and ns.PoleEquipped() then
+		borrowed = { GetBindingKey("INTERACTTARGET") }
+	end
+	return own, borrowed
+end
+
+
+local function SomethingToInteract()
+	return UnitGUID("softinteract") ~= nil
+end
+
+-- Points every fishing key at the right action, out of combat:
+-- line out: the Interact Key action when the bobber is targeted, otherwise the inert guard;
+-- otherwise a borrowed Interact Key keeps its own job while an NPC or object is in reach and presses
+-- Tackletron's button when nothing is. Own keys are bound to the button already.
+-- In combat the secure owner has dropped every override, so the Interact Key works as usual.
+local function ApplyBindings()
 	if InCombatLockdown() then
 		return
 	end
-	local onBobber = ns.BobberTargeted()
-	for _, key in ipairs({ GetBindingKey(ns.BINDING) }) do
-		if onBobber then
-			SetOverrideBinding(owner, true, key, "INTERACTTARGET")
-		else
-			SetOverrideBindingClick(owner, true, key, guard:GetName())
+	ClearOverrideBindings(owner)
+	local own, borrowed = FishingKeys()
+	-- The key shown on the button and checked for the first-time tip, kept while overrides hide it.
+	ns.fishingKey = own[1] or borrowed[1]
+	if ns.hooking then
+		local onBobber = ns.BobberTargeted()
+		for _, keys in ipairs({ own, borrowed }) do
+			for _, key in ipairs(keys) do
+				if onBobber then
+					SetOverrideBinding(owner, true, key, "INTERACTTARGET")
+				else
+					SetOverrideBindingClick(owner, true, key, guard:GetName())
+				end
+			end
+		end
+	elseif not SomethingToInteract() then
+		for _, key in ipairs(borrowed) do
+			SetOverrideBindingClick(owner, true, key, ns.BUTTON_NAME)
 		end
 	end
 end
+ns.ApplyBindings = ApplyBindings
 
 -- Measurement for the range question (owner: "Measure first"): casts this session, and casts whose
 -- bobber never became the soft target, i.e. landed out of Interact Key range.
@@ -126,7 +167,7 @@ local function StartHook()
 	bobberSeen = ns.BobberTargeted()
 	RaiseCVars()
 	ns.hooking = true
-	ApplyHook()
+	ApplyBindings()
 	ns.RefreshButton()
 end
 
@@ -139,9 +180,7 @@ local function StopHook()
 	end
 	RestoreCVars()
 	ns.hooking = false
-	if not InCombatLockdown() then
-		ClearOverrideBindings(owner)
-	end
+	ApplyBindings()
 	ns.RefreshButton()
 end
 
@@ -157,13 +196,24 @@ local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
 events:RegisterEvent("PLAYER_SOFT_INTERACT_CHANGED")
+events:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_START", "player")
 events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_STOP", "player")
-events:SetScript("OnEvent", function(_, event)
+events:SetScript("OnEvent", function(_, event, arg1)
 	if event == "PLAYER_SOFT_INTERACT_CHANGED" then
 		if ns.hooking then
 			bobberSeen = bobberSeen or ns.BobberTargeted()
-			ApplyHook()
+		end
+		-- Soft targets change constantly while moving; only a pole in hand makes them matter.
+		if ns.hooking or ns.PoleEquipped() then
+			ApplyBindings()
+		end
+		return
+	end
+	if event == "PLAYER_EQUIPMENT_CHANGED" then
+		if arg1 == INVSLOT_MAINHAND then
+			ApplyBindings()
+			ns.RefreshButton()
 		end
 		return
 	end
@@ -172,6 +222,6 @@ events:SetScript("OnEvent", function(_, event)
 		button:SetAttribute("macrotext", ns.CastMacro())
 		ns.InitSettings()
 	end
-	-- After combat, the secure owner has dropped the override; put it back if the line is still out.
+	-- After combat, the secure owner has dropped the overrides; put them back.
 	Refresh()
 end)

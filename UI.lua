@@ -1,7 +1,8 @@
 -- While a pole is equipped, the key's button shows above the player's cast bar, with the next step's
 -- icon and the key on it, the way action buttons show theirs (ActionButton.lua UpdateHotkeys). Anchored to PlayerCastingBarFrame, so it
 -- follows wherever Edit Mode puts the cast bar. Its close button puts the remembered weapons back.
--- The button and close button are secure, so showing and hiding waits until combat ends.
+-- The button and close button are secure, so showing and hiding waits until combat ends. A first-time
+-- tip asks for a key when there is none.
 local _, ns = ...
 
 -- Gap between the cast bar and the button.
@@ -57,6 +58,69 @@ close:SetScript("OnEnter", function(self)
 end)
 close:SetScript("OnLeave", GameTooltip_Hide)
 
+-- First time a pole is in hand with no key to fish with (no Tackletron key, and no Interact Key to
+-- borrow): one Blizzard tutorial tip on the button, shown until the player closes it or picks a key.
+local KEY_TIP = "Tackletron needs a key. Click this button, then press the key you want to fish with."
+local LISTEN_TIP = "Press the key you want to fish with. Escape cancels."
+
+local function TipInfo(text, acknowledged)
+	return {
+		text = text,
+		buttonStyle = acknowledged and HelpTip.ButtonStyle.Close or HelpTip.ButtonStyle.None,
+		targetPoint = HelpTip.Point.TopEdgeCenter,
+		onAcknowledgeCallback = acknowledged,
+	}
+end
+
+local function UpdateKeyTip()
+	local wanted = holder:IsShown() and not ns.fishingKey and not ns.db.keyTipDone and not ns.listening
+	if wanted and not HelpTip:IsShowing(button, KEY_TIP) then
+		HelpTip:Show(button, TipInfo(KEY_TIP, function()
+			ns.db.keyTipDone = true
+		end))
+	elseif not wanted then
+		HelpTip:Hide(button, KEY_TIP)
+	end
+end
+
+-- Click, then a key: binds that key to the button, as another addon's /fok bind does, with Blizzard's
+-- own helpers for chords and ignored keys (BindingUtil.lua, used by the Keybindings page).
+local listener = CreateFrame("Frame", nil, UIParent)
+listener:Hide()
+listener:EnableKeyboard(true)
+listener:SetPropagateKeyboardInput(false)
+
+local function StopListening()
+	listener:Hide()
+	ns.listening = nil
+	HelpTip:Hide(button, LISTEN_TIP)
+	ns.RefreshButton()
+end
+
+listener:SetScript("OnKeyDown", function(_, key)
+	if IsKeyPressIgnoredForBinding(key) then
+		return
+	end
+	if key == "ESCAPE" or InCombatLockdown() then
+		StopListening()
+		return
+	end
+	local chord = CreateKeyChordStringUsingMetaKeyState(key)
+	SetBindingClick(chord, ns.BUTTON_NAME)
+	SaveBindings(GetCurrentBindingSet())
+	ns.db.keyTipDone = true
+	StopListening()
+	ns.ApplyBindings()
+	ns.RefreshButton()
+end)
+
+function ns.ChooseKey()
+	ns.listening = true
+	HelpTip:Hide(button, KEY_TIP)
+	HelpTip:Show(button, TipInfo(LISTEN_TIP))
+	listener:Show()
+end
+
 local function StepIcon(step, id)
 	if step == "cast" then
 		return C_Spell.GetSpellTexture(id)
@@ -67,8 +131,7 @@ end
 function ns.RefreshButton()
 	local _, step, id = ns.NextStep()
 	button.icon:SetTexture(StepIcon(step, id))
-	local key = GetBindingKey(ns.BINDING)
-	button.HotKey:SetText(key and GetBindingText(key, 1) or "")
+	button.HotKey:SetText(ns.fishingKey and GetBindingText(ns.fishingKey, 1) or "")
 	if InCombatLockdown() then
 		return
 	end
@@ -76,10 +139,12 @@ function ns.RefreshButton()
 		ns.dismissed = nil
 	end
 	holder:SetShown(ns.PoleEquipped() and not ns.dismissed)
+	UpdateKeyTip()
 end
 
 local events = CreateFrame("Frame")
-for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "UPDATE_BINDINGS",
+-- Core.lua refreshes after equipment changes, once the fishing key is known.
+for _, event in ipairs({ "PLAYER_LOGIN", "BAG_UPDATE_DELAYED", "UPDATE_BINDINGS",
 	"ZONE_CHANGED_NEW_AREA", "PLAYER_REGEN_ENABLED" }) do
 	events:RegisterEvent(event)
 end

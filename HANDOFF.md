@@ -51,6 +51,12 @@ Owner chose "Pole on: next step + close" and "Yes, while fishing" for the bobber
 - Owner: "Measure first". `/tackletron status` counts casts this session and casts whose bobber never became the soft target. Options after measuring: red key text (Blizzard's out-of-range look), and/or a temporary longer `SoftTargetInteractRange`.
 - Stop on the main button: owner "Tbd". The close button stops the cast and puts weapons back.
 
+## Getting a key (owner 2026-11-23: "E, tip A as fallback")
+
+- Options weighed: Blizzard `HelpTip` (Forever `Blizzard_SharedXML/HelpTip.lua`), Quick Keybind Mode (`Blizzard_QuickKeybind`, loads on Forever), click-then-key capture, chat line; borrow the Interact Key while a pole is equipped, or an own key active only with the pole.
+- Built: **Fish with my Interact Key** (default on). While a pole is equipped and the line is in, every key bound to `INTERACTTARGET` is overridden to click the button when nothing is soft-targeted; with an NPC or object in reach it keeps its job. While the line is out, own and borrowed keys follow the bobber/guard rule. In combat the secure owner drops all overrides, so the Interact Key works as usual. No existing addon found that hands a key between interacting and casting this way; another addon and another addon only switch a key to Interact while the line is out.
+- Fallback: when a pole is in hand and there is no own key and no Interact Key to borrow, a `HelpTip` on the button (Close button; once, `keyTipDone`) says to click the button and press a key. That click listens for one key (`IsKeyPressIgnoredForBinding`, `CreateKeyChordStringUsingMetaKeyState` from `BindingUtil.lua`), binds it with `SetBindingClick` and `SaveBindings`, as another addon's `/fok bind`.
+
 ## Copied or custom
 
 - Lure table (6 lures: ID, bonus, required skill) from another addon `Data.lua`, MIT; notice in `THIRD-PARTY-NOTICES.md`.
@@ -83,6 +89,8 @@ Owner chose "Pole on: next step + close" and "Yes, while fishing" for the bobber
 20. Equip the pole by hand from the bags, then press the close button: your weapons come back. Same with a one-hander plus off hand.
 21. Close button while the line is out: the cast stops, then weapons come back.
 22. Fish 20+ casts at the default interact range, casting at varied distances; read the out-of-range count in `/tackletron status`.
+23. Interact Key bound, no Tackletron key, pole equipped: the key casts with nothing in reach; walk to an NPC with the pole on: it talks to them; line out: it hooks. Pole off: Interact Key unchanged. In combat with the pole on: Interact Key works as usual.
+24. Unbind the Interact Key (or turn off "Fish with my Interact Key"), no Tackletron key: equip the pole; the tip shows once on the button; click the button, press a key: it binds (also listed under Keybindings), the tip goes, the button shows the key. Escape cancels. Close the tip: it never returns.
 
 ## Known gaps
 

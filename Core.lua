@@ -38,11 +38,7 @@ end
 -- (another addon Cast.lua). In combat the last macro stands.
 button:SetScript("PreClick", function(self)
 	if not InCombatLockdown() then
-		local macro, step = ns.NextStep()
-		if step == "equip" then
-			ns.RememberWeapons()
-		end
-		self:SetAttribute("macrotext", macro or "")
+		self:SetAttribute("macrotext", ns.NextStep() or "")
 	end
 end)
 
@@ -121,7 +117,13 @@ local function ApplyHook()
 	end
 end
 
+-- Measurement for the range question (owner: "Measure first"): casts this session, and casts whose
+-- bobber never became the soft target, i.e. landed out of Interact Key range.
+ns.casts = { total = 0, outOfRange = 0 }
+local bobberSeen
+
 local function StartHook()
+	bobberSeen = ns.BobberTargeted()
 	RaiseCVars()
 	ns.hooking = true
 	ApplyHook()
@@ -129,6 +131,12 @@ local function StartHook()
 end
 
 local function StopHook()
+	if ns.hooking then
+		ns.casts.total = ns.casts.total + 1
+		if not bobberSeen then
+			ns.casts.outOfRange = ns.casts.outOfRange + 1
+		end
+	end
 	RestoreCVars()
 	ns.hooking = false
 	if not InCombatLockdown() then
@@ -154,6 +162,7 @@ events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_STOP", "player")
 events:SetScript("OnEvent", function(_, event)
 	if event == "PLAYER_SOFT_INTERACT_CHANGED" then
 		if ns.hooking then
+			bobberSeen = bobberSeen or ns.BobberTargeted()
 			ApplyHook()
 		end
 		return

@@ -19,6 +19,7 @@ local function Status()
 		"Line out (key hooks): " .. tostring(ns.IsHooking()),
 		"Bobber soft-targeted: " .. tostring(ns.BobberTargeted()),
 		"Sound lowered: " .. tostring(ns.SoundLowered()),
+		("Casts this session: %d, bobber never in Interact Key range: %d"):format(ns.casts.total, ns.casts.outOfRange),
 		"Channel: " .. tostring((UnitChannelInfo("player"))),
 	}
 	for _, cvar in ipairs({ "SoftTargetInteract", "SoftTargetInteractRange", "SoftTargetInteractArc",

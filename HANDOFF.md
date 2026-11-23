@@ -42,8 +42,14 @@ Owner chose "Pole on: next step + close" and "Yes, while fishing" for the bobber
 
 - Blizzard frames on Forever: `PlayerCastingBarFrame` (an Edit Mode system), `ExtraActionBarFrame` (Camelot overrides; not touched, game-owned and secure), Accessibility "Interact Key Icons" (`SoftTargetIconGameObject` etc., `Accessibility.lua:173-215`). Zone Ability loads on mainline only.
 - `TackletronButton` is now a `CheckButton` with `SecureActionButtonTemplate, ActionButtonTemplate`, inside a holder anchored above `PlayerCastingBarFrame`. Shown while a pole is equipped, out of combat. Icon: next step (lure item or Fishing); key text via `GetBindingText(key, 1)` as `ActionButton.lua:501`. Clicking it runs the same step as the key; while the line is out a click does nothing.
-- Close button (`UIPanelCloseButtonNoScripts` + secure): `/equipslot` the weapons remembered before the key equipped the pole (per character, item IDs). With none remembered, it hides the button until the pole comes off.
+- Close button (`UIPanelCloseButtonNoScripts` + secure): `/stopcasting` if the line is out, then `/equipslot` the weapons last held without a pole (per character, item IDs, read a frame after each hand change). Works whether the key or the player equipped the pole, as another addon does (owner 2026-11-23). With none remembered, it hides the button until the pole comes off.
 - While the line is out, `SoftTargetIconGameObject` is raised to 1 with a temporary CVar, so Blizzard's interact icon marks the bobber.
+
+## Range and stopping (owner 2026-11-23)
+
+- No API tells an addon whether water is under the cursor or in range before a cast. After it: `SPELL_FAILED_NOT_FISHABLE` / `SPELL_FAILED_TOO_SHALLOW` (Blizzard already shows them; another addon Core.lua:3451 watches them), and whether the bobber becomes the soft target. Modern Fishing (ARR, no source) cues "IN RANGE / TOO FAR" "based on the game's available interaction information".
+- Owner: "Measure first". `/tackletron status` counts casts this session and casts whose bobber never became the soft target. Options after measuring: red key text (Blizzard's out-of-range look), and/or a temporary longer `SoftTargetInteractRange`.
+- Stop on the main button: owner "Tbd". The close button stops the cast and puts weapons back.
 
 ## Copied or custom
 
@@ -74,6 +80,9 @@ Owner chose "Pole on: next step + close" and "Yes, while fishing" for the bobber
 17. Cast: Blizzard's interact icon shows over the bobber once targeted; after the cast, Accessibility → Interact Key Icons shows your original choice.
 18. Close button after the key equipped the pole: your weapons (and off hand) come back; the button hides. Close with the pole put on by hand: button hides until the pole comes off.
 19. Click the button with the mouse while the line is out: nothing happens.
+20. Equip the pole by hand from the bags, then press the close button: your weapons come back. Same with a one-hander plus off hand.
+21. Close button while the line is out: the cast stops, then weapons come back.
+22. Fish 20+ casts at the default interact range, casting at varied distances; read the out-of-range count in `/tackletron status`.
 
 ## Known gaps
 

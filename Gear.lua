@@ -100,10 +100,11 @@ function ns.NextStep()
 	return ns.CastMacro(), "cast", ns.FISHING_SPELL_ID
 end
 
--- Before the key equips the pole, remember the weapons it replaces, so the close button can put
--- them back (owner: "open a frame and on close will the gear again").
-function ns.RememberWeapons()
-	if not ns.PoleEquipped() then
+-- Remember the weapons in hand whenever no pole is, so the close button can put them back however the
+-- pole went on, by the key or by hand (another addon re-equips either way; owner: "open a frame and
+-- on close will the gear again").
+local function RememberWeapons()
+	if ns.charDB and not ns.PoleEquipped() then
 		ns.charDB.weapons = {
 			main = GetInventoryItemID("player", INVSLOT_MAINHAND),
 			off = GetInventoryItemID("player", INVSLOT_OFFHAND),
@@ -111,15 +112,31 @@ function ns.RememberWeapons()
 	end
 end
 
+local equipment = CreateFrame("Frame")
+equipment:RegisterEvent("PLAYER_LOGIN")
+equipment:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
+equipment:SetScript("OnEvent", function(_, event, slot)
+	-- A two-handed pole changes both hands, one event each; read once both have landed, so a half-swapped
+	-- moment (off hand gone, weapon still in the main hand) is never remembered.
+	if event == "PLAYER_LOGIN" or slot == INVSLOT_MAINHAND or slot == INVSLOT_OFFHAND then
+		RunNextFrame(RememberWeapons)
+	end
+end)
+
 -- Macro text that puts the remembered weapons back, main hand first so a two-handed pole comes off
 -- before the off hand goes on (another addon Gear.lua).
+-- With the line out, the cast stops first, so the swap doesn't land mid-channel.
 function ns.WeaponsMacro()
 	local weapons = ns.charDB.weapons
 	if not (weapons and weapons.main) then
 		return nil
 	end
 	local equip = SLASH_EQUIP_TO_SLOT1 or "/equipslot"
-	local lines = { ("%s %d item:%d"):format(equip, INVSLOT_MAINHAND, weapons.main) }
+	local lines = {}
+	if ns.IsHooking() then
+		table.insert(lines, SLASH_STOPCASTING1 or "/stopcasting")
+	end
+	table.insert(lines, ("%s %d item:%d"):format(equip, INVSLOT_MAINHAND, weapons.main))
 	if weapons.off then
 		table.insert(lines, ("%s %d item:%d"):format(equip, INVSLOT_OFFHAND, weapons.off))
 	end

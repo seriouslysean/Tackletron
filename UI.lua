@@ -65,7 +65,11 @@ button:SetScript("OnLeave", GameTooltip_Hide)
 local close = CreateFrame("Button", "TackletronPutBackButton", holder, "SecureActionButtonTemplate, UIPanelCloseButtonNoScripts")
 close:SetPoint("CENTER", button, "TOPRIGHT", -2, -2)
 close:SetSize(24, 24)
+-- Act on release, like any close button. Without useOnKeyDown false, SecureActionButton follows
+-- Cast on Key Down (on by default) and waits for a down click this button never gets (SecureTemplates.lua
+-- SecureActionButton_OnClick; another addon sets its secure buttons up the same way).
 close:RegisterForClicks("AnyUp")
+close:SetAttribute("useOnKeyDown", false)
 close:SetAttribute("type", "macro")
 close:SetScript("PreClick", function(self)
 	if not InCombatLockdown() then
@@ -80,12 +84,6 @@ close:SetScript("PostClick", function()
 		ns.RefreshButton()
 	end
 end)
-close:SetScript("OnEnter", function(self)
-	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-	GameTooltip_SetTitle(GameTooltip, ns.WeaponsMacro() and "Put weapons back" or CLOSE)
-	GameTooltip:Show()
-end)
-close:SetScript("OnLeave", GameTooltip_Hide)
 
 -- The first time a pole is in hand: one Blizzard tutorial tip on the button, naming the key that
 -- fishes (F by default, so it is never taken over unannounced) or asking for one when there is none.

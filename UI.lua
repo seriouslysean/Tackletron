@@ -83,6 +83,7 @@ close:SetSize(24, 24)
 close:RegisterForClicks("AnyUp")
 close:SetAttribute("useOnKeyDown", false)
 close:SetAttribute("type", "macro")
+ns.closeButton = close
 close:SetScript("PreClick", function(self)
 	if not InCombatLockdown() then
 		self:SetAttribute("macrotext", ns.WeaponsMacro() or "")
@@ -201,6 +202,10 @@ function ns.RefreshButton()
 	if InCombatLockdown() then
 		return
 	end
+	-- Kept filled in, so the close button still works once combat has started, when PreClick can no
+	-- longer set it (another addon rebuilds its pole button the same way). Weapons may swap in combat on
+	-- classic-era rules; unverified on Forever.
+	ns.closeButton:SetAttribute("macrotext", ns.WeaponsMacro() or "")
 	if not ns.PoleEquipped() then
 		ns.dismissed = nil
 	end

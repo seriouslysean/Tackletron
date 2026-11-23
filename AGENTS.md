@@ -6,11 +6,11 @@ Client: WoW Forever 1.60.1 (build 71037, Interface 16001). Blizzard's UI source 
 
 ## Rules
 
-- Extremely low friction. No journals, stats, HUDs or bars; sound only makes the splash easier to hear. Each addition answers one friction the owner found in game.
+- Extremely low friction. No journals, stats, HUDs or bars; sound only makes the splash easier to hear. The one frame is the key's own button above the cast bar, shown while a pole is equipped (owner 2026-11-23). Each addition answers one friction the owner found in game.
 - Blizzard's own pieces: Keybindings, the Interact Key action, Settings initializers, global strings, enums. Copy a Blizzard value only when no API exposes it, and mark the copy.
 - Every cast and every hook is a player key press (protected actions). Never automate either.
 - Patterns established addons use, cited in a short comment. DRY, KISS. Comments say why; decision history goes in `HANDOFF.md`.
-- Globals: only `TackletronDB`, the buttons `TackletronButton` and `TackletronGuardButton`, the `BINDING_NAME_*` string, and the toolkit's header and slash commands (see `.luacheckrc`).
+- Globals: only `TackletronDB`, `TackletronCharDB`, the buttons `TackletronButton`, `TackletronGuardButton` and `TackletronPutBackButton`, the `BINDING_NAME_*` string, and the toolkit's header and slash commands (see `.luacheckrc`).
 
 ## Layout
 
@@ -19,6 +19,7 @@ Client: WoW Forever 1.60.1 (build 71037, Interface 16001). Blizzard's UI source 
 | `Bindings.xml` | The key binding, under the toolkit's Keybindings header |
 | `Core.lua` | Secure button; while the line is out, the key hooks only when the bobber is soft-targeted (inert before), with a temporary soft-interact CVar |
 | `Gear.lua` | The next step: equip a pole, apply a lure where a fish got away, or cast; lure table copied from another addon (MIT) |
+| `UI.lua` | While a pole is equipped: the key's button above the cast bar (next step icon, key text), close button puts weapons back |
 | `Sound.lua` | Music, ambience and dialog lowered while a pole is equipped (temporary CVars) |
 | `Settings.lua` | Saved options; options page: Blizzard's key binding row, Quieter while fishing, commands |
 | `Troubleshooting.lua` | `/tackletron status` |

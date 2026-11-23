@@ -77,22 +77,53 @@ function ns.ZoneNeedsLure()
 	return zone ~= nil and needsLure[zone] or false
 end
 
--- Macro text for the next press.
+-- The next press: macro text, plus what it does ("equip", "lure" or "cast") and the item or spell
+-- for its icon. Nothing while the line is out: the key hooks then, and a click must not recast.
 function ns.NextStep()
+	if ns.IsHooking() then
+		return nil, "cast", ns.FISHING_SPELL_ID
+	end
 	if not ns.PoleEquipped() then
 		local bag, slot = FindPole()
 		if bag then
-			return ("%s %d %d %d"):format(SLASH_EQUIP_TO_SLOT1 or "/equipslot", INVSLOT_MAINHAND, bag, slot)
+			local macro = ("%s %d %d %d"):format(SLASH_EQUIP_TO_SLOT1 or "/equipslot", INVSLOT_MAINHAND, bag, slot)
+			return macro, "equip", C_Container.GetContainerItemID(bag, slot)
 		end
 	elseif ns.ZoneNeedsLure() and not ns.LureOn() then
 		local lure = FindLure()
 		if lure then
 			-- Use the lure, then the pole in the main hand (another addon Gear.lua, another addon).
 			local use = SLASH_USE1 or "/use"
-			return ("%s item:%d\n%s %d"):format(use, lure, use, INVSLOT_MAINHAND)
+			return ("%s item:%d\n%s %d"):format(use, lure, use, INVSLOT_MAINHAND), "lure", lure
 		end
 	end
-	return ns.CastMacro()
+	return ns.CastMacro(), "cast", ns.FISHING_SPELL_ID
+end
+
+-- Before the key equips the pole, remember the weapons it replaces, so the close button can put
+-- them back (owner: "open a frame and on close will the gear again").
+function ns.RememberWeapons()
+	if not ns.PoleEquipped() then
+		ns.charDB.weapons = {
+			main = GetInventoryItemID("player", INVSLOT_MAINHAND),
+			off = GetInventoryItemID("player", INVSLOT_OFFHAND),
+		}
+	end
+end
+
+-- Macro text that puts the remembered weapons back, main hand first so a two-handed pole comes off
+-- before the off hand goes on (another addon Gear.lua).
+function ns.WeaponsMacro()
+	local weapons = ns.charDB.weapons
+	if not (weapons and weapons.main) then
+		return nil
+	end
+	local equip = SLASH_EQUIP_TO_SLOT1 or "/equipslot"
+	local lines = { ("%s %d item:%d"):format(equip, INVSLOT_MAINHAND, weapons.main) }
+	if weapons.off then
+		table.insert(lines, ("%s %d item:%d"):format(equip, INVSLOT_OFFHAND, weapons.off))
+	end
+	return table.concat(lines, "\n")
 end
 
 -- "Your fish got away!" arrives as an error or an info message depending on the client (another addon
@@ -108,6 +139,7 @@ events:SetScript("OnEvent", function(_, _, _, message)
 		local zone = ZoneID()
 		if zone then
 			needsLure[zone] = true
+			ns.RefreshButton()
 		end
 	end
 end)

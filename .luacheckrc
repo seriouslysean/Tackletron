@@ -3,6 +3,6 @@
 -- buttons, its binding name and the toolkit's binding header and slash commands.
 std = "lua51"
 exclude_files = { "Libs/LibStub" }
-globals = { "TackletronDB", "SlashCmdList", "SLASH_BOLTGRIP1", "BINDING_HEADER_JIGBOLTGRIPTOOLKIT" }
+globals = { "TackletronDB", "TackletronCharDB", "SlashCmdList", "SLASH_BOLTGRIP1", "BINDING_HEADER_JIGBOLTGRIPTOOLKIT" }
 max_line_length = false
 ignore = { "113", "21./self", "212" }

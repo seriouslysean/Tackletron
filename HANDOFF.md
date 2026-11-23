@@ -36,9 +36,19 @@ Run the in-game checks below. Nothing has run in the client yet.
 - While the line is out, the key points at `INTERACTTARGET` only when `UnitGUID("softinteract")` is a GameObject (`PLAYER_SOFT_INTERACT_CHANGED`), otherwise at an inert `TackletronGuardButton`.
 - While a pole is equipped and "Quieter while fishing" is on (default), music, ambience and dialog drop to 20% through `C_CVar.SetTempCVar`; restored on unequip unless the player moved the slider meanwhile. Sound effects are untouched.
 
+## Frame above the cast bar (built 2026-11-23)
+
+Owner chose "Pole on: next step + close" and "Yes, while fishing" for the bobber icon.
+
+- Blizzard frames on Forever: `PlayerCastingBarFrame` (an Edit Mode system), `ExtraActionBarFrame` (Camelot overrides; not touched, game-owned and secure), Accessibility "Interact Key Icons" (`SoftTargetIconGameObject` etc., `Accessibility.lua:173-215`). Zone Ability loads on mainline only.
+- `TackletronButton` is now a `CheckButton` with `SecureActionButtonTemplate, ActionButtonTemplate`, inside a holder anchored above `PlayerCastingBarFrame`. Shown while a pole is equipped, out of combat. Icon: next step (lure item or Fishing); key text via `GetBindingText(key, 1)` as `ActionButton.lua:501`. Clicking it runs the same step as the key; while the line is out a click does nothing.
+- Close button (`UIPanelCloseButtonNoScripts` + secure): `/equipslot` the weapons remembered before the key equipped the pole (per character, item IDs). With none remembered, it hides the button until the pole comes off.
+- While the line is out, `SoftTargetIconGameObject` is raised to 1 with a temporary CVar, so Blizzard's interact icon marks the bobber.
+
 ## Copied or custom
 
 - Lure table (6 lures: ID, bonus, required skill) from another addon `Data.lua`, MIT; notice in `THIRD-PARTY-NOTICES.md`.
+- `CAST_BAR_GAP` 12 px and close button size 24: by eye, tune in game.
 - `QUIET_SHARE` 0.2: the owner's "Lower, not mute"; tune by ear.
 - Spell ID 7620 (Fishing on Forever), from another addon's table. No API names the Fishing spell; another addon also falls back to 7620.
 - TOC icon `Interface\Icons\Trade_Fishing`: not in the UI source; verify it shows in the AddOns list.
@@ -59,6 +69,10 @@ Run the in-game checks below. Nothing has run in the client yet.
 12. After "Your fish got away!": `/tackletron status` shows the zone needs a lure; the next press applies the best usable lure, the one after casts. In another zone, no lure.
 13. Equip the pole: music, ambience and dialog drop; unequip: they come back. Move the music slider while fishing, then unequip: your new value stays. `/reload` while fishing, then check the Sound page shows your original volumes.
 14. Eat a fishing food: does `GetProfessionInfo`'s modifier rise? (`/dump GetProfessionInfo(select(4, GetProfessions()))`). Not used yet; answers the food question.
+16. Equip a pole: the button appears above the cast bar showing Fishing and your key; move the cast bar in Edit Mode and the button follows; with "lock to player frame" too. Hover: Fishing tooltip.
+17. Cast: Blizzard's interact icon shows over the bobber once targeted; after the cast, Accessibility → Interact Key Icons shows your original choice.
+18. Close button after the key equipped the pole: your weapons (and off hand) come back; the button hides. Close with the pole put on by hand: button hides until the pole comes off.
+19. Click the button with the mouse while the line is out: nothing happens.
 15. If the game shows a "skill not high enough" style message while fishing, copy its exact text (owner remembers one).
 
 ## Known gaps
@@ -68,7 +82,8 @@ Run the in-game checks below. Nothing has run in the client yet.
 - Any soft-targeted GameObject (an herb or chest near the water) counts as the bobber; the bobber's object ID on Forever is unmeasured.
 - Lure-needed zones last for the session only; after a reload one more fish gets away first.
 - Lure table covers six Classic lures; Forever-only lures, if any, are not in it.
-- Swap back to weapons: not built; the owner is thinking about it ("modifier magic", or a frame whose close re-equips).
+- Swap back: the close button covers it; "modifier magic" on the key not built. Two copies of one weapon may equip the wrong copy (item IDs).
+- Holder hidden or shown only out of combat; equipping a pole in combat shows the button after combat.
 
 ## Owner decisions on gear, lure, sound (2026-11-23)
 

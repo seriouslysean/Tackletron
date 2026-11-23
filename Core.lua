@@ -8,8 +8,7 @@ ns.BUTTON_NAME = "TackletronButton"
 ns.BINDING = "CLICK " .. ns.BUTTON_NAME .. ":LeftButton"
 -- Fishing's spell ID on Forever (another addon's and another addon's tables); the name casts the highest
 -- rank known.
-local FISHING_SPELL_ID = 7620
-local INTERACT_CVAR = "SoftTargetInteract"
+ns.FISHING_SPELL_ID = 7620
 
 _G["BINDING_NAME_" .. ns.BINDING] = "Tackletron: cast and hook"
 
@@ -17,9 +16,13 @@ _G["BINDING_NAME_" .. ns.BINDING] = "Tackletron: cast and hook"
 -- Cast on Key Down setting (ActionButtonUseKeyDown, SecureTemplates.lua). Every step is a macro:
 -- another addon notes the spell attribute may not cast Fishing on this client, and Forever blocks
 -- equipping from addon code (another addon Gear.lua), so equip and lure go through /equipslot and /use.
-local button = CreateFrame("Button", ns.BUTTON_NAME, UIParent, "SecureActionButtonTemplate")
+-- It is also the visible button above the cast bar (UI.lua), so it carries Blizzard's action button
+-- look; a CheckButton because ActionButtonTemplate is one.
+ns.holder = CreateFrame("Frame", nil, UIParent)
+local button = CreateFrame("CheckButton", ns.BUTTON_NAME, ns.holder, "SecureActionButtonTemplate, ActionButtonTemplate")
 button:RegisterForClicks("AnyDown", "AnyUp")
 button:SetAttribute("type", "macro")
+ns.button = button
 
 local fishingName
 
@@ -35,7 +38,11 @@ end
 -- (another addon Cast.lua). In combat the last macro stands.
 button:SetScript("PreClick", function(self)
 	if not InCombatLockdown() then
-		self:SetAttribute("macrotext", ns.NextStep())
+		local macro, step = ns.NextStep()
+		if step == "equip" then
+			ns.RememberWeapons()
+		end
+		self:SetAttribute("macrotext", macro or "")
 	end
 end)
 
@@ -49,9 +56,6 @@ local guard = CreateFrame("Button", "TackletronGuardButton", UIParent)
 local owner = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
 owner:SetAttribute("_onstate-combat", [[if newstate == "combat" then self:ClearBindings() end]])
 RegisterStateDriver(owner, "combat", "[combat]combat;peace")
-
--- Interact value to put back after the channel, when Tackletron raised it.
-local savedInteract
 
 function ns.IsHooking()
 	return ns.hooking or false
@@ -69,22 +73,36 @@ function ns.BobberTargeted()
 	return guid ~= nil and not (issecretvalue and issecretvalue(guid)) and guid:find("^GameObject") ~= nil
 end
 
--- The Interact Key only reaches the bobber when soft interact is on for keyboard and mouse. Turn it on
--- for the channel only, with a temporary CVar that is never saved (as Blizzard's gamepad targeting does,
--- TargetLogic.lua), so players need not change a setting.
-local function RaiseInteract()
-	local value = tonumber(GetCVar(INTERACT_CVAR)) or 0
-	local kbm = Enum.SoftTargetEnableFlags.Kbm
-	if bit.band(value, kbm) == 0 then
-		savedInteract = value
-		C_CVar.SetTempCVar(INTERACT_CVAR, tostring(bit.bor(value, kbm)))
+-- Temporary CVars for the channel, never saved (as Blizzard's gamepad targeting does, TargetLogic.lua),
+-- so players need not change a setting. The Interact Key only reaches the bobber when soft interact is
+-- on for keyboard and mouse; Blizzard's Interact Key Icons (Accessibility) mark game objects such as
+-- the bobber only with SoftTargetIconGameObject on.
+local CHANNEL_CVARS = {
+	SoftTargetInteract = function(value)
+		return bit.bor(value, Enum.SoftTargetEnableFlags.Kbm)
+	end,
+	SoftTargetIconGameObject = function()
+		return 1
+	end,
+}
+-- name = value to put back after the channel, for CVars Tackletron changed.
+local savedCVars = {}
+
+local function RaiseCVars()
+	for name, Wanted in pairs(CHANNEL_CVARS) do
+		local value = tonumber(GetCVar(name)) or 0
+		local wanted = Wanted(value)
+		if wanted ~= value and not savedCVars[name] then
+			savedCVars[name] = value
+			C_CVar.SetTempCVar(name, tostring(wanted))
+		end
 	end
 end
 
-local function RestoreInteract()
-	if savedInteract then
-		C_CVar.SetTempCVar(INTERACT_CVAR, tostring(savedInteract))
-		savedInteract = nil
+local function RestoreCVars()
+	for name, value in pairs(savedCVars) do
+		C_CVar.SetTempCVar(name, tostring(value))
+		savedCVars[name] = nil
 	end
 end
 
@@ -104,17 +122,19 @@ local function ApplyHook()
 end
 
 local function StartHook()
-	RaiseInteract()
+	RaiseCVars()
 	ns.hooking = true
 	ApplyHook()
+	ns.RefreshButton()
 end
 
 local function StopHook()
-	RestoreInteract()
+	RestoreCVars()
 	ns.hooking = false
 	if not InCombatLockdown() then
 		ClearOverrideBindings(owner)
 	end
+	ns.RefreshButton()
 end
 
 local function Refresh()
@@ -139,7 +159,7 @@ events:SetScript("OnEvent", function(_, event)
 		return
 	end
 	if event == "PLAYER_LOGIN" then
-		fishingName = C_Spell.GetSpellName(FISHING_SPELL_ID)
+		fishingName = C_Spell.GetSpellName(ns.FISHING_SPELL_ID)
 		button:SetAttribute("macrotext", ns.CastMacro())
 		ns.InitSettings()
 	end

@@ -6,6 +6,7 @@
 ## Version: @project-version@
 ## X-License: GPL-3.0
 ## SavedVariables: TackletronDB
+## SavedVariablesPerCharacter: TackletronCharDB
 ## IconTexture: Interface\Icons\Trade_Fishing
 
 Libs\LibStub\LibStub.lua
@@ -14,5 +15,6 @@ Libs\JigBoltgripToolkit\JigBoltgripToolkit.lua
 Core.lua
 Gear.lua
 Sound.lua
+UI.lua
 Settings.lua
 Troubleshooting.lua

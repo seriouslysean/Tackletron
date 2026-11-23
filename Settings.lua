@@ -17,6 +17,8 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 		end
 	end
 	ns.db = TackletronDB
+	TackletronCharDB = TackletronCharDB or {}
+	ns.charDB = TackletronCharDB
 end)
 
 -- Called at login, once the client has read Bindings.xml.

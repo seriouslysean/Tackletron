@@ -36,16 +36,17 @@ end
 
 -- Insecure code may change a secure button's attributes out of combat, so PreClick picks the step
 -- (another addon Cast.lua). In combat the last macro stands.
-button:SetScript("PreClick", function(self)
+button:SetScript("PreClick", function(self, mouseButton)
 	if InCombatLockdown() then
 		return
 	end
-	-- With no key yet, a click chooses one (UI.lua) instead of fishing. A key bound in Keybindings
-	-- since the last check counts.
+	-- Right-click picks a key (UI.lua); so does any click while there is no key yet. Key bindings
+	-- always arrive as LeftButton (CLICK TackletronButton:LeftButton), so a key press never lands here.
+	-- A key bound in Keybindings since the last check counts.
 	if not ns.fishingKey then
 		ns.ApplyBindings()
 	end
-	if not ns.fishingKey then
+	if mouseButton == "RightButton" or not ns.fishingKey then
 		self:SetAttribute("macrotext", "")
 		ns.ChooseKey()
 		return

@@ -282,22 +282,39 @@ do
 		state.cvars.Sound_MusicVolume == "0.5" and state.cvars.Sound_AmbienceVolume == "0.3")
 end
 
--- First time with no key: the tip shows once; a click then a key binds it.
+-- First time with a pole: the tip names F; a click then a key picks another; F is then left alone.
+local function Listener()
+	for _, f in ipairs(state.frames) do
+		if f.scripts.OnKeyDown then return f end
+	end
+end
+
 do
 	reset(); state.bindings = {}; TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
-	ns.db.useDefaultKey = false -- the tip is for players who turned F off
 	HelpTip.shown = {}
 	EquipPole(); ns.RefreshButton()
-	local tipShown = next(HelpTip.shown) ~= nil
-	TackletronButton.scripts.PreClick(TackletronButton)
-	local listener
-	for _, f in ipairs(state.frames) do
-		if f.scripts.OnKeyDown then listener = f end
-	end
+	local tip = next(HelpTip.shown)
+	check("first pole: the tip names F", tip ~= nil and tip:find("Press F to fish") ~= nil)
+	check("tip showing: F still fishes", Press("F") == "macro")
+	TackletronButton.scripts.PreClick(TackletronButton, "RightButton")
+	local listener = Listener()
 	listener.scripts.OnKeyDown(listener, "LSHIFT") -- ignored
 	listener.scripts.OnKeyDown(listener, "H")
-	check("no key: the tip shows, and click then H binds H", tipShown and state.bindings.H == "CLICK TackletronButton:LeftButton")
-	check("after binding: the tip is gone and H fishes", next(HelpTip.shown) == nil and Press("H") == "macro")
+	check("right-click then H: H is bound and fishes, F is left alone, the tip is gone",
+		state.bindings.H == "CLICK TackletronButton:LeftButton" and Press("H") == "macro" and Press("F") == nil
+		and next(HelpTip.shown) == nil)
+end
+
+do
+	reset(); state.bindings = {}; TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	ns.db.useDefaultKey = false
+	HelpTip.shown = {}
+	EquipPole(); ns.RefreshButton()
+	local tip = next(HelpTip.shown)
+	check("F turned off, no key: the tip asks for one", tip ~= nil and tip:find("needs a key") ~= nil)
+	ns.db.keyTipDone = true; HelpTip.shown = {}; ns.RefreshButton()
+	TackletronButton.scripts.PreClick(TackletronButton)
+	check("tip closed, still no key: a click still asks for a key", Listener():IsShown())
 end
 
 os.exit(failed and 1 or 0)

@@ -58,10 +58,13 @@ close:SetScript("OnEnter", function(self)
 end)
 close:SetScript("OnLeave", GameTooltip_Hide)
 
--- First time a pole is in hand with no key to fish with (no Tackletron key, and no Interact Key to
--- borrow): one Blizzard tutorial tip on the button, shown until the player closes it or picks a key.
-local KEY_TIP = "Tackletron needs a key. Click this button, then press the key you want to fish with."
+-- The first time a pole is in hand: one Blizzard tutorial tip on the button, naming the key that
+-- fishes (F by default, so it is never taken over unannounced) or asking for one when there is none.
+-- Shown until the player closes it or picks a key. Right-clicking the button picks a key at any time.
+local KEY_TIP = "Press %s to fish while your pole is on. To use another key, right-click this button, then press it."
+local NO_KEY_TIP = "Tackletron needs a key. Click this button, then press the key you want to fish with."
 local LISTEN_TIP = "Press the key you want to fish with. Escape cancels."
+local shownTip
 
 local function TipInfo(text, acknowledged)
 	return {
@@ -73,13 +76,17 @@ local function TipInfo(text, acknowledged)
 end
 
 local function UpdateKeyTip()
-	local wanted = holder:IsShown() and not ns.fishingKey and not ns.db.keyTipDone and not ns.listening
-	if wanted and not HelpTip:IsShowing(button, KEY_TIP) then
-		HelpTip:Show(button, TipInfo(KEY_TIP, function()
+	local wanted = holder:IsShown() and not ns.db.keyTipDone and not ns.listening
+	local text = wanted and (ns.fishingKey and KEY_TIP:format(GetBindingText(ns.fishingKey)) or NO_KEY_TIP)
+	if shownTip and shownTip ~= text then
+		HelpTip:Hide(button, shownTip)
+		shownTip = nil
+	end
+	if text and not shownTip then
+		shownTip = text
+		HelpTip:Show(button, TipInfo(text, function()
 			ns.db.keyTipDone = true
 		end))
-	elseif not wanted then
-		HelpTip:Hide(button, KEY_TIP)
 	end
 end
 
@@ -116,7 +123,10 @@ end)
 
 function ns.ChooseKey()
 	ns.listening = true
-	HelpTip:Hide(button, KEY_TIP)
+	if shownTip then
+		HelpTip:Hide(button, shownTip)
+		shownTip = nil
+	end
 	HelpTip:Show(button, TipInfo(LISTEN_TIP))
 	listener:Show()
 end

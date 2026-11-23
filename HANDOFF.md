@@ -62,6 +62,7 @@ Owner chose "Pole on: next step + close" and "Yes, while fishing" for the bobber
 - Measured by the owner: Forever leaves the Interact Key unbound by default, so borrowing it does nothing for a new player.
 - Prior art: another addon defaults to F while a pole is equipped and out of combat; another addon to Space (overriding Jump, Shift+Space jumps); another addon, another addon and another addon offer double right-click; another addon and another addon make the player bind.
 - Owner chose F. **Fish with F** (default on): while a pole is equipped, out of combat, and no Tackletron key is bound, F is overridden: Interact Key action with something in reach, the button with nothing in reach, the bobber/guard rule while the line is out. Pole off or a Tackletron key bound: F is untouched. F cannot equip the pole (it is only taken while one is equipped); the first equip is by hand or with an own key.
+- First pole always gets the tip (owner: "We can default but should prompt probably, right?"): "Press F to fish while your pole is on. To use another key, right-click this button, then press it." (or the bound key's name; or "needs a key" when there is none). Once: closed or a key picked. Right-click picks a key at any time; key bindings arrive as LeftButton, so pressing the key always fishes. With no key at all, any click picks one.
 
 ## Copied or custom
 

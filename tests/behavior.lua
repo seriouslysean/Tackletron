@@ -322,7 +322,7 @@ do
 	HelpTip.shown = {}
 	EquipPole(); ns.RefreshButton()
 	local tip = next(HelpTip.shown)
-	check("F turned off, no key: the tip asks for one", tip ~= nil and tip:find("needs a key") ~= nil)
+	check("F turned off, no key: the tip asks for one", tip ~= nil and tip:find("press the key you want") ~= nil)
 	ns.db.keyTipDone = true; HelpTip.shown = {}; ns.RefreshButton()
 	TackletronButton.scripts.PreClick(TackletronButton)
 	check("tip closed, still no key: a click still asks for a key", Listener():IsShown())

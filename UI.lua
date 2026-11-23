@@ -88,8 +88,8 @@ end)
 -- The first time a pole is in hand: one Blizzard tutorial tip on the button, naming the key that
 -- fishes (F by default, so it is never taken over unannounced) or asking for one when there is none.
 -- Shown until the player closes it or picks a key. Right-clicking the button picks a key at any time.
-local KEY_TIP = "Press %s to fish while your pole is on. To use another key, right-click this button, then press it."
-local NO_KEY_TIP = "Tackletron needs a key. Click this button, then press the key you want to fish with."
+local KEY_TIP = "Press %s to fish while your pole is on. Right-click here to change the key."
+local NO_KEY_TIP = "Click here, then press the key you want to fish with."
 local LISTEN_TIP = "Press the key you want to fish with. Escape cancels."
 local shownTip
 

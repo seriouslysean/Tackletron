@@ -1,0 +1,7 @@
+package-as: Tackletron
+
+# Repository-only files. Dotfiles are left out by the packager on its own.
+ignore:
+  - AGENTS.md
+  - CLAUDE.md
+  - HANDOFF.md

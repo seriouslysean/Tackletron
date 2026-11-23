@@ -1,0 +1,15 @@
+## Interface: 16001
+## Title: Tackletron
+## Notes: One key to fish: press it to cast, press it again to hook the bobber.
+## Category: Jig Boltgrip's Toolkit
+## Author: Jig Boltgrip
+## Version: @project-version@
+## X-License: GPL-3.0
+## IconTexture: Interface\Icons\Trade_Fishing
+
+Libs\LibStub\LibStub.lua
+Libs\JigBoltgripToolkit\JigBoltgripToolkit.lua
+
+Core.lua
+Settings.lua
+Troubleshooting.lua

@@ -1,0 +1,5 @@
+<Bindings>
+	<!-- The client loads Bindings.xml from the addon folder by itself; Scrap, another addon and another addon leave it out of their TOCs.
+	     A CLICK binding presses Core.lua's secure button, as another addon and Blizzard's action bars do. -->
+	<Binding name="CLICK TackletronButton:LeftButton" category="BINDING_HEADER_JIGBOLTGRIPTOOLKIT"/>
+</Bindings>

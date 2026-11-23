@@ -1,0 +1,8 @@
+-- Lint on the client's Lua (5.1); vendored LibStub is not ours. Reading WoW's API globals is not
+-- reported (113); writing a global is. The only globals Tackletron sets are its button's binding
+-- name and the toolkit's binding header and slash commands, listed here.
+std = "lua51"
+exclude_files = { "Libs/LibStub" }
+globals = { "SlashCmdList", "SLASH_BOLTGRIP1", "BINDING_HEADER_JIGBOLTGRIPTOOLKIT" }
+max_line_length = false
+ignore = { "113", "21./self", "212" }

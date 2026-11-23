@@ -69,11 +69,11 @@ Owner chose "Pole on: next step + close" and "Yes, while fishing" for the bobber
 12. After "Your fish got away!": `/tackletron status` shows the zone needs a lure; the next press applies the best usable lure, the one after casts. In another zone, no lure.
 13. Equip the pole: music, ambience and dialog drop; unequip: they come back. Move the music slider while fishing, then unequip: your new value stays. `/reload` while fishing, then check the Sound page shows your original volumes.
 14. Eat a fishing food: does `GetProfessionInfo`'s modifier rise? (`/dump GetProfessionInfo(select(4, GetProfessions()))`). Not used yet; answers the food question.
+15. If the game shows a "skill not high enough" style message while fishing, copy its exact text (owner remembers one).
 16. Equip a pole: the button appears above the cast bar showing Fishing and your key; move the cast bar in Edit Mode and the button follows; with "lock to player frame" too. Hover: Fishing tooltip.
 17. Cast: Blizzard's interact icon shows over the bobber once targeted; after the cast, Accessibility → Interact Key Icons shows your original choice.
 18. Close button after the key equipped the pole: your weapons (and off hand) come back; the button hides. Close with the pole put on by hand: button hides until the pole comes off.
 19. Click the button with the mouse while the line is out: nothing happens.
-15. If the game shows a "skill not high enough" style message while fishing, copy its exact text (owner remembers one).
 
 ## Known gaps
 

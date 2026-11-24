@@ -281,6 +281,36 @@ do
 	check("in combat after an equip press: the key does nothing", macro == "")
 end
 
+-- Combat with the pole in hand: a tip on the leave arrow until the weapons are back or combat ends.
+do
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	TackletronDB.keyTipDone = true
+	EquipPole()
+	HelpTip.shown = {}
+	Fire("PLAYER_REGEN_DISABLED")
+	state.combat = true
+	local tip = next(HelpTip.shown)
+	check("combat starts with the pole on: a tip on the leave arrow says so",
+		tip == "Your fishing pole is equipped. Click here to put your weapons back.")
+	state.equipped[16] = 1001
+	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
+	check("weapons back in combat: the tip goes", next(HelpTip.shown) == nil)
+	state.equipped[16] = 6256
+	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
+	local again = next(HelpTip.shown) ~= nil
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	check("combat ends with the pole on: the tip goes", again and next(HelpTip.shown) == nil)
+	Fire("PLAYER_REGEN_DISABLED")
+	state.combat = true
+	state.equipped[16] = 1001
+	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	Fire("PLAYER_REGEN_DISABLED")
+	check("combat without the pole: no tip", next(HelpTip.shown) == nil)
+end
+
 -- The leave arrow puts back what was in hand before the pole, however the pole went on.
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()

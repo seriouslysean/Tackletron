@@ -196,6 +196,27 @@ local function UpdateKeyTip()
 	end
 end
 
+-- Combat with the pole still in hand: one tip on the leave arrow, which still works in combat (owner
+-- 2026-11-23, in game: "Swapping in combat works, we need to notify though, maybe with the tip on
+-- exit?"). Shown while combat lasts and the pole is on; gone when either ends. HelpTip frames are not
+-- protected, so they may show and hide in combat.
+local COMBAT_TIP = "Your fishing pole is equipped. Click here to put your weapons back."
+local inCombat, combatTipShown = false, false
+
+local function UpdateCombatTip()
+	local want = inCombat and holder:IsShown() and ns.PoleEquipped() and ns.WeaponsMacro() ~= nil
+	if want and not combatTipShown then
+		HelpTip:Show(close, {
+			text = COMBAT_TIP,
+			buttonStyle = HelpTip.ButtonStyle.None,
+			targetPoint = HelpTip.Point.TopEdgeCenter,
+		})
+	elseif combatTipShown and not want then
+		HelpTip:Hide(close, COMBAT_TIP)
+	end
+	combatTipShown = want
+end
+
 function ns.RefreshButton()
 	-- Always Fishing's icon, unmarked: the line being out shows only on the cast bar below (owner chose
 	-- "Nothing").
@@ -207,6 +228,7 @@ function ns.RefreshButton()
 	-- Marked whether or not the key applies lures; the setting only decides that.
 	lureSquare.NewActionTexture:SetShown(ns.ZoneNeedsLure() and not ns.LureOn())
 	button.HotKey:SetText(ns.fishingKey and GetBindingText(ns.fishingKey, 1) or "")
+	UpdateCombatTip()
 	if InCombatLockdown() then
 		return
 	end
@@ -225,7 +247,7 @@ end
 local events = CreateFrame("Frame")
 -- Core.lua refreshes after equipment changes, once the fishing key is known.
 for _, event in ipairs({ "PLAYER_LOGIN", "BAG_UPDATE_DELAYED", "UPDATE_BINDINGS",
-	"ZONE_CHANGED_NEW_AREA", "PLAYER_REGEN_ENABLED" }) do
+	"ZONE_CHANGED_NEW_AREA", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED" }) do
 	events:RegisterEvent(event)
 end
 -- A lure applied or worn off shows as the pole changing.
@@ -233,6 +255,11 @@ events:RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player")
 events:SetScript("OnEvent", function(_, event)
 	if event == "PLAYER_LOGIN" then
 		Place()
+	elseif event == "PLAYER_REGEN_DISABLED" then
+		-- Lockdown starts after this event, so InCombatLockdown can't be asked yet.
+		inCombat = true
+	elseif event == "PLAYER_REGEN_ENABLED" then
+		inCombat = false
 	end
 	ns.RefreshButton()
 end)

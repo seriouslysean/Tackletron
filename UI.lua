@@ -48,11 +48,11 @@ PlayerCastingBarFrame:HookScript("OnShow", function(bar)
 	end
 end)
 
--- Clicking a CheckButton checks it; an action button is checked only while its action runs.
+-- Clicking a CheckButton checks it; this button never stays checked.
 -- After each press the macro is emptied, so a press in combat, where PreClick can't pick the step,
 -- does nothing instead of repeating a stale equip or lure.
 button:SetScript("PostClick", function(self)
-	self:SetChecked(ns.IsHooking())
+	self:SetChecked(false)
 	if not InCombatLockdown() then
 		self:SetAttribute("macrotext", "")
 	end
@@ -157,15 +157,11 @@ end
 function ns.RefreshButton()
 	local _, step, id = ns.NextStep()
 	button.icon:SetTexture(StepIcon(step, id))
-	-- While the line is out the button keeps Fishing's icon and is checked, as an action button is
-	-- while its spell is being cast (ActionButton.lua UpdateState: IsCurrentAction sets it checked).
-	-- Owner 2026-11-23: "The fixing icon changing to the interavtv is weird ... keep the fishing icon".
-	button:SetChecked(step == "hook")
-	-- A lure is suggested by the button showing the lure with a steady highlight: the template's own
-	-- NewActionTexture, which Blizzard shows on a newly added action (ActionButton.lua
-	-- UpdateHighlightMark). Not the animated spell alert (owner 2026-11-23: "The glow is pretty
-	-- annoying though, can it just be highlighted").
-	button.NewActionTexture:SetShown(step == "lure")
+	-- A lure is suggested by the button showing the lure with Blizzard's soft highlight: the template's
+	-- SpellHighlightTexture, the mouse-over frame at 40% (ActionButtonTemplate.xml). Steady and faint
+	-- (owner 2026-11-23: "The glow is pretty annoying", "The glow is intense"). The line being out shows
+	-- only on the cast bar below; the icon stays Fishing's, unmarked (owner chose "Nothing").
+	button.SpellHighlightTexture:SetShown(step == "lure")
 	button.HotKey:SetText(ns.fishingKey and GetBindingText(ns.fishingKey, 1) or "")
 	if InCombatLockdown() then
 		return

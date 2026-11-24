@@ -44,7 +44,7 @@ local function NewFrame(_, name)
 	local f = { scripts = {}, attributes = {}, events = {}, shown = true, name = name }
 	f.icon = { SetTexture = function(self, texture) self.texture = texture end }
 	f.HotKey = { SetText = function(self, text) self.text = text end }
-	f.NewActionTexture = { SetShown = function(_, v) f.highlighted = v and true or false end }
+	f.SpellHighlightTexture = { SetShown = function(_, v) f.highlighted = v and true or false end }
 	function f:SetChecked(v) self.checked = v and true or false end
 	function f:SetScript(event, fn) self.scripts[event] = fn end
 	function f:GetScript(event) return self.scripts[event] end
@@ -346,7 +346,7 @@ do
 	check("bound in Keybindings: F is released right away, J fishes", Press("F") == nil and Press("J") == "macro")
 end
 
--- The button keeps Fishing's icon and is checked while the line is out, like an action button mid-cast.
+-- The button keeps Fishing's icon, unmarked, while the line is out; the cast bar shows it.
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	EquipPole()
@@ -354,8 +354,8 @@ do
 	StartChannel()
 	local during, checked = TackletronButton.icon.texture, TackletronButton.checked
 	StopChannel()
-	check("button: Fishing's icon throughout, checked only while the line is out",
-		before == "fishing icon" and during == "fishing icon" and checked and not TackletronButton.checked)
+	check("button: Fishing's icon throughout, never checked",
+		before == "fishing icon" and during == "fishing icon" and checked ~= true and TackletronButton.checked ~= true)
 end
 
 -- First login, bar never shown: the button sits on the bar's container, not on the pointless bar.

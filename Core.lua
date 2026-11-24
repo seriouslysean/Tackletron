@@ -43,15 +43,13 @@ button:SetScript("PreClick", function(self, mouseButton)
 	if InCombatLockdown() then
 		return
 	end
-	-- Right-click picks a key (UI.lua); so does any click while there is no key yet. Key bindings
+	-- Right-click opens the options, where Blizzard's key binding row changes the key. Key bindings
 	-- always arrive as LeftButton (CLICK TackletronButton:LeftButton), so a key press never lands here.
-	-- A key bound in Keybindings since the last check counts.
-	if not ns.fishingKey then
-		ns.ApplyBindings()
-	end
-	if mouseButton == "RightButton" or not ns.fishingKey then
+	if mouseButton == "RightButton" then
 		self:SetAttribute("macrotext", "")
-		ns.ChooseKey()
+		ns.db.keyTipDone = true
+		ns.OpenOptions()
+		ns.RefreshButton()
 		return
 	end
 	self:SetAttribute("macrotext", ns.NextStep() or "")
@@ -127,23 +125,19 @@ function ns.RemoveTempCVars()
 	end
 end
 
--- Forever leaves the Interact Key unbound, so with no Tackletron key of their own, players fish with
--- this key while a pole is equipped, as another addon does with F (owner chose F, 2026-11-23).
+-- With no Tackletron key of their own, players fish with this key while a pole is equipped, as
+-- another addon does with F (owner chose F, 2026-11-23).
 ns.DEFAULT_KEY = "F"
 
--- The keys that fish: Tackletron's own binding; while a pole is equipped, also the player's Interact
--- Key (owner, 2026-11-23) and, with no own key, the default key. Read with Tackletron's overrides
--- cleared, since an override hides a key from GetBindingKey's action.
+-- The keys that fish: Tackletron's own binding, which is always active; with none bound, the default
+-- key while a pole is equipped. One setting, the binding, as Blizzard's Interact Key and Extra Action
+-- Button have (owner 2026-11-23: "Use f when a rod is equipped and supercede the key"). Read with
+-- Tackletron's overrides cleared, since an override hides a key from GetBindingKey's action.
 local function FishingKeys()
 	local own = { GetBindingKey(ns.BINDING) }
 	local borrowed = {}
-	if ns.db and ns.PoleEquipped() then
-		if ns.db.useInteractKey then
-			borrowed = { GetBindingKey("INTERACTTARGET") }
-		end
-		if ns.db.useDefaultKey and #own == 0 and not tContains(borrowed, ns.DEFAULT_KEY) then
-			table.insert(borrowed, ns.DEFAULT_KEY)
-		end
+	if #own == 0 and ns.PoleEquipped() then
+		borrowed = { ns.DEFAULT_KEY }
 	end
 	return own, borrowed
 end
@@ -154,9 +148,9 @@ end
 
 -- Points every fishing key at the right action, out of combat:
 -- line out: the Interact Key action when the bobber is targeted, otherwise the inert guard;
--- otherwise a borrowed key interacts while an NPC or object is in reach and presses Tackletron's
+-- otherwise the default key interacts while an NPC or object is in reach and presses Tackletron's
 -- button when nothing is. Own keys are bound to the button already.
--- In combat the secure owner has dropped every override, so the Interact Key works as usual.
+-- In combat the secure owner has dropped every override, so the default key has its usual job.
 local function ApplyBindings()
 	if InCombatLockdown() then
 		return
@@ -179,8 +173,8 @@ local function ApplyBindings()
 			end
 		end
 	else
-		-- With something in reach, a borrowed key interacts (the default key too, so F works like an
-		-- Interact Key while fishing); with nothing in reach, it presses the button.
+		-- With something in reach, the default key interacts, so F works like an Interact Key while
+		-- fishing; with nothing in reach, it presses the button.
 		local inReach = SomethingToInteract()
 		for _, key in ipairs(borrowed) do
 			if inReach then

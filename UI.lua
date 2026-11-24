@@ -2,7 +2,7 @@
 -- icon and the key on it, the way action buttons show theirs (ActionButton.lua UpdateHotkeys). It sits
 -- where the cast bar appears, so it follows wherever Edit Mode puts the bar. Its close button puts the remembered weapons back.
 -- The button and close button are secure, so showing and hiding waits until combat ends. A first-time
--- tip asks for a key when there is none.
+-- tip names the key.
 local _, ns = ...
 
 -- Gap between the cast bar and the button.
@@ -99,29 +99,15 @@ close:SetScript("PostClick", function()
 end)
 
 -- The first time a pole is in hand: one Blizzard tutorial tip on the button, naming the key that
--- fishes (F by default, so it is never taken over unannounced) or asking for one when there is none.
--- Shown until the player closes it or picks a key. Right-clicking the button picks a key at any time.
--- Plain white sentences, worded like Blizzard's own tips ("Click on this icon to review new filters and
--- bag combining options.", the bags' tip; Forever's Friends, Reputation and Currency tips are the same).
-local function KeyTip(key)
-	return ("Press %s to fish. Right-click this icon to change the key."):format(key)
-end
-local NO_KEY_TIP = "Click on this icon, then press a key to fish with."
-local LISTEN_TIP = "Press a key to fish with, or Escape to cancel."
+-- fishes, so F is never taken over unannounced. Shown until the player closes it or opens the options
+-- by right-clicking. A plain white sentence, worded like Blizzard's own tips ("Right-click to favorite a
+-- toy. Favorite toys are pinned to the first page.", the Toy Box's).
+local KEY_TIP = "Press %s to fish. Right-click this icon to change the key."
 local shownTip
 
-local function TipInfo(text, acknowledged)
-	return {
-		text = text,
-		buttonStyle = acknowledged and HelpTip.ButtonStyle.Close or HelpTip.ButtonStyle.None,
-		targetPoint = HelpTip.Point.TopEdgeCenter,
-		onAcknowledgeCallback = acknowledged,
-	}
-end
-
 local function UpdateKeyTip()
-	local wanted = holder:IsShown() and not ns.db.keyTipDone and not ns.listening
-	local text = wanted and (ns.fishingKey and KeyTip(GetBindingText(ns.fishingKey)) or NO_KEY_TIP)
+	local text = holder:IsShown() and not ns.db.keyTipDone and ns.fishingKey
+		and KEY_TIP:format(GetBindingText(ns.fishingKey))
 	if shownTip and shownTip ~= text then
 		HelpTip:Hide(button, shownTip)
 		shownTip = nil
@@ -132,62 +118,17 @@ local function UpdateKeyTip()
 		-- cut off the last line (owner's screenshot).
 		RunNextFrame(function()
 			if shownTip == text then
-				HelpTip:Show(button, TipInfo(text, function()
-					ns.db.keyTipDone = true
-				end))
+				HelpTip:Show(button, {
+					text = text,
+					buttonStyle = HelpTip.ButtonStyle.Close,
+					targetPoint = HelpTip.Point.TopEdgeCenter,
+					onAcknowledgeCallback = function()
+						ns.db.keyTipDone = true
+					end,
+				})
 			end
 		end)
 	end
-end
-
--- Click, then a key: binds that key to the button, as another addon's /fok bind does, with Blizzard's
--- own helpers for chords and ignored keys (BindingUtil.lua, used by the Keybindings page).
-local listener = CreateFrame("Frame", nil, UIParent)
-listener:Hide()
-listener:EnableKeyboard(true)
-listener:SetPropagateKeyboardInput(false)
-
-local function StopListening()
-	listener:Hide()
-	ns.listening = nil
-	HelpTip:Hide(button, LISTEN_TIP)
-	ns.RefreshButton()
-end
-
-listener:SetScript("OnKeyDown", function(_, key)
-	if IsKeyPressIgnoredForBinding(key) then
-		return
-	end
-	if key == "ESCAPE" or InCombatLockdown() then
-		StopListening()
-		return
-	end
-	local chord = CreateKeyChordStringUsingMetaKeyState(key)
-	-- Replace Tackletron's key rather than add one, and say which action lost the key, as Blizzard's
-	-- Keybindings page does (KEY_UNBOUND_ERROR); another addon clears the old key the same way.
-	for _, old in ipairs({ GetBindingKey(ns.BINDING) }) do
-		SetBinding(old)
-	end
-	local taken = GetBindingAction(chord)
-	if taken ~= "" and taken ~= ns.BINDING then
-		UIErrorsFrame:AddMessage(KEY_UNBOUND_ERROR:format(GetBindingName(taken)), RED_FONT_COLOR:GetRGB())
-	end
-	SetBindingClick(chord, ns.BUTTON_NAME)
-	SaveBindings(GetCurrentBindingSet())
-	ns.db.keyTipDone = true
-	StopListening()
-	ns.ApplyBindings()
-	ns.RefreshButton()
-end)
-
-function ns.ChooseKey()
-	ns.listening = true
-	if shownTip then
-		HelpTip:Hide(button, shownTip)
-		shownTip = nil
-	end
-	HelpTip:Show(button, TipInfo(LISTEN_TIP))
-	listener:Show()
 end
 
 -- While the line is out the button shows the Interact Key's icon, as Blizzard's gamepad action buttons

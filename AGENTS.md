@@ -14,6 +14,8 @@ Client: WoW Forever 1.60.1 (build 71037, Interface 16001). Blizzard's UI source 
 
 - Shared library (`Libs/JigBoltgripToolkit`): identical to Recipe Vacuum's copy. Change it only with a MINOR bump, in step with Recipe Vacuum, until `seriouslysean/JigBoltgripToolkit` holds it; then `.pkgmeta` externals pinned to a tag (owner 2026-11-23, Recipe Vacuum `HANDOFF.md`). Ask the owner or the Recipe Vacuum session for library changes instead of editing this copy alone.
 
+- One key setting: Tackletron's binding. Bound, it is always active and equips the pole; unbound, F fishes while a pole is equipped. No checkboxes for keys, no key capture of our own (owner delegated the call, 2026-11-23).
+
 ## Layout
 
 | File | What it does |
@@ -23,7 +25,7 @@ Client: WoW Forever 1.60.1 (build 71037, Interface 16001). Blizzard's UI source 
 | `Gear.lua` | The next step: equip a pole, apply a lure where a fish got away, or cast; lure table copied from another addon (MIT) |
 | `UI.lua` | While a pole is equipped: the key's button above the cast bar (next step icon, key text), close button puts weapons back |
 | `Sound.lua` | Music, ambience and dialog lowered while a pole is equipped (temporary CVars) |
-| `Settings.lua` | Saved options; options page: Blizzard's key binding row, Quieter while fishing, commands |
+| `Settings.lua` | Saved options; options page: Blizzard's key binding row (the one key setting), Quieter while fishing, commands |
 | `Troubleshooting.lua` | `/tackletron status` |
 | `Libs/JigBoltgripToolkit` | Shared toolkit page, commands, help and copy window |
 

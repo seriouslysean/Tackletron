@@ -3,12 +3,13 @@ local addonName, ns = ...
 -- Player commands; Troubleshooting.lua adds diagnostics. One table drives the chat help and the
 -- Commands rows.
 ns.commands = ns.commands or {}
-table.insert(ns.commands, 1, { action = "", description = "Open Tackletron's options", run = function()
+function ns.OpenOptions()
 	Settings.OpenToCategory(ns.module.category:GetID())
-end })
+end
+table.insert(ns.commands, 1, { action = "", description = "Open Tackletron's options", run = ns.OpenOptions })
 
 -- Saved options, ready before PLAYER_LOGIN.
-local DEFAULTS = { quietWhileFishing = true, useInteractKey = true, useDefaultKey = true }
+local DEFAULTS = { quietWhileFishing = true }
 EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	TackletronDB = TackletronDB or {}
 	for key, value in pairs(DEFAULTS) do
@@ -32,28 +33,11 @@ function ns.InitSettings()
 	local bindingIndex = C_KeyBindings.GetBindingIndex(ns.BINDING)
 	if bindingIndex then
 		module.layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Key",
-			"Press it to cast Fishing. Press it again when the bobber splashes to hook. Optional: without one, F or your Interact Key fishes while a pole is equipped."))
+			("Optional. Your own key also equips your fishing pole. Without one, %s fishes while a pole is equipped."):format(ns.DEFAULT_KEY)))
 		local initializer = CreateKeybindingEntryInitializer(bindingIndex, true)
 		initializer:AddSearchTags(GetBindingName(ns.BINDING))
 		module.layout:AddInitializer(initializer)
 	end
-
-	local interact = Settings.RegisterAddOnSetting(module.category, addonName .. "_useInteractKey",
-		"useInteractKey", ns.db, Settings.VarType.Boolean, "Fish with my Interact Key", DEFAULTS.useInteractKey)
-	interact:SetValueChangedCallback(function()
-		ns.ApplyBindings()
-		ns.RefreshButton()
-	end)
-	Settings.CreateCheckbox(module.category, interact,
-		"While a fishing pole is equipped, your Interact Key also casts and hooks. It still talks to people and opens things when they are in reach.")
-
-	local default = Settings.RegisterAddOnSetting(module.category, addonName .. "_useDefaultKey",
-		"useDefaultKey", ns.db, Settings.VarType.Boolean, "Fish with " .. ns.DEFAULT_KEY, DEFAULTS.useDefaultKey)
-	default:SetValueChangedCallback(function()
-		ns.ApplyBindings()
-		ns.RefreshButton()
-	end)
-	Settings.CreateCheckbox(module.category, default, ("While a fishing pole is equipped and you have no Tackletron key, %s casts, hooks, and interacts with whatever is in reach. Your usual %s returns when the pole comes off."):format(ns.DEFAULT_KEY, ns.DEFAULT_KEY))
 
 	module.layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Sound"))
 	local quiet = Settings.RegisterAddOnSetting(module.category, addonName .. "_quietWhileFishing",

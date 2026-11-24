@@ -19,7 +19,7 @@ local state = {}
 local function reset()
 	state = {
 		combat = false,
-		bindings = { F = "INTERACTTARGET" }, -- key -> action, as saved in Keybindings
+		bindings = {}, -- key -> action, as saved in Keybindings (Forever binds nothing to F or Interact)
 		overrides = {}, -- key -> action while an addon overrides it
 		cvars = { SoftTargetInteract = "1", SoftTargetIconGameObject = "0", Sound_MusicVolume = "0.5",
 			Sound_AmbienceVolume = "0.5", Sound_DialogVolume = "1", Sound_SFXVolume = "1" },
@@ -90,7 +90,8 @@ end
 
 -- Client API used by the addon.
 CreateFrame = NewFrame
-GameTooltip, Settings = inert, inert
+GameTooltip = inert
+Settings = setmetatable({ OpenToCategory = function() state.optionsOpened = true end }, { __index = inert })
 UIParent = setmetatable({ GetEffectiveScale = function() return 1 end }, { __index = inert })
 -- The cast bar: Blizzard's layout places it only while it shows.
 local castBar = { x = 500, top = 100, hooks = {} }
@@ -117,7 +118,6 @@ UISpecialFrames = {}
 SlashCmdList = {}
 DEFAULT_CHAT_FRAME = inert
 ChatTypeInfo = { SYSTEM = {} }
-tContains = function(t, v) for _, x in ipairs(t) do if x == v then return true end end return false end
 strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
 bit = require("bit")
 Enum = { SoftTargetEnableFlags = { Kbm = 2 }, ItemClass = { Weapon = 2 }, ItemWeaponSubclass = { Fishingpole = 20 } }
@@ -148,15 +148,6 @@ GetBindingText = function(k) return k end
 SetOverrideBinding = function(_, _, key, action) state.overrides[key] = action end
 SetOverrideBindingClick = function(_, _, key, name) state.overrides[key] = "CLICK " .. name end
 ClearOverrideBindings = function() state.overrides = {} end
-SetBindingClick = function(key, name) state.bindings[key] = "CLICK " .. name .. ":LeftButton" end
-SetBinding = function(key, action) state.bindings[key] = action end
-GetBindingAction = function(key) return state.bindings[key] or "" end
-KEY_UNBOUND_ERROR = "Action %s is Now Unbound!"
-RED_FONT_COLOR = { GetRGB = function() return 1, 0, 0 end }
-UIErrorsFrame = { AddMessage = function(_, text) state.errors = state.errors or {}; table.insert(state.errors, text) end }
-SaveBindings, GetCurrentBindingSet = function() end, function() end
-IsKeyPressIgnoredForBinding = function(k) return k == "LSHIFT" end
-CreateKeyChordStringUsingMetaKeyState = function(k) return k end
 UnitGUID = function(unit) return unit == "softinteract" and state.soft or nil end
 UnitChannelInfo = function() if state.channel then return "Fishing", nil, nil, nil, nil, nil, nil, state.channel end end
 C_Spell = { GetSpellName = function(id) return (id == 7620 or id == 7731) and "Fishing" or nil end,
@@ -218,34 +209,21 @@ local function EquipPole()
 	FlushFrame()
 end
 
--- Interact Key routing: what F does in each situation.
+-- What F does in each situation, with no Tackletron key bound.
 do
+	local function Npc() state.soft = "Creature-0-1-2-3-4-5"; Fire("PLAYER_SOFT_INTERACT_CHANGED") end
+	local function Bobber() state.soft = "GameObject-0-1-2-3-35591-6"; Fire("PLAYER_SOFT_INTERACT_CHANGED") end
 	local rows = {
-		{ "pole off: F interacts as usual", function() end, "INTERACTTARGET" },
+		{ "pole off: F is left alone", function() end, nil },
 		{ "pole on, nothing in reach: F fishes", function() EquipPole() end, "macro" },
-		{ "pole on, NPC in reach: F interacts", function() EquipPole(); state.soft = "Creature-0-1-2-3-4-5"; Fire("PLAYER_SOFT_INTERACT_CHANGED") end, "INTERACTTARGET" },
+		{ "pole on, NPC in reach: F interacts", function() EquipPole(); Npc() end, "INTERACTTARGET" },
 		{ "line out, bobber not targeted: F does nothing", function() EquipPole(); StartChannel() end, "CLICK TackletronGuardButton" },
-		{ "line out, bobber targeted: F hooks", function() EquipPole(); StartChannel(); state.soft = "GameObject-0-1-2-3-35591-6"; Fire("PLAYER_SOFT_INTERACT_CHANGED") end, "INTERACTTARGET" },
+		{ "line out, bobber targeted: F hooks", function() EquipPole(); StartChannel(); Bobber() end, "INTERACTTARGET" },
 		{ "line in again: F fishes", function() EquipPole(); StartChannel(); StopChannel() end, "macro" },
-	}
-	for _, row in ipairs(rows) do
-		reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
-		row[2]()
-		local action = Press("F")
-		check(row[1], action == row[3])
-	end
-end
-
--- Default F when the Interact Key is unbound (Forever's default) and there is no Tackletron key.
-do
-	local rows = {
-		{ "no keys, pole off: F is left alone", function() end, nil },
-		{ "no keys, pole on: F fishes", function() EquipPole() end, "macro" },
-		{ "no keys, pole on, NPC in reach: F interacts", function() EquipPole(); state.soft = "Creature-0-1-2-3-4-5"; Fire("PLAYER_SOFT_INTERACT_CHANGED") end, "INTERACTTARGET" },
 		{ "own key G bound, pole on: F is left alone", function() state.bindings.G = "CLICK TackletronButton:LeftButton"; EquipPole() end, nil },
 	}
 	for _, row in ipairs(rows) do
-		reset(); state.bindings = {}; TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+		reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 		row[2]()
 		check(row[1], Press("F") == row[3])
 	end
@@ -328,13 +306,7 @@ do
 		GetCVar("Sound_MusicVolume") == "0.5" and GetCVar("Sound_AmbienceVolume") == "0.3")
 end
 
--- First time with a pole: the tip names F; a click then a key picks another; F is then left alone.
-local function Listener()
-	for _, f in ipairs(state.frames) do
-		if f.scripts.OnKeyDown then return f end
-	end
-end
-
+-- First time with a pole: the tip names F; right-click opens the options and retires the tip.
 do
 	reset(); state.bindings = {}; TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	HelpTip.shown = {}
@@ -343,25 +315,9 @@ do
 	check("first pole: the tip names F", tip ~= nil and tip:find("Press F to fish") ~= nil)
 	check("tip showing: F still fishes", Press("F") == "macro")
 	TackletronButton.scripts.PreClick(TackletronButton, "RightButton")
-	local listener = Listener()
-	listener.scripts.OnKeyDown(listener, "LSHIFT") -- ignored
-	listener.scripts.OnKeyDown(listener, "H")
-	check("right-click then H: H is bound and fishes, F is left alone, the tip is gone",
-		state.bindings.H == "CLICK TackletronButton:LeftButton" and Press("H") == "macro" and Press("F") == nil
-		and next(HelpTip.shown) == nil)
-end
-
--- Changing the key replaces the old one and says which action lost the new key.
-do
-	reset(); state.bindings = { G = "CLICK TackletronButton:LeftButton", W = "MOVEFORWARD" }
-	TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
-	EquipPole()
-	TackletronButton.scripts.PreClick(TackletronButton, "RightButton")
-	local listener = Listener()
-	listener.scripts.OnKeyDown(listener, "W")
-	check("change key G to W: G is freed, W fishes, and the lost Move Forward is reported",
-		state.bindings.G == nil and state.bindings.W == "CLICK TackletronButton:LeftButton"
-		and state.errors and state.errors[1]:find("MOVEFORWARD") ~= nil)
+	check("right-click: the options open, nothing is cast, the tip is gone for good",
+		state.optionsOpened and TackletronButton.attributes.macrotext == "" and next(HelpTip.shown) == nil
+		and ns.db.keyTipDone)
 end
 
 -- A key bound in Keybindings after login is picked up at once.
@@ -370,19 +326,7 @@ do
 	EquipPole()
 	state.bindings.J = "CLICK TackletronButton:LeftButton"
 	Fire("UPDATE_BINDINGS")
-	check("bound in Keybindings: F is released right away", Press("F") == nil)
-end
-
-do
-	reset(); state.bindings = {}; TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
-	ns.db.useDefaultKey = false
-	HelpTip.shown = {}
-	EquipPole(); ns.RefreshButton(); FlushFrame()
-	local tip = next(HelpTip.shown)
-	check("F turned off, no key: the tip asks for one", tip ~= nil and tip:find("press a key") ~= nil)
-	ns.db.keyTipDone = true; HelpTip.shown = {}; ns.RefreshButton()
-	TackletronButton.scripts.PreClick(TackletronButton)
-	check("tip closed, still no key: a click still asks for a key", Listener():IsShown())
+	check("bound in Keybindings: F is released right away, J fishes", Press("F") == nil and Press("J") == "macro")
 end
 
 -- The button's icon: Fishing with the line in, the Interact Key's icon while it is out.

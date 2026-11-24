@@ -87,7 +87,8 @@ Owner chose "Pole on: next step + close" and "Yes, while fishing" for the bobber
   - Changing the key added a key and silently took the new one: now the old Tackletron key is cleared and the lost action is reported with `KEY_UNBOUND_ERROR`, as Blizzard's Keybindings page does.
   - A key bound in Keybindings was picked up only on the next soft-target or equipment event: `UPDATE_BINDINGS` now reapplies when Tackletron's own keys changed.
   - Tests now model saved vs temporary CVars, reload, the skill line, key replacement and rebinding; reload and key-replace tests mutation-checked.
-  - Not changed, waiting on owner decisions: delete the range counter once measured; delete key capture and both checkboxes if the one-binding decision lands; `Place()` fallback. Known gap: removing a temp CVar also drops a temp value Blizzard's gamepad mode set (gamepad players only).
+  - Still open: delete the range counter once measured; `Place()` fallback. (Key capture and both checkboxes were removed with the one-binding decision.) Known gap: removing a temp CVar also drops a temp value Blizzard's gamepad mode set (gamepad players only).
+- Key design decided (owner 2026-11-23: "The settings i think you have enough info to make a call? You have my goals and direction aligned"). Built: one setting, Blizzard's binding row. Bound key: always active, equips, lures, casts, hooks; F untouched. Unbound: F while a pole is equipped (interacts when something is in reach). Removed: the "Fish with F" and "Fish with my Interact Key" checkboxes, Interact Key borrowing, and the click-then-key capture (it duplicated Blizzard's binding row; the Fable review flagged it). Right-click on the button now opens the options page and retires the tip. This replaces the earlier "E, tip A as fallback" and "Fish with F" option decisions. Reversible: commit before this is 40fea95.
 - Owner on settings: "Fish with f is an extremely weird setting, you're barking up the wrong tree". Proposed instead: one normal Tackletron binding that reads F out of the box, no F or Interact Key checkboxes. Awaiting the owner's answer.
 
 ## Toolkit decisions applied (2026-11-23)
@@ -130,8 +131,8 @@ Relayed by the Recipe Vacuum session; the owner's words are in Recipe Vacuum `HA
 20. Equip the pole by hand from the bags, then press the close button: your weapons come back. Same with a one-hander plus off hand.
 21. Close button while the line is out: the cast stops, then weapons come back.
 22. Fish 20+ casts at the default interact range, casting at varied distances; read the out-of-range count in `/tackletron status`.
-23. Interact Key bound, no Tackletron key, pole equipped: the key casts with nothing in reach; walk to an NPC with the pole on: it talks to them; line out: it hooks. Pole off: Interact Key unchanged. In combat with the pole on: Interact Key works as usual.
-24. Unbind the Interact Key (or turn off "Fish with my Interact Key"), no Tackletron key: equip the pole; the tip shows once on the button; click the button, press a key: it binds (also listed under Keybindings), the tip goes, the button shows the key. Escape cancels. Close the tip: it never returns.
+23. No Tackletron key: pole on, F casts with nothing in reach, talks to an NPC in reach, hooks with the line out; pole off, F is untouched; in combat with the pole on, F has its usual job.
+24. First pole: the tip names F. Right-click the button: the options page opens on Tackletron and the tip never returns. Bind a key in the Key row: the button shows it, it equips the pole with none in hand, and F is left alone.
 
 ## Known gaps
 

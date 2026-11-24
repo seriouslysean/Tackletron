@@ -280,7 +280,7 @@ do
 	check("in combat after an equip press: the key does nothing", macro == "")
 end
 
--- The close button puts back what was in hand before the pole, however the pole went on.
+-- The leave arrow puts back what was in hand before the pole, however the pole went on.
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	EquipPole() -- by hand: off hand changes first, then main hand

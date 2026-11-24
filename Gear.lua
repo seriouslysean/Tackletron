@@ -104,7 +104,7 @@ function ns.NextStep()
 	return ns.CastMacro(), "cast", ns.FISHING_SPELL_ID
 end
 
--- Remember the weapons in hand whenever no pole is, so the close button can put them back however the
+-- Remember the weapons in hand whenever no pole is, so the leave arrow can put them back however the
 -- pole went on, by the key or by hand (another addon re-equips either way; owner: "open a frame and
 -- on close will the gear again").
 local function RememberWeapons()

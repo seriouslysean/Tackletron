@@ -1,7 +1,7 @@
 -- While a pole is equipped, the key's button shows above the player's cast bar, with the next step's
 -- icon and the key on it, the way action buttons show theirs (ActionButton.lua UpdateHotkeys). It sits
--- where the cast bar appears, so it follows wherever Edit Mode puts the bar. Its close button puts the remembered weapons back.
--- The button and close button are secure, so showing and hiding waits until combat ends. A first-time
+-- where the cast bar appears, so it follows wherever Edit Mode puts the bar. The leave arrow beside it puts the remembered weapons back.
+-- The button and leave arrow are secure, so showing and hiding waits until combat ends. A first-time
 -- tip names the key.
 local _, ns = ...
 
@@ -73,11 +73,26 @@ end
 button:SetScript("OnEnter", ShowStepTooltip)
 button:SetScript("OnLeave", GameTooltip_Hide)
 
--- Blizzard's close button, made secure so its click can equip.
-local close = CreateFrame("Button", "TackletronPutBackButton", holder, "SecureActionButtonTemplate, UIPanelCloseButtonNoScripts")
-close:SetPoint("CENTER", button, "TOPRIGHT", -2, -2)
-close:SetSize(24, 24)
--- Act on release, like any close button. Without useOnKeyDown false, SecureActionButton follows
+-- Blizzard's leave button, the red arrow that leaves a vehicle or taxi (VehicleLeaveButton.xml: same
+-- size, textures and highlight), beside the fishing button; secure so its click can equip (owner
+-- 2026-11-23: "The x is weird in the icon", chose "Leave-vehicle arrow").
+local TEX = { 0.140625, 0.859375, 0.140625, 0.859375 }
+local close = CreateFrame("Button", "TackletronPutBackButton", holder, "SecureActionButtonTemplate")
+close:SetPoint("BOTTOMLEFT", button, "BOTTOMRIGHT", 6, 0)
+close:SetSize(32, 32)
+close:SetNormalTexture("Interface\\Vehicles\\UI-Vehicles-Button-Exit-Up")
+close:GetNormalTexture():SetTexCoord(unpack(TEX))
+close:SetPushedTexture("Interface\\Vehicles\\UI-Vehicles-Button-Exit-Down")
+close:GetPushedTexture():SetTexCoord(unpack(TEX))
+close:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+-- A title only, as the leave button's own tooltip (VehicleLeaveButton.lua, LEAVE_VEHICLE).
+close:SetScript("OnEnter", function(self)
+	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+	GameTooltip_SetTitle(GameTooltip, ns.WeaponsMacro() and "Put Weapons Back" or CLOSE)
+	GameTooltip:Show()
+end)
+close:SetScript("OnLeave", GameTooltip_Hide)
+-- Act on release, like Blizzard's buttons. Without useOnKeyDown false, SecureActionButton follows
 -- Cast on Key Down (on by default) and waits for a down click this button never gets (SecureTemplates.lua
 -- SecureActionButton_OnClick; another addon sets its secure buttons up the same way).
 close:RegisterForClicks("AnyUp")
@@ -89,7 +104,7 @@ close:SetScript("PreClick", function(self)
 		self:SetAttribute("macrotext", ns.WeaponsMacro() or "")
 	end
 end)
--- With no weapons remembered (the pole was already on), closing just hides the button until the pole
+-- With no weapons remembered (the pole was already on), the arrow just hides the button until the pole
 -- comes off.
 close:SetScript("PostClick", function()
 	if not ns.WeaponsMacro() then
@@ -159,7 +174,7 @@ function ns.RefreshButton()
 	if InCombatLockdown() then
 		return
 	end
-	-- Kept filled in, so the close button still works once combat has started, when PreClick can no
+	-- Kept filled in, so the leave arrow still works once combat has started, when PreClick can no
 	-- longer set it (another addon rebuilds its pole button the same way). Weapons may swap in combat on
 	-- classic-era rules; unverified on Forever.
 	ns.closeButton:SetAttribute("macrotext", ns.WeaponsMacro() or "")

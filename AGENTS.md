@@ -23,7 +23,7 @@ Client: WoW Forever 1.60.1 (build 71037, Interface 16001). Blizzard's UI source 
 | `Bindings.xml` | The key binding, under the toolkit's Keybindings header |
 | `Core.lua` | Secure button; while the line is out, the key hooks only when the bobber is soft-targeted (inert before), with a temporary soft-interact CVar |
 | `Gear.lua` | The next step: equip a pole, apply a lure where a fish got away, or cast; lure table copied from another addon (MIT) |
-| `UI.lua` | While a pole is equipped: the key's button above the cast bar (next step icon, key text), close button puts weapons back |
+| `UI.lua` | While a pole is equipped: the key's button above the cast bar (next step icon, key text), leave arrow beside it puts weapons back |
 | `Sound.lua` | Music, ambience and dialog lowered while a pole is equipped (temporary CVars) |
 | `Settings.lua` | Saved options; options page: Blizzard's key binding row (the one key setting), Quieter while fishing, commands |
 | `Troubleshooting.lua` | `/tackletron status` |
@@ -40,4 +40,4 @@ xmllint --noout Bindings.xml
 luajit tests/behavior.lua .
 ```
 
-`luacheck` comes from LuaRocks (`~/.luarocks/bin`), `luajit` from Homebrew. `tests/behavior.lua` runs the real addon files against a stand-in client and checks what the player would see: key routing, the next step, the close button, CVars, sound, the first-time key tip. Protected actions (casting, equipping, hooking) only run in the client.
+`luacheck` comes from LuaRocks (`~/.luarocks/bin`), `luajit` from Homebrew. `tests/behavior.lua` runs the real addon files against a stand-in client and checks what the player would see: key routing, the next step, the leave arrow, CVars, sound, the first-time key tip. Protected actions (casting, equipping, hooking) only run in the client.

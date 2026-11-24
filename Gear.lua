@@ -90,7 +90,7 @@ function ns.NextStep()
 			local macro = ("%s %d %d %d"):format(SLASH_EQUIP_TO_SLOT1 or "/equipslot", INVSLOT_MAINHAND, bag, slot)
 			return macro, "equip", C_Container.GetContainerItemID(bag, slot)
 		end
-	elseif ns.ZoneNeedsLure() and not ns.LureOn() then
+	elseif ns.db.useLures and ns.ZoneNeedsLure() and not ns.LureOn() then
 		local lure = FindLure()
 		if lure then
 			-- Use the lure, then the pole in the main hand (another addon Gear.lua, another addon).

@@ -9,7 +9,7 @@ end
 table.insert(ns.commands, 1, { action = "", description = "Open Tackletron's options", run = ns.OpenOptions })
 
 -- Saved options, ready before PLAYER_LOGIN.
-local DEFAULTS = { quietWhileFishing = true }
+local DEFAULTS = { quietWhileFishing = true, useLures = true }
 EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	TackletronDB = TackletronDB or {}
 	for key, value in pairs(DEFAULTS) do
@@ -38,6 +38,15 @@ function ns.InitSettings()
 		initializer:AddSearchTags(GetBindingName(ns.BINDING))
 		module.layout:AddInitializer(initializer)
 	end
+
+	module.layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Lures"))
+	local lures = Settings.RegisterAddOnSetting(module.category, addonName .. "_useLures",
+		"useLures", ns.db, Settings.VarType.Boolean, "Use a lure when fish get away", DEFAULTS.useLures)
+	lures:SetValueChangedCallback(function()
+		ns.RefreshButton()
+	end)
+	Settings.CreateCheckbox(module.category, lures,
+		"After a fish gets away, your key puts the best lure from your bags on your pole before casting, and keeps one on while you fish in that zone.")
 
 	module.layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Sound"))
 	local quiet = Settings.RegisterAddOnSetting(module.category, addonName .. "_quietWhileFishing",

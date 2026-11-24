@@ -91,6 +91,10 @@ end
 -- Client API used by the addon.
 CreateFrame = NewFrame
 GameTooltip = inert
+ActionButtonSpellAlertManager = {
+	ShowAlert = function(_, b) b.glowing = true end,
+	HideAlert = function(_, b) b.glowing = false end,
+}
 Settings = setmetatable({ OpenToCategory = function() state.optionsOpened = true end }, { __index = inert })
 UIParent = setmetatable({ GetEffectiveScale = function() return 1 end }, { __index = inert })
 -- The cast bar: Blizzard's layout places it only while it shows.
@@ -240,7 +244,13 @@ do
 	check("pole in hand: the key casts", macro == "/cast Fishing")
 	Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
 	_, macro = Press("G")
-	check("after a fish got away: the key applies the lure, then the pole", macro == "/use item:6529\n/use 16")
+	check("after a fish got away: the key applies the lure, then the pole, and the button glows",
+		macro == "/use item:6529\n/use 16" and TackletronButton.glowing)
+	ns.db.useLures = false
+	_, macro = Press("G")
+	ns.RefreshButton()
+	check("lures turned off: the key casts and nothing glows", macro == "/cast Fishing" and not TackletronButton.glowing)
+	ns.db.useLures = true
 	state.lureOn = true
 	_, macro = Press("G")
 	check("lure on: the key casts", macro == "/cast Fishing")

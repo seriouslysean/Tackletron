@@ -89,6 +89,7 @@ Owner chose "Pole on: next step + close" and "Yes, while fishing" for the bobber
   - Tests now model saved vs temporary CVars, reload, the skill line, key replacement and rebinding; reload and key-replace tests mutation-checked.
   - Still open: delete the range counter once measured; `Place()` fallback. (Key capture and both checkboxes were removed with the one-binding decision.) Known gap: removing a temp CVar also drops a temp value Blizzard's gamepad mode set (gamepad players only).
 - Key design decided (owner 2026-11-23: "The settings i think you have enough info to make a call? You have my goals and direction aligned"). Built: one setting, Blizzard's binding row. Bound key: always active, equips, lures, casts, hooks; F untouched. Unbound: F while a pole is equipped (interacts when something is in reach). Removed: the "Fish with F" and "Fish with my Interact Key" checkboxes, Interact Key borrowing, and the click-then-key capture (it duplicated Blizzard's binding row; the Fable review flagged it). Right-click on the button now opens the options page and retires the tip. This replaces the earlier "E, tip A as fallback" and "Fish with F" option decisions. Reversible: commit before this is 40fea95.
+- Lures (owner 2026-11-23): "The lure needs to be an option, and we need s good way to suggest it and know if it's needed. A logical default is when a fish got away because a lure will absolutely help. Fishing not high enough is an unknown to me". Built: "Use a lure when fish get away" (default on). Suggestion: when the next press is a lure, the button shows the lure's icon and Blizzard's action-button glow (`ActionButtonSpellAlertManager:ShowAlert`). "Requires Fishing" is not used (unverified on Forever).
 - Owner on settings: "Fish with f is an extremely weird setting, you're barking up the wrong tree". Proposed instead: one normal Tackletron binding that reads F out of the box, no F or Interact Key checkboxes. Awaiting the owner's answer.
 
 ## Toolkit decisions applied (2026-11-23)
@@ -132,6 +133,7 @@ Relayed by the Recipe Vacuum session; the owner's words are in Recipe Vacuum `HA
 21. Close button while the line is out: the cast stops, then weapons come back.
 22. Fish 20+ casts at the default interact range, casting at varied distances; read the out-of-range count in `/tackletron status`.
 23. No Tackletron key: pole on, F casts with nothing in reach, talks to an NPC in reach, hooks with the line out; pole off, F is untouched; in combat with the pole on, F has its usual job.
+25. After "Your fish got away!" with a lure in your bags: the button shows the lure and glows; one press applies it, the glow stops, the next press casts. With "Use a lure when fish get away" off: no glow, the key just casts.
 24. First pole: the tip names F. Right-click the button: the options page opens on Tackletron and the tip never returns. Bind a key in the Key row: the button shows it, it equips the pole with none in hand, and F is left alone.
 
 ## Known gaps

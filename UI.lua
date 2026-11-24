@@ -148,6 +148,13 @@ end
 function ns.RefreshButton()
 	local _, step, id = ns.NextStep()
 	button.icon:SetTexture(StepIcon(step, id))
+	-- A lure is suggested the way Blizzard suggests an action: the button shows the lure and glows
+	-- (the action bar's spell alert, ActionButtonSpellAlerts.lua).
+	if step == "lure" then
+		ActionButtonSpellAlertManager:ShowAlert(button)
+	else
+		ActionButtonSpellAlertManager:HideAlert(button)
+	end
 	button.HotKey:SetText(ns.fishingKey and GetBindingText(ns.fishingKey, 1) or "")
 	if InCombatLockdown() then
 		return

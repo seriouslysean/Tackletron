@@ -141,20 +141,20 @@ end
 local lureSquare, foodSquare = ItemSquare(), ItemSquare()
 ns.lureSquare, ns.foodSquare = lureSquare, foodSquare
 
--- Right-click the lure turns "Use a lure when fish get away" on and off, shown the way the pet bar shows
--- autocast: corner marks on a button that can be toggled, circling lights while it is on
--- (PetActionBar.lua, the template's own AutoCastOverlay). Left-click still uses the lure.
-local LURE_AUTO_ON = "Right-click to stop using this when fish get away."
-local LURE_AUTO_OFF = "Right-click to use this when fish get away."
+-- Right-click the lure steps through when the key uses it: always, when fish get away, never. Shown
+-- the way the pet bar shows autocast (PetActionBar.lua, the template's own AutoCastOverlay): corner
+-- marks while the key may use it, circling lights for always. The change is announced where the game
+-- puts its own yellow notices. Left-click still uses the lure.
+local LURE_CHANGE_HINT = "Right-click to change."
 
 lureSquare:SetAttribute("type", nil)
 lureSquare:SetAttribute("type1", "macro")
-lureSquare.AutoCastOverlay:Show()
 lureSquare:SetScript("PostClick", function(self, mouseButton)
 	self:SetChecked(false)
 	if mouseButton == "RightButton" then
-		ns.db.useLures = not ns.db.useLures
+		ns.db.lureMode = ns.db.lureMode % #ns.LURE_MODES + 1
 		ns.RefreshButton()
+		UIErrorsFrame:AddMessage(ns.LURE_MODE_LABEL:format(ns.LURE_MODES[ns.db.lureMode]), YELLOW_FONT_COLOR:GetRGB())
 		if GameTooltip:IsOwned(self) then
 			self:GetScript("OnEnter")(self)
 		end
@@ -162,8 +162,9 @@ lureSquare:SetScript("PostClick", function(self, mouseButton)
 end)
 lureSquare:HookScript("OnEnter", function(self)
 	if self.item then
-		GameTooltip:AddLine(ns.db.useLures and LURE_AUTO_ON or LURE_AUTO_OFF, GREEN_FONT_COLOR.r, GREEN_FONT_COLOR.g,
-			GREEN_FONT_COLOR.b)
+		GameTooltip:AddLine(" ")
+		GameTooltip:AddLine(ns.LURE_MODE_LABEL:format(ns.LURE_MODES[ns.db.lureMode]), HIGHLIGHT_FONT_COLOR:GetRGB())
+		GameTooltip:AddLine(LURE_CHANGE_HINT, GREEN_FONT_COLOR:GetRGB())
 		GameTooltip:Show()
 	end
 end)
@@ -281,8 +282,9 @@ function ns.RefreshButton()
 	-- spell alert (owner 2026-11-23: "The glow is pretty annoying though, can it just be highlighted",
 	-- then "we need the bauble to glow when it's needed, and then auto apply based on the setting").
 	-- Marked whether or not the key applies lures; the setting only decides that.
-	lureSquare.NewActionTexture:SetShown(ns.ZoneNeedsLure() and not ns.LureOn())
-	lureSquare.AutoCastOverlay:ShowAutoCastEnabled(ns.db.useLures)
+	lureSquare.NewActionTexture:SetShown(not ns.LureOn() and (ns.ZoneNeedsLure() or ns.db.lureMode == ns.LURE_ALWAYS))
+	lureSquare.AutoCastOverlay:SetShown(ns.db.lureMode ~= ns.LURE_NEVER)
+	lureSquare.AutoCastOverlay:ShowAutoCastEnabled(ns.db.lureMode == ns.LURE_ALWAYS)
 	button.HotKey:SetText(ns.fishingKey and GetBindingText(ns.fishingKey, 1) or "")
 	UpdateActive()
 	UpdateCombatTip()

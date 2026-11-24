@@ -48,7 +48,7 @@ local function NewFrame(_, name)
 	f.Count = { SetText = function(self, text) self.text = text end }
 	f.cooldown = {}
 	f.NewActionTexture = { SetShown = function(_, v) f.highlighted = v and true or false end }
-	f.AutoCastOverlay = { Show = function() end, ShowAutoCastEnabled = function(_, v) f.autoOn = v end }
+	f.AutoCastOverlay = { SetShown = function(_, v) f.autoMarks = v end, ShowAutoCastEnabled = function(_, v) f.autoOn = v end }
 	function f:SetChecked(v) self.checked = v and true or false end
 	function f:SetScript(event, fn) self.scripts[event] = fn end
 	function f:GetScript(event) return self.scripts[event] end
@@ -97,6 +97,8 @@ end
 -- Client API used by the addon.
 CreateFrame = NewFrame
 GameTooltip = inert
+UIErrorsFrame = { AddMessage = function(_, text) state.screen = text end }
+YELLOW_FONT_COLOR = { GetRGB = function() return 1, 1, 0 end }
 Settings = setmetatable({ OpenToCategory = function() state.optionsOpened = true end }, { __index = inert })
 UIParent = setmetatable({ GetEffectiveScale = function() return 1 end }, { __index = inert })
 -- The cast bar: Blizzard's layout places it only while it shows.
@@ -254,19 +256,21 @@ do
 	_, macro = Press("G")
 	check("after a fish got away: the lure's square is highlighted and the key applies the lure, then the pole",
 		macro == "/use item:6529\n/use 16" and ns.lureSquare.highlighted)
-	ns.db.useLures = false
+	ns.db.lureMode = ns.LURE_NEVER
 	_, macro = Press("G")
 	ns.RefreshButton()
-	check("lures turned off: the key casts; the lure's square stays highlighted", macro == "/cast Fishing" and ns.lureSquare.highlighted)
-	ns.db.useLures = true
-	ns.lureSquare.scripts.PostClick(ns.lureSquare, "RightButton")
-	_, macro = Press("G")
-	check("right-click on the lure turns its automatic use off: the key casts and the lights stop",
-		ns.db.useLures == false and macro == "/cast Fishing" and ns.lureSquare.autoOn == false)
+	check("lures set to never: the key casts; the lure's square stays highlighted, with no corner marks",
+		macro == "/cast Fishing" and ns.lureSquare.highlighted and ns.lureSquare.autoMarks == false)
 	ns.lureSquare.scripts.PostClick(ns.lureSquare, "LeftButton")
-	check("left-click on the lure leaves the setting alone", ns.db.useLures == false)
+	check("left-click on the lure leaves the setting alone", ns.db.lureMode == ns.LURE_NEVER)
+	state.screen = nil
 	ns.lureSquare.scripts.PostClick(ns.lureSquare, "RightButton")
-	check("right-click again turns it back on, with the lights", ns.db.useLures == true and ns.lureSquare.autoOn == true)
+	check("right-click on the lure steps never to always, lights on, and says so on screen",
+		ns.db.lureMode == ns.LURE_ALWAYS and ns.lureSquare.autoOn == true and state.screen == "Lures: Always")
+	ns.lureSquare.scripts.PostClick(ns.lureSquare, "RightButton")
+	check("right-click again: when fish get away, corner marks without lights",
+		ns.db.lureMode == ns.LURE_NEEDED and ns.lureSquare.autoMarks == true and ns.lureSquare.autoOn == false
+			and state.screen == "Lures: When fish get away")
 	check("only a left-click uses the lure", ns.lureSquare.attributes.type == nil and ns.lureSquare.attributes.type1 == "macro")
 	state.lureOn = true
 	Fire("UNIT_INVENTORY_CHANGED", "player")
@@ -277,6 +281,12 @@ do
 	_, macro = Press("G")
 	check("lure worn off, no fish got away since: the key casts and nothing is highlighted",
 		macro == "/cast Fishing" and not ns.lureSquare.highlighted)
+	ns.db.lureMode = ns.LURE_ALWAYS
+	_, macro = Press("G")
+	ns.RefreshButton()
+	check("lures set to always: the key applies one with no fish lost, and the square is highlighted",
+		macro == "/use item:6529\n/use 16" and ns.lureSquare.highlighted)
+	ns.db.lureMode = ns.LURE_NEEDED
 	Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
 	_, macro = Press("G")
 	check("a fish got away again: the key applies a lure again", macro == "/use item:6529\n/use 16")

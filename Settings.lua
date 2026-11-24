@@ -9,9 +9,19 @@ end
 table.insert(ns.commands, 1, { action = "", description = "Open Tackletron's options", run = ns.OpenOptions })
 
 -- Saved options, ready before PLAYER_LOGIN.
-local DEFAULTS = { quietWhileFishing = true, useLures = true }
+-- When the key puts a lure on the pole. Right-clicking the lure's square steps through these too.
+ns.LURE_ALWAYS, ns.LURE_NEEDED, ns.LURE_NEVER = 1, 2, 3
+ns.LURE_MODES = { "Always", "When fish get away", "Never" }
+ns.LURE_MODE_LABEL = "Lures: %s"
+
+local DEFAULTS = { quietWhileFishing = true, lureMode = ns.LURE_NEEDED }
 EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	TackletronDB = TackletronDB or {}
+	-- Before the three lure settings there was one switch.
+	if TackletronDB.useLures == false then
+		TackletronDB.lureMode = ns.LURE_NEVER
+	end
+	TackletronDB.useLures = nil
 	for key, value in pairs(DEFAULTS) do
 		if TackletronDB[key] == nil then
 			TackletronDB[key] = value
@@ -40,13 +50,18 @@ function ns.InitSettings()
 	end
 
 	module.layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Lures"))
-	local lures = Settings.RegisterAddOnSetting(module.category, addonName .. "_useLures",
-		"useLures", ns.db, Settings.VarType.Boolean, "Use a lure when fish get away", DEFAULTS.useLures)
+	local lures = Settings.RegisterAddOnSetting(module.category, addonName .. "_lureMode",
+		"lureMode", ns.db, Settings.VarType.Number, "Use Lures", DEFAULTS.lureMode)
 	lures:SetValueChangedCallback(function()
 		ns.RefreshButton()
 	end)
-	Settings.CreateCheckbox(module.category, lures,
-		"After a fish gets away, the lure beside the button lights up, and your key puts it on your pole before casting. When it wears off, you get another only if a fish gets away again. Right-click the lure to turn this on or off.")
+	Settings.CreateDropdown(module.category, lures, function()
+		local container = Settings.CreateControlTextContainer()
+		for mode, label in ipairs(ns.LURE_MODES) do
+			container:Add(mode, label)
+		end
+		return container:GetData()
+	end, "When your key puts the lure beside the button on your pole before casting: whenever the pole has none, or only after a fish gets away. A lure put on after a fish gets away is replaced only if one gets away again. Right-click the lure to change this.")
 
 	module.layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Sound"))
 	local quiet = Settings.RegisterAddOnSetting(module.category, addonName .. "_quietWhileFishing",

@@ -120,6 +120,11 @@ function ns.LureMacro(lure)
 	return ("%s item:%d\n%s %d"):format(use, lure, use, INVSLOT_MAINHAND)
 end
 
+function ns.KeyAppliesLure()
+	local mode = ns.db.lureMode
+	return not ns.LureOn() and (mode == ns.LURE_ALWAYS or mode == ns.LURE_NEEDED and ns.ZoneNeedsLure())
+end
+
 -- The next press: macro text, plus what it does ("equip", "lure", "cast" or "hook") and the item or
 -- spell for its icon. No macro while the line is out: the key hooks then, and a click must not recast.
 function ns.NextStep()
@@ -132,7 +137,7 @@ function ns.NextStep()
 			local macro = ("%s %d %d %d"):format(SLASH_EQUIP_TO_SLOT1 or "/equipslot", INVSLOT_MAINHAND, bag, slot)
 			return macro, "equip", C_Container.GetContainerItemID(bag, slot)
 		end
-	elseif ns.db.useLures and ns.ZoneNeedsLure() and not ns.LureOn() then
+	elseif ns.KeyAppliesLure() then
 		local lure = ns.FindLure()
 		if lure then
 			return ns.LureMacro(lure), "lure", lure

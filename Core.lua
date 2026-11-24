@@ -85,7 +85,7 @@ end
 -- Temporary CVars, never saved (C_CVar.SetTempCVar), undone with RemoveTempCVar as Blizzard's gamepad
 -- code does (Blizzard_Gamepad/Core.lua), so players need not change a setting:
 -- while a pole is equipped, soft interact for keyboard and mouse, so the Interact Key action reaches the
--- bobber and an NPC or object in reach (Enable Interact Key is off by default, Controls.lua);
+-- bobber (Enable Interact Key is off by default, Controls.lua);
 -- while the line is out, Blizzard's interact icon for game objects (Accessibility's Interact Key Icons),
 -- which marks the bobber.
 local function WantedCVars()
@@ -142,14 +142,11 @@ local function FishingKeys()
 	return own, borrowed
 end
 
-local function SomethingToInteract()
-	return UnitGUID("softinteract") ~= nil
-end
-
 -- Points every fishing key at the right action, out of combat:
 -- line out: the Interact Key action when the bobber is targeted, otherwise the inert guard;
--- otherwise the default key interacts while an NPC or object is in reach and presses Tackletron's
--- button when nothing is. Own keys are bound to the button already.
+-- otherwise the default key presses Tackletron's button, whatever is in reach (owner 2026-11-23, after
+-- F targeted nearby players: "With a pole we need it to only fish"). Own keys are bound to the button
+-- already.
 -- In combat the secure owner has dropped every override, so the default key has its usual job.
 local function ApplyBindings()
 	if InCombatLockdown() then
@@ -173,15 +170,8 @@ local function ApplyBindings()
 			end
 		end
 	else
-		-- With something in reach, the default key interacts, so F works like an Interact Key while
-		-- fishing; with nothing in reach, it presses the button.
-		local inReach = SomethingToInteract()
 		for _, key in ipairs(borrowed) do
-			if inReach then
-				SetOverrideBinding(owner, true, key, "INTERACTTARGET")
-			else
-				SetOverrideBindingClick(owner, true, key, ns.BUTTON_NAME)
-			end
+			SetOverrideBindingClick(owner, true, key, ns.BUTTON_NAME)
 		end
 	end
 end
@@ -233,8 +223,8 @@ events:SetScript("OnEvent", function(_, event, arg1)
 		if ns.hooking then
 			bobberSeen = bobberSeen or ns.BobberTargeted()
 		end
-		-- Soft targets change constantly while moving; only a pole in hand makes them matter.
-		if ns.hooking or ns.PoleEquipped() then
+		-- Soft targets change constantly while moving; only the bobber matters, while the line is out.
+		if ns.hooking then
 			ApplyBindings()
 		end
 		return

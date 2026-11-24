@@ -220,7 +220,7 @@ do
 	local rows = {
 		{ "pole off: F is left alone", function() end, nil },
 		{ "pole on, nothing in reach: F fishes", function() EquipPole() end, "macro" },
-		{ "pole on, NPC in reach: F interacts", function() EquipPole(); Npc() end, "INTERACTTARGET" },
+		{ "pole on, NPC in reach: F still fishes", function() EquipPole(); Npc() end, "macro" },
 		{ "line out, bobber not targeted: F does nothing", function() EquipPole(); StartChannel() end, "CLICK TackletronGuardButton" },
 		{ "line out, bobber targeted: F hooks", function() EquipPole(); StartChannel(); Bobber() end, "INTERACTTARGET" },
 		{ "line in again: F fishes", function() EquipPole(); StartChannel(); StopChannel() end, "macro" },

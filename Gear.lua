@@ -81,55 +81,30 @@ function ns.ZoneNeedsLure()
 	return zone ~= nil and needsLure[zone] or false
 end
 
--- Food that raises Fishing, read from the game: a consumable whose use spell says how much Fishing it
--- gives ("... gain 8 Fishing Skill for 15 min", Bristle Whisker Catfish's Nutritious Food, owner's
--- screenshots 2026-11-23). No food list is kept; no fishing addon checked has one. Lures say Fishing
--- too, so the lure table is left out. Item ID -> skill gained, or false; kept once the text is loaded.
-local foodBonus = {}
-local lureIDs = {}
-for _, lure in ipairs(LURES) do
-	lureIDs[lure.id] = true
-end
-local loading = {}
+-- Food that raises Fishing, best first: bonus = Fishing gained, level = level needed to eat it. No API
+-- says what a food's buff gives, and its use text can't be matched across languages (owner 2026-11-23:
+-- "That doesn't work for locales, we need to use game data"), so the list comes from Blizzard's data
+-- tables for build 1.60.1.71037 (wago.tools DB2): SpellEffect rows with the skill aura (30) on Fishing
+-- (356) give the Well Fed buff 1249521; the use spells that trigger it, through ItemEffect and
+-- ItemXItemEffect, give the items; levels from ItemSparse. Amounts are the ones the owner's client
+-- printed for the same six items.
+local FOODS = {
+	{ id = 13930, bonus = 18, level = 35 }, -- Filet of Redgill
+	{ id = 8957, bonus = 18, level = 45 }, -- Spinefin Halibut
+	{ id = 4594, bonus = 12, level = 25 }, -- Rockscale Cod
+	{ id = 4593, bonus = 8, level = 15 }, -- Bristle Whisker Catfish
+	{ id = 5476, bonus = 5, level = 5 }, -- Fillet of Frenzy
+	{ id = 6316, bonus = 3, level = 5 }, -- Loch Frenzy Delight
+}
 
-local function FoodBonus(itemID)
-	if foodBonus[itemID] ~= nil then
-		return foodBonus[itemID]
-	end
-	local _, _, _, _, _, classID = C_Item.GetItemInfoInstant(itemID)
-	local _, spellID = C_Item.GetItemSpell(itemID)
-	if classID ~= Enum.ItemClass.Consumable or lureIDs[itemID] or not spellID or not ns.FishingName() then
-		foodBonus[itemID] = false
-		return false
-	end
-	local text = C_Spell.GetSpellDescription(spellID)
-	if not text or text == "" then
-		-- Not loaded yet: look again when it is (Blizzard's SpellMixin).
-		if not loading[spellID] then
-			loading[spellID] = true
-			Spell:CreateFromSpellID(spellID):ContinueOnSpellLoad(function()
-				ns.RefreshButton()
-			end)
-		end
-		return false
-	end
-	foodBonus[itemID] = tonumber(text:match("(%d+) " .. ns.FishingName())) or false
-	return foodBonus[itemID]
-end
-
--- The food in the bags that gives the most Fishing.
+-- The best Fishing food in the bags the character can eat.
 function ns.FindFood()
-	local best, bestBonus
-	for bag = BACKPACK_CONTAINER, NUM_BAG_SLOTS do
-		for slot = 1, C_Container.GetContainerNumSlots(bag) do
-			local itemID = C_Container.GetContainerItemID(bag, slot)
-			local bonus = itemID and FoodBonus(itemID)
-			if bonus and (not bestBonus or bonus > bestBonus) then
-				best, bestBonus = itemID, bonus
-			end
+	local level = UnitLevel("player")
+	for _, food in ipairs(FOODS) do
+		if food.level <= level and C_Item.GetItemCount(food.id) > 0 then
+			return food.id
 		end
 	end
-	return best
 end
 
 function ns.FoodMacro(food)

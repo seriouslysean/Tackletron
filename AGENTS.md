@@ -22,7 +22,7 @@ Client: WoW Forever 1.60.1 (build 71037, Interface 16001). Blizzard's UI source 
 |---|---|
 | `Bindings.xml` | The key binding, under the toolkit's Keybindings header |
 | `Core.lua` | Secure button; while the line is out, the key hooks only when the bobber is soft-targeted (inert before), with a temporary soft-interact CVar |
-| `Gear.lua` | The next step: equip a pole, apply a lure where a fish got away, or cast; lure table copied from another addon (MIT); Fishing food found from its use text |
+| `Gear.lua` | The next step: equip a pole, apply a lure where a fish got away, or cast; lure table copied from another addon (MIT); Fishing food table from Blizzard's data tables |
 | `UI.lua` | While a pole is equipped: the key's button above the cast bar (Fishing's icon, key text), squares for the best lure (highlighted when one is needed) and the best Fishing food in the bags, leave arrow beside it puts weapons back |
 | `Sound.lua` | Music, ambience and dialog lowered while a pole is equipped (temporary CVars) |
 | `Settings.lua` | Saved options; options page: Blizzard's key binding row (the one key setting), Quieter while fishing, commands |

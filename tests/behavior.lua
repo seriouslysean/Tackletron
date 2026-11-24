@@ -46,6 +46,7 @@ local function NewFrame(_, name)
 	f.icon = { SetTexture = function(self, texture) self.texture = texture end }
 	f.HotKey = { SetText = function(self, text) self.text = text end }
 	f.Count = { SetText = function(self, text) self.text = text end }
+	f.cooldown = {}
 	f.NewActionTexture = { SetShown = function(_, v) f.highlighted = v and true or false end }
 	function f:SetChecked(v) self.checked = v and true or false end
 	function f:SetScript(event, fn) self.scripts[event] = fn end
@@ -171,6 +172,11 @@ C_Container = {
 C_SkillInfo = { GetSkillLineInfoByID = function(id) return id == 356 and { rank = state.rank or 60 } or nil end }
 C_PaperDollInfo = { GetTemporaryEnchantmentInfo = function() return state.lureOn and {} or nil end }
 UnitLevel = function() return state.level or 20 end
+GetTime = function() return state.now or 1000 end
+GetWeaponEnchantInfo = function() return state.lureOn, state.lureOn and (state.lureMs or 600000) or nil end
+C_UnitAuras = { GetPlayerAuraBySpellID = function(id) return id == 1249521 and state.fed or nil end }
+CooldownFrame_Set = function(cooldown, start, duration) cooldown.start, cooldown.duration = start, duration end
+CooldownFrame_Clear = function(cooldown) cooldown.start, cooldown.duration = nil, nil end
 C_Map = { GetBestMapForUnit = function() return state.map end }
 
 -- Load the addon as the client does: TOC order, shared namespace.
@@ -406,6 +412,30 @@ do
 	state.bags[0][2] = nil
 	Fire("BAG_UPDATE_DELAYED")
 	check("no lure: the food square moves next to the fishing button", ns.foodSquare.point[2] == TackletronButton)
+end
+
+-- A lure on the pole and Well Fed show as the time left on their squares.
+do
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	EquipPole()
+	check("no lure on, not fed: no time on either square",
+		ns.lureSquare.cooldown.duration == nil and ns.foodSquare.cooldown.duration == nil)
+	state.lureOn = true
+	Fire("UNIT_INVENTORY_CHANGED", "player")
+	check("lure on the pole: its square counts down ten minutes", ns.lureSquare.cooldown.duration == 600)
+	state.now, state.lureMs = 1300, 300000
+	Fire("UNIT_INVENTORY_CHANGED", "player")
+	check("five minutes later: the same sweep, not a new one",
+		ns.lureSquare.cooldown.start == 1000 and ns.lureSquare.cooldown.duration == 600)
+	state.fed = { duration = 900, expirationTime = 2100 }
+	Fire("UNIT_AURA", "player")
+	check("Well Fed: the food square counts down from when it began",
+		ns.foodSquare.cooldown.start == 1200 and ns.foodSquare.cooldown.duration == 900)
+	state.lureOn, state.fed = false, nil
+	Fire("UNIT_INVENTORY_CHANGED", "player")
+	Fire("UNIT_AURA", "player")
+	check("lure worn off and no longer fed: the time is gone from both",
+		ns.lureSquare.cooldown.duration == nil and ns.foodSquare.cooldown.duration == nil)
 end
 
 -- The button keeps Fishing's icon, unmarked, while the line is out; the cast bar shows it.

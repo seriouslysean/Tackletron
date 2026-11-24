@@ -97,6 +97,9 @@ local FOODS = {
 	{ id = 6316, bonus = 3, level = 5 }, -- Loch Frenzy Delight
 }
 
+-- The one buff every Fishing food gives (see the table above).
+ns.WELL_FED = 1249521
+
 -- The best Fishing food in the bags the character can eat.
 function ns.FindFood()
 	local level = UnitLevel("player")

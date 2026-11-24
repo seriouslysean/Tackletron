@@ -50,11 +50,9 @@ local function Fields(value)
 	return table.concat(parts, " ")
 end
 
-local WELL_FED = 1249521
-
 local function Probe()
 	local skill = C_SkillInfo.GetSkillLineInfoByID(356)
-	local fed = C_UnitAuras.GetPlayerAuraBySpellID(WELL_FED)
+	local fed = C_UnitAuras.GetPlayerAuraBySpellID(ns.WELL_FED)
 	local lines = {
 		"Tackletron probe, client " .. table.concat({ GetBuildInfo() }, " ", 1, 4),
 		"Pole equipped: " .. tostring(ns.PoleEquipped()),

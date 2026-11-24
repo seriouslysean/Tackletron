@@ -163,6 +163,34 @@ local function UpdateSquares()
 	end
 end
 
+-- A lure on the pole or Well Fed from Fishing food shows on its square as the time left: the action
+-- button's own cooldown sweep and countdown (owner 2026-11-23: "We should probably show the buff is
+-- applied somehow? Same with the lure"). The client gives a lure's time left but not its length, so the
+-- sweep starts from when the lure is first seen.
+local lureStart, lureLength, lureEnd
+
+local function UpdateActive()
+	local hasLure, msLeft = GetWeaponEnchantInfo()
+	if hasLure and ns.PoleEquipped() and msLeft then
+		local ends = GetTime() + msLeft / 1000
+		-- A new or refreshed lure ends at a different time.
+		if not lureEnd or math.abs(ends - lureEnd) > 2 then
+			lureStart, lureLength, lureEnd = GetTime(), msLeft / 1000, ends
+		end
+		CooldownFrame_Set(lureSquare.cooldown, lureStart, lureLength, true)
+	else
+		lureEnd = nil
+		CooldownFrame_Clear(lureSquare.cooldown)
+	end
+	local fed = C_UnitAuras.GetPlayerAuraBySpellID(ns.WELL_FED)
+	-- Aura numbers can be secret in restricted areas; then the time isn't shown.
+	if fed and fed.duration and not (issecretvalue and issecretvalue(fed.duration)) and fed.duration > 0 then
+		CooldownFrame_Set(foodSquare.cooldown, fed.expirationTime - fed.duration, fed.duration, true)
+	else
+		CooldownFrame_Clear(foodSquare.cooldown)
+	end
+end
+
 -- The first time a pole is in hand: one Blizzard tutorial tip on the button, naming the key that
 -- fishes, so F is never taken over unannounced. Shown until the player closes it or opens the options
 -- by right-clicking. A plain white sentence, worded like Blizzard's own tips ("Right-click to favorite a
@@ -228,6 +256,7 @@ function ns.RefreshButton()
 	-- Marked whether or not the key applies lures; the setting only decides that.
 	lureSquare.NewActionTexture:SetShown(ns.ZoneNeedsLure() and not ns.LureOn())
 	button.HotKey:SetText(ns.fishingKey and GetBindingText(ns.fishingKey, 1) or "")
+	UpdateActive()
 	UpdateCombatTip()
 	if InCombatLockdown() then
 		return
@@ -263,3 +292,8 @@ events:SetScript("OnEvent", function(_, event)
 	end
 	ns.RefreshButton()
 end)
+
+-- Well Fed coming or going. Auras change constantly in combat, so only the sweeps are updated.
+local auras = CreateFrame("Frame")
+auras:RegisterUnitEvent("UNIT_AURA", "player")
+auras:SetScript("OnEvent", UpdateActive)

@@ -76,7 +76,9 @@ button:SetScript("OnLeave", GameTooltip_Hide)
 -- 2026-11-23: "The x is weird in the icon", chose "Leave-vehicle arrow").
 local TEX = { 0.140625, 0.859375, 0.140625, 0.859375 }
 local close = CreateFrame("Button", "TackletronPutBackButton", holder, "SecureActionButtonTemplate")
-close:SetPoint("BOTTOMLEFT", button, "BOTTOMRIGHT", 6, 0)
+-- Centered on the icon: the action button's frame is taller than the art it draws, so lining up the
+-- bottoms left the arrow sitting low (owner's screenshot, "It's not aligned").
+close:SetPoint("LEFT", button.icon, "RIGHT", 6, 0)
 close:SetSize(32, 32)
 close:SetNormalTexture("Interface\\Vehicles\\UI-Vehicles-Button-Exit-Up")
 close:GetNormalTexture():SetTexCoord(unpack(TEX))

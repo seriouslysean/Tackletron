@@ -44,6 +44,7 @@ local function NewFrame(_, name)
 	local f = { scripts = {}, attributes = {}, events = {}, shown = true, name = name }
 	f.icon = { SetTexture = function(self, texture) self.texture = texture end }
 	f.HotKey = { SetText = function(self, text) self.text = text end }
+	function f:SetChecked(v) self.checked = v and true or false end
 	function f:SetScript(event, fn) self.scripts[event] = fn end
 	function f:GetScript(event) return self.scripts[event] end
 	function f:HookScript() end
@@ -348,16 +349,16 @@ do
 	check("bound in Keybindings: F is released right away, J fishes", Press("F") == nil and Press("J") == "macro")
 end
 
--- The button's icon: Fishing with the line in, the Interact Key's icon while it is out.
+-- The button keeps Fishing's icon and is checked while the line is out, like an action button mid-cast.
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	EquipPole()
 	local before = TackletronButton.icon.texture
 	StartChannel()
-	local during = TackletronButton.icon.texture
+	local during, checked = TackletronButton.icon.texture, TackletronButton.checked
 	StopChannel()
-	check("button icon: Fishing, then Interact while the line is out, then Fishing",
-		before == "fishing icon" and during == "Interface\\Cursor\\Interact" and TackletronButton.icon.texture == "fishing icon")
+	check("button: Fishing's icon throughout, checked only while the line is out",
+		before == "fishing icon" and during == "fishing icon" and checked and not TackletronButton.checked)
 end
 
 -- First login, bar never shown: the button sits on the bar's container, not on the pointless bar.

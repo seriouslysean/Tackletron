@@ -48,11 +48,11 @@ PlayerCastingBarFrame:HookScript("OnShow", function(bar)
 	end
 end)
 
--- Clicking a CheckButton checks it; an action button only flashes.
+-- Clicking a CheckButton checks it; an action button is checked only while its action runs.
 -- After each press the macro is emptied, so a press in combat, where PreClick can't pick the step,
 -- does nothing instead of repeating a stale equip or lure.
 button:SetScript("PostClick", function(self)
-	self:SetChecked(false)
+	self:SetChecked(ns.IsHooking())
 	if not InCombatLockdown() then
 		self:SetAttribute("macrotext", "")
 	end
@@ -61,10 +61,8 @@ end)
 local function ShowStepTooltip(self)
 	local _, step, id = ns.NextStep()
 	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-	if step == "hook" then
-		GameTooltip_SetTitle(GameTooltip, GetBindingName("INTERACTTARGET"))
-	elseif step == "cast" then
-		GameTooltip:SetSpellByID(id)
+	if step == "hook" or step == "cast" then
+		GameTooltip:SetSpellByID(ns.FISHING_SPELL_ID)
 	else
 		GameTooltip:SetItemByID(id)
 	end
@@ -146,16 +144,9 @@ local function UpdateKeyTip()
 	end
 end
 
--- While the line is out the button shows the Interact Key's icon, as Blizzard's gamepad action buttons
--- do for interact (Blizzard_GamepadActionBars/ActionBarButton.xml SpecialActionIcon).
-local INTERACT_ICON = "Interface\\Cursor\\Interact"
-
 local function StepIcon(step, id)
-	if step == "hook" then
-		return INTERACT_ICON
-	end
-	if step == "cast" then
-		return C_Spell.GetSpellTexture(id)
+	if step == "hook" or step == "cast" then
+		return C_Spell.GetSpellTexture(ns.FISHING_SPELL_ID)
 	end
 	return C_Item.GetItemIconByID(id)
 end
@@ -163,6 +154,10 @@ end
 function ns.RefreshButton()
 	local _, step, id = ns.NextStep()
 	button.icon:SetTexture(StepIcon(step, id))
+	-- While the line is out the button keeps Fishing's icon and is checked, as an action button is
+	-- while its spell is being cast (ActionButton.lua UpdateState: IsCurrentAction sets it checked).
+	-- Owner 2026-11-23: "The fixing icon changing to the interavtv is weird ... keep the fishing icon".
+	button:SetChecked(step == "hook")
 	-- A lure is suggested the way Blizzard suggests an action: the button shows the lure and glows
 	-- (the action bar's spell alert, ActionButtonSpellAlerts.lua).
 	if step == "lure" then

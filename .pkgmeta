@@ -4,4 +4,5 @@ package-as: Tackletron
 ignore:
   - AGENTS.md
   - CLAUDE.md
+  - docs
   - tests

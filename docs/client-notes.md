@@ -1,0 +1,45 @@
+# Client notes
+
+What WoW Forever 1.60.1 (build 71037) does, as seen in the client or read in Blizzard's UI source ([Gethe/wow-ui-source, `forever`](https://github.com/Gethe/wow-ui-source/tree/forever), commit 734f065). "Seen in game" means the owner saw it in the client; everything else is read from source or data and says so.
+
+## Casting and hooking
+
+- Fishing is spell 7620; casting by name uses the highest rank known. Each rank has its own spell ID, so the channel is recognized by comparing the channelled spell's name with the game's own name for 7620.
+- A secure button with `type=macro` and `/cast <name>` casts Fishing. Seen in game.
+- While the line is out, the bobber is a GameObject and becomes the soft interact target (`UnitGUID("softinteract")`, `PLAYER_SOFT_INTERACT_CHANGED`). The Interact Key action (`INTERACTTARGET`) on it hooks and loots. Seen in game.
+- With nothing soft-targeted, `INTERACTTARGET` acts on the current target, so the key is pointed at an inert button until the bobber is the soft target.
+- The Interact Key is unbound by default on Forever, and Enable Interact Key is off by default. Seen in game. Soft interact for keyboard and mouse is `SoftTargetInteract` with `Enum.SoftTargetEnableFlags.Kbm`.
+- Nearby players count as soft interact targets. Routing F to `INTERACTTARGET` whenever something was in reach made F select people; with a pole equipped F now only fishes. Seen in game.
+- No event or API reports the bobber's splash (no fishing or bobber entry in `Blizzard_APIDocumentationGenerated`).
+- No API says whether water is in range before a cast.
+
+## Secure buttons
+
+- Template order matters: `ActionButtonTemplate, SecureActionButtonTemplate`. The other order lets `Flyout_OnClick` (`Blizzard_Flyout/Flyout.xml`) replace the secure click, and the button does nothing. Seen in game. Blizzard names the combination in `ActionButton.lua`.
+- A button registered for `AnyUp` only needs `useOnKeyDown` false, or `SecureActionButton_OnClick` waits for a down click (Cast on Key Down is on by default). Seen in game.
+- A protected frame cannot anchor to a texture ("Cannot anchor protected frames to regions"); anchor to the frame. Seen in game.
+- Key bindings arrive as `LeftButton`, so a right-click on the button is never a key press.
+- Equipping from addon code is blocked; `/equipslot` and `/use` in a secure macro work. Seen in game.
+- Weapons can be swapped in combat through a secure button whose macro was set before combat. Seen in game.
+- `PLAYER_REGEN_DISABLED` fires before lockdown starts, so `InCombatLockdown()` is still false inside it.
+
+## Cast bar
+
+- `PlayerCastingBarFrame` is a bottom managed frame: it has anchor points only while shown (`ManagedFrameSystem.lua`). Anything anchored to it is not drawn while it is hidden, and jumps when it hides. Seen in game. The button is pinned at the spot the bar shows at, read in an `OnShow` hook and saved.
+
+## Temporary CVars
+
+- `C_CVar.SetTempCVar` values are never saved. Undo with `C_CVar.RemoveTempCVar`, which brings back the saved value (`Blizzard_Gamepad/Core.lua`).
+- A reload keeps temporary values, so they are removed at login before being set again. Sound across a reload: seen in game.
+- No setting singles out the splash; it is a sound effect. Music, ambience and dialog are lowered instead.
+
+## Skills, lures and food
+
+- `GetProfessions` returns a different order on Forever (`Camelot/Blizzard_ProfessionsFrame.lua`). Fishing is read with `C_SkillInfo.GetSkillLineInfoByID(356)`.
+- That table's `modifier` is the live bonus Forever's Skills frame prints as "(+N)". It rose from 55 to 63 on eating Bristle Whisker Catfish. Seen in game.
+- "Your fish got away!" (`ERR_FISH_ESCAPED`) arrives on Forever and marks a lure as needed. Seen in game.
+- `SPELL_FAILED_FISHING_TOO_LOW` ("Requires Fishing %d") is in Forever's strings ([Ketho/BlizzardInterfaceResources, `forever`](https://github.com/Ketho/BlizzardInterfaceResources/tree/forever)). Whether the game ever shows it is not yet seen.
+- A lure on the pole: `C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND)`; time left from `GetWeaponEnchantInfo()`, which gives no total length.
+- Every Fishing food gives the same buff, Well Fed 1249521; while it is on, `C_UnitAuras.GetPlayerAuraBySpellID(1249521).points` holds the amount ({8} for the catfish). Seen in game.
+- `C_Item.GetFirstTriggeredSpellForItem(4593, 1)` returns 1249508, the food's use spell, not the buff. Seen in game.
+- No API maps an item or spell to its effects. See [data.md](data.md).

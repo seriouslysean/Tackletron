@@ -1,0 +1,46 @@
+# Data
+
+Tackletron ships two small ID tables in `Gear.lua`, lures and Fishing food. Both are stopgaps: the aim is to recognize a lure or a Fishing food in the bags from what the client reports, with no list (owner 2026-11-23). Matching is by ID only, never by words in item text.
+
+## Source
+
+Blizzard's data tables for build 1.60.1.71037, as CSV from wago.tools (product `wowf`): `https://wago.tools/db2/<Table>/csv?build=1.60.1.71037`.
+
+## Fishing food
+
+Query:
+
+1. `SpellEffect` rows with `EffectAura` 30 (skill) and `EffectMiscValue_0` 356 (Fishing) are the buffs.
+2. Spells whose `EffectTriggerSpell` is one of those buffs are the use spells.
+3. `ItemEffect.SpellID` and `ItemXItemEffect` give the items; `ItemSparse` gives the name and `RequiredLevel`.
+
+Result: six items, all triggering one buff, Well Fed 1249521.
+
+| Item | ID | Fishing | Level |
+|---|---|---|---|
+| Filet of Redgill | 13930 | 18 | 35 |
+| Spinefin Halibut | 8957 | 18 | 45 |
+| Rockscale Cod | 4594 | 12 | 25 |
+| Bristle Whisker Catfish | 4593 | 8 | 15 |
+| Fillet of Frenzy | 5476 | 5 | 5 |
+| Loch Frenzy Delight | 6316 | 3 | 5 |
+
+The amounts were printed by the client for the same six items. Item 286732 (use spell 1321320, buff 1321323, +30) has no `ItemSparse` row in this build and is left out.
+
+## Lures
+
+The table (ID, bonus, skill needed) was copied from another addon (MIT, see `THIRD-PARTY-NOTICES.md`). Blizzard's tables agree on the six items and show what defines a lure:
+
+- its use spell (8087, 8088, 8089, 8090, 8532, 9092) has a `SpellEquippedItems` row for item class 2 (Weapon), subclass mask 1048576 (bit 20, Fishing Pole);
+- the spell's effect 54 (temporary item enchant) applies enchant 263 to 266, "Fishing Lure +25" to "+100".
+
+Item class and subclass do not separate lures or Fishing food from other consumables.
+
+## Recognizing them without a list
+
+Open. Leads, to be checked with `/tackletron probe` in the working build:
+
+- `C_TooltipInfo` line types `UsageRequirement` (requirement types include `EquippedItem` and `Skill`) and `ItemSpellTriggerOnUse`, and the fields they carry for a lure or a food;
+- `C_Item.IsUsableItem` and `C_Spell.IsSpellUsable` for a lure with and without a pole equipped.
+
+Fallback if none works: learn from the game. After the player uses a bag item, a rise in Fishing's `modifier` gives the amount for that item ID.

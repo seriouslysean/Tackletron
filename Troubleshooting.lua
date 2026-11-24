@@ -31,6 +31,63 @@ local function Status()
 	toolkit:ShowText("Tackletron status: select all, then copy", table.concat(lines, "\n"))
 end
 
+-- Temporary research aid (owner 2026-11-23: "we need to research a way to get it"): what the client
+-- reports for each usable consumable in the bags, to find game data that marks a lure or a Fishing
+-- food without a list. Remove once detection is settled.
+local function Fields(value)
+	local parts = {}
+	for key, field in pairs(value) do
+		if type(field) == "table" then
+			-- Colors say nothing here.
+			if not tostring(key):find("Color$") then
+				table.insert(parts, ("%s={%s}"):format(tostring(key), Fields(field)))
+			end
+		else
+			table.insert(parts, ("%s=%s"):format(tostring(key), tostring(field)))
+		end
+	end
+	table.sort(parts)
+	return table.concat(parts, " ")
+end
+
+local WELL_FED = 1249521
+
+local function Probe()
+	local skill = C_SkillInfo.GetSkillLineInfoByID(356)
+	local fed = C_UnitAuras.GetPlayerAuraBySpellID(WELL_FED)
+	local lines = {
+		"Tackletron probe, client " .. table.concat({ GetBuildInfo() }, " ", 1, 4),
+		"Pole equipped: " .. tostring(ns.PoleEquipped()),
+		"Fishing skill line: " .. (skill and Fields(skill) or "nil"),
+		"Weapon enchant info: " .. table.concat({ tostringall(GetWeaponEnchantInfo()) }, ", "),
+		"Well Fed aura: " .. (fed and Fields(fed) or "not on"),
+	}
+	local seen = {}
+	for bag = BACKPACK_CONTAINER, NUM_BAG_SLOTS do
+		for slot = 1, C_Container.GetContainerNumSlots(bag) do
+			local itemID = C_Container.GetContainerItemID(bag, slot)
+			local _, _, _, _, _, classID, subclassID = C_Item.GetItemInfoInstant(itemID or 0)
+			local _, spellID = C_Item.GetItemSpell(itemID or 0)
+			if itemID and spellID and classID == Enum.ItemClass.Consumable and not seen[itemID] then
+				seen[itemID] = true
+				table.insert(lines, "")
+				table.insert(lines, ("item %d %s: subclass %s, use spell %d, item usable %s, spell usable %s, helpful %s, triggered spell %s")
+					:format(itemID, tostring(C_Item.GetItemNameByID(itemID)), tostring(subclassID), spellID,
+						tostring(C_Item.IsUsableItem(itemID)), tostring(C_Spell.IsSpellUsable(spellID)),
+						tostring(C_Item.IsHelpfulItem(itemID)),
+						tostring(C_Item.GetFirstTriggeredSpellForItem(itemID, C_Item.GetItemQualityByID(itemID) or 1))))
+				local tooltip = C_TooltipInfo.GetBagItem(bag, slot)
+				for index, line in ipairs(tooltip and tooltip.lines or {}) do
+					table.insert(lines, ("  line %d: %s"):format(index, Fields(line)))
+				end
+			end
+		end
+	end
+	toolkit:ShowText("Tackletron probe: select all, then copy", table.concat(lines, "\n"))
+end
+
 ns.commands = ns.commands or {}
 table.insert(ns.commands, { action = "status", description = "Show the key, fishing and interact settings Tackletron uses",
 	troubleshooting = true, run = Status })
+table.insert(ns.commands, { action = "probe", description = "Research: what the client reports for the consumables in your bags",
+	troubleshooting = true, run = Probe })

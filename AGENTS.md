@@ -12,6 +12,8 @@ Client: WoW Forever 1.60.1 (build 71037, Interface 16001). Blizzard's UI source 
 - Patterns established addons use, cited in a short comment. DRY, KISS. Comments say why; decision history goes in `HANDOFF.md`.
 - Globals: only `TackletronDB`, `TackletronCharDB`, the buttons `TackletronButton`, `TackletronGuardButton` and `TackletronPutBackButton`, the `BINDING_NAME_*` string, and the toolkit's header and slash commands (see `.luacheckrc`).
 
+- Shared library (`Libs/JigBoltgripToolkit`): identical to Recipe Vacuum's copy. Change it only with a MINOR bump, in step with Recipe Vacuum, until `seriouslysean/JigBoltgripToolkit` holds it; then `.pkgmeta` externals pinned to a tag (owner 2026-11-23, Recipe Vacuum `HANDOFF.md`). Ask the owner or the Recipe Vacuum session for library changes instead of editing this copy alone.
+
 ## Layout
 
 | File | What it does |

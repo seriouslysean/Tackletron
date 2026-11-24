@@ -90,6 +90,14 @@ Owner chose "Pole on: next step + close" and "Yes, while fishing" for the bobber
   - Not changed, waiting on owner decisions: delete the range counter once measured; delete key capture and both checkboxes if the one-binding decision lands; `Place()` fallback. Known gap: removing a temp CVar also drops a temp value Blizzard's gamepad mode set (gamepad players only).
 - Owner on settings: "Fish with f is an extremely weird setting, you're barking up the wrong tree". Proposed instead: one normal Tackletron binding that reads F out of the box, no F or Interact Key checkboxes. Awaiting the owner's answer.
 
+## Toolkit decisions applied (2026-11-23)
+
+Relayed by the Recipe Vacuum session; the owner's words are in Recipe Vacuum `HANDOFF.md` (Toolkit, License lines):
+- Library copied unchanged at MINOR 8 (`lib:Dispatch`, idempotent `RegisterModule` and help entry, handlers refreshed on upgrade, binding header). Change only with a MINOR bump in step with Recipe Vacuum; release pulls it from `seriouslysean/JigBoltgripToolkit` via `.pkgmeta` externals pinned to a tag (not wired yet: the library repo is empty).
+- Repo would be `seriouslysean/Tackletron` (addon name, no prefix); not created, needs the owner's go. Settings to use: public, squash only, wiki and projects off, machine account write, topics lua, world-of-warcraft, wow-addon, jig-boltgrip-toolkit, description "A World of Warcraft Forever addon for <what>."
+- Grouping: TOC Category (present), shared settings page (present), GitHub topic (with the repo), README line (present).
+- Conventions already met: GPL-3.0, AGENTS.md + one-line CLAUDE.md, `.pkgmeta` ignores repo-only files, luacheck reports global writes, troubleshooting commands in chat help only.
+
 ## Copied or custom
 
 - Lure table (6 lures: ID, bonus, required skill) from another addon `Data.lua`, MIT; notice in `THIRD-PARTY-NOTICES.md`.

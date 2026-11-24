@@ -1,16 +1,16 @@
 -- Shared home for Jig Boltgrip's Toolkit modules. Each module embeds this file; LibStub keeps the newest.
 -- One Settings category for the toolkit, one subcategory per installed module.
-local MAJOR, MINOR = "JigBoltgripToolkit-1.0", 7
+local MAJOR, MINOR = "JigBoltgripToolkit-1.0", 8
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then
 	return
 end
 
 lib.title = "Jig Boltgrip's Toolkit"
--- Header for modules' key bindings: each module's Bindings.xml uses category="BINDING_HEADER_JIGBOLTGRIPTOOLKIT",
--- so Keybindings groups them under the toolkit, as Blizzard's own bindings use BINDING_HEADER_* globals.
-BINDING_HEADER_JIGBOLTGRIPTOOLKIT = lib.title
 lib.modules = lib.modules or {}
+
+-- Header for modules' key bindings: a module's Bindings.xml uses category="BINDING_HEADER_JIGBOLTGRIPTOOLKIT".
+BINDING_HEADER_JIGBOLTGRIPTOOLKIT = lib.title
 
 -- Settings pages use only Blizzard's vertical-layout initializers, so they look native and the Settings
 -- search finds them (it searches vertical layouts only: Blizzard_SettingsPanel.lua). Button rows pass
@@ -43,6 +43,9 @@ end
 -- Registers a module by addon folder name; returns its settings category and layout. Call
 -- lib:FinishModule(module) after adding the module's rows.
 function lib:RegisterModule(addonName)
+	for _, existing in ipairs(self.modules) do
+		if existing.addon == addonName then return existing end
+	end
 	local title = C_AddOns.GetAddOnMetadata(addonName, "Title")
 	local notes = C_AddOns.GetAddOnMetadata(addonName, "Notes")
 	local parent, parentLayout = self:GetCategory()
@@ -163,8 +166,9 @@ function lib:PrintHelp(name)
 	end
 end
 
-local function Dispatch(name, message)
-	local command = lib.commands[name]
+-- A method, so slash handlers made by an older copy of this file run the newest code.
+function lib:Dispatch(name, message)
+	local command = self.commands[name]
 	local action, arguments = strtrim(message or ""):match("^(%S*)%s*(.-)$")
 	action = action:lower()
 	for _, entry in ipairs(command.entries) do
@@ -173,29 +177,44 @@ local function Dispatch(name, message)
 			return
 		end
 	end
-	lib:PrintHelp(name)
+	self:PrintHelp(name)
+end
+
+local function SetSlashHandler(name)
+	local key = "BOLTGRIP_" .. name:upper()
+	_G["SLASH_" .. key .. "1"] = "/" .. name
+	SlashCmdList[key] = function(message)
+		lib:Dispatch(name, message)
+	end
 end
 
 -- Registers a module's command table; name is its slash word, e.g. "recipevacuum".
 function lib:RegisterCommands(module, name, entries)
 	name = name:lower()
 	module.command = name
-	table.insert(entries, { action = "help", description = "List these commands", run = function()
-		self:PrintHelp(name)
-	end })
-	self.commands[name] = { name = name, title = module.title, entries = entries }
-	local key = "BOLTGRIP_" .. name:upper()
-	_G["SLASH_" .. key .. "1"] = "/" .. name
-	SlashCmdList[key] = function(message)
-		Dispatch(name, message)
+	local hasHelp = false
+	for _, entry in ipairs(entries) do
+		hasHelp = hasHelp or entry.action == "help"
 	end
+	if not hasHelp then
+		table.insert(entries, { action = "help", description = "List these commands", run = function()
+			lib:PrintHelp(name)
+		end })
+	end
+	self.commands[name] = { name = name, title = module.title, entries = entries }
+	SetSlashHandler(name)
+end
+
+-- On upgrade, commands an older copy registered get this copy's handlers.
+for name in pairs(lib.commands) do
+	SetSlashHandler(name)
 end
 
 SLASH_BOLTGRIP1 = "/boltgrip"
 SlashCmdList.BOLTGRIP = function(message)
 	local name, rest = strtrim(message or ""):match("^(%S*)%s*(.-)$")
 	if lib.commands[name:lower()] then
-		Dispatch(name:lower(), rest)
+		lib:Dispatch(name:lower(), rest)
 		return
 	end
 	Say(lib.title .. ": /boltgrip <module> <command>")

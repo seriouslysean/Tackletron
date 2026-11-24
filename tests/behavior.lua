@@ -45,7 +45,7 @@ local function NewFrame(_, name)
 	f.icon = { SetTexture = function(self, texture) self.texture = texture end }
 	f.HotKey = { SetText = function(self, text) self.text = text end }
 	f.Count = { SetText = function(self, text) self.text = text end }
-	f.SpellHighlightTexture = { SetShown = function(_, v) f.highlighted = v and true or false end }
+	f.NewActionTexture = { SetShown = function(_, v) f.highlighted = v and true or false end }
 	function f:SetChecked(v) self.checked = v and true or false end
 	function f:SetScript(event, fn) self.scripts[event] = fn end
 	function f:GetScript(event) return self.scripts[event] end
@@ -243,12 +243,12 @@ do
 	check("pole in hand: the key casts", macro == "/cast Fishing")
 	Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
 	_, macro = Press("G")
-	check("after a fish got away: the key applies the lure, then the pole, and the button is highlighted",
-		macro == "/use item:6529\n/use 16" and TackletronButton.highlighted)
+	check("after a fish got away: the lure's square is highlighted and the key applies the lure, then the pole",
+		macro == "/use item:6529\n/use 16" and ns.lureSquare.highlighted)
 	ns.db.useLures = false
 	_, macro = Press("G")
 	ns.RefreshButton()
-	check("lures turned off: the key casts and nothing is highlighted", macro == "/cast Fishing" and not TackletronButton.highlighted)
+	check("lures turned off: the key casts; the lure's square stays highlighted", macro == "/cast Fishing" and ns.lureSquare.highlighted)
 	ns.db.useLures = true
 	state.lureOn = true
 	Fire("UNIT_INVENTORY_CHANGED", "player")
@@ -258,7 +258,7 @@ do
 	Fire("UNIT_INVENTORY_CHANGED", "player")
 	_, macro = Press("G")
 	check("lure worn off, no fish got away since: the key casts and nothing is highlighted",
-		macro == "/cast Fishing" and not TackletronButton.highlighted)
+		macro == "/cast Fishing" and not ns.lureSquare.highlighted)
 	Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
 	_, macro = Press("G")
 	check("a fish got away again: the key applies a lure again", macro == "/use item:6529\n/use 16")

@@ -1,4 +1,4 @@
--- While a pole is equipped, the key's button shows above the player's cast bar, with the next step's
+-- While a pole is equipped, the key's button shows above the player's cast bar, with Fishing's
 -- icon and the key on it, the way action buttons show theirs (ActionButton.lua UpdateHotkeys). It sits
 -- where the cast bar appears, so it follows wherever Edit Mode puts the bar. The leave arrow beside it puts the remembered weapons back.
 -- The button and leave arrow are secure, so showing and hiding waits until combat ends. A first-time
@@ -58,17 +58,12 @@ button:SetScript("PostClick", function(self)
 	end
 end)
 
-local function ShowStepTooltip(self)
-	local _, step, id = ns.NextStep()
+-- The button shows only while a pole is equipped, so it is always Fishing's.
+button:SetScript("OnEnter", function(self)
 	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-	if step == "hook" or step == "cast" then
-		GameTooltip:SetSpellByID(ns.FISHING_SPELL_ID)
-	else
-		GameTooltip:SetItemByID(id)
-	end
+	GameTooltip:SetSpellByID(ns.FISHING_SPELL_ID)
 	GameTooltip:Show()
-end
-button:SetScript("OnEnter", ShowStepTooltip)
+end)
 button:SetScript("OnLeave", GameTooltip_Hide)
 
 -- Blizzard's leave button, the red arrow that leaves a vehicle or taxi (VehicleLeaveButton.xml: same
@@ -116,7 +111,7 @@ end)
 
 -- A small action button left of the fishing button showing the best lure in the bags, with its count,
 -- when there is one (owner 2026-11-23: "show the highest bait in s square if you have some"). Clicking
--- it puts the lure on the pole, whether or not one was suggested. Anchored frame to frame: a protected
+-- it puts the lure on the pole, whether or not one is needed. Anchored frame to frame: a protected
 -- frame cannot anchor to a texture.
 local SQUARE_SCALE = 0.7
 local lureSquare = CreateFrame("CheckButton", nil, holder, "ActionButtonTemplate, SecureActionButtonTemplate")
@@ -184,21 +179,16 @@ local function UpdateKeyTip()
 	end
 end
 
-local function StepIcon(step, id)
-	if step == "hook" or step == "cast" then
-		return C_Spell.GetSpellTexture(ns.FISHING_SPELL_ID)
-	end
-	return C_Item.GetItemIconByID(id)
-end
-
 function ns.RefreshButton()
-	local _, step, id = ns.NextStep()
-	button.icon:SetTexture(StepIcon(step, id))
-	-- A lure is suggested by the button showing the lure with Blizzard's soft highlight: the template's
-	-- SpellHighlightTexture, the mouse-over frame at 40% (ActionButtonTemplate.xml). Steady and faint
-	-- (owner 2026-11-23: "The glow is pretty annoying", "The glow is intense"). The line being out shows
-	-- only on the cast bar below; the icon stays Fishing's, unmarked (owner chose "Nothing").
-	button.SpellHighlightTexture:SetShown(step == "lure")
+	-- Always Fishing's icon, unmarked: the line being out shows only on the cast bar below (owner chose
+	-- "Nothing").
+	button.icon:SetTexture(C_Spell.GetSpellTexture(ns.FISHING_SPELL_ID))
+	-- A needed lure is marked on its own square, with the template's steady NewActionTexture frame, which
+	-- Blizzard shows on a newly added action (ActionButton.lua UpdateHighlightMark); not the animated
+	-- spell alert (owner 2026-11-23: "The glow is pretty annoying though, can it just be highlighted",
+	-- then "we need the bauble to glow when it's needed, and then auto apply based on the setting").
+	-- Marked whether or not the key applies lures; the setting only decides that.
+	lureSquare.NewActionTexture:SetShown(ns.ZoneNeedsLure() and not ns.LureOn())
 	button.HotKey:SetText(ns.fishingKey and GetBindingText(ns.fishingKey, 1) or "")
 	if InCombatLockdown() then
 		return

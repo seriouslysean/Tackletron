@@ -48,6 +48,7 @@ local function NewFrame(_, name)
 	f.Count = { SetText = function(self, text) self.text = text end }
 	f.cooldown = {}
 	f.NewActionTexture = { SetShown = function(_, v) f.highlighted = v and true or false end }
+	f.AutoCastOverlay = { Show = function() end, ShowAutoCastEnabled = function(_, v) f.autoOn = v end }
 	function f:SetChecked(v) self.checked = v and true or false end
 	function f:SetScript(event, fn) self.scripts[event] = fn end
 	function f:GetScript(event) return self.scripts[event] end
@@ -258,6 +259,15 @@ do
 	ns.RefreshButton()
 	check("lures turned off: the key casts; the lure's square stays highlighted", macro == "/cast Fishing" and ns.lureSquare.highlighted)
 	ns.db.useLures = true
+	ns.lureSquare.scripts.PostClick(ns.lureSquare, "RightButton")
+	_, macro = Press("G")
+	check("right-click on the lure turns its automatic use off: the key casts and the lights stop",
+		ns.db.useLures == false and macro == "/cast Fishing" and ns.lureSquare.autoOn == false)
+	ns.lureSquare.scripts.PostClick(ns.lureSquare, "LeftButton")
+	check("left-click on the lure leaves the setting alone", ns.db.useLures == false)
+	ns.lureSquare.scripts.PostClick(ns.lureSquare, "RightButton")
+	check("right-click again turns it back on, with the lights", ns.db.useLures == true and ns.lureSquare.autoOn == true)
+	check("only a left-click uses the lure", ns.lureSquare.attributes.type == nil and ns.lureSquare.attributes.type1 == "macro")
 	state.lureOn = true
 	Fire("UNIT_INVENTORY_CHANGED", "player")
 	_, macro = Press("G")

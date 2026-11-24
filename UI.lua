@@ -141,6 +141,33 @@ end
 local lureSquare, foodSquare = ItemSquare(), ItemSquare()
 ns.lureSquare, ns.foodSquare = lureSquare, foodSquare
 
+-- Right-click the lure turns "Use a lure when fish get away" on and off, shown the way the pet bar shows
+-- autocast: corner marks on a button that can be toggled, circling lights while it is on
+-- (PetActionBar.lua, the template's own AutoCastOverlay). Left-click still uses the lure.
+local LURE_AUTO_ON = "Right-click to stop using this when fish get away."
+local LURE_AUTO_OFF = "Right-click to use this when fish get away."
+
+lureSquare:SetAttribute("type", nil)
+lureSquare:SetAttribute("type1", "macro")
+lureSquare.AutoCastOverlay:Show()
+lureSquare:SetScript("PostClick", function(self, mouseButton)
+	self:SetChecked(false)
+	if mouseButton == "RightButton" then
+		ns.db.useLures = not ns.db.useLures
+		ns.RefreshButton()
+		if GameTooltip:IsOwned(self) then
+			self:GetScript("OnEnter")(self)
+		end
+	end
+end)
+lureSquare:HookScript("OnEnter", function(self)
+	if self.item then
+		GameTooltip:AddLine(ns.db.useLures and LURE_AUTO_ON or LURE_AUTO_OFF, GREEN_FONT_COLOR.r, GREEN_FONT_COLOR.g,
+			GREEN_FONT_COLOR.b)
+		GameTooltip:Show()
+	end
+end)
+
 -- Out of combat only: the squares are secure. Macros are kept filled in, so they still work in combat.
 -- Each shown square sits left of the one before it, the lure nearest the fishing button.
 local function UpdateSquares()
@@ -255,6 +282,7 @@ function ns.RefreshButton()
 	-- then "we need the bauble to glow when it's needed, and then auto apply based on the setting").
 	-- Marked whether or not the key applies lures; the setting only decides that.
 	lureSquare.NewActionTexture:SetShown(ns.ZoneNeedsLure() and not ns.LureOn())
+	lureSquare.AutoCastOverlay:ShowAutoCastEnabled(ns.db.useLures)
 	button.HotKey:SetText(ns.fishingKey and GetBindingText(ns.fishingKey, 1) or "")
 	UpdateActive()
 	UpdateCombatTip()

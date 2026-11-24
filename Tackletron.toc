@@ -13,6 +13,7 @@ Libs\LibStub\LibStub.lua
 Libs\JigBoltgripToolkit\JigBoltgripToolkit.lua
 
 Core.lua
+Voice.lua
 Gear.lua
 Sound.lua
 UI.lua

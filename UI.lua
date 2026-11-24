@@ -143,8 +143,8 @@ ns.lureSquare, ns.foodSquare = lureSquare, foodSquare
 
 -- Right-click the lure steps through when the key uses it: always, when fish get away, never. Shown
 -- the way the pet bar shows autocast (PetActionBar.lua, the template's own AutoCastOverlay): corner
--- marks while the key may use it, circling lights for always. The change is announced where the game
--- puts its own yellow notices. Left-click still uses the lure.
+-- marks while the key may use it, circling lights for always. The change is said in chat (Voice.lua).
+-- Left-click still uses the lure.
 local LURE_CHANGE_HINT = "Right-click to change."
 
 lureSquare:SetAttribute("type", nil)
@@ -154,7 +154,7 @@ lureSquare:SetScript("PostClick", function(self, mouseButton)
 	if mouseButton == "RightButton" then
 		ns.db.lureMode = ns.db.lureMode % #ns.LURE_MODES + 1
 		ns.RefreshButton()
-		UIErrorsFrame:AddMessage(ns.LURE_MODE_LABEL:format(ns.LURE_MODES[ns.db.lureMode]), YELLOW_FONT_COLOR:GetRGB())
+		ns.Say(ns.voice.lureMode[ns.db.lureMode])
 		if GameTooltip:IsOwned(self) then
 			self:GetScript("OnEnter")(self)
 		end

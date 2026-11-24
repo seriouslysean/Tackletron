@@ -97,8 +97,6 @@ end
 -- Client API used by the addon.
 CreateFrame = NewFrame
 GameTooltip = inert
-UIErrorsFrame = { AddMessage = function(_, text) state.screen = text end }
-YELLOW_FONT_COLOR = { GetRGB = function() return 1, 1, 0 end }
 Settings = setmetatable({ OpenToCategory = function() state.optionsOpened = true end }, { __index = inert })
 UIParent = setmetatable({ GetEffectiveScale = function() return 1 end }, { __index = inert })
 -- The cast bar: Blizzard's layout places it only while it shows.
@@ -124,8 +122,8 @@ GetBindingName = function(a) return a end
 GameTooltip_Hide, GameTooltip_SetTitle = inert, inert
 UISpecialFrames = {}
 SlashCmdList = {}
-DEFAULT_CHAT_FRAME = inert
-ChatTypeInfo = { SYSTEM = {} }
+DEFAULT_CHAT_FRAME = { AddMessage = function(_, text, r) state.chat, state.chatRed = text, r end }
+ChatTypeInfo = { SYSTEM = {}, MONSTER_SAY = { r = 0.9, g = 0.8, b = 0.7 } }
 strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
 bit = require("bit")
 Enum = { SoftTargetEnableFlags = { Kbm = 2 }, ItemClass = { Weapon = 2, Consumable = 0 }, ItemWeaponSubclass = { Fishingpole = 20 } }
@@ -263,14 +261,13 @@ do
 		macro == "/cast Fishing" and ns.lureSquare.highlighted and ns.lureSquare.autoMarks == false)
 	ns.lureSquare.scripts.PostClick(ns.lureSquare, "LeftButton")
 	check("left-click on the lure leaves the setting alone", ns.db.lureMode == ns.LURE_NEVER)
-	state.screen = nil
+	state.chat = nil
 	ns.lureSquare.scripts.PostClick(ns.lureSquare, "RightButton")
-	check("right-click on the lure steps never to always, lights on, and says so on screen",
-		ns.db.lureMode == ns.LURE_ALWAYS and ns.lureSquare.autoOn == true and state.screen == "Lures: Always")
+	check("right-click on the lure steps never to always, lights on, and says so in chat, in the NPC speech color",
+		ns.db.lureMode == ns.LURE_ALWAYS and ns.lureSquare.autoOn == true and state.chat == "Tackletron: Lure dispenser enabled! Output set to constant!" and state.chatRed == 0.9)
 	ns.lureSquare.scripts.PostClick(ns.lureSquare, "RightButton")
 	check("right-click again: when fish get away, corner marks without lights",
-		ns.db.lureMode == ns.LURE_NEEDED and ns.lureSquare.autoMarks == true and ns.lureSquare.autoOn == false
-			and state.screen == "Lures: When fish get away")
+		ns.db.lureMode == ns.LURE_NEEDED and ns.lureSquare.autoMarks == true and ns.lureSquare.autoOn == false)
 	check("only a left-click uses the lure", ns.lureSquare.attributes.type == nil and ns.lureSquare.attributes.type1 == "macro")
 	state.lureOn = true
 	Fire("UNIT_INVENTORY_CHANGED", "player")

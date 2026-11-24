@@ -81,6 +81,61 @@ function ns.ZoneNeedsLure()
 	return zone ~= nil and needsLure[zone] or false
 end
 
+-- Food that raises Fishing, read from the game: a consumable whose use spell says how much Fishing it
+-- gives ("... gain 8 Fishing Skill for 15 min", Bristle Whisker Catfish's Nutritious Food, owner's
+-- screenshots 2026-11-23). No food list is kept; no fishing addon checked has one. Lures say Fishing
+-- too, so the lure table is left out. Item ID -> skill gained, or false; kept once the text is loaded.
+local foodBonus = {}
+local lureIDs = {}
+for _, lure in ipairs(LURES) do
+	lureIDs[lure.id] = true
+end
+local loading = {}
+
+local function FoodBonus(itemID)
+	if foodBonus[itemID] ~= nil then
+		return foodBonus[itemID]
+	end
+	local _, _, _, _, _, classID = C_Item.GetItemInfoInstant(itemID)
+	local _, spellID = C_Item.GetItemSpell(itemID)
+	if classID ~= Enum.ItemClass.Consumable or lureIDs[itemID] or not spellID or not ns.FishingName() then
+		foodBonus[itemID] = false
+		return false
+	end
+	local text = C_Spell.GetSpellDescription(spellID)
+	if not text or text == "" then
+		-- Not loaded yet: look again when it is (Blizzard's SpellMixin).
+		if not loading[spellID] then
+			loading[spellID] = true
+			Spell:CreateFromSpellID(spellID):ContinueOnSpellLoad(function()
+				ns.RefreshButton()
+			end)
+		end
+		return false
+	end
+	foodBonus[itemID] = tonumber(text:match("(%d+) " .. ns.FishingName())) or false
+	return foodBonus[itemID]
+end
+
+-- The food in the bags that gives the most Fishing.
+function ns.FindFood()
+	local best, bestBonus
+	for bag = BACKPACK_CONTAINER, NUM_BAG_SLOTS do
+		for slot = 1, C_Container.GetContainerNumSlots(bag) do
+			local itemID = C_Container.GetContainerItemID(bag, slot)
+			local bonus = itemID and FoodBonus(itemID)
+			if bonus and (not bestBonus or bonus > bestBonus) then
+				best, bestBonus = itemID, bonus
+			end
+		end
+	end
+	return best
+end
+
+function ns.FoodMacro(food)
+	return ("%s item:%d"):format(SLASH_USE1 or "/use", food)
+end
+
 -- Use the lure, then the pole in the main hand (another addon Gear.lua, another addon).
 function ns.LureMacro(lure)
 	local use = SLASH_USE1 or "/use"

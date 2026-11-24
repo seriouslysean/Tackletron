@@ -109,41 +109,58 @@ close:SetScript("PostClick", function()
 	end
 end)
 
--- A small action button left of the fishing button showing the best lure in the bags, with its count,
--- when there is one (owner 2026-11-23: "show the highest bait in s square if you have some"). Clicking
--- it puts the lure on the pole, whether or not one is needed. Anchored frame to frame: a protected
+-- Small action buttons left of the fishing button for the best lure and the best Fishing food in the
+-- bags, each with its count, shown when there is one (owner 2026-11-23: "show the highest bait in s
+-- square if you have some, snd the food"). Clicking uses the item, whether or not it is needed; the
+-- key never eats, since eating means sitting for ten seconds. Anchored frame to frame: a protected
 -- frame cannot anchor to a texture.
 local SQUARE_SCALE = 0.7
-local lureSquare = CreateFrame("CheckButton", nil, holder, "ActionButtonTemplate, SecureActionButtonTemplate")
-lureSquare:SetScale(SQUARE_SCALE)
-lureSquare:SetPoint("RIGHT", button, "LEFT", -8, 0)
-lureSquare:RegisterForClicks("AnyUp")
-lureSquare:SetAttribute("useOnKeyDown", false)
-lureSquare:SetAttribute("type", "macro")
-lureSquare:SetScript("PostClick", function(self)
-	self:SetChecked(false)
-end)
-lureSquare:SetScript("OnEnter", function(self)
-	if self.item then
-		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		GameTooltip:SetItemByID(self.item)
-		GameTooltip:Show()
-	end
-end)
-lureSquare:SetScript("OnLeave", GameTooltip_Hide)
-lureSquare:Hide()
-ns.lureSquare = lureSquare
+local SQUARE_GAP = 8
 
--- Out of combat only: the square is secure. Its macro is kept filled in, so it still works in combat.
-local function UpdateLureSquare()
-	local lure = ns.FindLure()
-	lureSquare.item = lure
-	if lure then
-		lureSquare.icon:SetTexture(C_Item.GetItemIconByID(lure))
-		lureSquare.Count:SetText(C_Item.GetItemCount(lure))
-		lureSquare:SetAttribute("macrotext", ns.LureMacro(lure))
+local function ItemSquare()
+	local square = CreateFrame("CheckButton", nil, holder, "ActionButtonTemplate, SecureActionButtonTemplate")
+	square:SetScale(SQUARE_SCALE)
+	square:RegisterForClicks("AnyUp")
+	square:SetAttribute("useOnKeyDown", false)
+	square:SetAttribute("type", "macro")
+	square:SetScript("PostClick", function(self)
+		self:SetChecked(false)
+	end)
+	square:SetScript("OnEnter", function(self)
+		if self.item then
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			GameTooltip:SetItemByID(self.item)
+			GameTooltip:Show()
+		end
+	end)
+	square:SetScript("OnLeave", GameTooltip_Hide)
+	square:Hide()
+	return square
+end
+
+local lureSquare, foodSquare = ItemSquare(), ItemSquare()
+ns.lureSquare, ns.foodSquare = lureSquare, foodSquare
+
+-- Out of combat only: the squares are secure. Macros are kept filled in, so they still work in combat.
+-- Each shown square sits left of the one before it, the lure nearest the fishing button.
+local function UpdateSquares()
+	local anchor = button
+	for _, entry in ipairs({
+		{ lureSquare, ns.FindLure(), ns.LureMacro },
+		{ foodSquare, ns.FindFood(), ns.FoodMacro },
+	}) do
+		local square, item, macro = unpack(entry)
+		square.item = item
+		if item then
+			square.icon:SetTexture(C_Item.GetItemIconByID(item))
+			square.Count:SetText(C_Item.GetItemCount(item))
+			square:SetAttribute("macrotext", macro(item))
+			square:ClearAllPoints()
+			square:SetPoint("RIGHT", anchor, "LEFT", -SQUARE_GAP, 0)
+			anchor = square
+		end
+		square:SetShown(item ~= nil)
 	end
-	lureSquare:SetShown(lure ~= nil)
 end
 
 -- The first time a pole is in hand: one Blizzard tutorial tip on the button, naming the key that
@@ -200,7 +217,7 @@ function ns.RefreshButton()
 	if not ns.PoleEquipped() then
 		ns.dismissed = nil
 	end
-	UpdateLureSquare()
+	UpdateSquares()
 	holder:SetShown(ns.PoleEquipped() and not ns.dismissed)
 	UpdateKeyTip()
 end

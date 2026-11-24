@@ -36,7 +36,15 @@ local function reset()
 end
 reset()
 
-local items = { [1001] = { 2, 7 }, [1002] = { 4, 6 }, [6256] = { 2, 20 }, [6529] = { 0, 8 } } -- class, subclass
+local items = { [1001] = { 2, 7 }, [1002] = { 4, 6 }, [6256] = { 2, 20 }, [6529] = { 0, 8 }, [4593] = { 0, 5 },
+	[4540] = { 0, 5 } } -- class, subclass
+-- Use spells and their text, as the client reports them (Bristle Whisker Catfish: owner's screenshot).
+local itemSpell = { [6529] = 8087, [4593] = 1249508, [4540] = 433 }
+local spellText = {
+	[8087] = "Increases Fishing by 25 for 10 min.",
+	[1249508] = "Restores 530 health over 24 sec.  Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 8 Fishing Skill for 15 min.",
+	[433] = "Restores 61 health over 18 sec.  Must remain seated while eating.",
+}
 local itemLevel = { [6256] = 1 }
 
 -- Frames: scripts, attributes and events are kept; the rest is inert.
@@ -123,7 +131,7 @@ DEFAULT_CHAT_FRAME = inert
 ChatTypeInfo = { SYSTEM = {} }
 strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
 bit = require("bit")
-Enum = { SoftTargetEnableFlags = { Kbm = 2 }, ItemClass = { Weapon = 2 }, ItemWeaponSubclass = { Fishingpole = 20 } }
+Enum = { SoftTargetEnableFlags = { Kbm = 2 }, ItemClass = { Weapon = 2, Consumable = 0 }, ItemWeaponSubclass = { Fishingpole = 20 } }
 INVSLOT_MAINHAND, INVSLOT_OFFHAND, BACKPACK_CONTAINER, NUM_BAG_SLOTS = 16, 17, 0, 4
 ERR_FISH_ESCAPED = "Your fish got away!"
 NORMAL_FONT_COLOR = { WrapTextInColorCode = function(_, text) return text end }
@@ -154,13 +162,15 @@ ClearOverrideBindings = function() state.overrides = {} end
 UnitGUID = function(unit) return unit == "softinteract" and state.soft or nil end
 UnitChannelInfo = function() if state.channel then return "Fishing", nil, nil, nil, nil, nil, nil, state.channel end end
 C_Spell = { GetSpellName = function(id) return (id == 7620 or id == 7731) and "Fishing" or nil end,
-	GetSpellTexture = function() return "fishing icon" end }
+	GetSpellTexture = function() return "fishing icon" end,
+	GetSpellDescription = function(id) return spellText[id] end }
 GetInventoryItemID = function(_, slot) return state.equipped[slot] end
 C_Item = {
 	GetItemInfoInstant = function(id) local i = items[id] return id, nil, nil, nil, nil, i and i[1], i and i[2] end,
 	GetCurrentItemLevel = function(loc) return itemLevel[state.bags[loc.bag][loc.slot]] end,
 	GetItemCount = function(id) for _, bag in pairs(state.bags) do for _, i in pairs(bag) do if i == id then return 1 end end end return 0 end,
 	GetItemIconByID = inert,
+	GetItemSpell = function(id) return "spell", itemSpell[id] end,
 }
 ItemLocation = { CreateFromBagAndSlot = function(_, bag, slot) return { bag = bag, slot = slot } end }
 C_Container = {
@@ -356,6 +366,21 @@ do
 	state.bags[0][2] = nil
 	Fire("BAG_UPDATE_DELAYED")
 	check("no lure in the bags: no square", not ns.lureSquare.shown)
+end
+
+-- The food square: food whose use text gives Fishing, found without a list; plain food and lures don't count.
+do
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	EquipPole()
+	check("no Fishing food in the bags: no food square", not ns.foodSquare.shown)
+	state.bags[0][3], state.bags[0][4] = 4540, 4593 -- Tough Hunk of Bread, Bristle Whisker Catfish
+	Fire("BAG_UPDATE_DELAYED")
+	check("Fishing food in the bags: its square shows left of the lure's, and a click eats it",
+		ns.foodSquare.shown and ns.foodSquare.item == 4593 and ns.foodSquare.attributes.macrotext == "/use item:4593"
+			and ns.foodSquare.point[2] == ns.lureSquare)
+	state.bags[0][2] = nil
+	Fire("BAG_UPDATE_DELAYED")
+	check("no lure: the food square moves next to the fishing button", ns.foodSquare.point[2] == TackletronButton)
 end
 
 -- The button keeps Fishing's icon, unmarked, while the line is out; the cast bar shows it.

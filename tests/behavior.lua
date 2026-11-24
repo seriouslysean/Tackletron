@@ -44,6 +44,7 @@ local function NewFrame(_, name)
 	local f = { scripts = {}, attributes = {}, events = {}, shown = true, name = name }
 	f.icon = { SetTexture = function(self, texture) self.texture = texture end }
 	f.HotKey = { SetText = function(self, text) self.text = text end }
+	f.Count = { SetText = function(self, text) self.text = text end }
 	f.SpellHighlightTexture = { SetShown = function(_, v) f.highlighted = v and true or false end }
 	function f:SetChecked(v) self.checked = v and true or false end
 	function f:SetScript(event, fn) self.scripts[event] = fn end
@@ -344,6 +345,17 @@ do
 	state.bindings.J = "CLICK TackletronButton:LeftButton"
 	Fire("UPDATE_BINDINGS")
 	check("bound in Keybindings: F is released right away, J fishes", Press("F") == nil and Press("J") == "macro")
+end
+
+-- The lure square: the best lure in the bags, shown only when there is one.
+do
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	EquipPole()
+	check("a lure in the bags: its square shows, and a click puts it on the pole",
+		ns.lureSquare.shown and ns.lureSquare.item == 6529 and ns.lureSquare.attributes.macrotext == "/use item:6529\n/use 16")
+	state.bags[0][2] = nil
+	Fire("BAG_UPDATE_DELAYED")
+	check("no lure in the bags: no square", not ns.lureSquare.shown)
 end
 
 -- The button keeps Fishing's icon, unmarked, while the line is out; the cast bar shows it.

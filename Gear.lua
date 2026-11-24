@@ -59,7 +59,7 @@ local function FishingRank()
 end
 
 -- The best lure in the bags the character can use.
-local function FindLure()
+function ns.FindLure()
 	local rank = FishingRank()
 	for _, lure in ipairs(LURES) do
 		if lure.req <= rank and C_Item.GetItemCount(lure.id) > 0 then
@@ -81,6 +81,12 @@ function ns.ZoneNeedsLure()
 	return zone ~= nil and needsLure[zone] or false
 end
 
+-- Use the lure, then the pole in the main hand (another addon Gear.lua, another addon).
+function ns.LureMacro(lure)
+	local use = SLASH_USE1 or "/use"
+	return ("%s item:%d\n%s %d"):format(use, lure, use, INVSLOT_MAINHAND)
+end
+
 -- The next press: macro text, plus what it does ("equip", "lure", "cast" or "hook") and the item or
 -- spell for its icon. No macro while the line is out: the key hooks then, and a click must not recast.
 function ns.NextStep()
@@ -94,11 +100,9 @@ function ns.NextStep()
 			return macro, "equip", C_Container.GetContainerItemID(bag, slot)
 		end
 	elseif ns.db.useLures and ns.ZoneNeedsLure() and not ns.LureOn() then
-		local lure = FindLure()
+		local lure = ns.FindLure()
 		if lure then
-			-- Use the lure, then the pole in the main hand (another addon Gear.lua, another addon).
-			local use = SLASH_USE1 or "/use"
-			return ("%s item:%d\n%s %d"):format(use, lure, use, INVSLOT_MAINHAND), "lure", lure
+			return ns.LureMacro(lure), "lure", lure
 		end
 	end
 	return ns.CastMacro(), "cast", ns.FISHING_SPELL_ID

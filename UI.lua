@@ -114,6 +114,43 @@ close:SetScript("PostClick", function()
 	end
 end)
 
+-- A small action button left of the fishing button showing the best lure in the bags, with its count,
+-- when there is one (owner 2026-11-23: "show the highest bait in s square if you have some"). Clicking
+-- it puts the lure on the pole, whether or not one was suggested. Anchored frame to frame: a protected
+-- frame cannot anchor to a texture.
+local SQUARE_SCALE = 0.7
+local lureSquare = CreateFrame("CheckButton", nil, holder, "ActionButtonTemplate, SecureActionButtonTemplate")
+lureSquare:SetScale(SQUARE_SCALE)
+lureSquare:SetPoint("RIGHT", button, "LEFT", -8, 0)
+lureSquare:RegisterForClicks("AnyUp")
+lureSquare:SetAttribute("useOnKeyDown", false)
+lureSquare:SetAttribute("type", "macro")
+lureSquare:SetScript("PostClick", function(self)
+	self:SetChecked(false)
+end)
+lureSquare:SetScript("OnEnter", function(self)
+	if self.item then
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:SetItemByID(self.item)
+		GameTooltip:Show()
+	end
+end)
+lureSquare:SetScript("OnLeave", GameTooltip_Hide)
+lureSquare:Hide()
+ns.lureSquare = lureSquare
+
+-- Out of combat only: the square is secure. Its macro is kept filled in, so it still works in combat.
+local function UpdateLureSquare()
+	local lure = ns.FindLure()
+	lureSquare.item = lure
+	if lure then
+		lureSquare.icon:SetTexture(C_Item.GetItemIconByID(lure))
+		lureSquare.Count:SetText(C_Item.GetItemCount(lure))
+		lureSquare:SetAttribute("macrotext", ns.LureMacro(lure))
+	end
+	lureSquare:SetShown(lure ~= nil)
+end
+
 -- The first time a pole is in hand: one Blizzard tutorial tip on the button, naming the key that
 -- fishes, so F is never taken over unannounced. Shown until the player closes it or opens the options
 -- by right-clicking. A plain white sentence, worded like Blizzard's own tips ("Right-click to favorite a
@@ -173,6 +210,7 @@ function ns.RefreshButton()
 	if not ns.PoleEquipped() then
 		ns.dismissed = nil
 	end
+	UpdateLureSquare()
 	holder:SetShown(ns.PoleEquipped() and not ns.dismissed)
 	UpdateKeyTip()
 end

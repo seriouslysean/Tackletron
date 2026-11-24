@@ -161,13 +161,11 @@ function ns.RefreshButton()
 	-- while its spell is being cast (ActionButton.lua UpdateState: IsCurrentAction sets it checked).
 	-- Owner 2026-11-23: "The fixing icon changing to the interavtv is weird ... keep the fishing icon".
 	button:SetChecked(step == "hook")
-	-- A lure is suggested the way Blizzard suggests an action: the button shows the lure and glows
-	-- (the action bar's spell alert, ActionButtonSpellAlerts.lua).
-	if step == "lure" then
-		ActionButtonSpellAlertManager:ShowAlert(button)
-	else
-		ActionButtonSpellAlertManager:HideAlert(button)
-	end
+	-- A lure is suggested by the button showing the lure with a steady highlight: the template's own
+	-- NewActionTexture, which Blizzard shows on a newly added action (ActionButton.lua
+	-- UpdateHighlightMark). Not the animated spell alert (owner 2026-11-23: "The glow is pretty
+	-- annoying though, can it just be highlighted").
+	button.NewActionTexture:SetShown(step == "lure")
 	button.HotKey:SetText(ns.fishingKey and GetBindingText(ns.fishingKey, 1) or "")
 	if InCombatLockdown() then
 		return

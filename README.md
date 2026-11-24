@@ -3,7 +3,7 @@
 One key to fish. Press it to cast. Press it again when the bobber splashes to hook your catch.
 
 - No pole in hand? The first press equips the one in your bags.
-- A fish got away? The button glows with your best lure; the next press puts it on the pole. When it wears off, you get another only if a fish gets away again. Turn it off in the options.
+- A fish got away? The button shows your best lure, highlighted; the next press puts it on the pole. When it wears off, you get another only if a fish gets away again. Turn it off in the options.
 - While your pole is equipped, music, ambience and dialog play quieter so you hear the splash. Turn it off in the options.
 - Pressing early does nothing, so you never talk to an NPC or pull a mob by accident.
 

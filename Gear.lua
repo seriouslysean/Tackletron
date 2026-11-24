@@ -13,8 +13,11 @@ local LURES = {
 	{ id = 6529, bonus = 25, req = 1 }, -- Shiny Bauble
 }
 
--- Zones (uiMapID) where a fish got away this session. A lure goes on there and stays on; skill alone
--- wasn't enough. Kept for the session only.
+-- Zones (uiMapID) where a fish got away since the last lure went on. One lure answers it: the mark is
+-- cleared when a lure lands on the pole, so after it wears off nothing is suggested until a fish gets
+-- away again (owner 2026-11-23: "add one once when we see the error and wait for the trigger again").
+-- A fish that gets away with a lure on marks the zone again, so the next lure is suggested when this
+-- one wears off. Kept for the session only.
 local needsLure = {}
 
 local function IsPole(itemID)
@@ -149,7 +152,18 @@ end
 local events = CreateFrame("Frame")
 events:RegisterEvent("UI_ERROR_MESSAGE")
 events:RegisterEvent("UI_INFO_MESSAGE")
-events:SetScript("OnEvent", function(_, _, _, message)
+-- A lure applied or worn off shows as the pole changing.
+events:RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player")
+local lureWasOn = false
+events:SetScript("OnEvent", function(_, event, _, message)
+	if event == "UNIT_INVENTORY_CHANGED" then
+		local lureOn = ns.LureOn()
+		if lureOn and not lureWasOn then
+			needsLure = {}
+		end
+		lureWasOn = lureOn
+		return
+	end
 	if issecretvalue and issecretvalue(message) then
 		return
 	end

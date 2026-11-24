@@ -252,8 +252,17 @@ do
 	check("lures turned off: the key casts and nothing glows", macro == "/cast Fishing" and not TackletronButton.glowing)
 	ns.db.useLures = true
 	state.lureOn = true
+	Fire("UNIT_INVENTORY_CHANGED", "player")
 	_, macro = Press("G")
 	check("lure on: the key casts", macro == "/cast Fishing")
+	state.lureOn = false
+	Fire("UNIT_INVENTORY_CHANGED", "player")
+	_, macro = Press("G")
+	check("lure worn off, no fish got away since: the key casts and nothing glows",
+		macro == "/cast Fishing" and not TackletronButton.glowing)
+	Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
+	_, macro = Press("G")
+	check("a fish got away again: the key applies a lure again", macro == "/use item:6529\n/use 16")
 	state.map = 1430
 	state.lureOn = false
 	_, macro = Press("G")

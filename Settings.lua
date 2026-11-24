@@ -46,7 +46,7 @@ function ns.InitSettings()
 		ns.RefreshButton()
 	end)
 	Settings.CreateCheckbox(module.category, lures,
-		"After a fish gets away, your key puts the best lure from your bags on your pole before casting, and keeps one on while you fish in that zone.")
+		"After a fish gets away, your key puts the best lure from your bags on your pole before casting. When it wears off, you get another only if a fish gets away again.")
 
 	module.layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Sound"))
 	local quiet = Settings.RegisterAddOnSetting(module.category, addonName .. "_quietWhileFishing",

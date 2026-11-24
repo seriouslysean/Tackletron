@@ -32,7 +32,7 @@ Run the in-game checks below. Nothing has run in the client yet.
 ## Gear, lure, sound, guard (built 2026-11-23)
 
 - `PreClick` (out of combat) sets the macro for the next step (`Gear.lua` `ns.NextStep`): `/equipslot 16 <bag> <slot>` for the highest item-level pole in the bags when none is equipped; `/use item:<lure>` + `/use 16` when the zone needs a lure and none is on; otherwise `/cast Fishing`.
-- A zone (`C_Map.GetBestMapForUnit`) needs a lure after `ERR_FISH_ESCAPED` there, for the session. Best lure: first in the table the character's rank allows and the bags hold.
+- A zone (`C_Map.GetBestMapForUnit`) wants one lure after `ERR_FISH_ESCAPED` there; the mark clears when a lure lands on the pole, so a worn-off lure is replaced only after a fish gets away again (owner 2026-11-23: "how do we know when you don't need one? Could we just add one once when we see the error and wait for the trigger again?"). A fish getting away with a lure on marks the zone again. Best lure: first in the table the character's rank allows and the bags hold.
 - While the line is out, the key points at `INTERACTTARGET` only when `UnitGUID("softinteract")` is a GameObject (`PLAYER_SOFT_INTERACT_CHANGED`), otherwise at an inert `TackletronGuardButton`.
 - While a pole is equipped and "Quieter while fishing" is on (default), music, ambience and dialog drop to 20% through `C_CVar.SetTempCVar`; restored on unequip unless the player moved the slider meanwhile. Sound effects are untouched.
 
@@ -121,7 +121,7 @@ Relayed by the Recipe Vacuum session; the owner's words are in Recipe Vacuum `HA
 9. Run another addon or another addon alongside: note any binding clash.
 10. No pole equipped, pole in bags: first press equips it (`/equipslot` with bag and slot); second press casts. Two poles: the higher item level is chosen.
 11. Press right after casting, before the bobber lands: nothing happens (guard), even with an NPC or mob targeted.
-12. After "Your fish got away!": `/tackletron status` shows the zone needs a lure; the next press applies the best usable lure, the one after casts. In another zone, no lure.
+12. After "Your fish got away!": `/tackletron status` shows a lure is wanted; the next press applies the best usable lure, the one after casts. In another zone, no lure. When the lure wears off: no glow until a fish gets away again.
 13. Equip the pole: music, ambience and dialog drop; unequip: they come back. Move the music slider while fishing, then unequip: your new value stays. `/reload` while fishing, then check the Sound page shows your original volumes.
 14. Eat a fishing food: does `GetProfessionInfo`'s modifier rise? (`/dump GetProfessionInfo(select(4, GetProfessions()))`). Not used yet; answers the food question.
 15. If the game shows a "skill not high enough" style message while fishing, copy its exact text (owner remembers one).

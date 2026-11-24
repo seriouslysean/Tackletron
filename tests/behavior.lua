@@ -488,4 +488,12 @@ do
 	check("next login: the button starts at the saved spot", ns.holder.point and ns.holder.point[5] == 112)
 end
 
+do
+	reset(); ns = {}; Load()
+	local r, g, b = ns.TurnHue(1, 0, 0, 120)
+	local r2, g2, b2 = ns.TurnHue(1, 1, 0.5, -60)
+	check("tint samples: red turned 120 degrees is green, pale yellow turned back 60 is pale red",
+		r == 0 and g == 1 and b == 0 and r2 == 1 and math.abs(g2 - 0.5) < 1e-9 and math.abs(b2 - 0.5) < 1e-9)
+end
+
 os.exit(failed and 1 or 0)

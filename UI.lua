@@ -171,17 +171,37 @@ end)
 
 -- Out of combat only: the squares are secure. Macros are kept filled in, so they still work in combat.
 -- Each shown square sits left of the one before it, the lure nearest the fishing button.
+-- The lure square also stays while a lure is on the pole and none is left in the bags, so its time left
+-- and the lure setting stay in reach (owner 2026-11-25: "The bauble used my last one, so I don't see a
+-- timeout"). It then shows the last lure seen, dimmed with a count of 0, as an action button shows an
+-- item you have run out of (ActionButton.lua, icon vertex color 0.4).
+local UNUSABLE_SHADE = 0.4
+
+local function LureForSquare()
+	local lure = ns.FindLure()
+	if lure then
+		ns.charDB.lastLure = lure
+		return lure
+	end
+	if ns.LureOn() then
+		return ns.charDB.lastLure
+	end
+end
+
 local function UpdateSquares()
 	local anchor = button
 	for _, entry in ipairs({
-		{ lureSquare, ns.FindLure(), ns.LureMacro },
+		{ lureSquare, LureForSquare(), ns.LureMacro },
 		{ foodSquare, ns.FindFood(), ns.FoodMacro },
 	}) do
 		local square, item, macro = unpack(entry)
 		square.item = item
 		if item then
+			local count = C_Item.GetItemCount(item)
+			local shade = count > 0 and 1 or UNUSABLE_SHADE
 			square.icon:SetTexture(C_Item.GetItemIconByID(item))
-			square.Count:SetText(C_Item.GetItemCount(item))
+			square.icon:SetVertexColor(shade, shade, shade)
+			square.Count:SetText(count)
 			square:SetAttribute("macrotext", macro(item))
 			square:ClearAllPoints()
 			square:SetPoint("RIGHT", anchor, "LEFT", -SQUARE_GAP, 0)

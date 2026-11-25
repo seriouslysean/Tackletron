@@ -43,7 +43,8 @@ local itemLevel = { [6256] = 1 }
 -- Frames: scripts, attributes and events are kept; the rest is inert.
 local function NewFrame(_, name)
 	local f = { scripts = {}, attributes = {}, events = {}, shown = true, name = name }
-	f.icon = { SetTexture = function(self, texture) self.texture = texture end }
+	f.icon = { SetTexture = function(self, texture) self.texture = texture end,
+		SetVertexColor = function(self, r) self.shade = r end }
 	f.HotKey = { SetText = function(self, text) self.text = text end }
 	f.Count = { SetText = function(self, text) self.text = text end }
 	f.cooldown = {}
@@ -420,6 +421,16 @@ do
 	state.bags[0][2] = nil
 	Fire("BAG_UPDATE_DELAYED")
 	check("no lure in the bags: no square", not ns.lureSquare.shown)
+	state.lureOn = true
+	Fire("UNIT_INVENTORY_CHANGED", "player")
+	Fire("BAG_UPDATE_DELAYED")
+	check("the last lure went on the pole: its square stays, dimmed at 0, so the time left shows",
+		ns.lureSquare.shown and ns.lureSquare.item == 6529 and ns.lureSquare.Count.text == 0
+			and ns.lureSquare.icon.shade == 0.4)
+	state.lureOn = false
+	Fire("UNIT_INVENTORY_CHANGED", "player")
+	Fire("BAG_UPDATE_DELAYED")
+	check("that lure wears off with none left: the square goes", not ns.lureSquare.shown)
 end
 
 -- The food square: the best Fishing food the character can eat; plain food doesn't count.

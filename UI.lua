@@ -360,7 +360,10 @@ function ns.RefreshButton()
 		ns.dismissed = nil
 	end
 	UpdateSquares()
-	holder:SetShown(ns.PoleEquipped() and not ns.dismissed)
+	-- An automatic swap lands after combat lockdown starts, when the row can no longer be hidden; hide
+	-- it now, while it still can be (owner 2026-11-25: "it left the fishing window open still"). It
+	-- comes back after the fight if the pole is still on.
+	holder:SetShown(ns.PoleEquipped() and not ns.dismissed and not autoSwapped)
 	UpdateKeyTip()
 end
 

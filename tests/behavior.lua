@@ -588,14 +588,15 @@ do
 	HelpTip.shown = {}
 	state.equips = nil
 	Fire("PLAYER_REGEN_DISABLED")
-	check("combat starts with the pole on: the weapons are equipped by the addon, and no tip shows",
-		state.equips and state.equips[1] == "item:1001>16" and next(HelpTip.shown) == nil)
+	check("combat starts with the pole on: the weapons are equipped by the addon, the row hides, no tip shows",
+		state.equips and state.equips[1] == "item:1001>16" and next(HelpTip.shown) == nil and ns.holder.shown == false)
 	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
 	TackletronDB.autoSwapInCombat = false
 	state.equips = nil
 	Fire("PLAYER_REGEN_DISABLED")
-	check("Swap Automatically off: nothing is equipped, the tip shows", state.equips == nil and next(HelpTip.shown) ~= nil)
+	check("Swap Automatically off: nothing is equipped, the row and the tip show", state.equips == nil
+		and next(HelpTip.shown) ~= nil and ns.holder.shown == true)
 	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
 	TackletronDB.autoSwapInCombat = true

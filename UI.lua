@@ -59,9 +59,26 @@ button:SetScript("PostClick", function(self)
 end)
 
 -- The button shows only while a pole is equipped, so it is always Fishing's.
+-- Under Fishing's own tooltip: the player's effective skill and what Tackletron has seen in this zone
+-- (Zones.lua). Facts only; no zone level is guessed.
+local ZONE_SKILL = "Your Fishing: %d"
+local ZONE_CAUGHT = "Caught here at Fishing %d"
+local ZONE_ESCAPED = "Fish got away here at Fishing %d"
+
 button:SetScript("OnEnter", function(self)
 	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 	GameTooltip:SetSpellByID(ns.FISHING_SPELL_ID)
+	local skill, seen = ns.EffectiveSkill(), ns.ZoneFishing()
+	if skill then
+		GameTooltip:AddLine(" ")
+		GameTooltip:AddLine(ZONE_SKILL:format(skill), HIGHLIGHT_FONT_COLOR:GetRGB())
+		if seen and seen.minCatch then
+			GameTooltip:AddLine(ZONE_CAUGHT:format(seen.minCatch), NORMAL_FONT_COLOR:GetRGB())
+		end
+		if seen and seen.maxEscape then
+			GameTooltip:AddLine(ZONE_ESCAPED:format(seen.maxEscape), NORMAL_FONT_COLOR:GetRGB())
+		end
+	end
 	GameTooltip:Show()
 end)
 button:SetScript("OnLeave", GameTooltip_Hide)

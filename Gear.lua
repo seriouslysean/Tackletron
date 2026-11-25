@@ -245,6 +245,7 @@ events:SetScript("OnEvent", function(_, event, _, message)
 		return
 	end
 	if ERR_FISH_ESCAPED and message == ERR_FISH_ESCAPED then
+		ns.RecordHook(false)
 		local zone = ZoneID()
 		if zone then
 			-- Said once, when the mark is new, and only where the next press changes: the setting is

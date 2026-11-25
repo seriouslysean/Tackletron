@@ -193,7 +193,10 @@ C_Container = {
 	GetContainerNumSlots = function(bag) return state.bags[bag] and 4 or 0 end,
 	GetContainerItemID = function(bag, slot) return state.bags[bag] and state.bags[bag][slot] end,
 }
-C_SkillInfo = { GetSkillLineInfoByID = function(id) return id == 356 and { rank = state.rank or 60 } or nil end }
+C_SkillInfo = { GetSkillLineInfoByID = function(id)
+	return id == 356 and { rank = state.rank or 60, modifier = state.modifier or 0 } or nil
+end }
+IsFishingLoot = function() return state.fishingLoot or false end
 C_PaperDollInfo = { GetTemporaryEnchantmentInfo = function() return state.lureOn and {} or nil end }
 UnitLevel = function() return state.level or 20 end
 GetTime = function() return state.now or 1000 end
@@ -631,6 +634,27 @@ do
 	Fire("PLAYER_REGEN_ENABLED")
 	FlushFrame()
 	check("a pole put on mid-fight: the row shows once the fight ends", ns.holder.shown == true)
+end
+
+-- Zone fishing levels, learned from hooks: facts only.
+do
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	state.rank, state.modifier = 60, 8
+	Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
+	local seen = TackletronDB.zoneFishing and TackletronDB.zoneFishing[1429]
+	check("an escape at skill 68 (60 plus 8 from food) is kept for the zone", seen and seen.maxEscape == 68
+		and seen.hooks[65][2] == 1)
+	state.fishingLoot = true
+	Fire("LOOT_OPENED")
+	check("fishing loot at skill 68 is kept as a catch", seen.minCatch == 68 and seen.hooks[65][1] == 1)
+	state.fishingLoot = false
+	Fire("LOOT_OPENED")
+	check("other loot is not a catch", seen.hooks[65][1] == 1)
+	state.rank = 72
+	state.fishingLoot = true
+	Fire("LOOT_OPENED")
+	check("a catch at a higher skill keeps the lowest one seen", seen.minCatch == 68 and seen.hooks[80][1] == 1)
+	state.fishingLoot = nil
 end
 
 os.exit(failed and 1 or 0)

@@ -44,3 +44,7 @@ Open. Leads, to be checked with `/tackletron probe` in the working build:
 - `C_Item.IsUsableItem` and `C_Spell.IsSpellUsable` for a lure with and without a pole equipped.
 
 Fallback if none works: learn from the game. After the player uses a bag item, a rise in Fishing's `modifier` gives the amount for that item ID.
+
+## Zone fishing levels
+
+Zone levels are server-side; the client has no table of them. Tackletron keeps what it sees in `TackletronDB.zoneFishing[uiMapID]`: the lowest effective skill with a catch, the highest with an escape, and catch and escape counts per 5-point skill bucket. On Classic-era rules as rebuilt by the emulators (vmangos `GameObject.cpp`, case `GAMEOBJECT_TYPE_FISHINGNODE`: catch chance = skill - zone base + 5 percent), a catch bounds the zone's minimum from above and an escape bounds its no-escape level from below. Not yet measured: whether the skill line's `modifier` includes the pole and lure bonuses on Forever, and whether the formula holds there. Sharing between players is the planned second step.

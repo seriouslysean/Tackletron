@@ -15,6 +15,7 @@ Libs\JigBoltgripToolkit\JigBoltgripToolkit.lua
 Core.lua
 Voice.lua
 Gear.lua
+Zones.lua
 Sound.lua
 UI.lua
 Settings.lua

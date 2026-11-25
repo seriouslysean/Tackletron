@@ -140,6 +140,7 @@ GetCVarDefault = function(n) return state.cvars[n] end
 C_CVar = {
 	SetTempCVar = function(n, v) state.temp[n] = tostring(v) end,
 	RemoveTempCVar = function(n) state.temp[n] = nil end,
+	SetCVar = function(n, v) state.cvars[n] = tostring(v) end,
 }
 GetBindingKey = function(action)
 	local keys = {}
@@ -487,6 +488,11 @@ do
 	check("button pinned 12 px above where the cast bar shows, and stays when it hides", during and after)
 	ns = {}; Load() -- next login
 	check("next login: the button starts at the saved spot", ns.holder.point and ns.holder.point[5] == 112)
+end
+
+do
+	reset(); ns = {}; Load()
+	check("a checkout turns on the game's Lua error display", state.cvars.scriptErrors == "1")
 end
 
 os.exit(failed and 1 or 0)

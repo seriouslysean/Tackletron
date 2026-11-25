@@ -4,9 +4,11 @@ local _, ns = ...
 -- toolkit's docs/standards.md, "Voice", before adding one. The library prints them (lib:Say).
 ns.voice = {
 	-- The lure setting, by ns.LURE_ALWAYS, ns.LURE_NEEDED, ns.LURE_NEVER.
+	-- Flavor, then the plain effect (owner 2026-11-25: "written like the flavor, but add the plain
+	-- effect clearly").
 	lureMode = {
-		"loads a lure for every cast!",
-		"arms its escape sensors!",
-		"stows its lures!",
+		"arms its lure feeder! Every cast gets a lure!",
+		"arms its escape sensors! A lure goes on when a fish gets away!",
+		"stows its lures! Lures are off!",
 	},
 }

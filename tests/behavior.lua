@@ -129,7 +129,7 @@ ChatTypeInfo = { SYSTEM = {}, MONSTER_SAY = { r = 0.9, g = 0.8, b = 0.7 } }
 RAID_CLASS_COLORS = { SHAMAN = { r = 0, g = 0.44, b = 0.87 } }
 strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
 bit = require("bit")
-Enum = { SoftTargetEnableFlags = { Kbm = 2 }, ItemClass = { Weapon = 2, Consumable = 0 }, ItemWeaponSubclass = { Fishingpole = 20 } }
+Enum = { WeaponSlot = { MainHand = 0 }, SoftTargetEnableFlags = { Kbm = 2 }, ItemClass = { Weapon = 2, Consumable = 0 }, ItemWeaponSubclass = { Fishingpole = 20 } }
 INVSLOT_MAINHAND, INVSLOT_OFFHAND, BACKPACK_CONTAINER, NUM_BAG_SLOTS = 16, 17, 0, 4
 ERR_FISH_ESCAPED = "Your fish got away!"
 NORMAL_FONT_COLOR = { WrapTextInColorCode = function(_, text) return text end }
@@ -164,6 +164,9 @@ C_Spell = { GetSpellName = function(id) return (id == 7620 or id == 7731) and "F
 	GetSpellTexture = function() return "fishing icon" end }
 GetInventoryItemID = function(_, slot) return state.equipped[slot] end
 C_Item = {
+	GetWeaponEnchantInfo = function(slot)
+		return slot == 0 and state.lureOn and { { hasEnchant = true, enchantIconID = 136243 } } or {}
+	end,
 	GetItemInfoInstant = function(id) local i = items[id] return id, nil, nil, nil, nil, i and i[1], i and i[2] end,
 	GetCurrentItemLevel = function(loc) return itemLevel[state.bags[loc.bag][loc.slot]] end,
 	GetItemCount = function(id) for _, bag in pairs(state.bags) do for _, i in pairs(bag) do if i == id then return 1 end end end return 0 end,
@@ -424,9 +427,10 @@ do
 	state.lureOn = true
 	Fire("UNIT_INVENTORY_CHANGED", "player")
 	Fire("BAG_UPDATE_DELAYED")
-	check("the last lure went on the pole: its square stays, dimmed at 0, so the time left shows",
-		ns.lureSquare.shown and ns.lureSquare.item == 6529 and ns.lureSquare.Count.text == 0
-			and ns.lureSquare.icon.shade == 0.4)
+	check("the last lure went on the pole: a square stays with the enchantment's own icon, dimmed at 0, using nothing, so the time left shows",
+		ns.lureSquare.shown and rawget(ns.lureSquare, "item") == nil and ns.lureSquare.Count.text == 0
+			and ns.lureSquare.icon.texture == 136243
+			and ns.lureSquare.icon.shade == 0.4 and ns.lureSquare.attributes.macrotext == "")
 	state.lureOn = false
 	Fire("UNIT_INVENTORY_CHANGED", "player")
 	Fire("BAG_UPDATE_DELAYED")

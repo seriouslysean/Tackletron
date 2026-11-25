@@ -146,6 +146,7 @@ ns.lureSquare, ns.foodSquare = lureSquare, foodSquare
 -- marks while the key may use it, circling lights for always. The change is said in chat (Voice.lua).
 -- Left-click still uses the lure.
 local LURE_CHANGE_HINT = "Right-click to change."
+local LURE_ON_POLE = "Lure on your fishing pole"
 
 lureSquare:SetAttribute("type", nil)
 lureSquare:SetAttribute("type1", "macro")
@@ -161,7 +162,12 @@ lureSquare:SetScript("PostClick", function(self, mouseButton)
 	end
 end)
 lureSquare:HookScript("OnEnter", function(self)
-	if self.item then
+	if not self.item then
+		-- A stand-in: the lure on the pole, none left in the bags.
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:SetText(LURE_ON_POLE, HIGHLIGHT_FONT_COLOR:GetRGB())
+	end
+	do
 		GameTooltip:AddLine(" ")
 		GameTooltip:AddLine(ns.LURE_MODE_LABEL:format(ns.LURE_MODES[ns.db.lureMode]), HIGHLIGHT_FONT_COLOR:GetRGB())
 		GameTooltip:AddLine(LURE_CHANGE_HINT, GREEN_FONT_COLOR:GetRGB())
@@ -173,36 +179,40 @@ end)
 -- Each shown square sits left of the one before it, the lure nearest the fishing button.
 -- The lure square also stays while a lure is on the pole and none is left in the bags, so its time left
 -- and the lure setting stay in reach (owner 2026-11-25: "The bauble used my last one, so I don't see a
--- timeout"). It then shows the last lure seen, dimmed with a count of 0, as an action button shows an
--- item you have run out of (ActionButton.lua, icon vertex color 0.4).
+-- timeout"). It is then dimmed with a count of 0, as an action button shows an item you have run out of
+-- (ActionButton.lua, icon vertex color 0.4). Its icon is the enchantment's own, as the buff frame shows
+-- it (owner 2026-11-25: "the icon shows as a buff, and can be matched to the pole"); a stand-in lure's
+-- icon if the client gives none.
 local UNUSABLE_SHADE = 0.4
+local PLACEHOLDER_LURE = 6529 -- Shiny Bauble: its icon only
 
 local function LureForSquare()
 	local lure = ns.FindLure()
 	if lure then
-		ns.charDB.lastLure = lure
-		return lure
+		return lure, true
 	end
 	if ns.LureOn() then
-		return ns.charDB.lastLure
+		return PLACEHOLDER_LURE, false
 	end
 end
 
 local function UpdateSquares()
 	local anchor = button
+	local lure, lureInBags = LureForSquare()
+	local food = ns.FindFood()
 	for _, entry in ipairs({
-		{ lureSquare, LureForSquare(), ns.LureMacro },
-		{ foodSquare, ns.FindFood(), ns.FoodMacro },
+		{ lureSquare, lure, lureInBags, ns.LureMacro },
+		{ foodSquare, food, food ~= nil, ns.FoodMacro },
 	}) do
-		local square, item, macro = unpack(entry)
-		square.item = item
+		local square, item, inBags, macro = unpack(entry)
+		-- A stand-in has no item of its own: no item tooltip, and a click uses nothing.
+		square.item = inBags and item or nil
 		if item then
-			local count = C_Item.GetItemCount(item)
-			local shade = count > 0 and 1 or UNUSABLE_SHADE
-			square.icon:SetTexture(C_Item.GetItemIconByID(item))
+			local shade = inBags and 1 or UNUSABLE_SHADE
+			square.icon:SetTexture(not inBags and ns.LureIcon() or C_Item.GetItemIconByID(item))
 			square.icon:SetVertexColor(shade, shade, shade)
-			square.Count:SetText(count)
-			square:SetAttribute("macrotext", macro(item))
+			square.Count:SetText(inBags and C_Item.GetItemCount(item) or 0)
+			square:SetAttribute("macrotext", inBags and macro(item) or "")
 			square:ClearAllPoints()
 			square:SetPoint("RIGHT", anchor, "LEFT", -SQUARE_GAP, 0)
 			anchor = square

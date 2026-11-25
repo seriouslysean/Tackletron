@@ -197,6 +197,21 @@ events:RegisterEvent("UI_INFO_MESSAGE")
 -- A lure applied or worn off shows as the pole changing.
 events:RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player")
 local lureWasOn = false
+
+-- The icon of the lure on the pole, as the buff frame shows it: the game gives the enchantment's own
+-- icon (C_Item.GetWeaponEnchantInfo, enchantIconID; BuffFrame.lua uses it for temporary enchants).
+-- nil when no lure is on or the client lacks the call.
+function ns.LureIcon()
+	if not (C_Item.GetWeaponEnchantInfo and Enum.WeaponSlot) then
+		return nil
+	end
+	for _, enchant in ipairs(C_Item.GetWeaponEnchantInfo(Enum.WeaponSlot.MainHand) or {}) do
+		if enchant.hasEnchant and enchant.enchantIconID and enchant.enchantIconID ~= 0 then
+			return enchant.enchantIconID
+		end
+	end
+end
+
 events:SetScript("OnEvent", function(_, event, _, message)
 	if event == "UNIT_INVENTORY_CHANGED" then
 		local lureOn = ns.LureOn()

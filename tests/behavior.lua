@@ -138,7 +138,7 @@ INVSLOT_MAINHAND, INVSLOT_OFFHAND, BACKPACK_CONTAINER, NUM_BAG_SLOTS = 16, 17, 0
 ERR_FISH_ESCAPED = "Your fish got away!"
 NORMAL_FONT_COLOR = { WrapTextInColorCode = function(_, text) return text end }
 InCombatLockdown = function() return state.combat end
-RegisterStateDriver = function() end
+RegisterStateDriver = function(_, name, rule) state.drivers = state.drivers or {} state.drivers[name] = rule end
 SecureHandlerWrapScript = function(frame, _, header, pre, post)
 	state.wraps = state.wraps or {}
 	state.wraps[frame] = { frame = frame, header = header, pre = pre, post = post }
@@ -175,6 +175,7 @@ C_Spell = { GetSpellName = function(id) return (id == 7620 or id == 7731) and "F
 	GetSpellTexture = function() return "fishing icon" end }
 GetInventoryItemID = function(_, slot) return state.equipped[slot] end
 C_Item = {
+	GetItemSubClassInfo = function(class, sub) return class == 2 and sub == 20 and "Fishing Poles" or nil end,
 	EquipItemByName = function(item, slot)
 		state.equips = state.equips or {}
 		table.insert(state.equips, item .. ">" .. slot)
@@ -557,7 +558,9 @@ do
 	local owner, fishing = state.wrap.header, state.wrap.frame
 	check("out of combat with the pole on: the owner holds the weapons macro and the default key for combat",
 		owner.attributes.combatmacro == ns.WeaponsMacro() and owner.attributes.combatkeys == "F")
-	RunSnippet(owner.attributes["_onstate-combat"], { self = owner, newstate = "combat" })
+	check("the fight state is armed in combat with a pole equipped, by its type name from game data",
+		state.drivers.fight == "[combat,equipped:Fishing Poles]armed;[combat]combat;peace")
+	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
 	check("combat starts: the button's macro puts the weapons back, and F presses it",
 		fishing.attributes.macrotext == ns.WeaponsMacro() and owner.bindings.F == fishing)
 	local _, message = RunSnippet(state.wrap.pre, { self = fishing, owner = owner })
@@ -575,9 +578,19 @@ do
 	TackletronDB.swapInCombat = false
 	ns.ApplyBindings()
 	check("setting off: nothing is left for combat", owner.attributes.combatmacro == nil)
-	RunSnippet(owner.attributes["_onstate-combat"], { self = owner, newstate = "combat" })
+	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
 	local _, quiet = RunSnippet(state.wrap.pre, { self = fishing, owner = owner })
 	check("setting off: a press in combat is not a swap", quiet == nil)
+	TackletronDB.swapInCombat = true
+	ns.ApplyBindings()
+	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "combat" })
+	ns.holder:Hide()
+	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
+	check("a pole put on mid-fight: the swap is armed and the row shows", fishing.attributes.combatswap == true
+		and owner.bindings.F == fishing and ns.holder.shown == true)
+	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "combat" })
+	check("the pole comes off mid-fight: nothing armed, the row hides", fishing.attributes.combatswap == nil
+		and next(owner.bindings) == nil and ns.holder.shown == false)
 end
 
 -- Combat starts with the pole on: the weapons go back by themselves, in the moment before lockdown.

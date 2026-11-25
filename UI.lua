@@ -306,7 +306,7 @@ local function CombatKeyText()
 end
 
 local function UpdateCombatTip()
-	local poleInFight = inCombat and holder:IsShown() and ns.PoleEquipped() and ns.WeaponsMacro() ~= nil
+	local poleInFight = inCombat and not ns.dismissed and ns.PoleEquipped() and ns.WeaponsMacro() ~= nil
 	-- Once the weapons have gone back mid-fight, by key or arrow, the player knows how; the tip stops
 	-- for good, as the game's tutorial tips do (owner 2026-11-25: "Until you've used it").
 	if inCombat and combatTipShown and not autoSwapped and not ns.PoleEquipped() then

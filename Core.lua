@@ -70,23 +70,36 @@ local owner = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
 owner:SetFrameRef("button", button)
 owner:SetFrameRef("holder", ns.holder)
 ns.secureOwner = owner
-owner:SetAttribute("_onstate-combat", [[
-	if newstate ~= "combat" then
+-- States: "armed" in combat with a pole equipped (from the start of the fight, or put on during it),
+-- "combat" in combat without one, "peace" otherwise. Equipping a pole mid-fight arms the swap too
+-- (owner 2026-11-25: "I attacked a mob, equipped my pole and was stuck in a weird inbetween").
+owner:SetAttribute("_onstate-fight", [[
+	if newstate == "peace" then
 		return
 	end
 	self:ClearBindings()
+	local fishing, holder = self:GetFrameRef("button"), self:GetFrameRef("holder")
 	local macro = self:GetAttribute("combatmacro")
-	if not macro then
+	if newstate ~= "armed" or not macro then
+		fishing:SetAttribute("combatswap", nil)
+		holder:Hide()
 		return
 	end
-	local fishing = self:GetFrameRef("button")
 	fishing:SetAttribute("macrotext", macro)
 	fishing:SetAttribute("combatswap", true)
 	for key in string.gmatch(self:GetAttribute("combatkeys") or "", "%S+") do
 		self:SetBindingClick(true, key, fishing)
 	end
+	holder:Show()
 ]])
-RegisterStateDriver(owner, "combat", "[combat]combat;peace")
+
+-- Registered at login, when the pole's type name is known: [equipped] takes the game's own localized
+-- name, read from game data (C_Item.GetItemSubClassInfo), never written here.
+function ns.WatchFights()
+	local pole = C_Item.GetItemSubClassInfo(Enum.ItemClass.Weapon, Enum.ItemWeaponSubclass.Fishingpole)
+	local armed = pole and ("[combat,equipped:%s]armed;"):format(pole) or ""
+	RegisterStateDriver(owner, "fight", armed .. "[combat]combat;peace")
+end
 -- The swap press done, the default key goes back to its job for the rest of the fight.
 SecureHandlerWrapScript(button, "OnClick", owner, [[
 	if self:GetAttribute("combatswap") then
@@ -191,7 +204,8 @@ local function ApplyBindings()
 	ClearOverrideBindings(owner)
 	UpdateCVars()
 	local own, borrowed = FishingKeys()
-	local swap = ns.db.swapInCombat and ns.PoleEquipped() and ns.WeaponsMacro() or nil
+	-- Kept ready even without a pole on, since one can be put on mid-fight.
+	local swap = ns.db.swapInCombat and ns.WeaponsMacro() or nil
 	owner:SetAttribute("combatmacro", swap)
 	owner:SetAttribute("combatkeys", swap and table.concat(borrowed, " ") or nil)
 	button:SetAttribute("combatswap", nil)
@@ -297,6 +311,7 @@ events:SetScript("OnEvent", function(_, event, arg1)
 		C_CVar.RemoveTempCVar("SoftTargetIconGameObject")
 		fishingName = C_Spell.GetSpellName(ns.FISHING_SPELL_ID)
 		ns.InitSettings()
+		ns.WatchFights()
 	end
 	-- After combat, the secure owner has dropped the overrides; put them back.
 	Refresh()

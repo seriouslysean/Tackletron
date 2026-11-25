@@ -2,7 +2,7 @@
 -- reported (113); writing a global is. The only globals Tackletron sets are its saved options, its
 -- buttons, its binding name and the toolkit's binding header and slash commands.
 std = "lua51"
-exclude_files = { "Libs/LibStub" }
+exclude_files = { "Libs/LibStub", "Libs/JigBoltgripToolkit/tests" }
 globals = { "TackletronDB", "TackletronCharDB", "SlashCmdList", "SLASH_BOLTGRIP1", "BINDING_HEADER_JIGBOLTGRIPTOOLKIT" }
 max_line_length = false
 ignore = { "113", "21./self", "212" }

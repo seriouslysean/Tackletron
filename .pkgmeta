@@ -7,3 +7,4 @@ ignore:
   - docs
   - tests
   - tools
+  - Libs/JigBoltgripToolkit/tests

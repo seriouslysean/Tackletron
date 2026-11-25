@@ -58,7 +58,7 @@ function ns.InitSettings()
 	toolkit:BuildOptions(module, ns.db, {
 		{ heading = "Fishing Sources", place = "sources", rows = {
 			{ kind = "cards", key = "fishingLevels", label = "Fishing Sources", default = DEFAULTS.fishingLevels,
-				values = toolkit:SourceCards(ns.LEVEL_TEXTS), onChange = ns.RefreshButton },
+				values = toolkit:SourceCards(ns.LEVEL_CARDS), onChange = ns.RefreshButton },
 		} },
 		{ heading = "Lures", place = "features", rows = {
 			{ kind = "dropdown", key = "lureMode", label = "Use Lures", default = DEFAULTS.lureMode, values = lureModes,

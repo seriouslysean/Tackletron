@@ -127,9 +127,11 @@ end)
 -- "Also tracks ...".
 local SOURCE_LEVEL = LibStub("JigBoltgripToolkit-1.0").SOURCE_LEVEL
 ns.LEVELS_OWN, ns.LEVELS_COMMUNITY = SOURCE_LEVEL.SELF, SOURCE_LEVEL.PUBLIC
-ns.LEVEL_TEXTS = {
-	[SOURCE_LEVEL.SELF] = "Tracks only the Fishing skill each zone needs from what you see for yourself: your casts, catches and escapes.",
-	[SOURCE_LEVEL.PUBLIC] = "Also tracks the Fishing skill each zone is known to need, before you fish there.",
+ns.LEVEL_CARDS = {
+	what = "the Fishing skill each zone needs",
+	seen = "your casts, catches and escapes",
+	public = "the Fishing skill each zone is known to need, before you fish there",
+	openings = false, -- owner 2026-11-25: "Game terms, no range opening"
 }
 
 -- The Classic tiers (cmangos skill_fishing_base_level); every zone's base is one of these.

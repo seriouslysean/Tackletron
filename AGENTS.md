@@ -53,6 +53,7 @@ for f in $(git ls-files '*.lua' | grep -v '^Libs/LibStub'); do luac -p "$f" || e
 luacheck .
 xmllint --noout Bindings.xml
 luajit tests/behavior.lua .
+luajit Libs/JigBoltgripToolkit/tests/conformance.lua .
 ```
 
 `luacheck` comes from LuaRocks (`~/.luarocks/bin`), `luajit` from Homebrew. `tests/behavior.lua` runs the real addon files against a stand-in client and checks what the player would see: key routing, the next step, the leave arrow, CVars, sound, the first-time key tip. Protected actions (casting, equipping, hooking) only run in the client.

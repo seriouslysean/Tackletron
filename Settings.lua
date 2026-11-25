@@ -54,7 +54,9 @@ function ns.InitSettings()
 		{ heading = KEY_BINDING, rows = {
 			{ kind = "keybinding", binding = ns.BINDING,
 				note = ("Press once to equip your fishing pole, again to cast, and again to reel in. "
-					.. "Without a key set here, %s does this while a fishing pole is equipped."):format(ns.DEFAULT_KEY) },
+					.. "Without a key set here, %s does this while a fishing pole is equipped. Saved for this character "
+					.. "or your whole account, as \"%s\" under %s sets."):format(ns.DEFAULT_KEY,
+					CHARACTER_SPECIFIC_KEYBINDINGS, SETTINGS_KEYBINDINGS_LABEL) },
 		} },
 		{ heading = COMBAT, rows = {
 			{ kind = "checkbox", key = "swapInCombat", label = "Weapons Back in Combat", default = DEFAULTS.swapInCombat,

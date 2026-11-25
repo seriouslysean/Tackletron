@@ -153,4 +153,43 @@ local handlers = {
 EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	toolkit:StartLog(device, TackletronDB, handlers)
 end)
+
+-- Chasing a blocked action in Blizzard's action bar code blamed on Tackletron (2026-11-25:
+-- "ADDON_ACTION_BLOCKED Tackletron, OverrideActionBarButton3:SetAttribute()", from
+-- ActionBarButtonEventsFrameMixin:OnEvent). Lists every value in the tables that code walks which an
+-- addon wrote (issecurevariable), with the addon named, into the log. Remove once found.
+local function Taint()
+	local lines = {}
+	local function Scan(label, t)
+		if type(t) ~= "table" then
+			return
+		end
+		for key in pairs(t) do
+			local secure, owner = issecurevariable(t, key)
+			if not secure then
+				table.insert(lines, ("%s[%s] written by %s"):format(label, tostring(key), tostring(owner)))
+			end
+		end
+	end
+	for _, name in ipairs({ "ActionBarButtonEventsFrame", "ActionBarActionEventsFrame", "ActionBarButtonUpdateFrame",
+		"OverrideActionBar", "PlayerCastingBarFrame", "HelpTip" }) do
+		local secure, owner = issecurevariable(name)
+		if not secure then
+			table.insert(lines, ("global %s written by %s"):format(name, tostring(owner)))
+		end
+		local frame = _G[name]
+		Scan(name, frame)
+		Scan(name .. ".frames", type(frame) == "table" and frame.frames)
+	end
+	local found = #lines
+	if found == 0 then
+		lines[1] = "nothing written by an addon in those tables"
+	end
+	for _, line in ipairs(lines) do
+		toolkit:Log(device, "taint " .. line)
+	end
+	toolkit:Print(("Taint scan: %d finding(s), in the log."):format(found))
+end
+table.insert(ns.commands, { action = "taint", description = "Research: which addon wrote into the action bar's tables",
+	troubleshooting = true, run = Taint })
 --@end-debug@

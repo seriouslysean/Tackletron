@@ -129,9 +129,9 @@ local TINT_MARKS = {
 
 local function Tint()
 	local base = ChatTypeInfo.MONSTER_SAY
-	local device = CreateColor(MixColor(base, 60 / 255, 140 / 255, 1, 0.6)):WrapTextInColorCode("Tackletron")
+	local sample = CreateColor(MixColor(base, 60 / 255, 140 / 255, 1, 0.6)):WrapTextInColorCode("Tackletron")
 	for _, mark in ipairs(TINT_MARKS) do
-		DEFAULT_CHAT_FRAME:AddMessage(("%s %s %s deploys a bobber! (%s)"):format(mark[1], TINT_PREFIX, device, mark[2]),
+		DEFAULT_CHAT_FRAME:AddMessage(("%s %s %s deploys a bobber! (%s)"):format(mark[1], TINT_PREFIX, sample, mark[2]),
 			base.r, base.g, base.b)
 	end
 	for _, percent in ipairs(TINT_MIXES) do

@@ -95,6 +95,15 @@ close:RegisterForClicks("AnyUp")
 close:SetAttribute("useOnKeyDown", false)
 close:SetAttribute("type", "macro")
 ns.closeButton = close
+-- In combat the row is hidden by the secure owner once the arrow is clicked (Core.lua), as insecure code
+-- can't hide it until the fight ends.
+SecureHandlerWrapScript(close, "OnClick", ns.secureOwner, [[
+	if PlayerInCombat() then
+		return nil, "hide"
+	end
+]], [[
+	owner:GetFrameRef("holder"):Hide()
+]])
 close:SetScript("PreClick", function(self)
 	if not InCombatLockdown() then
 		self:SetAttribute("macrotext", ns.WeaponsMacro() or "")

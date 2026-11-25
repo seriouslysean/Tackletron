@@ -140,7 +140,11 @@ NORMAL_FONT_COLOR = { WrapTextInColorCode = function(_, text) return text end }
 InCombatLockdown = function() return state.combat end
 RegisterStateDriver = function() end
 SecureHandlerWrapScript = function(frame, _, header, pre, post)
-	state.wrap = { frame = frame, header = header, pre = pre, post = post }
+	state.wraps = state.wraps or {}
+	state.wraps[frame] = { frame = frame, header = header, pre = pre, post = post }
+	if frame:GetName() == "TackletronButton" then
+		state.wrap = state.wraps[frame]
+	end
 end
 RunNextFrame = function(fn) table.insert(state.nextFrame, fn) end
 -- CVars: saved values plus temporary ones on top, which a reload keeps and RemoveTempCVar drops.
@@ -549,8 +553,16 @@ do
 		fishing.attributes.macrotext == ns.WeaponsMacro() and owner.bindings.F == fishing)
 	local _, message = RunSnippet(state.wrap.pre, { self = fishing, owner = owner })
 	RunSnippet(state.wrap.post, { self = fishing, owner = owner, message = message })
-	check("after the swap press: the button empties and F has its usual job", message == "swap"
-		and fishing.attributes.macrotext == "" and next(owner.bindings) == nil)
+	check("after the swap press: the button empties, F has its usual job, and the row hides", message == "swap"
+		and fishing.attributes.macrotext == "" and next(owner.bindings) == nil and ns.holder.shown == false)
+	ns.holder:Show()
+	local arrow = state.wraps[ns.closeButton]
+	local _, hide = RunSnippet(arrow.pre, { self = ns.closeButton, owner = owner, PlayerInCombat = function() return true end })
+	RunSnippet(arrow.post, { self = ns.closeButton, owner = owner, message = hide })
+	check("the arrow clicked in combat: the row hides", hide == "hide" and ns.holder.shown == false)
+	ns.holder:Show()
+	local _, calm = RunSnippet(arrow.pre, { self = ns.closeButton, owner = owner, PlayerInCombat = function() return false end })
+	check("the arrow clicked out of combat: the secure code leaves the row alone", calm == nil)
 	TackletronDB.swapInCombat = false
 	ns.ApplyBindings()
 	check("setting off: nothing is left for combat", owner.attributes.combatmacro == nil)

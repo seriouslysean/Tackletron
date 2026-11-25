@@ -68,6 +68,8 @@ local owner = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
 -- macro and keys are left on the owner out of combat (ApplyBindings), as only restricted code can
 -- change the button once combat starts.
 owner:SetFrameRef("button", button)
+owner:SetFrameRef("holder", ns.holder)
+ns.secureOwner = owner
 owner:SetAttribute("_onstate-combat", [[
 	if newstate ~= "combat" then
 		return
@@ -94,6 +96,10 @@ SecureHandlerWrapScript(button, "OnClick", owner, [[
 	self:SetAttribute("combatswap", nil)
 	self:SetAttribute("macrotext", "")
 	owner:ClearBindings()
+	-- The row can't be hidden by insecure code in combat; without this it stays until the fight ends
+	-- (owner 2026-11-25: "the fishing panel also stayed until combat was over"). Shown again after
+	-- combat if the pole is on (ns.RefreshButton).
+	owner:GetFrameRef("holder"):Hide()
 ]])
 
 function ns.IsHooking()

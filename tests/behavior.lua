@@ -197,6 +197,7 @@ C_SkillInfo = { GetSkillLineInfoByID = function(id)
 	return id == 356 and { rank = state.rank or 60, modifier = state.modifier or 0 } or nil
 end }
 IsFishingLoot = function() return state.fishingLoot or false end
+C_MapExplorationInfo = { GetExploredAreaIDsAtPosition = function() return state.area and { state.area } or nil end }
 C_PaperDollInfo = { GetTemporaryEnchantmentInfo = function() return state.lureOn and {} or nil end }
 UnitLevel = function() return state.level or 20 end
 GetTime = function() return state.now or 1000 end
@@ -204,7 +205,7 @@ GetWeaponEnchantInfo = function() return state.lureOn, state.lureOn and (state.l
 C_UnitAuras = { GetPlayerAuraBySpellID = function(id) return id == 1249521 and state.fed or nil end }
 CooldownFrame_Set = function(cooldown, start, duration) cooldown.start, cooldown.duration = start, duration end
 CooldownFrame_Clear = function(cooldown) cooldown.start, cooldown.duration = nil, nil end
-C_Map = { GetBestMapForUnit = function() return state.map end }
+C_Map = { GetPlayerMapPosition = function() return state.area and { x = 0.5, y = 0.5 } or nil end, GetBestMapForUnit = function() return state.map end }
 
 -- Load the addon as the client does: TOC order, shared namespace.
 local ns = {}
@@ -654,6 +655,13 @@ do
 	state.fishingLoot = true
 	Fire("LOOT_OPENED")
 	check("a catch at a higher skill keeps the lowest one seen", seen.minCatch == 68 and seen.hooks[80][1] == 1)
+	state.area = 87
+	state.rank = 50
+	Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
+	local area = TackletronDB.areaFishing and TackletronDB.areaFishing[87]
+	check("in a subzone, a hook is kept under its area ID as well as the zone", area and area.maxEscape == 58
+		and seen.maxEscape == 68 and ns.ZoneFishing() == area)
+	state.area = nil
 	state.fishingLoot = nil
 end
 

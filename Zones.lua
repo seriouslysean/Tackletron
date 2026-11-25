@@ -6,7 +6,10 @@ local _, ns = ...
 -- GAMEOBJECT_TYPE_FISHINGNODE), a catch at effective skill s means the zone's minimum is at most s, and
 -- an escape means its no-escape level is above s. Kept as facts, never guessed into a level:
 -- TackletronDB.zoneFishing[uiMapID] = { minCatch, maxEscape, hooks = { [bucket] = { catches, escapes } } },
--- skill in 5-point buckets so the counts can later be pooled between players.
+-- skill in 5-point buckets so the counts can later be pooled between players. The server looks a
+-- subzone's own level up first, then the zone's (same emulator code), so each hook is kept twice: under
+-- the zone's uiMapID and under the subzone's area ID, read by position as Recipe Vacuum does
+-- (C_MapExplorationInfo.GetExploredAreaIDsAtPosition), in TackletronDB.areaFishing.
 local FISHING_SKILL_LINE = 356
 local BUCKET = 5
 -- Loot that opens this soon after the line comes in counts as a catch when the client can't say so itself.
@@ -22,14 +25,17 @@ function ns.EffectiveSkill()
 	return (info.rank or 0) + (info.modifier or 0)
 end
 
-local function Record(caught)
-	local zone, skill = C_Map.GetBestMapForUnit("player"), ns.EffectiveSkill()
-	if not (zone and skill) then
-		return
-	end
-	ns.db.zoneFishing = ns.db.zoneFishing or {}
-	local seen = ns.db.zoneFishing[zone] or { hooks = {} }
-	ns.db.zoneFishing[zone] = seen
+-- The subzone's area ID at the player's spot, or nil (inside an instance, or no position).
+local function AreaID(zone)
+	local position = zone and C_Map.GetPlayerMapPosition(zone, "player")
+	local areas = position and C_MapExplorationInfo.GetExploredAreaIDsAtPosition(zone, position)
+	return areas and areas[1]
+end
+
+local function Note(store, id, skill, caught)
+	ns.db[store] = ns.db[store] or {}
+	local seen = ns.db[store][id] or { hooks = {} }
+	ns.db[store][id] = seen
 	local bucket = math.floor(skill / BUCKET) * BUCKET
 	local counts = seen.hooks[bucket] or { 0, 0 }
 	seen.hooks[bucket] = counts
@@ -41,12 +47,27 @@ local function Record(caught)
 		seen.maxEscape = math.max(seen.maxEscape or skill, skill)
 	end
 end
+
+local function Record(caught)
+	local zone, skill = C_Map.GetBestMapForUnit("player"), ns.EffectiveSkill()
+	if not (zone and skill) then
+		return
+	end
+	Note("zoneFishing", zone, skill, caught)
+	local area = AreaID(zone)
+	if area then
+		Note("areaFishing", area, skill, caught)
+	end
+end
 ns.RecordHook = Record
 
--- What is known of the zone the player is in, for the fishing button's tooltip.
+-- What is known where the player stands, for the fishing button's tooltip: the subzone's own record
+-- when there is one, else the zone's.
 function ns.ZoneFishing()
 	local zone = C_Map.GetBestMapForUnit("player")
-	return zone and ns.db.zoneFishing and ns.db.zoneFishing[zone]
+	local area = AreaID(zone)
+	return area and ns.db.areaFishing and ns.db.areaFishing[area]
+		or zone and ns.db.zoneFishing and ns.db.zoneFishing[zone]
 end
 
 local lineInAt

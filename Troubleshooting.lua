@@ -5,19 +5,9 @@ local _, ns = ...
 local toolkit = LibStub("JigBoltgripToolkit-1.0")
 
 --@debug@
--- A checkout shows the game's Lua errors, as every toolkit addon's working build does
--- (docs/development.md, "Working build"). Stripped from released builds.
-C_CVar.SetCVar("scriptErrors", "1")
-
--- The game names the addon and the function behind "Interface action failed because of an AddOn";
--- printed while that message is being chased (owner 2026-11-25, in combat with the pole). Remove once
--- it is.
-local blocked = CreateFrame("Frame")
-blocked:RegisterEvent("ADDON_ACTION_BLOCKED")
-blocked:RegisterEvent("ADDON_ACTION_FORBIDDEN")
-blocked:SetScript("OnEvent", function(_, event, addon, action)
-	toolkit:Print(("%s: %s, %s"):format(event, tostring(addon), tostring(action)))
-end)
+-- A checkout turns on the toolkit's working-build helpers: Lua error popups and a line naming any
+-- action the game blocks (toolkit docs/standards.md, "Working build helpers"). Stripped from releases.
+toolkit:EnableWorkingBuild()
 --@end-debug@
 
 -- The values that decide whether one key can cast and hook, in a copyable window.

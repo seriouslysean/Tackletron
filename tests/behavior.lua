@@ -125,6 +125,7 @@ SlashCmdList = {}
 CreateColor = function(r, g, b) return { r = r, g = g, b = b } end
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, text, r) state.chat, state.chatRed = text, r end }
 ChatTypeInfo = { SYSTEM = {}, MONSTER_SAY = { r = 0.9, g = 0.8, b = 0.7 } }
+RAID_CLASS_COLORS = { SHAMAN = { r = 0, g = 0.44, b = 0.87 } }
 strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
 bit = require("bit")
 Enum = { SoftTargetEnableFlags = { Kbm = 2 }, ItemClass = { Weapon = 2, Consumable = 0 }, ItemWeaponSubclass = { Fishingpole = 20 } }
@@ -265,8 +266,8 @@ do
 	check("left-click on the lure leaves the setting alone", ns.db.lureMode == ns.LURE_NEVER)
 	state.chat = nil
 	ns.lureSquare.scripts.PostClick(ns.lureSquare, "RightButton")
-	check("right-click on the lure steps never to always, lights on, and says so in chat: the gear, the name in Tackletron's blue, the action, in the NPC speech color",
-		ns.db.lureMode == ns.LURE_ALWAYS and ns.lureSquare.autoOn == true and state.chat == "|TInterface\\WorldMap\\GEAR_64GREY:0|t Boltgrip's |cff80a6e0Tackletron|r loads a lure for every cast!" and state.chatRed == 0.9)
+	check("right-click on the lure steps never to always, lights on, and says so in chat: the gear, the name in the shaman color, the action, in the family's teal",
+		ns.db.lureMode == ns.LURE_ALWAYS and ns.lureSquare.autoOn == true and state.chat == "|TInterface\\WorldMap\\GEAR_64GREY:0|t Boltgrip's |cff178adeTackletron|r loads a lure for every cast!" and math.abs(state.chatRed - 0x5B / 255) < 1e-9)
 	ns.lureSquare.scripts.PostClick(ns.lureSquare, "RightButton")
 	check("right-click again: when fish get away, corner marks without lights",
 		ns.db.lureMode == ns.LURE_NEEDED and ns.lureSquare.autoMarks == true and ns.lureSquare.autoOn == false)

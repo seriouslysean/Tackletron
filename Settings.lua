@@ -6,7 +6,7 @@ ns.commands = ns.commands or {}
 function ns.OpenOptions()
 	Settings.OpenToCategory(ns.module.category:GetID())
 end
-table.insert(ns.commands, 1, { action = "", description = "Open Tackletron's options", run = ns.OpenOptions })
+table.insert(ns.commands, 1, { action = "", description = "Open the options", run = ns.OpenOptions })
 
 -- Saved options, ready before PLAYER_LOGIN.
 -- When the key puts a lure on the pole. Right-clicking the lure's square steps through these too.
@@ -14,8 +14,9 @@ ns.LURE_ALWAYS, ns.LURE_NEEDED, ns.LURE_NEVER = 1, 2, 3
 ns.LURE_MODES = { "Always", "When fish get away", "Never" }
 ns.LURE_MODE_LABEL = "Lures: %s"
 
--- Tackletron's color in the toolkit family: the library tints the addon's name with it in chat.
-local DEVICE_COLOR = CreateColor(60 / 255, 140 / 255, 1)
+-- Tackletron's color in the toolkit family, a RAID_CLASS_COLORS key: the library tints the addon's
+-- name with it in chat (toolkit docs/standards.md, "Delivery").
+local DEVICE_CLASS = "SHAMAN"
 
 local DEFAULTS = { quietWhileFishing = true, lureMode = ns.LURE_NEEDED }
 EventUtil.ContinueOnAddOnLoaded(addonName, function()
@@ -38,7 +39,7 @@ end)
 -- Called at login, once the client has read Bindings.xml.
 function ns.InitSettings()
 	local toolkit = LibStub("JigBoltgripToolkit-1.0")
-	local module = toolkit:RegisterModule(addonName, DEVICE_COLOR)
+	local module = toolkit:RegisterModule(addonName, DEVICE_CLASS)
 	ns.module = module
 
 	-- Blizzard's own key binding row, as the Controls page shows the Interact Key (Controls.lua), so

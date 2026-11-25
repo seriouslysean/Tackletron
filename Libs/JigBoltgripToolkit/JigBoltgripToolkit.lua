@@ -1,6 +1,6 @@
 -- Shared home for Jig Boltgrip's Toolkit modules. Each module embeds this file; LibStub keeps the newest.
 -- One Settings category for the toolkit, one subcategory per installed module.
-local MAJOR, MINOR = "JigBoltgripToolkit-1.0", 10
+local MAJOR, MINOR = "JigBoltgripToolkit-1.0", 13
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then
 	return
@@ -41,29 +41,32 @@ local function ModuleLinks(addonName)
 end
 
 -- Chat. Everything a toolkit addon prints goes through lib:Say, lib:Print or lib:PrintBlock, so the
--- family reads as one (docs/standards.md, "Voice"). The line color is the one the game gives an NPC's speech.
+-- family reads as one (docs/standards.md, "Voice").
 local MARK = "|TInterface\\WorldMap\\GEAR_64GREY:0|t" -- the world map's gear, at the line's height
 local PREFIX = "Boltgrip's"
-local DEVICE_COLOR_MIX = 0.6 -- share of a module's own color in its name; the rest is the line color
-local BLOCK_INDENT = "    "
+-- The family's own line color: a teal that matches none of the game's chat colors.
+local LINE_COLOR = { r = 0x5B / 255, g = 0xD9 / 255, b = 0xDE / 255 }
+local NAME_LINE_MIX = 0.25 -- share of the line color in a device's name, so the names sit together
 
--- The color is read at print time (chat colors are not set until chat settings load) and passed with
--- its id, as Blizzard does, so printed lines follow the player's change to that chat color.
 local function AddLine(text)
-	local color = ChatTypeInfo.MONSTER_SAY
-	DEFAULT_CHAT_FRAME:AddMessage(text, color.r, color.g, color.b, color.id)
+	DEFAULT_CHAT_FRAME:AddMessage(text, LINE_COLOR.r, LINE_COLOR.g, LINE_COLOR.b)
 end
 
--- A module's title in its device color, mixed into the line color so the family stays one tone.
-local function DeviceName(module)
-	local device, line = module.color, ChatTypeInfo.MONSTER_SAY
-	if not device then
-		return module.title
+-- Text in the module's class color (RAID_CLASS_COLORS, read when printing), mixed a little toward the
+-- line color: the device's name, and its commands in help.
+local function InDeviceColor(module, text)
+	local class = module and module.class and RAID_CLASS_COLORS[module.class]
+	if not class then
+		return text
 	end
 	local function Mix(channel)
-		return math.floor((line[channel] * (1 - DEVICE_COLOR_MIX) + device[channel] * DEVICE_COLOR_MIX) * 255 + 0.5)
+		return math.floor((class[channel] * (1 - NAME_LINE_MIX) + LINE_COLOR[channel] * NAME_LINE_MIX) * 255 + 0.5)
 	end
-	return ("|cff%02x%02x%02x%s|r"):format(Mix("r"), Mix("g"), Mix("b"), module.title)
+	return ("|cff%02x%02x%02x%s|r"):format(Mix("r"), Mix("g"), Mix("b"), text)
+end
+
+local function DeviceName(module)
+	return InDeviceColor(module, module.title)
 end
 
 -- A voiced line: the mark, "Boltgrip's", the device's name, then what it just did. action is the
@@ -77,21 +80,23 @@ function lib:Print(text)
 	AddLine(MARK .. " " .. text)
 end
 
--- Several lines that belong together: the header carries the mark, the rows sit under it without one.
+-- Several lines that belong together: the header carries the mark, the rows follow it without one.
+-- No indent, as Blizzard's own chat help (CHAT_HELP_TEXT_LINE*): a wrapped row starts at the margin anyway.
 function lib:PrintBlock(header, rows)
 	self:Print(header)
 	for _, row in ipairs(rows) do
-		AddLine(BLOCK_INDENT .. row)
+		AddLine(row)
 	end
 end
 
 -- Registers a module by addon folder name; returns its settings category and layout. Call
--- lib:FinishModule(module) after adding the module's rows. color is the device's own color for its
--- name in chat (r, g, b from 0 to 1, as CreateColor gives); without one the name is the line color.
-function lib:RegisterModule(addonName, color)
+-- lib:FinishModule(module) after adding the module's rows. class is the class whose color the
+-- device's name takes in chat, a key of RAID_CLASS_COLORS such as "DRUID"; without one the name is
+-- the line color.
+function lib:RegisterModule(addonName, class)
 	for _, existing in ipairs(self.modules) do
 		if existing.addon == addonName then
-			existing.color = color or existing.color
+			existing.class = class or existing.class
 			return existing
 		end
 	end
@@ -99,7 +104,7 @@ function lib:RegisterModule(addonName, color)
 	local notes = C_AddOns.GetAddOnMetadata(addonName, "Notes")
 	local parent, parentLayout = self:GetCategory()
 	local category, layout = Settings.RegisterVerticalLayoutSubcategory(parent, title)
-	local module = { addon = addonName, title = title, notes = notes, category = category, layout = layout, color = color }
+	local module = { addon = addonName, title = title, notes = notes, category = category, layout = layout, class = class }
 	table.insert(self.modules, module)
 	parentLayout:AddInitializer(CreateSettingsButtonInitializer(title, OPEN or "Open", function()
 		Settings.OpenToCategory(category:GetID())
@@ -180,23 +185,30 @@ function lib:IsTextShown()
 end
 
 -- Each module registers a table of entries that drives the chat help and the Commands rows. An entry:
--- { action = "" | word, description, run = function(arguments), troubleshooting = true for diagnostics }.
+-- { action = "" | word, usage = arguments shown in help ("on|off"), description, run = function(arguments),
+-- troubleshooting = true for diagnostics }.
 -- Troubleshooting entries ship in every build and show in the chat help under their own heading, not on
 -- the settings page (as other addons). Each module answers to /boltgrip <module>
 -- and /<module>; full names, not aliases, since slash clashes resolve unpredictably (ChatFrameUtil.lua
 -- imports SlashCmdList).
 lib.commands = lib.commands or {}
 
+-- Rows in Blizzard's own help shape, "/command <arguments> - What it does", with the command in the
+-- device's color and indented under its section. help itself is not listed. The chat frame indents
+-- a wrapped line on its own.
+local HELP_INDENT = "  "
+
 local function AddEntries(rows, command, troubleshooting)
 	local any = false
 	for _, entry in ipairs(command.entries) do
-		if (entry.troubleshooting or false) == troubleshooting then
+		if (entry.troubleshooting or false) == troubleshooting and entry.action ~= "help" then
 			if troubleshooting and not any then
 				table.insert(rows, "Troubleshooting:")
 			end
 			any = true
 			local slash = "/" .. command.name .. (entry.action ~= "" and " " .. entry.action or "")
-			table.insert(rows, ("%s%s - %s"):format(troubleshooting and "  " or "", slash, entry.description))
+				.. (entry.usage and " " .. entry.usage or "")
+			table.insert(rows, ("%s%s - %s"):format(HELP_INDENT, InDeviceColor(command.module, slash), entry.description))
 		end
 	end
 end
@@ -206,7 +218,7 @@ function lib:PrintHelp(name)
 	local rows = {}
 	AddEntries(rows, command, false)
 	AddEntries(rows, command, true)
-	self:PrintBlock(("%s commands (/%s or /boltgrip %s):"):format(command.title, command.name, command.name), rows)
+	self:PrintBlock(("%s commands:"):format(command.title), rows)
 end
 
 -- A method, so slash handlers made by an older copy of this file run the newest code.
@@ -244,7 +256,7 @@ function lib:RegisterCommands(module, name, entries)
 			lib:PrintHelp(name)
 		end })
 	end
-	self.commands[name] = { name = name, title = module.title, entries = entries }
+	self.commands[name] = { name = name, title = module.title, entries = entries, module = module }
 	SetSlashHandler(name)
 end
 

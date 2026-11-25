@@ -91,7 +91,7 @@ local function Probe()
 end
 
 ns.commands = ns.commands or {}
-table.insert(ns.commands, { action = "status", description = "Show the key, fishing and interact settings Tackletron uses",
+table.insert(ns.commands, { action = "status", description = "Show the settings fishing depends on",
 	troubleshooting = true, run = Status })
-table.insert(ns.commands, { action = "probe", description = "Research: what the client reports for the consumables in your bags",
+table.insert(ns.commands, { action = "probe", description = "Research: what the game reports for food and lures",
 	troubleshooting = true, run = Probe })

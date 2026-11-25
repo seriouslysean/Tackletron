@@ -120,15 +120,14 @@ end)
 -- like Recipe Vacuum", default "Include Community Data"): only what this player has seen, or that plus
 -- the community's table (Data/FishingLevels.lua, generated), always marked as expected and replaced by
 -- what is seen. Shared data from other players is the next step and will sit between the two.
--- Levels and cards as Recipe Vacuum's "Recipe Sources" (its Core.lua ns.LEVEL, levelNames, levelText;
--- owner 2026-11-25: "We need to follow the card style and how vacuum does it"). The values match
--- Recipe Vacuum's, so Friends (shared fishing levels) fits between them when sharing is built.
-ns.LEVELS_OWN, ns.LEVELS_COMMUNITY = 1, 3
-ns.LEVEL_CARDS = {
-	{ ns.LEVELS_OWN, "Self Found", "Interface\\Icons\\INV_Misc_Spyglass_03",
-		"Short range. Shows only the fishing levels your own casts have found." },
-	{ ns.LEVELS_COMMUNITY, "Public", "Interface\\Icons\\Ability_Warrior_BattleShout",
-		"Long range. Also shows the levels other fishing addons list, as expected until you fish there." },
+-- The toolkit's source levels and cards (lib.SOURCE_LEVEL, lib:SourceCards), shared with Recipe Vacuum's
+-- "Recipe Sources" (owner 2026-11-25: "We need to follow the card style and how vacuum does it"). Friends
+-- (shared fishing levels) has no text until sharing is built, so its card is left out.
+local SOURCE_LEVEL = LibStub("JigBoltgripToolkit-1.0").SOURCE_LEVEL
+ns.LEVELS_OWN, ns.LEVELS_COMMUNITY = SOURCE_LEVEL.SELF, SOURCE_LEVEL.PUBLIC
+ns.LEVEL_TEXTS = {
+	[SOURCE_LEVEL.SELF] = "Shows only the fishing levels your own casts have found.",
+	[SOURCE_LEVEL.PUBLIC] = "Also shows the levels other fishing addons list, as expected until you fish there.",
 }
 
 -- The Classic tiers (cmangos skill_fishing_base_level); every zone's base is one of these.

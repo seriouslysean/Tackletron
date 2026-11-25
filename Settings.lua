@@ -56,24 +56,24 @@ function ns.InitSettings()
 		table.insert(lureModes, { mode, label })
 	end
 	toolkit:BuildOptions(module, ns.db, {
-		{ heading = "Fishing Sources", rows = {
+		{ heading = "Fishing Sources", place = "sources", rows = {
 			{ kind = "cards", key = "fishingLevels", label = "Fishing Sources", default = DEFAULTS.fishingLevels,
-				values = ns.LEVEL_CARDS, onChange = ns.RefreshButton },
+				values = toolkit:SourceCards(ns.LEVEL_TEXTS), onChange = ns.RefreshButton },
 		} },
-		{ heading = "Lures", rows = {
+		{ heading = "Lures", place = "features", rows = {
 			{ kind = "dropdown", key = "lureMode", label = "Use Lures", default = DEFAULTS.lureMode, values = lureModes,
 				tooltip = "When your fishing key puts a lure on your pole before casting.",
 				note = "Uses the best lure in your bags. Right-click the lure beside the fishing button to switch.",
 				onChange = ns.RefreshButton },
 		} },
-		{ heading = KEY_BINDING, rows = {
+		{ heading = KEY_BINDING, place = "blizzard", rows = {
 			{ kind = "keybinding", binding = ns.BINDING,
 				note = ("Press once to equip your fishing pole, again to cast, and again to reel in. "
 					.. "Without a key set here, %s does this while a fishing pole is equipped. Saved with your global "
 					.. "or character-specific key bindings, as \"%s\" under %s sets."):format(ns.DEFAULT_KEY,
 					CHARACTER_SPECIFIC_KEYBINDINGS, SETTINGS_KEYBINDINGS_LABEL) },
 		} },
-		{ heading = COMBAT, rows = {
+		{ heading = COMBAT, place = "blizzard", rows = {
 			{ kind = "checkbox", key = "swapInCombat", label = "Weapons Back in Combat", default = DEFAULTS.swapInCombat,
 				tooltip = "In combat with a fishing pole equipped, your fishing key puts your weapons back.",
 				onChange = function()
@@ -84,7 +84,7 @@ function ns.InitSettings()
 				under = "swapInCombat",
 				tooltip = "Put your weapons back by themselves as combat starts, without a key press. Not while your line is out." },
 		} },
-		{ heading = SOUND, rows = {
+		{ heading = SOUND, place = "blizzard", rows = {
 			{ kind = "checkbox", key = "quietWhileFishing", label = "Lower Other Sounds", default = DEFAULTS.quietWhileFishing,
 				tooltip = "Lower music, ambience and dialog while a fishing pole is equipped, so the splash is easier to hear.",
 				onChange = ns.UpdateSound },

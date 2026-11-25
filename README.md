@@ -5,7 +5,7 @@ One key to fish. Press it to cast. Press it again when the bobber splashes to ho
 - No pole in hand? The first press equips the one in your bags.
 - A fish got away? Your best lure lights up beside the button, and the next press puts it on the pole. When it wears off, you get another only if a fish gets away again. Right-click the lure to choose always, when fish get away, or never.
 - Small squares beside the button show the best lure and the best Fishing food in your bags; click one to use it.
-- While your pole is equipped, music, ambience and dialog play quieter so you hear the splash. Turn it off in the options.
+- While your pole is equipped, music, ambience and dialog play quieter so you hear the splash. Turn off "Lower Other Sounds" in the options.
 - Pressing early does nothing, so you never talk to an NPC or pull a mob by accident.
 
 For WoW Forever. Tackletron is part of Jig Boltgrip's Toolkit.

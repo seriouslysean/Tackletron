@@ -11,7 +11,7 @@ table.insert(ns.commands, 1, { action = "", description = "Open the options", ru
 -- Saved options, ready before PLAYER_LOGIN.
 -- When the key puts a lure on the pole. Right-clicking the lure's square steps through these too.
 ns.LURE_ALWAYS, ns.LURE_NEEDED, ns.LURE_NEVER = 1, 2, 3
-ns.LURE_MODES = { "Always", "When fish get away", "Never" }
+ns.LURE_MODES = { "Always", "When a Fish Gets Away", "Never" }
 ns.LURE_MODE_LABEL = "Lures: %s"
 
 -- Tackletron's color in the toolkit family, a RAID_CLASS_COLORS key: the library tints the addon's
@@ -46,11 +46,12 @@ function ns.InitSettings()
 	-- the key is set here or under Keybindings, with no command of our own.
 	local bindingIndex = C_KeyBindings.GetBindingIndex(ns.BINDING)
 	if bindingIndex then
-		module.layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Key",
-			("Optional. Your own key also equips your fishing pole. Without one, %s fishes while a pole is equipped."):format(ns.DEFAULT_KEY)))
+		module.layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(KEY_BINDING))
 		local initializer = CreateKeybindingEntryInitializer(bindingIndex, true)
 		initializer:AddSearchTags(GetBindingName(ns.BINDING))
 		module.layout:AddInitializer(initializer)
+		toolkit:AddNote(module.layout, ("Press once to equip your fishing pole, again to cast, and again to reel in. "
+			.. "Without a key set here, %s does this while a fishing pole is equipped."):format(ns.DEFAULT_KEY))
 	end
 
 	module.layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Lures"))
@@ -65,16 +66,17 @@ function ns.InitSettings()
 			container:Add(mode, label)
 		end
 		return container:GetData()
-	end, "When your key puts the lure beside the button on your pole before casting: whenever the pole has none, or only after a fish gets away. A lure put on after a fish gets away is replaced only if one gets away again. Right-click the lure to change this.")
+	end, "When your fishing key puts a lure on your pole before casting.")
+	toolkit:AddNote(module.layout, "Uses the best lure in your bags. Right-click the lure beside the fishing button to switch.")
 
-	module.layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Sound"))
+	module.layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(SOUND))
 	local quiet = Settings.RegisterAddOnSetting(module.category, addonName .. "_quietWhileFishing",
-		"quietWhileFishing", ns.db, Settings.VarType.Boolean, "Quieter while fishing", DEFAULTS.quietWhileFishing)
+		"quietWhileFishing", ns.db, Settings.VarType.Boolean, "Lower Other Sounds", DEFAULTS.quietWhileFishing)
 	quiet:SetValueChangedCallback(function()
 		ns.UpdateSound()
 	end)
 	Settings.CreateCheckbox(module.category, quiet,
-		"While a fishing pole is equipped, play music, ambience and dialog lower so the splash stands out.")
+		"Lower music, ambience and dialog while a fishing pole is equipped, so the splash is easier to hear.")
 
 	toolkit:RegisterCommands(module, "tackletron", ns.commands)
 	toolkit:FinishModule(module)

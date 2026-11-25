@@ -490,10 +490,8 @@ end
 
 do
 	reset(); ns = {}; Load()
-	local r, g, b = ns.TurnHue(1, 0, 0, 120)
-	local r2, g2, b2 = ns.TurnHue(1, 1, 0.5, -60)
-	check("tint samples: red turned 120 degrees is green, pale yellow turned back 60 is pale red",
-		r == 0 and g == 1 and b == 0 and r2 == 1 and math.abs(g2 - 0.5) < 1e-9 and math.abs(b2 - 0.5) < 1e-9)
+	local r, g, b = ns.MixColor({ r = 1, g = 1, b = 0.5 }, 0, 0.5, 1, 0.5)
+	check("tint samples: half of a device's color mixed into the base lands midway", r == 0.5 and g == 0.75 and b == 0.75)
 end
 
 os.exit(failed and 1 or 0)

@@ -90,44 +90,37 @@ table.insert(ns.commands, { action = "status", description = "Show the key, fish
 table.insert(ns.commands, { action = "probe", description = "Research: what the client reports for the consumables in your bags",
 	troubleshooting = true, run = Probe })
 
--- Temporary: sample chat lines with the NPC speech color's hue turned by a few degrees, on the whole
--- line and on the name alone, so the owner can judge a per-addon tint in the real chat window
--- (owner 2026-11-24: "each bot should work from a base and move slightly away by degrees"). Remove once
--- the tint is decided.
-local TINT_DEGREES = { -30, -20, -10, 0, 10, 20, 30 }
+-- Temporary: sample chat lines for a shared toolkit format, so the owner can judge it in the real chat
+-- window: "Boltgrip's" and the text in the NPC speech color, the device's name in its own color mixed
+-- into that base (owner 2026-11-24: "Boltgrip prefix shared, and colored device text makes sense";
+-- "Recipe vacuum brown, tackle blue, sparkle pink, the buff one ... Violet"). The last two devices are
+-- stand-ins. Remove once the format is decided and the library prints it.
+local TINT_PREFIX = "Boltgrip's"
+local TINT_MIXES = { 50, 70 }
+local TINT_DEVICES = {
+	{ "Recipe Vacuum", 150, 90, 40, "Intake complete! 3 new recipe sources from Stormwind City!" },
+	{ "Tackletron", 60, 140, 255, "Escape sensors enabled! Lures issued on demand!" },
+	{ "Sparkle tool", 255, 90, 190, "A line from the sparkle tool!" },
+	{ "Buff tool", 160, 90, 255, "A line from the buff tool!" },
+}
 
-local function TurnHue(r, g, b, degrees)
-	local high, low = math.max(r, g, b), math.min(r, g, b)
-	local span = high - low
-	if span == 0 then
-		return r, g, b
-	end
-	local hue
-	if high == r then
-		hue = ((g - b) / span) % 6
-	elseif high == g then
-		hue = (b - r) / span + 2
-	else
-		hue = (r - g) / span + 4
-	end
-	hue = (hue * 60 + degrees) % 360 / 60
-	local x = span * (1 - math.abs(hue % 2 - 1))
-	local sector = math.floor(hue)
-	local parts = ({ { span, x, 0 }, { x, span, 0 }, { 0, span, x }, { 0, x, span }, { x, 0, span }, { span, 0, x } })[sector + 1]
-	return parts[1] + low, parts[2] + low, parts[3] + low
+-- A share (0 to 1) of a device's color mixed into the base.
+local function MixColor(base, r, g, b, share)
+	return base.r + (r - base.r) * share, base.g + (g - base.g) * share, base.b + (b - base.b) * share
 end
-ns.TurnHue = TurnHue
+ns.MixColor = MixColor
 
 local function Tint()
 	local base = ChatTypeInfo.MONSTER_SAY
-	local sample = ns.voice.lureMode[ns.LURE_NEEDED]
-	for _, degrees in ipairs(TINT_DEGREES) do
-		local r, g, b = TurnHue(base.r, base.g, base.b, degrees)
-		DEFAULT_CHAT_FRAME:AddMessage(("%s: %s (whole line, %+d)"):format(ns.module.title, sample, degrees), r, g, b)
-		DEFAULT_CHAT_FRAME:AddMessage(("%s: %s (name only, %+d)"):format(
-			CreateColor(r, g, b):WrapTextInColorCode(ns.module.title), sample, degrees), base.r, base.g, base.b)
+	for _, percent in ipairs(TINT_MIXES) do
+		for _, device in ipairs(TINT_DEVICES) do
+			local name, r, g, b, text = unpack(device)
+			local color = CreateColor(MixColor(base, r / 255, g / 255, b / 255, percent / 100))
+			DEFAULT_CHAT_FRAME:AddMessage(("%s %s: %s (%d%%)"):format(TINT_PREFIX, color:WrapTextInColorCode(name), text, percent),
+				base.r, base.g, base.b)
+		end
 	end
 end
 
-table.insert(ns.commands, { action = "tint", description = "Research: sample chat lines in shifted shades of the NPC speech color",
+table.insert(ns.commands, { action = "tint", description = "Research: sample chat lines in the shared toolkit format",
 	troubleshooting = true, run = Tint })

@@ -61,12 +61,12 @@ end)
 -- The button shows only while a pole is equipped, so it is always Fishing's.
 -- Under Fishing's own tooltip: the player's effective skill and what Tackletron has seen in this zone
 -- (Zones.lua). Facts only; no zone level is guessed.
-local ZONE_SKILL = "Your Fishing: %d"
-local ZONE_EXPECTED = "Fishing here: from %d, no escapes from %d (expected)"
-local ZONE_LEARNED = "Fishing here: from %d, no escapes from %d"
-local ZONE_CAUGHT = "Caught here at Fishing %d"
-local ZONE_ESCAPED = "Fish got away here at Fishing %d"
-local ZONE_REFUSED = "Skill too low to fish here at Fishing %d"
+local ZONE_SKILL = "Your Fishing skill, with lure and food: %d"
+local ZONE_EXPECTED = "Fishing skill needed here: %d to cast, %d so no fish get away (expected)"
+local ZONE_LEARNED = "Fishing skill needed here: %d to cast, %d so no fish get away"
+local ZONE_CAUGHT = "You caught a fish here at skill %d"
+local ZONE_ESCAPED = "A fish got away from you here at skill %d"
+local ZONE_REFUSED = "Skill not high enough to cast here at %d"
 
 button:SetScript("OnEnter", function(self)
 	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")

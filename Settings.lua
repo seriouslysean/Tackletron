@@ -62,8 +62,9 @@ function ns.InitSettings()
 		} },
 		{ heading = "Lures", place = "features", rows = {
 			{ kind = "dropdown", key = "lureMode", label = "Use Lures", default = DEFAULTS.lureMode, values = lureModes,
-				tooltip = "When your fishing key puts a lure on your pole before casting.",
-				note = "Uses the best lure in your bags. Right-click the lure beside the fishing button to switch.",
+				tooltip = "When your fishing key puts a lure on your fishing pole before it casts.",
+				note = "Uses the strongest lure in your bags that your Fishing skill allows. Right-click the lure beside the "
+					.. "fishing button to switch between Always, When a Fish Gets Away and Never.",
 				onChange = ns.RefreshButton },
 		} },
 		{ heading = KEY_BINDING, place = "blizzard", rows = {
@@ -82,7 +83,7 @@ function ns.InitSettings()
 				end },
 			{ kind = "checkbox", key = "autoSwapInCombat", label = "Swap Automatically", default = DEFAULTS.autoSwapInCombat,
 				under = "swapInCombat",
-				tooltip = "Put your weapons back by themselves as combat starts, without a key press. Not while your line is out." },
+				tooltip = "Equips your weapons the moment combat starts, without a key press; while your line is out, your fishing key does it instead." },
 		} },
 		{ heading = SOUND, place = "blizzard", rows = {
 			{ kind = "checkbox", key = "quietWhileFishing", label = "Lower Other Sounds", default = DEFAULTS.quietWhileFishing,

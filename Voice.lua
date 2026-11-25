@@ -1,18 +1,29 @@
 local _, ns = ...
 
--- Every chat line Tackletron says, in the toolkit's machine voice; read the toolkit's docs/standards.md,
--- "Voice", before adding one. Delivery follows Recipe Vacuum's ns.Log: the addon's name, a colon and
--- the text, in the color the game gives an NPC's speech.
+-- Every chat line Tackletron says. A line reads as something the device does, shaped like the game's
+-- own emotes (CHAT_EMOTE_GET: the name, a space, the action) but in the toolkit's colors, not the
+-- emote color (owner 2026-11-24: "Boltgrip's Tackletron deploys a bobber!"; "fitting in game was exactly
+-- my goal ... I just didn't want it the [same] colors as the in game stuff"). Stopgap delivery: the
+-- shared library is to own the prefix, the colors and the shape; then ns.Say goes.
 ns.voice = {
 	-- The lure setting, by ns.LURE_ALWAYS, ns.LURE_NEEDED, ns.LURE_NEVER.
 	lureMode = {
-		"Lure dispenser enabled! Output set to constant!",
-		"Escape sensors enabled! Lures issued on demand!",
-		"Lure rigging disabled! Hooks running bare!",
+		"loads a lure for every cast!",
+		"arms its escape sensors!",
+		"stows its lures!",
 	},
 }
 
+local PREFIX = "Boltgrip's"
+-- The device's own color, and how much of it is mixed into the NPC speech color for its name.
+local DEVICE_COLOR = { r = 60 / 255, g = 140 / 255, b = 1 }
+local DEVICE_SHARE = 0.6
+
 function ns.Say(text)
-	local color = ChatTypeInfo.MONSTER_SAY
-	DEFAULT_CHAT_FRAME:AddMessage(("%s: %s"):format(ns.module.title, text), color.r, color.g, color.b)
+	local base = ChatTypeInfo.MONSTER_SAY
+	local name = CreateColor(
+		base.r + (DEVICE_COLOR.r - base.r) * DEVICE_SHARE,
+		base.g + (DEVICE_COLOR.g - base.g) * DEVICE_SHARE,
+		base.b + (DEVICE_COLOR.b - base.b) * DEVICE_SHARE):WrapTextInColorCode(ns.module.title)
+	DEFAULT_CHAT_FRAME:AddMessage(("%s %s %s"):format(PREFIX, name, text), base.r, base.g, base.b)
 end

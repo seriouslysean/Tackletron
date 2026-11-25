@@ -122,6 +122,7 @@ GetBindingName = function(a) return a end
 GameTooltip_Hide, GameTooltip_SetTitle = inert, inert
 UISpecialFrames = {}
 SlashCmdList = {}
+CreateColor = function() return { WrapTextInColorCode = function(_, text) return "<" .. text .. ">" end } end
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, text, r) state.chat, state.chatRed = text, r end }
 ChatTypeInfo = { SYSTEM = {}, MONSTER_SAY = { r = 0.9, g = 0.8, b = 0.7 } }
 strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
@@ -263,8 +264,8 @@ do
 	check("left-click on the lure leaves the setting alone", ns.db.lureMode == ns.LURE_NEVER)
 	state.chat = nil
 	ns.lureSquare.scripts.PostClick(ns.lureSquare, "RightButton")
-	check("right-click on the lure steps never to always, lights on, and says so in chat, in the NPC speech color",
-		ns.db.lureMode == ns.LURE_ALWAYS and ns.lureSquare.autoOn == true and state.chat == "Tackletron: Lure dispenser enabled! Output set to constant!" and state.chatRed == 0.9)
+	check("right-click on the lure steps never to always, lights on, and says so in chat as an action, in the NPC speech color",
+		ns.db.lureMode == ns.LURE_ALWAYS and ns.lureSquare.autoOn == true and state.chat == "Boltgrip's <Tackletron> loads a lure for every cast!" and state.chatRed == 0.9)
 	ns.lureSquare.scripts.PostClick(ns.lureSquare, "RightButton")
 	check("right-click again: when fish get away, corner marks without lights",
 		ns.db.lureMode == ns.LURE_NEEDED and ns.lureSquare.autoMarks == true and ns.lureSquare.autoOn == false)

@@ -96,12 +96,12 @@ table.insert(ns.commands, { action = "probe", description = "Research: what the 
 -- "Recipe vacuum brown, tackle blue, sparkle pink, the buff one ... Violet"). The last two devices are
 -- stand-ins. Remove once the format is decided and the library prints it.
 local TINT_PREFIX = "Boltgrip's"
-local TINT_MIXES = { 50, 70 }
+local TINT_MIXES = { 40, 60, 80 }
 local TINT_DEVICES = {
-	{ "Recipe Vacuum", 150, 90, 40, "Intake complete! 3 new recipe sources from Stormwind City!" },
-	{ "Tackletron", 60, 140, 255, "Escape sensors enabled! Lures issued on demand!" },
-	{ "Sparkle tool", 255, 90, 190, "A line from the sparkle tool!" },
-	{ "Buff tool", 160, 90, 255, "A line from the buff tool!" },
+	{ "Recipe Vacuum", 150, 90, 40, "vacuums up 3 new recipe sources from Stormwind City!" },
+	{ "Tackletron", 60, 140, 255, "deploys a bobber!" },
+	{ "Sparkle tool", 255, 90, 190, "does its sparkle thing!" },
+	{ "Buff tool", 160, 90, 255, "does its buff thing!" },
 }
 
 -- A share (0 to 1) of a device's color mixed into the base.
@@ -116,7 +116,7 @@ local function Tint()
 		for _, device in ipairs(TINT_DEVICES) do
 			local name, r, g, b, text = unpack(device)
 			local color = CreateColor(MixColor(base, r / 255, g / 255, b / 255, percent / 100))
-			DEFAULT_CHAT_FRAME:AddMessage(("%s %s: %s (%d%%)"):format(TINT_PREFIX, color:WrapTextInColorCode(name), text, percent),
+			DEFAULT_CHAT_FRAME:AddMessage(("%s %s %s (%d%%)"):format(TINT_PREFIX, color:WrapTextInColorCode(name), text, percent),
 				base.r, base.g, base.b)
 		end
 	end

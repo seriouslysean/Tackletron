@@ -11,4 +11,6 @@ ns.voice = {
 		"arms its escape sensors! A lure goes on when a fish gets away!",
 		"stows its lures! Lures are off!",
 	},
+	-- A fish got away and the next press will put a lure on.
+	lureNeeded = "logs an escape! A lure goes on before your next cast!",
 }

@@ -212,8 +212,15 @@ events:SetScript("OnEvent", function(_, event, _, message)
 	if ERR_FISH_ESCAPED and message == ERR_FISH_ESCAPED then
 		local zone = ZoneID()
 		if zone then
+			-- Said once, when the mark is new, and only where the next press changes: the setting is
+			-- When a Fish Gets Away and a lure is in the bags (owner 2026-11-25).
+			local announce = not needsLure[zone] and ns.db.lureMode == ns.LURE_NEEDED and not ns.LureOn()
+				and ns.FindLure() ~= nil
 			needsLure[zone] = true
 			ns.RefreshButton()
+			if announce then
+				LibStub("JigBoltgripToolkit-1.0"):Say(ns.module, ns.voice.lureNeeded)
+			end
 		end
 	end
 end)

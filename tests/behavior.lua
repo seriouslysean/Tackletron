@@ -253,7 +253,13 @@ do
 	EquipPole()
 	_, macro = Press("G")
 	check("pole in hand: the key casts", macro == "/cast Fishing")
+	state.chat = nil
 	Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
+	check("a fish got away: chat says a lure goes on next",
+		state.chat and state.chat:find("logs an escape! A lure goes on before your next cast!", 1, true) ~= nil)
+	state.chat = nil
+	Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
+	check("a second escape before the lure goes on says nothing more", state.chat == nil)
 	_, macro = Press("G")
 	check("after a fish got away: the lure's square is highlighted and the key applies the lure, then the pole",
 		macro == "/use item:6529\n/use 16" and ns.lureSquare.highlighted)

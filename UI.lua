@@ -155,7 +155,7 @@ lureSquare:SetScript("PostClick", function(self, mouseButton)
 	if mouseButton == "RightButton" then
 		ns.db.lureMode = ns.db.lureMode % #ns.LURE_MODES + 1
 		ns.RefreshButton()
-		LibStub("JigBoltgripToolkit-1.0"):Say(ns.module, ns.voice.lureMode[ns.db.lureMode])
+		ns.Say(ns.voice.lureMode[ns.db.lureMode])
 		if GameTooltip:IsOwned(self) then
 			self:GetScript("OnEnter")(self)
 		end
@@ -304,7 +304,7 @@ local function UpdateCombatTip()
 		-- once per combat").
 		if not combatSaid then
 			combatSaid = true
-			LibStub("JigBoltgripToolkit-1.0"):Say(ns.module, ns.voice.combat)
+			ns.Say(ns.db.swapInCombat and ns.voice.combatSwap or ns.voice.combat)
 		end
 		local key = CombatKeyText()
 		combatTipText = key and COMBAT_TIP_KEY:format(key) or COMBAT_TIP

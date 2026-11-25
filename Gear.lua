@@ -234,7 +234,7 @@ events:SetScript("OnEvent", function(_, event, _, message)
 			needsLure[zone] = true
 			ns.RefreshButton()
 			if announce then
-				LibStub("JigBoltgripToolkit-1.0"):Say(ns.module, ns.voice.lureNeeded)
+				ns.Say(ns.voice.lureNeeded)
 			end
 		end
 	end

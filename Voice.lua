@@ -1,20 +1,24 @@
 local _, ns = ...
 
--- Every chat line Tackletron says: the rest of a sentence that starts "Boltgrip's Tackletron". Read the
--- toolkit's docs/standards.md, "Voice", before adding one. The library prints them (lib:Say).
+-- Every chat line Tackletron says, as a noise and a report: the library prints "Boltgrip's Tackletron
+-- <noise>. <report>" (lib:Say). Read the toolkit's docs/standards.md, "Voice", before adding one. The
+-- noise has no end mark; each beat of the report ends in "!". Owner 2026-11-25: "Boltgrip's Tackletron
+-- starts whirring and beeping. Hostile contact detected! Pole retraction functionality engaged."
 ns.voice = {
-	-- The lure setting, by ns.LURE_ALWAYS, ns.LURE_NEEDED, ns.LURE_NEVER.
-	-- Flavor, then the plain effect (owner 2026-11-25: "written like the flavor, but add the plain
-	-- effect clearly").
+	-- The lure setting, by ns.LURE_ALWAYS, ns.LURE_NEEDED, ns.LURE_NEVER; a setting change ends with its
+	-- plain effect.
 	lureMode = {
-		"arms its lure feeder! Every cast gets a lure!",
-		"arms its escape sensors! A lure goes on when a fish gets away!",
-		"stows its lures! Lures are off!",
+		{ "hums", "Lure feeder armed! A lure for every cast!" },
+		{ "chirps", "Escape sensors armed! Lures on escape only!" },
+		{ "clunks", "Lure feeder offline! Casting bare!" },
 	},
-	-- A fish got away and the next press will put a lure on. Modeled on the game's robots ("Threat
-	-- analyzed! Activating combat plan beta!", Homing Robot OOX-17/TN), owner 2026-11-25: "detected an
-	-- escape ... lure application imminent".
-	lureNeeded = "detects an escape! Lure application imminent!",
-	-- Combat started with the fishing pole in hand.
-	combat = "detects hostile contact! Fishing pole still equipped!",
+	-- A fish got away and the next press will put a lure on.
+	lureNeeded = { "clicks rapidly", "Escape detected! Lure application imminent!" },
+	-- Combat started with the fishing pole in hand: with the swap on, the next press puts the weapons back.
+	combatSwap = { "starts whirring and beeping", "Hostile contact detected! Pole retraction engaged!" },
+	combat = { "starts whirring and beeping", "Hostile contact detected! Fishing pole still deployed!" },
 }
+
+function ns.Say(line)
+	LibStub("JigBoltgripToolkit-1.0"):Say(ns.module, line[1], line[2])
+end

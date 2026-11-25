@@ -267,7 +267,7 @@ do
 	state.chat = nil
 	Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
 	check("a fish got away: chat says a lure goes on next",
-		state.chat and state.chat:find("detects an escape! Lure application imminent!", 1, true) ~= nil)
+		state.chat and state.chat:find("clicks rapidly. Escape detected! Lure application imminent!", 1, true) ~= nil)
 	state.chat = nil
 	Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
 	check("a second escape before the lure goes on says nothing more", state.chat == nil)
@@ -284,7 +284,7 @@ do
 	state.chat = nil
 	ns.lureSquare.scripts.PostClick(ns.lureSquare, "RightButton")
 	check("right-click on the lure steps never to always, lights on, and says so in chat: the gear, the name in the shaman color, the action, in the family's teal",
-		ns.db.lureMode == ns.LURE_ALWAYS and ns.lureSquare.autoOn == true and state.chat == "|TInterface\\WorldMap\\GEAR_64GREY:0|t Boltgrip's |cff178adeTackletron|r arms its lure feeder! Every cast gets a lure!" and math.abs(state.chatRed - 0x5B / 255) < 1e-9)
+		ns.db.lureMode == ns.LURE_ALWAYS and ns.lureSquare.autoOn == true and state.chat == "|TInterface\\WorldMap\\GEAR_64GREY:0|t Boltgrip's |cff178adeTackletron|r hums. Lure feeder armed! A lure for every cast!" and math.abs(state.chatRed - 0x5B / 255) < 1e-9)
 	ns.lureSquare.scripts.PostClick(ns.lureSquare, "RightButton")
 	check("right-click again: when fish get away, corner marks without lights",
 		ns.db.lureMode == ns.LURE_NEEDED and ns.lureSquare.autoMarks == true and ns.lureSquare.autoOn == false)
@@ -337,7 +337,7 @@ do
 	check("combat starts with the pole on: a tip on the leave arrow says so",
 		tip == "Your fishing pole is equipped. Press F or click here to put your weapons back.")
 	check("combat starts with the pole on: chat says so once",
-		state.chat and state.chat:find("detects hostile contact! Fishing pole still equipped!", 1, true) ~= nil)
+		state.chat and state.chat:find("starts whirring and beeping. Hostile contact detected! Pole retraction engaged!", 1, true) ~= nil)
 	state.chat = nil
 	state.equipped[16] = 1001
 	Fire("PLAYER_EQUIPMENT_CHANGED", 16)

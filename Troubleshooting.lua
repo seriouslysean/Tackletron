@@ -153,32 +153,68 @@ end
 table.insert(ns.commands, { action = "tint", description = "Research: sample chat lines in the shared toolkit format",
 	troubleshooting = true, run = Tint })
 
--- Temporary: Engineering-flavored item icons as candidates for the mark in front of every toolkit
--- line, each printed on a sample line with its icon file ID (owner 2026-11-24: "a list of all marks in
--- game ... Something engineering [adjacent] would be great"). Picked from Blizzard's Item table (build
--- 1.60.1.71037): Engineering parts and devices, and gnomish and goblin items. Remove once one is chosen.
+-- Temporary: cut-out shapes (not square item icons) as candidates for the mark in front of every
+-- toolkit line, each printed on a sample line with its name (owner 2026-11-24: "None of those because
+-- they're all square and don't have interesting die cut shapes"). From the textures and atlases the
+-- client's own UI names (Gethe/wow-ui-source, forever); one this client lacks shows as a green square
+-- or as nothing. Remove once one is chosen.
+local function Texture(path)
+	return ("|T%s:0|t"):format(path)
+end
+local function Atlas(name)
+	return ("|A:%s:0:0|a"):format(name)
+end
 local MARKS = {
-	{ 134063, "cog" }, { 134064, "cog, second" }, { 134067, "pile of gears" }, { 305162, "polished gears" },
-	{ 134068, "bolts" }, { 134520, "spanner" }, { 237296, "army knife" }, { 134070, "gizmo" },
-	{ 132996, "whirring gizmo" }, { 132997, "modulator" }, { 132998, "widget" }, { 133001, "converter" },
-	{ 134377, "gyrochronatom" }, { 134429, "micro-adjustor" }, { 133006, "framework" }, { 132489, "power core" },
-	{ 134065, "wiring" }, { 135155, "transformer" }, { 133025, "tube" }, { 133021, "casing" },
-	{ 132995, "cloaking device" }, { 133002, "death ray" }, { 133003, "shrink ray" }, { 134376, "universal remote" },
-	{ 132488, "transponder" }, { 133871, "alarm-o-bot" }, { 134153, "mechanical dragonling" },
-	{ 132761, "mechanical squirrel box" }, { 656513, "mechanical chicken" }, { 133868, "jumper cables" },
-	{ 134441, "scope" }, { 133149, "goggles" }, { 133151, "mind control cap" }, { 133460, "engineer's card" },
-	{ 134942, "schematic" }, { 133714, "dynamite" }, { 133717, "bomb" },
-	{ "Interface\\Icons\\Trade_Engineering", "Engineering profession" },
+	-- The mouse cursors.
+	{ Texture("Interface\\Cursor\\Interact"), "cursor: interact, a gear" },
+	{ Texture("Interface\\Cursor\\Repair"), "cursor: repair" },
+	{ Texture("Interface\\Cursor\\RepairNPC"), "cursor: repairer" },
+	{ Texture("Interface\\Cursor\\Mine"), "cursor: mine" },
+	{ Texture("Interface\\Cursor\\PickLock"), "cursor: pick lock" },
+	{ Texture("Interface\\Cursor\\Trainer"), "cursor: trainer" },
+	{ Texture("Interface\\Cursor\\Pickup"), "cursor: pick up" },
+	{ Texture("Interface\\Cursor\\Item"), "cursor: item" },
+	{ Texture("Interface\\Cursor\\Inspect"), "cursor: inspect" },
+	{ Texture("Interface\\Cursor\\Cast"), "cursor: cast" },
+	{ Texture("Interface\\Cursor\\Driver"), "cursor: driver" },
+	{ Texture("Interface\\Cursor\\Gunner"), "cursor: gunner" },
+	{ Texture("Interface\\Cursor\\Buy"), "cursor: buy" },
+	{ Texture("Interface\\Cursor\\Mail"), "cursor: mail" },
+	{ Texture("Interface\\Cursor\\Taxi"), "cursor: flight" },
+	{ Texture("Interface\\Cursor\\Speak"), "cursor: speak" },
+	-- Map and minimap.
+	{ Texture("Interface\\WorldMap\\GEAR_64GREY"), "world map gear" },
+	{ Texture("Interface\\Minimap\\Tracking\\Repair"), "minimap: repair" },
+	{ Texture("Interface\\Minimap\\Tracking\\Profession"), "minimap: profession trainer" },
+	{ Texture("Interface\\Minimap\\Tracking\\Reagents"), "minimap: reagents" },
+	{ Texture("Interface\\Minimap\\Tracking\\None"), "minimap: tracking" },
+	-- Gossip and quest marks.
+	{ Texture("Interface\\GossipFrame\\AvailableQuestIcon"), "quest: available" },
+	{ Texture("Interface\\GossipFrame\\ActiveQuestIcon"), "quest: active" },
+	{ Texture("Interface\\GossipFrame\\TrainerGossipIcon"), "gossip: trainer" },
+	{ Texture("Interface\\GossipFrame\\VendorGossipIcon"), "gossip: vendor" },
+	{ Texture("Interface\\GossipFrame\\BinderGossipIcon"), "gossip: innkeeper" },
+	-- Target markers.
+	{ Texture("Interface\\TargetingFrame\\UI-RaidTargetingIcon_1"), "marker: star" },
+	{ Texture("Interface\\TargetingFrame\\UI-RaidTargetingIcon_3"), "marker: diamond" },
+	{ Texture("Interface\\TargetingFrame\\UI-RaidTargetingIcon_6"), "marker: square" },
+	-- Atlases.
+	{ Atlas("Professions-Icon-Crafter"), "atlas: crafter" },
+	{ Atlas("gamepad-repairhammercursor-vendor"), "atlas: repair hammer" },
+	{ Atlas("Forge-Lock"), "atlas: forge lock" },
+	{ Atlas("ChallengeMode-SpikeyStar"), "atlas: spiky star" },
+	{ Atlas("Waypoint-MapPin-ChatIcon"), "atlas: map pin, as the game's chat links use" },
+	{ Atlas("voicechat-channellist-icon-headphone-on"), "atlas: headphone, as voice chat lines use" },
 }
 
 local function Marks()
 	local base = ChatTypeInfo.MONSTER_SAY
 	local sample = CreateColor(MixColor(base, 60 / 255, 140 / 255, 1, 0.6)):WrapTextInColorCode("Tackletron")
 	for _, mark in ipairs(MARKS) do
-		DEFAULT_CHAT_FRAME:AddMessage(("|T%s:0|t %s %s deploys a bobber! (%s, %s)"):format(mark[1], TINT_PREFIX, sample,
-			mark[2], mark[1]), base.r, base.g, base.b)
+		DEFAULT_CHAT_FRAME:AddMessage(("%s %s %s deploys a bobber! (%s)"):format(mark[1], TINT_PREFIX, sample, mark[2]),
+			base.r, base.g, base.b)
 	end
 end
 
-table.insert(ns.commands, { action = "marks", description = "Research: Engineering icons as a mark in front of chat lines",
+table.insert(ns.commands, { action = "marks", description = "Research: cut-out shapes as a mark in front of chat lines",
 	troubleshooting = true, run = Marks })

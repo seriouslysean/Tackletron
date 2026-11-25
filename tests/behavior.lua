@@ -729,4 +729,10 @@ do
 	state.map = 1429
 end
 
+-- Fishing Levels moved from a dropdown (1, 2) to Recipe Vacuum's cards (1, 3).
+do
+	reset(); TackletronDB, TackletronCharDB = { fishingLevels = 2 }, nil; ns = {}; Load()
+	check("a saved Include Community Data (2) becomes the Public card (3)", TackletronDB.fishingLevels == 3)
+end
+
 os.exit(failed and 1 or 0)

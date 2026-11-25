@@ -19,7 +19,7 @@ ns.LURE_MODE_LABEL = "Lures: %s"
 local DEVICE_CLASS = "SHAMAN"
 
 local DEFAULTS = { quietWhileFishing = true, lureMode = ns.LURE_NEEDED, swapInCombat = true,
-	autoSwapInCombat = true, fishingLevels = 2 }
+	autoSwapInCombat = true, fishingLevels = 3 }
 EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	TackletronDB = TackletronDB or {}
 	-- Before the three lure settings there was one switch.
@@ -27,6 +27,10 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 		TackletronDB.lureMode = ns.LURE_NEVER
 	end
 	TackletronDB.useLures = nil
+	-- Fishing Levels was a dropdown whose second choice was 2; the cards use Recipe Vacuum's 3 for it.
+	if TackletronDB.fishingLevels == 2 then
+		TackletronDB.fishingLevels = 3
+	end
 	for key, value in pairs(DEFAULTS) do
 		if TackletronDB[key] == nil then
 			TackletronDB[key] = value
@@ -76,12 +80,8 @@ function ns.InitSettings()
 				onChange = ns.RefreshButton },
 		} },
 		{ heading = "Fishing Levels", rows = {
-			{ kind = "dropdown", key = "fishingLevels", label = "Fishing Levels", default = DEFAULTS.fishingLevels,
-				values = { { ns.LEVELS_OWN, ns.LEVELS_CHOICES[1] }, { ns.LEVELS_COMMUNITY, ns.LEVELS_CHOICES[2] } },
-				tooltip = "Which fishing levels the fishing button shows for where you stand.",
-				note = "Your own casts, catches and escapes always come first. Community data is the fishing levels "
-					.. "other Classic fishing addons use, shown as expected until your own fishing confirms it.",
-				onChange = ns.RefreshButton },
+			{ kind = "cards", key = "fishingLevels", label = "Fishing Levels", default = DEFAULTS.fishingLevels,
+				values = ns.LEVEL_CARDS, onChange = ns.RefreshButton },
 		} },
 		{ heading = SOUND, rows = {
 			{ kind = "checkbox", key = "quietWhileFishing", label = "Lower Other Sounds", default = DEFAULTS.quietWhileFishing,

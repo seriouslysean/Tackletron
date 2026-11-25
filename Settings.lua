@@ -42,42 +42,31 @@ function ns.InitSettings()
 	local module = toolkit:RegisterModule(addonName, DEVICE_CLASS)
 	ns.module = module
 
-	-- Blizzard's own key binding row, as the Controls page shows the Interact Key (Controls.lua), so
-	-- the key is set here or under Keybindings, with no command of our own.
-	local bindingIndex = C_KeyBindings.GetBindingIndex(ns.BINDING)
-	if bindingIndex then
-		module.layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(KEY_BINDING))
-		local initializer = CreateKeybindingEntryInitializer(bindingIndex, true)
-		initializer:AddSearchTags(GetBindingName(ns.BINDING))
-		module.layout:AddInitializer(initializer)
-		toolkit:AddNote(module.layout, ("Press once to equip your fishing pole, again to cast, and again to reel in. "
-			.. "Without a key set here, %s does this while a fishing pole is equipped."):format(ns.DEFAULT_KEY))
+	-- The page is built by the toolkit from this table, so every toolkit addon's page looks the same
+	-- (toolkit docs/standards.md, "Options"). The key binding row is Blizzard's own, as the Controls page
+	-- shows the Interact Key.
+	local lureModes = {}
+	for mode, label in ipairs(ns.LURE_MODES) do
+		table.insert(lureModes, { mode, label })
 	end
-
-	module.layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Lures"))
-	local lures = Settings.RegisterAddOnSetting(module.category, addonName .. "_lureMode",
-		"lureMode", ns.db, Settings.VarType.Number, "Use Lures", DEFAULTS.lureMode)
-	lures:SetValueChangedCallback(function()
-		ns.RefreshButton()
-	end)
-	Settings.CreateDropdown(module.category, lures, function()
-		local container = Settings.CreateControlTextContainer()
-		for mode, label in ipairs(ns.LURE_MODES) do
-			container:Add(mode, label)
-		end
-		return container:GetData()
-	end, "When your fishing key puts a lure on your pole before casting.")
-	toolkit:AddNote(module.layout, "Uses the best lure in your bags. Right-click the lure beside the fishing button to switch.")
-
-	module.layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(SOUND))
-	local quiet = Settings.RegisterAddOnSetting(module.category, addonName .. "_quietWhileFishing",
-		"quietWhileFishing", ns.db, Settings.VarType.Boolean, "Lower Other Sounds", DEFAULTS.quietWhileFishing)
-	quiet:SetValueChangedCallback(function()
-		ns.UpdateSound()
-	end)
-	Settings.CreateCheckbox(module.category, quiet,
-		"Lower music, ambience and dialog while a fishing pole is equipped, so the splash is easier to hear.")
-
+	toolkit:BuildOptions(module, ns.db, {
+		{ heading = KEY_BINDING, rows = {
+			{ kind = "keybinding", binding = ns.BINDING,
+				note = ("Press once to equip your fishing pole, again to cast, and again to reel in. "
+					.. "Without a key set here, %s does this while a fishing pole is equipped."):format(ns.DEFAULT_KEY) },
+		} },
+		{ heading = "Lures", rows = {
+			{ kind = "dropdown", key = "lureMode", label = "Use Lures", default = DEFAULTS.lureMode, values = lureModes,
+				tooltip = "When your fishing key puts a lure on your pole before casting.",
+				note = "Uses the best lure in your bags. Right-click the lure beside the fishing button to switch.",
+				onChange = ns.RefreshButton },
+		} },
+		{ heading = SOUND, rows = {
+			{ kind = "checkbox", key = "quietWhileFishing", label = "Lower Other Sounds", default = DEFAULTS.quietWhileFishing,
+				tooltip = "Lower music, ambience and dialog while a fishing pole is equipped, so the splash is easier to hear.",
+				onChange = ns.UpdateSound },
+		} },
+	})
 	toolkit:RegisterCommands(module, "tackletron", ns.commands)
 	toolkit:FinishModule(module)
 end

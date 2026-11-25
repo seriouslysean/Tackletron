@@ -116,7 +116,7 @@ events:SetScript("OnEvent", function(_, event)
 	end
 end)
 
--- The fishing levels the player sees, by the "Fishing Levels" setting (owner 2026-11-25: "One setting,
+-- The fishing levels the player sees, by the "Fishing Sources" cards (owner 2026-11-25: "One setting,
 -- like Recipe Vacuum", default "Include Community Data"): only what this player has seen, or that plus
 -- the community's table (Data/FishingLevels.lua, generated), always marked as expected and replaced by
 -- what is seen. Shared data from other players is the next step and will sit between the two.

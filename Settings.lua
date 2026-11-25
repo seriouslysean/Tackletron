@@ -48,13 +48,24 @@ function ns.InitSettings()
 	ns.module = module
 
 	-- The page is built by the toolkit from this table, so every toolkit addon's page looks the same
-	-- (toolkit docs/standards.md, "Options"). The key binding row is Blizzard's own, as the Controls page
+	-- (toolkit docs/standards.md, "Options"), in the toolkit's order: sources, the addon's own features,
+	-- then Blizzard-named sections in Blizzard's order (owner 2026-11-25: "Sources first"). The key binding row is Blizzard's own, as the Controls page
 	-- shows the Interact Key.
 	local lureModes = {}
 	for mode, label in ipairs(ns.LURE_MODES) do
 		table.insert(lureModes, { mode, label })
 	end
 	toolkit:BuildOptions(module, ns.db, {
+		{ heading = "Fishing Sources", rows = {
+			{ kind = "cards", key = "fishingLevels", label = "Fishing Sources", default = DEFAULTS.fishingLevels,
+				values = ns.LEVEL_CARDS, onChange = ns.RefreshButton },
+		} },
+		{ heading = "Lures", rows = {
+			{ kind = "dropdown", key = "lureMode", label = "Use Lures", default = DEFAULTS.lureMode, values = lureModes,
+				tooltip = "When your fishing key puts a lure on your pole before casting.",
+				note = "Uses the best lure in your bags. Right-click the lure beside the fishing button to switch.",
+				onChange = ns.RefreshButton },
+		} },
 		{ heading = KEY_BINDING, rows = {
 			{ kind = "keybinding", binding = ns.BINDING,
 				note = ("Press once to equip your fishing pole, again to cast, and again to reel in. "
@@ -72,16 +83,6 @@ function ns.InitSettings()
 			{ kind = "checkbox", key = "autoSwapInCombat", label = "Swap Automatically", default = DEFAULTS.autoSwapInCombat,
 				under = "swapInCombat",
 				tooltip = "Put your weapons back by themselves as combat starts, without a key press. Not while your line is out." },
-		} },
-		{ heading = "Lures", rows = {
-			{ kind = "dropdown", key = "lureMode", label = "Use Lures", default = DEFAULTS.lureMode, values = lureModes,
-				tooltip = "When your fishing key puts a lure on your pole before casting.",
-				note = "Uses the best lure in your bags. Right-click the lure beside the fishing button to switch.",
-				onChange = ns.RefreshButton },
-		} },
-		{ heading = "Fishing Levels", rows = {
-			{ kind = "cards", key = "fishingLevels", label = "Fishing Levels", default = DEFAULTS.fishingLevels,
-				values = ns.LEVEL_CARDS, onChange = ns.RefreshButton },
 		} },
 		{ heading = SOUND, rows = {
 			{ kind = "checkbox", key = "quietWhileFishing", label = "Lower Other Sounds", default = DEFAULTS.quietWhileFishing,

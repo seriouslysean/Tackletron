@@ -110,8 +110,30 @@ local function MixColor(base, r, g, b, share)
 end
 ns.MixColor = MixColor
 
+-- Marks to try in front of a line: icons (the game does this itself for voice chat text,
+-- CHAT_VOICE_TEXT_GET) and plain characters, to see which the chat font can draw.
+local TINT_MARKS = {
+	{ "|TInterface\\Icons\\INV_Misc_Gear_01:0|t", "toolkit icon, a gear" },
+	{ "|TInterface\\Icons\\Trade_Fishing:0|t", "the device's own icon" },
+	{ "\194\187", "double angle" },
+	{ "\226\128\186", "single angle" },
+	{ "\226\128\162", "bullet" },
+	{ "\194\183", "middle dot" },
+	{ "*", "asterisk" },
+	{ "~", "tilde" },
+	{ "\226\152\133", "star" },
+	{ "\226\154\153", "gear character" },
+	{ "\226\151\134", "diamond" },
+	{ "\240\159\142\163", "emoji, fishing pole" },
+}
+
 local function Tint()
 	local base = ChatTypeInfo.MONSTER_SAY
+	local device = CreateColor(MixColor(base, 60 / 255, 140 / 255, 1, 0.6)):WrapTextInColorCode("Tackletron")
+	for _, mark in ipairs(TINT_MARKS) do
+		DEFAULT_CHAT_FRAME:AddMessage(("%s %s %s deploys a bobber! (%s)"):format(mark[1], TINT_PREFIX, device, mark[2]),
+			base.r, base.g, base.b)
+	end
 	for _, percent in ipairs(TINT_MIXES) do
 		for _, device in ipairs(TINT_DEVICES) do
 			local name, r, g, b, text = unpack(device)

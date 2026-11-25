@@ -10,7 +10,7 @@ ns.voice = {
 	lureMode = {
 		{ "hums", "Lure feeder armed! A lure for every cast!" },
 		{ "chirps", "Escape sensors armed! Lures on escape only!" },
-		{ "clunks", "Lure feeder offline! Casting bare!" },
+		{ "clunks", "Lure feeder offline! Lures disabled!" },
 	},
 	-- A fish got away and the next press will put a lure on.
 	lureNeeded = { "clicks rapidly", "Escape detected! Lure application imminent!" },

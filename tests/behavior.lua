@@ -260,7 +260,7 @@ do
 	state.chat = nil
 	Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
 	check("a fish got away: chat says a lure goes on next",
-		state.chat and state.chat:find("logs an escape! A lure goes on before your next cast!", 1, true) ~= nil)
+		state.chat and state.chat:find("detects an escape! Lure application imminent!", 1, true) ~= nil)
 	state.chat = nil
 	Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
 	check("a second escape before the lure goes on says nothing more", state.chat == nil)

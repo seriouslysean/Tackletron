@@ -11,6 +11,8 @@ ns.voice = {
 		"arms its escape sensors! A lure goes on when a fish gets away!",
 		"stows its lures! Lures are off!",
 	},
-	-- A fish got away and the next press will put a lure on.
-	lureNeeded = "logs an escape! A lure goes on before your next cast!",
+	-- A fish got away and the next press will put a lure on. Modeled on the game's robots ("Threat
+	-- analyzed! Activating combat plan beta!", Homing Robot OOX-17/TN), owner 2026-11-25: "detected an
+	-- escape ... lure application imminent".
+	lureNeeded = "detects an escape! Lure application imminent!",
 }

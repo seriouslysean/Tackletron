@@ -11,6 +11,7 @@
 
 Libs\LibStub\LibStub.lua
 Libs\JigBoltgripToolkit\JigBoltgripToolkit.lua
+Libs\JigBoltgripToolkit\JigBoltgripToolkit.xml
 
 Core.lua
 Voice.lua

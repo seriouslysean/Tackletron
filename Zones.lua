@@ -127,7 +127,7 @@ local SOURCE_LEVEL = LibStub("JigBoltgripToolkit-1.0").SOURCE_LEVEL
 ns.LEVELS_OWN, ns.LEVELS_COMMUNITY = SOURCE_LEVEL.SELF, SOURCE_LEVEL.PUBLIC
 ns.LEVEL_TEXTS = {
 	[SOURCE_LEVEL.SELF] = "Shows fishing levels only from the waters you've fished yourself.",
-	[SOURCE_LEVEL.PUBLIC] = "Also shows each zone's known fishing level, until you've fished there yourself.",
+	[SOURCE_LEVEL.PUBLIC] = "Also shows each zone's known fishing level, and your own fishing confirms or corrects it.",
 }
 
 -- The Classic tiers (cmangos skill_fishing_base_level); every zone's base is one of these.

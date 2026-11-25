@@ -110,10 +110,16 @@ local function MixColor(base, r, g, b, share)
 end
 ns.MixColor = MixColor
 
--- Marks to try in front of a line: icons (the game does this itself for voice chat text,
--- CHAT_VOICE_TEXT_GET) and plain characters, to see which the chat font can draw.
+-- Marks to try in front of a line: icons, as the game's own chat lines carry (CHAT_VOICE_TEXT_GET,
+-- BN_INLINE_TOAST_FRIEND_ONLINE), and plain characters, to see which the chat font can draw. An icon
+-- the client lacks shows as a green square.
 local TINT_MARKS = {
-	{ "|TInterface\\Icons\\INV_Misc_Gear_01:0|t", "toolkit icon, a gear" },
+	{ "|TInterface\\Icons\\INV_Misc_Gear_01:0|t", "gear 1" },
+	{ "|TInterface\\Icons\\INV_Misc_Gear_02:0|t", "gear 2" },
+	{ "|TInterface\\Icons\\INV_Misc_Gear_08:0|t", "gear 8" },
+	{ "|TInterface\\Icons\\Trade_Engineering:0|t", "Engineering" },
+	{ "|TInterface\\Icons\\INV_Misc_Wrench_01:0|t", "wrench" },
+	{ "|TInterface\\Icons\\INV_Gizmo_02:0|t", "gizmo" },
 	{ "|TInterface\\Icons\\Trade_Fishing:0|t", "the device's own icon" },
 	{ "\194\187", "double angle" },
 	{ "\226\128\186", "single angle" },

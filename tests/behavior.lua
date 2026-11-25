@@ -665,4 +665,14 @@ do
 	state.fishingLoot = nil
 end
 
+-- The working build carries the kit's watch and log commands.
+do
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	local actions = {}
+	for _, entry in ipairs(ns.commands) do
+		actions[entry.action] = true
+	end
+	check("a checkout has /tackletron watch and log", actions.watch and actions.log and TackletronDB.devLog ~= nil)
+end
+
 os.exit(failed and 1 or 0)

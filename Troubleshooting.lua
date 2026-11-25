@@ -1,6 +1,6 @@
 -- Troubleshooting commands. Shipped in every build and listed in the chat help, not on the settings page
 -- (as other addons list theirs). Nothing runs until a command does.
-local _, ns = ...
+local addonName, ns = ...
 
 local toolkit = LibStub("JigBoltgripToolkit-1.0")
 
@@ -95,3 +95,65 @@ table.insert(ns.commands, { action = "status", description = "Show the settings 
 	troubleshooting = true, run = Status })
 table.insert(ns.commands, { action = "probe", description = "Research: what the game reports for food and lures",
 	troubleshooting = true, run = Probe })
+
+--@debug@
+-- The toolkit's working-build log (toolkit docs/standards.md, "Working build helpers"): /tackletron watch
+-- on|off and log [all|clear]. While watching, each fishing moment is written with what it was decided
+-- from: zone and subzone, effective skill, lure, pole, combat (owner 2026-11-25: "we have a lot of
+-- passive logging ... share calls"). Stripped from releases.
+local device = { addon = addonName, title = addonName, command = "tackletron" }
+
+local function Place()
+	local zone = C_Map.GetBestMapForUnit("player")
+	local position = zone and C_Map.GetPlayerMapPosition(zone, "player")
+	local areas = position and C_MapExplorationInfo.GetExploredAreaIDsAtPosition(zone, position)
+	local info = C_SkillInfo.GetSkillLineInfoByID(356)
+	return ("map %s area %s, skill %s+%s, lure %s, pole %s, combat %s"):format(tostring(zone),
+		tostring(areas and areas[1]), tostring(info and info.rank), tostring(info and info.modifier),
+		tostring(ns.LureOn()), tostring(ns.PoleEquipped()), tostring(InCombatLockdown()))
+end
+
+local function Note(what)
+	toolkit:Log(device, what .. " | " .. Place())
+end
+
+local handlers = {
+	UNIT_SPELLCAST_CHANNEL_START = function(unit)
+		if unit == "player" then
+			Note("line out")
+		end
+	end,
+	UNIT_SPELLCAST_CHANNEL_STOP = function(unit)
+		if unit == "player" then
+			Note("line in")
+		end
+	end,
+	LOOT_OPENED = function()
+		Note(IsFishingLoot() and "fishing loot" or "other loot")
+	end,
+	UI_ERROR_MESSAGE = function(id, message)
+		Note(("error %s: %s"):format(tostring(id), tostring(message)))
+	end,
+	UI_INFO_MESSAGE = function(id, message)
+		Note(("info %s: %s"):format(tostring(id), tostring(message)))
+	end,
+	PLAYER_REGEN_DISABLED = function()
+		Note("combat starts")
+	end,
+	PLAYER_REGEN_ENABLED = function()
+		Note("combat ends")
+	end,
+	PLAYER_EQUIPMENT_CHANGED = function(slot)
+		if slot == INVSLOT_MAINHAND then
+			Note("main hand " .. tostring(GetInventoryItemID("player", INVSLOT_MAINHAND)))
+		end
+	end,
+}
+
+for _, entry in ipairs(toolkit:WorkingBuildCommands(device)) do
+	table.insert(ns.commands, entry)
+end
+EventUtil.ContinueOnAddOnLoaded(addonName, function()
+	toolkit:StartLog(device, TackletronDB, handlers)
+end)
+--@end-debug@

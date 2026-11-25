@@ -18,7 +18,7 @@ Each also works as `/boltgrip tackletron <command>`.
 
 ## Working build
 
-Code between `--@debug@` and `--@end-debug@` runs in a checkout and is stripped from released builds by the packager. The one such block, at the top of `Troubleshooting.lua`, calls the toolkit's `lib:EnableWorkingBuild()`: the game's Lua error display (`scriptErrors`) and a chat line naming any action the game blocks, as every toolkit addon's working build does. The setting stays on in the client after the addon is removed; `/console scriptErrors 0` turns it off.
+Code between `--@debug@` and `--@end-debug@` runs in a checkout and is stripped from released builds by the packager. The one such block, at the top of `Troubleshooting.lua`, calls the toolkit's `lib:EnableWorkingBuild()`: the game's Lua error display (`scriptErrors`) and a chat line naming any action the game blocks, as every toolkit addon's working build does. It also starts the kit's log: `/tackletron watch on` records each line out, line in, loot, error and info message, combat start and end, and main-hand change, with zone, subzone area ID, skill rank and modifier, lure, pole and combat; `/tackletron log` shows it. The setting stays on in the client after the addon is removed; `/console scriptErrors 0` turns it off.
 
 ## Temporary code
 

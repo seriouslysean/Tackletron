@@ -665,6 +665,13 @@ do
 	state.rank = 50
 	Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
 	local area = TackletronDB.areaFishing and TackletronDB.areaFishing[87]
+	state.area = nil
+	SPELL_FAILED_LOW_CASTLEVEL = "Skill not high enough"
+	state.equipped[16] = 6256
+	state.rank, state.modifier = 28, 25
+	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
+	check("a cast refused for low skill is kept: the zone's minimum is above 53", seen.maxRefused == 53)
+	state.area = 87
 	check("in a subzone, a hook is kept under its area ID as well as the zone", area and area.maxEscape == 58
 		and seen.maxEscape == 68 and ns.ZoneFishing() == area)
 	state.area = nil

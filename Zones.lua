@@ -5,7 +5,7 @@ local _, ns = ...
 -- On Classic-era rules as rebuilt by the emulators (vmangos GameObject.cpp, case
 -- GAMEOBJECT_TYPE_FISHINGNODE), a catch at effective skill s means the zone's minimum is at most s, and
 -- an escape means its no-escape level is above s. Kept as facts, never guessed into a level:
--- TackletronDB.zoneFishing[uiMapID] = { minCatch, maxEscape, hooks = { [bucket] = { catches, escapes } } },
+-- TackletronDB.zoneFishing[uiMapID] = { minCatch, maxEscape, maxRefused, hooks = { [bucket] = { catches, escapes } } },
 -- skill in 5-point buckets so the counts can later be pooled between players. The server looks a
 -- subzone's own level up first, then the zone's (same emulator code), so each hook is kept twice: under
 -- the zone's uiMapID and under the subzone's area ID, read by position as Recipe Vacuum does
@@ -45,6 +45,26 @@ local function Note(store, id, skill, caught)
 	else
 		counts[2] = counts[2] + 1
 		seen.maxEscape = math.max(seen.maxEscape or skill, skill)
+	end
+end
+
+-- A cast refused for low skill: the zone's minimum is above this skill.
+local function Refused(store, id, skill)
+	ns.db[store] = ns.db[store] or {}
+	local seen = ns.db[store][id] or { hooks = {} }
+	ns.db[store][id] = seen
+	seen.maxRefused = math.max(seen.maxRefused or skill, skill)
+end
+
+function ns.RecordRefusal()
+	local zone, skill = C_Map.GetBestMapForUnit("player"), ns.EffectiveSkill()
+	if not (zone and skill) then
+		return
+	end
+	Refused("zoneFishing", zone, skill)
+	local area = AreaID(zone)
+	if area then
+		Refused("areaFishing", area, skill)
 	end
 end
 

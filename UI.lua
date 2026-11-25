@@ -64,6 +64,7 @@ end)
 local ZONE_SKILL = "Your Fishing: %d"
 local ZONE_CAUGHT = "Caught here at Fishing %d"
 local ZONE_ESCAPED = "Fish got away here at Fishing %d"
+local ZONE_REFUSED = "Skill too low to fish here at Fishing %d"
 
 button:SetScript("OnEnter", function(self)
 	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -77,6 +78,9 @@ button:SetScript("OnEnter", function(self)
 		end
 		if seen and seen.maxEscape then
 			GameTooltip:AddLine(ZONE_ESCAPED:format(seen.maxEscape), NORMAL_FONT_COLOR:GetRGB())
+		end
+		if seen and seen.maxRefused then
+			GameTooltip:AddLine(ZONE_REFUSED:format(seen.maxRefused), RED_FONT_COLOR:GetRGB())
 		end
 	end
 	GameTooltip:Show()

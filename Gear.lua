@@ -244,6 +244,13 @@ events:SetScript("OnEvent", function(_, event, _, message)
 	if issecretvalue and issecretvalue(message) then
 		return
 	end
+	-- Forever refuses the cast below a zone's minimum with the game's "Skill not high enough"
+	-- (SPELL_FAILED_LOW_CASTLEVEL, no number in it; seen 2026-11-25 at Theramore Isle, skill 28+25),
+	-- where the emulators let the cast land. With the pole on, that is the fishing cast.
+	if SPELL_FAILED_LOW_CASTLEVEL and message == SPELL_FAILED_LOW_CASTLEVEL and ns.PoleEquipped() then
+		ns.RecordRefusal()
+		return
+	end
 	if ERR_FISH_ESCAPED and message == ERR_FISH_ESCAPED then
 		ns.RecordHook(false)
 		local zone = ZoneID()

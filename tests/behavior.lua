@@ -121,6 +121,12 @@ function HelpTip:IsShowing(_, text) return self.shown[text] or false end
 CreateSettingsListSectionHeaderInitializer, CreateSettingsButtonInitializer = inert, inert
 CreateKeybindingEntryInitializer = inert
 EventUtil = { ContinueOnAddOnLoaded = function(_, fn) fn() end }
+hooksecurefunc = function() end
+GetBuildInfo = function() return "1.60.1", "71037", "", 16001 end
+date = os.date
+GetSubZoneText = function() return "" end
+UnitName = UnitName or function() return "Jig" end
+ScriptErrorsFrame = {}
 C_AddOns = { GetAddOnMetadata = function() return "Tackletron" end }
 C_KeyBindings = { GetBindingIndex = function() return 1 end }
 GetBindingName = function(a) return a end
@@ -205,7 +211,7 @@ GetWeaponEnchantInfo = function() return state.lureOn, state.lureOn and (state.l
 C_UnitAuras = { GetPlayerAuraBySpellID = function(id) return id == 1249521 and state.fed or nil end }
 CooldownFrame_Set = function(cooldown, start, duration) cooldown.start, cooldown.duration = start, duration end
 CooldownFrame_Clear = function(cooldown) cooldown.start, cooldown.duration = nil, nil end
-C_Map = { GetPlayerMapPosition = function() return state.area and { x = 0.5, y = 0.5 } or nil end, GetBestMapForUnit = function() return state.map end }
+C_Map = { GetMapInfo = function(id) return { name = "Map " .. tostring(id) } end, GetPlayerMapPosition = function() return state.area and { x = 0.5, y = 0.5 } or nil end, GetBestMapForUnit = function() return state.map end }
 
 -- Load the addon as the client does: TOC order, shared namespace.
 local ns = {}

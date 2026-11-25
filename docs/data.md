@@ -52,3 +52,7 @@ Zone levels are server-side; the client has no table of them. Tackletron keeps w
 - Below a zone's minimum, Forever refuses the cast with "Skill not high enough" (`SPELL_FAILED_LOW_CASTLEVEL`, UI error 57, no number in it): Dustwallow Marsh (uiMapID 1445) at 28+25. The emulators instead let the cast land and every fish escape. Kept as `maxRefused`: the zone's minimum is above it.
 - Escapes: Darkshore (1439) at 27, Wetlands (1437) at 28+25.
 - The area ID at the player's spot is often nil at the shore or on a dock (explored areas only), so many hooks are kept under the zone alone. Sharing between players is the planned second step.
+
+### The estimate on the tooltip
+
+`ns.FishingEstimate` (Zones.lua) picks one of the Classic tiers (base -70, -20, 55, 130, 205, 330; no escapes at base + 95). First it expects one from the zone's level range (`C_Map.GetMapLevels`). Then it keeps only tiers that fit what was seen: a refused cast puts the minimum above that skill, any hook (catch or escape) puts it at or below, an escape puts the no-escape level above. With 10 or more hooks, the escape rate places the base (catch chance = skill - base + 5 percent) and the nearest fitting tier wins. The tiers are the community's numbers, a stopgap until shared data replaces them. The Wetlands result (a cast landed at 53, below the listed 55) shows Forever's numbers may differ.

@@ -211,7 +211,7 @@ GetWeaponEnchantInfo = function() return state.lureOn, state.lureOn and (state.l
 C_UnitAuras = { GetPlayerAuraBySpellID = function(id) return id == 1249521 and state.fed or nil end }
 CooldownFrame_Set = function(cooldown, start, duration) cooldown.start, cooldown.duration = start, duration end
 CooldownFrame_Clear = function(cooldown) cooldown.start, cooldown.duration = nil, nil end
-C_Map = { GetMapInfo = function(id) return { name = "Map " .. tostring(id) } end, GetPlayerMapPosition = function() return state.area and { x = 0.5, y = 0.5 } or nil end, GetBestMapForUnit = function() return state.map end }
+C_Map = { GetMapLevels = function() return state.mapLevel or 20, 30 end, GetMapInfo = function(id) return { name = "Map " .. tostring(id) } end, GetPlayerMapPosition = function() return state.area and { x = 0.5, y = 0.5 } or nil end, GetBestMapForUnit = function() return state.map end }
 
 -- Load the addon as the client does: TOC order, shared namespace.
 local ns = {}
@@ -687,6 +687,33 @@ do
 	end
 	check("a checkout starts the kit's log; watch and log are /boltgrip commands, not Tackletron's",
 		not actions.watch and not actions.log and TackletronDB.devLog ~= nil)
+end
+
+-- The fishing level where the player stands: expected from the zone's levels, then fitted to what is seen.
+do
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	state.mapLevel = 35
+	local estimate = ns.FishingEstimate()
+	check("a level 35 zone with nothing seen: expected fishing from 130, no escapes from 225",
+		estimate.minimum == 130 and estimate.noEscape == 225 and not estimate.seen)
+	state.equipped[16] = 6256
+	state.rank, state.modifier = 28, 25
+	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
+	estimate = ns.FishingEstimate()
+	check("refused at 53 there: still 130, now backed by what was seen", estimate.minimum == 130 and estimate.seen)
+	ns.RefreshButton()
+	check("skill below the zone's level: the fishing button is dimmed", ns.button.icon.shade == 0.4)
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	state.mapLevel = 20
+	state.rank, state.modifier = 28, 25
+	Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
+	estimate = ns.FishingEstimate()
+	check("a level 20 zone where a cast landed at 53: the 55 tier can't be right, the next one down fits",
+		estimate.minimum == 1 and estimate.noEscape == 75)
+	for _ = 1, 12 do
+		Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
+	end
+	check("many escapes are kept as a sign the skill is near the zone's minimum", ns.ZoneFishing().hooks[50][2] == 13)
 end
 
 os.exit(failed and 1 or 0)

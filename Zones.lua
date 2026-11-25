@@ -5,7 +5,7 @@ local _, ns = ...
 -- On Classic-era rules as rebuilt by the emulators (vmangos GameObject.cpp, case
 -- GAMEOBJECT_TYPE_FISHINGNODE), a catch at effective skill s means the zone's minimum is at most s, and
 -- an escape means its no-escape level is above s. Kept as facts, never guessed into a level:
--- TackletronDB.zoneFishing[uiMapID] = { minCatch, maxEscape, maxRefused, hooks = { [bucket] = { catches, escapes } } },
+-- TackletronDB.zoneFishing[uiMapID] = { minCatch, minLanded, maxEscape, maxRefused, hooks = { [bucket] = { catches, escapes } } },
 -- skill in 5-point buckets so the counts can later be pooled between players. The server looks a
 -- subzone's own level up first, then the zone's (same emulator code), so each hook is kept twice: under
 -- the zone's uiMapID and under the subzone's area ID, read by position as Recipe Vacuum does
@@ -39,6 +39,9 @@ local function Note(store, id, skill, caught)
 	local bucket = math.floor(skill / BUCKET) * BUCKET
 	local counts = seen.hooks[bucket] or { 0, 0 }
 	seen.hooks[bucket] = counts
+	-- On Forever a cast below the minimum is refused, so any hook, catch or escape, means the minimum is
+	-- at or below this skill.
+	seen.minLanded = math.min(seen.minLanded or skill, skill)
 	if caught then
 		counts[1] = counts[1] + 1
 		seen.minCatch = math.min(seen.minCatch or skill, skill)
@@ -112,3 +115,81 @@ events:SetScript("OnEvent", function(_, event)
 		Record(true)
 	end
 end)
+
+-- Expected fishing level by the zone's level range (C_Map.GetMapLevels, game data), from the Classic
+-- tiers every community table uses (cmangos classic-db skill_fishing_base_level: Elwynn and Dun Morogh
+-- -70, Westfall and the Barrens -20, Wetlands and Duskwood 55, Stranglethorn and Dustwallow 130, Tanaris
+-- and Felwood 205, Winterspring and Silithus 330; base + 95 is the no-escape level). A stopgap: what the
+-- player sees replaces it (owner 2026-11-25: "by tracking, we could slowly refine our data").
+local TIERS = {
+	{ fromLevel = 1, base = -70 },
+	{ fromLevel = 10, base = -20 },
+	{ fromLevel = 20, base = 55 },
+	{ fromLevel = 30, base = 130 },
+	{ fromLevel = 40, base = 205 },
+	{ fromLevel = 50, base = 330 },
+}
+local NO_ESCAPE_GAP = 95
+-- Hooks needed before the escape rate is trusted to place the base.
+local RATE_HOOKS = 10
+
+local function Fits(base, seen)
+	if not seen then
+		return true
+	end
+	local minimum = math.max(base, 1)
+	return (not seen.maxRefused or minimum > seen.maxRefused)
+		and (not seen.minLanded or minimum <= seen.minLanded)
+		and (not seen.maxEscape or base + NO_ESCAPE_GAP > seen.maxEscape)
+end
+
+-- Where the base sits by the escape rate: catch chance is skill - base + 5 percent (emulator rule), so
+-- many escapes mean the skill is close to the minimum (owner 2026-11-25: "If fish get away, it's also a
+-- good signal we're close to the lower bound").
+local function BaseFromRate(seen)
+	local hooks, sum = 0, 0
+	for bucket, counts in pairs(seen and seen.hooks or {}) do
+		local n = counts[1] + counts[2]
+		if n > 0 then
+			local skill = bucket + 2.5
+			sum = sum + n * (skill + 5 - 100 * counts[1] / n)
+			hooks = hooks + n
+		end
+	end
+	return hooks >= RATE_HOOKS and sum / hooks or nil
+end
+
+-- The fishing level where the player stands: { minimum, noEscape, seen } where seen is true when the
+-- player's own hooks confirm or placed it, or nil when nothing fits.
+function ns.FishingEstimate()
+	local zone = C_Map.GetBestMapForUnit("player")
+	if not zone then
+		return nil
+	end
+	local seen = ns.ZoneFishing()
+	local expected
+	local minLevel = C_Map.GetMapLevels and select(1, C_Map.GetMapLevels(zone))
+	if minLevel and minLevel > 0 then
+		for _, tier in ipairs(TIERS) do
+			if minLevel >= tier.fromLevel then
+				expected = tier.base
+			end
+		end
+	end
+	local byRate = BaseFromRate(seen)
+	local pick, distance
+	for _, tier in ipairs(TIERS) do
+		if Fits(tier.base, seen) then
+			local target = byRate or expected
+			local d = target and math.abs(tier.base - target) or 0
+			if not distance or d < distance then
+				pick, distance = tier.base, d
+			end
+		end
+	end
+	if not pick then
+		return nil
+	end
+	local confirmed = seen and (seen.maxRefused or seen.minCatch or seen.maxEscape) ~= nil
+	return { minimum = math.max(pick, 1), noEscape = pick + NO_ESCAPE_GAP, seen = confirmed }
+end

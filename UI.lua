@@ -62,6 +62,8 @@ end)
 -- Under Fishing's own tooltip: the player's effective skill and what Tackletron has seen in this zone
 -- (Zones.lua). Facts only; no zone level is guessed.
 local ZONE_SKILL = "Your Fishing: %d"
+local ZONE_EXPECTED = "Fishing here: from %d, no escapes from %d (expected)"
+local ZONE_LEARNED = "Fishing here: from %d, no escapes from %d"
 local ZONE_CAUGHT = "Caught here at Fishing %d"
 local ZONE_ESCAPED = "Fish got away here at Fishing %d"
 local ZONE_REFUSED = "Skill too low to fish here at Fishing %d"
@@ -73,6 +75,13 @@ button:SetScript("OnEnter", function(self)
 	if skill then
 		GameTooltip:AddLine(" ")
 		GameTooltip:AddLine(ZONE_SKILL:format(skill), HIGHLIGHT_FONT_COLOR:GetRGB())
+		local estimate = ns.FishingEstimate()
+		if estimate then
+			local color = skill < estimate.minimum and RED_FONT_COLOR or skill < estimate.noEscape and NORMAL_FONT_COLOR
+				or GREEN_FONT_COLOR
+			GameTooltip:AddLine((estimate.seen and ZONE_LEARNED or ZONE_EXPECTED):format(estimate.minimum,
+				estimate.noEscape), color:GetRGB())
+		end
 		if seen and seen.minCatch then
 			GameTooltip:AddLine(ZONE_CAUGHT:format(seen.minCatch), NORMAL_FONT_COLOR:GetRGB())
 		end
@@ -359,6 +368,11 @@ function ns.RefreshButton()
 	-- Always Fishing's icon, unmarked: the line being out shows only on the cast bar below (owner chose
 	-- "Nothing").
 	button.icon:SetTexture(C_Spell.GetSpellTexture(ns.FISHING_SPELL_ID))
+	-- Dimmed as an action button shows what can't be used (ActionButton.lua, 0.4), when the player's
+	-- skill is below this zone's fishing level, expected or seen.
+	local estimate, skill = ns.FishingEstimate(), ns.EffectiveSkill()
+	local shade = estimate and skill and skill < estimate.minimum and 0.4 or 1
+	button.icon:SetVertexColor(shade, shade, shade)
 	-- A needed lure is marked on its own square, with the template's steady NewActionTexture frame, which
 	-- Blizzard shows on a newly added action (ActionButton.lua UpdateHighlightMark); not the animated
 	-- spell alert (owner 2026-11-23: "The glow is pretty annoying though, can it just be highlighted",
@@ -391,7 +405,7 @@ end
 local events = CreateFrame("Frame")
 -- Core.lua refreshes after equipment changes, once the fishing key is known.
 for _, event in ipairs({ "PLAYER_LOGIN", "BAG_UPDATE_DELAYED", "UPDATE_BINDINGS",
-	"ZONE_CHANGED_NEW_AREA", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED" }) do
+	"ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "SKILL_LINES_CHANGED", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED" }) do
 	events:RegisterEvent(event)
 end
 -- A lure applied or worn off shows as the pole changing.

@@ -122,12 +122,14 @@ end)
 -- what is seen. Shared data from other players is the next step and will sit between the two.
 -- The toolkit's source levels and cards (lib.SOURCE_LEVEL, lib:SourceCards), shared with Recipe Vacuum's
 -- "Recipe Sources" (owner 2026-11-25: "We need to follow the card style and how vacuum does it"). Friends
--- (shared fishing levels) has no text until sharing is built, so its card is left out.
+-- (shared fishing levels) has no text until sharing is built, so its card is left out. Worded as
+-- Recipe Vacuum's cards are (its Core.lua ns.levelText): "Tracks only what you see for yourself.",
+-- "Also tracks ...".
 local SOURCE_LEVEL = LibStub("JigBoltgripToolkit-1.0").SOURCE_LEVEL
 ns.LEVELS_OWN, ns.LEVELS_COMMUNITY = SOURCE_LEVEL.SELF, SOURCE_LEVEL.PUBLIC
 ns.LEVEL_TEXTS = {
-	[SOURCE_LEVEL.SELF] = "Shows the Fishing skill each zone needs, learned only from your own casts, catches and escapes.",
-	[SOURCE_LEVEL.PUBLIC] = "Also shows the Fishing skill each zone is known to need before you fish there; your own casts, catches and escapes confirm or correct it.",
+	[SOURCE_LEVEL.SELF] = "Tracks only the Fishing skill each zone needs from what you see for yourself: your casts, catches and escapes.",
+	[SOURCE_LEVEL.PUBLIC] = "Also tracks the Fishing skill each zone is known to need, before you fish there.",
 }
 
 -- The Classic tiers (cmangos skill_fishing_base_level); every zone's base is one of these.

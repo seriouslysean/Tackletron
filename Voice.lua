@@ -14,6 +14,9 @@ ns.voice = {
 	},
 }
 
+-- The toolkit's mark: the world map's gear, drawn inline at the text's height as the game's own chat
+-- lines carry icons (BN_INLINE_TOAST_FRIEND_ONLINE). Owner 2026-11-24: "World map gear is nice".
+local MARK = "|TInterface\\WorldMap\\GEAR_64GREY:0|t"
 local PREFIX = "Boltgrip's"
 -- The device's own color, and how much of it is mixed into the NPC speech color for its name.
 local DEVICE_COLOR = { r = 60 / 255, g = 140 / 255, b = 1 }
@@ -25,5 +28,5 @@ function ns.Say(text)
 		base.r + (DEVICE_COLOR.r - base.r) * DEVICE_SHARE,
 		base.g + (DEVICE_COLOR.g - base.g) * DEVICE_SHARE,
 		base.b + (DEVICE_COLOR.b - base.b) * DEVICE_SHARE):WrapTextInColorCode(ns.module.title)
-	DEFAULT_CHAT_FRAME:AddMessage(("%s %s %s"):format(PREFIX, name, text), base.r, base.g, base.b)
+	DEFAULT_CHAT_FRAME:AddMessage(("%s %s %s %s"):format(MARK, PREFIX, name, text), base.r, base.g, base.b)
 end

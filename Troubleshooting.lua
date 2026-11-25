@@ -108,8 +108,9 @@ local function Place()
 	local position = zone and C_Map.GetPlayerMapPosition(zone, "player")
 	local areas = position and C_MapExplorationInfo.GetExploredAreaIDsAtPosition(zone, position)
 	local info = C_SkillInfo.GetSkillLineInfoByID(356)
-	return ("map %s area %s, skill %s+%s, lure %s, pole %s, combat %s"):format(tostring(zone),
+	return ("map %s area %s, skill %s+%s temp %s, lure %s, pole %s, combat %s"):format(tostring(zone),
 		tostring(areas and areas[1]), tostring(info and info.rank), tostring(info and info.modifier),
+		tostring(info and info.tempPoints),
 		tostring(ns.LureOn()), tostring(ns.PoleEquipped()), tostring(InCombatLockdown()))
 end
 

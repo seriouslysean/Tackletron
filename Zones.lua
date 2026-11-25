@@ -130,14 +130,22 @@ local TIERS = {
 	{ fromLevel = 50, base = 330 },
 }
 local NO_ESCAPE_GAP = 95
+-- Forever refuses the cast below base - 4, the first skill with a catch chance above zero (WCLBox's
+-- Forever fishing page lists "From 51 / 126 / 201 / 326"; it fits every refusal and landed cast seen
+-- 2026-11-25). Unverified at the edge.
+local CAST_MARGIN = 4
 -- Hooks needed before the escape rate is trusted to place the base.
 local RATE_HOOKS = 10
+
+local function CastFrom(base)
+	return math.max(base - CAST_MARGIN, 1)
+end
 
 local function Fits(base, seen)
 	if not seen then
 		return true
 	end
-	local minimum = math.max(base, 1)
+	local minimum = CastFrom(base)
 	return (not seen.maxRefused or minimum > seen.maxRefused)
 		and (not seen.minLanded or minimum <= seen.minLanded)
 		and (not seen.maxEscape or base + NO_ESCAPE_GAP > seen.maxEscape)
@@ -191,5 +199,5 @@ function ns.FishingEstimate()
 		return nil
 	end
 	local confirmed = seen and (seen.maxRefused or seen.minCatch or seen.maxEscape) ~= nil
-	return { minimum = math.max(pick, 1), noEscape = pick + NO_ESCAPE_GAP, seen = confirmed }
+	return { minimum = CastFrom(pick), noEscape = pick + NO_ESCAPE_GAP, seen = confirmed }
 end

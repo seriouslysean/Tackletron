@@ -694,13 +694,13 @@ do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	state.mapLevel = 35
 	local estimate = ns.FishingEstimate()
-	check("a level 35 zone with nothing seen: expected fishing from 130, no escapes from 225",
-		estimate.minimum == 130 and estimate.noEscape == 225 and not estimate.seen)
+	check("a level 35 zone with nothing seen: expected fishing from 126, no escapes from 225",
+		estimate.minimum == 126 and estimate.noEscape == 225 and not estimate.seen)
 	state.equipped[16] = 6256
 	state.rank, state.modifier = 28, 25
 	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
 	estimate = ns.FishingEstimate()
-	check("refused at 53 there: still 130, now backed by what was seen", estimate.minimum == 130 and estimate.seen)
+	check("refused at 53 there: still from 126, now backed by what was seen", estimate.minimum == 126 and estimate.seen)
 	ns.RefreshButton()
 	check("skill below the zone's level: the fishing button is dimmed", ns.button.icon.shade == 0.4)
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
@@ -708,8 +708,8 @@ do
 	state.rank, state.modifier = 28, 25
 	Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
 	estimate = ns.FishingEstimate()
-	check("a level 20 zone where a cast landed at 53: the 55 tier can't be right, the next one down fits",
-		estimate.minimum == 1 and estimate.noEscape == 75)
+	check("a level 20 zone where a cast landed at 53: the 55 tier still fits, as casts land from 51",
+		estimate.minimum == 51 and estimate.noEscape == 150 and estimate.seen)
 	for _ = 1, 12 do
 		Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
 	end

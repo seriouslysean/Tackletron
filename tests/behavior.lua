@@ -345,11 +345,15 @@ do
 	state.chat = nil
 	state.equipped[16] = 1001
 	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
-	check("weapons back in combat: the tip goes", next(HelpTip.shown) == nil)
+	check("weapons back in combat: the tip goes, and is marked as learned", next(HelpTip.shown) == nil
+		and TackletronDB.combatTipDone == true)
 	state.equipped[16] = 6256
 	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
 	local again = next(HelpTip.shown) ~= nil
-	check("the pole back on in the same fight: the tip returns, chat stays quiet", again and state.chat == nil)
+	check("the pole back on after the player has used it: no tip, chat stays quiet", not again and state.chat == nil)
+	TackletronDB.combatTipDone = nil
+	ns.RefreshButton()
+	again = next(HelpTip.shown) ~= nil
 	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
 	check("combat ends with the pole on: the tip goes", again and next(HelpTip.shown) == nil)

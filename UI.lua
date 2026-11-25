@@ -306,15 +306,20 @@ local function CombatKeyText()
 end
 
 local function UpdateCombatTip()
-	local want = inCombat and holder:IsShown() and ns.PoleEquipped() and ns.WeaponsMacro() ~= nil
+	local poleInFight = inCombat and holder:IsShown() and ns.PoleEquipped() and ns.WeaponsMacro() ~= nil
+	-- Once the weapons have gone back mid-fight, by key or arrow, the player knows how; the tip stops
+	-- for good, as the game's tutorial tips do (owner 2026-11-25: "Until you've used it").
+	if inCombat and combatTipShown and not ns.PoleEquipped() then
+		ns.db.combatTipDone = true
+	end
+	-- Said once per combat; the tip can come back in the same fight if the pole goes on again (owner
+	-- 2026-11-25: "should we also have the bot alert in chat ... only once per combat").
+	if poleInFight and not combatSaid then
+		combatSaid = true
+		ns.Say(ns.db.swapInCombat and ns.voice.combatSwap or ns.voice.combat)
+	end
+	local want = poleInFight and not ns.db.combatTipDone
 	if want and not combatTipShown then
-		-- Said once per combat, as the tip first appears; the tip can come back in the same fight if
-		-- the pole goes on again (owner 2026-11-25: "should we also have the bot alert in chat ... only
-		-- once per combat").
-		if not combatSaid then
-			combatSaid = true
-			ns.Say(ns.db.swapInCombat and ns.voice.combatSwap or ns.voice.combat)
-		end
 		local key = CombatKeyText()
 		combatTipText = key and COMBAT_TIP_KEY:format(key) or COMBAT_TIP
 		HelpTip:Show(close, {

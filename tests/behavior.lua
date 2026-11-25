@@ -672,7 +672,8 @@ do
 	for _, entry in ipairs(ns.commands) do
 		actions[entry.action] = true
 	end
-	check("a checkout has /tackletron watch and log", actions.watch and actions.log and TackletronDB.devLog ~= nil)
+	check("a checkout starts the kit's log; watch and log are /boltgrip commands, not Tackletron's",
+		not actions.watch and not actions.log and TackletronDB.devLog ~= nil)
 end
 
 os.exit(failed and 1 or 0)

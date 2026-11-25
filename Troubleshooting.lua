@@ -97,8 +97,8 @@ table.insert(ns.commands, { action = "probe", description = "Research: what the 
 	troubleshooting = true, run = Probe })
 
 --@debug@
--- The toolkit's working-build log (toolkit docs/standards.md, "Working build helpers"): /tackletron watch
--- on|off and log [all|clear]. While watching, each fishing moment is written with what it was decided
+-- The toolkit's working-build log (toolkit docs/standards.md, "Working build helpers"): /boltgrip watch
+-- on|off and /boltgrip log [all|clear], for every toolkit addon at once. While watching, each fishing moment is written with what it was decided
 -- from: zone and subzone, effective skill, lure, pole, combat (owner 2026-11-25: "we have a lot of
 -- passive logging ... share calls"). Stripped from releases.
 local device = { addon = addonName, title = addonName, command = "tackletron" }
@@ -150,9 +150,6 @@ local handlers = {
 	end,
 }
 
-for _, entry in ipairs(toolkit:WorkingBuildCommands(device)) do
-	table.insert(ns.commands, entry)
-end
 EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	toolkit:StartLog(device, TackletronDB, handlers)
 end)

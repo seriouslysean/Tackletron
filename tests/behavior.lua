@@ -323,17 +323,22 @@ do
 	TackletronDB.keyTipDone = true
 	EquipPole()
 	HelpTip.shown = {}
+	state.chat = nil
 	Fire("PLAYER_REGEN_DISABLED")
 	state.combat = true
 	local tip = next(HelpTip.shown)
 	check("combat starts with the pole on: a tip on the leave arrow says so",
 		tip == "Your fishing pole is equipped. Click here to put your weapons back.")
+	check("combat starts with the pole on: chat says so once",
+		state.chat and state.chat:find("detects hostile contact! Fishing pole still equipped!", 1, true) ~= nil)
+	state.chat = nil
 	state.equipped[16] = 1001
 	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
 	check("weapons back in combat: the tip goes", next(HelpTip.shown) == nil)
 	state.equipped[16] = 6256
 	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
 	local again = next(HelpTip.shown) ~= nil
+	check("the pole back on in the same fight: the tip returns, chat stays quiet", again and state.chat == nil)
 	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
 	check("combat ends with the pole on: the tip goes", again and next(HelpTip.shown) == nil)

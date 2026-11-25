@@ -287,11 +287,18 @@ end
 -- exit?"). Shown while combat lasts and the pole is on; gone when either ends. HelpTip frames are not
 -- protected, so they may show and hide in combat.
 local COMBAT_TIP = "Your fishing pole is equipped. Click here to put your weapons back."
-local inCombat, combatTipShown = false, false
+local inCombat, combatTipShown, combatSaid = false, false, false
 
 local function UpdateCombatTip()
 	local want = inCombat and holder:IsShown() and ns.PoleEquipped() and ns.WeaponsMacro() ~= nil
 	if want and not combatTipShown then
+		-- Said once per combat, as the tip first appears; the tip can come back in the same fight if
+		-- the pole goes on again (owner 2026-11-25: "should we also have the bot alert in chat ... only
+		-- once per combat").
+		if not combatSaid then
+			combatSaid = true
+			LibStub("JigBoltgripToolkit-1.0"):Say(ns.module, ns.voice.combat)
+		end
 		HelpTip:Show(close, {
 			text = COMBAT_TIP,
 			buttonStyle = HelpTip.ButtonStyle.None,
@@ -349,6 +356,7 @@ events:SetScript("OnEvent", function(_, event)
 		inCombat = true
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		inCombat = false
+		combatSaid = false
 	end
 	ns.RefreshButton()
 end)

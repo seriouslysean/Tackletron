@@ -15,4 +15,6 @@ ns.voice = {
 	-- analyzed! Activating combat plan beta!", Homing Robot OOX-17/TN), owner 2026-11-25: "detected an
 	-- escape ... lure application imminent".
 	lureNeeded = "detects an escape! Lure application imminent!",
+	-- Combat started with the fishing pole in hand.
+	combat = "detects hostile contact! Fishing pole still equipped!",
 }

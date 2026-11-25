@@ -620,4 +620,17 @@ do
 	ns.hooking = false
 end
 
+-- A pole put on mid-fight: once the fight ends, the row shows.
+do
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	TackletronDB.keyTipDone = true
+	Fire("PLAYER_REGEN_DISABLED")
+	state.combat = true
+	EquipPole()
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	FlushFrame()
+	check("a pole put on mid-fight: the row shows once the fight ends", ns.holder.shown == true)
+end
+
 os.exit(failed and 1 or 0)

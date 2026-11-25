@@ -180,8 +180,13 @@ function ns.AutoSwapWeapons()
 	local weapons = ns.charDB.weapons
 	if not (ns.db.swapInCombat and ns.db.autoSwapInCombat and ns.PoleEquipped() and not ns.IsHooking()
 		and weapons and weapons.main and C_Item.EquipItemByName) then
+		if ns.PoleEquipped() then
+			ns.Trace(("combat: no automatic swap (setting %s, line out %s, weapons %s)"):format(
+				tostring(ns.db.autoSwapInCombat), tostring(ns.IsHooking()), tostring(weapons and weapons.main)))
+		end
 		return false
 	end
+	ns.Trace(("combat: automatic swap to %s %s"):format(tostring(weapons.main), tostring(weapons.off)))
 	C_Item.EquipItemByName("item:" .. weapons.main, INVSLOT_MAINHAND)
 	if weapons.off then
 		C_Item.EquipItemByName("item:" .. weapons.off, INVSLOT_OFFHAND)

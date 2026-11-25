@@ -22,3 +22,11 @@ ns.voice = {
 function ns.Say(line)
 	LibStub("JigBoltgripToolkit-1.0"):Say(ns.module, line.noise, line.report)
 end
+
+-- A line in the working build's log while it is logging, nothing in a release (toolkit lib:Trace):
+-- what Tackletron decided and why, for reading back after a test.
+function ns.Trace(line)
+	if ns.module then
+		LibStub("JigBoltgripToolkit-1.0"):Trace(ns.module, line)
+	end
+end

@@ -64,6 +64,7 @@ function ns.RecordRefusal()
 	if not (zone and skill) then
 		return
 	end
+	ns.Trace(("refused at %d in map %d"):format(skill, zone))
 	Refused("zoneFishing", zone, skill)
 	local area = AreaID(zone)
 	if area then
@@ -76,6 +77,7 @@ local function Record(caught)
 	if not (zone and skill) then
 		return
 	end
+	ns.Trace(("%s at %d in map %d"):format(caught and "catch" or "escape", skill, zone))
 	Note("zoneFishing", zone, skill, caught)
 	local area = AreaID(zone)
 	if area then

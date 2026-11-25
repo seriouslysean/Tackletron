@@ -52,7 +52,9 @@ button:SetScript("PreClick", function(self, mouseButton)
 		ns.RefreshButton()
 		return
 	end
-	self:SetAttribute("macrotext", ns.NextStep() or "")
+	local macro, step, item = ns.NextStep()
+	ns.Trace(("press: %s %s"):format(tostring(step), tostring(item)))
+	self:SetAttribute("macrotext", macro or "")
 end)
 
 -- An inert button for the key while the line is out but the bobber isn't soft-targeted yet. The

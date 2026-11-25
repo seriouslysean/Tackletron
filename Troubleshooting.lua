@@ -4,6 +4,12 @@ local _, ns = ...
 
 local toolkit = LibStub("JigBoltgripToolkit-1.0")
 
+--@debug@
+-- A checkout shows the game's Lua errors, as every toolkit addon's working build does
+-- (docs/development.md, "Working build"). Stripped from released builds.
+C_CVar.SetCVar("scriptErrors", "1")
+--@end-debug@
+
 -- The values that decide whether one key can cast and hook, in a copyable window.
 local function Status()
 	local keys = { GetBindingKey(ns.BINDING) }

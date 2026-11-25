@@ -16,6 +16,10 @@ Each also works as `/boltgrip tackletron <command>`.
 - `/tackletron status` shows the key, pole, lure, next press, CVars and the cast counter in a window to copy from.
 - `/tackletron probe` (temporary) lists what the client reports for each usable consumable in the bags. See [data.md](data.md).
 
+## Working build
+
+Code between `--@debug@` and `--@end-debug@` runs in a checkout and is stripped from released builds by the packager. The one such block, at the top of `Troubleshooting.lua`, turns on the game's Lua error display (`scriptErrors`), as every toolkit addon's working build does. The setting stays on in the client after the addon is removed; `/console scriptErrors 0` turns it off.
+
 ## Temporary code
 
 - The cast counter (`ns.casts` in `Core.lua`): casts this session and casts whose bobber never became the soft target, to decide whether interact range needs raising. Remove once measured.

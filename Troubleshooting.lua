@@ -93,7 +93,7 @@ end
 ns.commands = ns.commands or {}
 table.insert(ns.commands, { action = "status", description = "Show your fishing key, cast and sound settings",
 	troubleshooting = true, run = Status })
-table.insert(ns.commands, { action = "probe", description = "Research: list what the game reports for your fishing food and lures",
+table.insert(ns.commands, { action = "probe", description = "List what the game reports for your fishing food and lures",
 	troubleshooting = true, run = Probe })
 
 --@debug@
@@ -191,6 +191,6 @@ local function Taint()
 	end
 	toolkit:Print(("Taint scan: %d finding(s), in the log."):format(found))
 end
-table.insert(ns.commands, { action = "taint", description = "Research: which addon wrote into the action bar's tables",
+table.insert(ns.commands, { action = "taint", description = "List what changed the action bars",
 	troubleshooting = true, run = Taint })
 --@end-debug@

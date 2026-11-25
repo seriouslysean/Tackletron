@@ -56,6 +56,10 @@ local function NewFrame(_, name)
 	function f:HookScript() end
 	function f:SetAttribute(k, v) self.attributes[k] = v end
 	function f:GetAttribute(k) return self.attributes[k] end
+	function f:SetFrameRef(k, v) self.attributes["frameref-" .. k] = v end
+	function f:GetFrameRef(k) return self.attributes["frameref-" .. k] end
+	function f:SetBindingClick(_, key, target) self.bindings = self.bindings or {} self.bindings[key] = target end
+	function f:ClearBindings() self.bindings = {} end
 	function f:RegisterEvent(e) self.events[e] = true end
 	function f:RegisterUnitEvent(e) self.events[e] = true end
 	function f:GetName() return self.name end
@@ -135,6 +139,9 @@ ERR_FISH_ESCAPED = "Your fish got away!"
 NORMAL_FONT_COLOR = { WrapTextInColorCode = function(_, text) return text end }
 InCombatLockdown = function() return state.combat end
 RegisterStateDriver = function() end
+SecureHandlerWrapScript = function(frame, _, header, pre, post)
+	state.wrap = { frame = frame, header = header, pre = pre, post = post }
+end
 RunNextFrame = function(fn) table.insert(state.nextFrame, fn) end
 -- CVars: saved values plus temporary ones on top, which a reload keeps and RemoveTempCVar drops.
 GetCVar = function(n) local t = state.temp[n] if t ~= nil then return t end return state.cvars[n] end
@@ -328,7 +335,7 @@ do
 	state.combat = true
 	local tip = next(HelpTip.shown)
 	check("combat starts with the pole on: a tip on the leave arrow says so",
-		tip == "Your fishing pole is equipped. Click here to put your weapons back.")
+		tip == "Your fishing pole is equipped. Press F or click here to put your weapons back.")
 	check("combat starts with the pole on: chat says so once",
 		state.chat and state.chat:find("detects hostile contact! Fishing pole still equipped!", 1, true) ~= nil)
 	state.chat = nil
@@ -520,6 +527,36 @@ end
 do
 	reset(); ns = {}; Load()
 	check("a checkout turns on the game's Lua error display", state.cvars.scriptErrors == "1")
+end
+
+-- Restricted snippets, run here as plain Lua against the stand-in frames.
+local function RunSnippet(body, env)
+	local chunk = assert(loadstring(body))
+	setfenv(chunk, setmetatable(env, { __index = { string = string } }))
+	return chunk()
+end
+
+-- Combat with the pole in hand: the next press puts the weapons back, from F too, then F is released.
+do
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	TackletronDB.keyTipDone = true
+	EquipPole()
+	local owner, fishing = state.wrap.header, state.wrap.frame
+	check("out of combat with the pole on: the owner holds the weapons macro and the default key for combat",
+		owner.attributes.combatmacro == ns.WeaponsMacro() and owner.attributes.combatkeys == "F")
+	RunSnippet(owner.attributes["_onstate-combat"], { self = owner, newstate = "combat" })
+	check("combat starts: the button's macro puts the weapons back, and F presses it",
+		fishing.attributes.macrotext == ns.WeaponsMacro() and owner.bindings.F == fishing)
+	local _, message = RunSnippet(state.wrap.pre, { self = fishing, owner = owner })
+	RunSnippet(state.wrap.post, { self = fishing, owner = owner, message = message })
+	check("after the swap press: the button empties and F has its usual job", message == "swap"
+		and fishing.attributes.macrotext == "" and next(owner.bindings) == nil)
+	TackletronDB.swapInCombat = false
+	ns.ApplyBindings()
+	check("setting off: nothing is left for combat", owner.attributes.combatmacro == nil)
+	RunSnippet(owner.attributes["_onstate-combat"], { self = owner, newstate = "combat" })
+	local _, quiet = RunSnippet(state.wrap.pre, { self = fishing, owner = owner })
+	check("setting off: a press in combat is not a swap", quiet == nil)
 end
 
 os.exit(failed and 1 or 0)

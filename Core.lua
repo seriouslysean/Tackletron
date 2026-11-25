@@ -63,8 +63,38 @@ local guard = CreateFrame("Button", "TackletronGuardButton", UIParent)
 -- Owns the hook override. Combat clears it in the restricted environment, where insecure code cannot
 -- (another addon's double-click owner does the same).
 local owner = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
-owner:SetAttribute("_onstate-combat", [[if newstate == "combat" then self:ClearBindings() end]])
+-- Combat with the pole in hand: the fishing button's next press puts the weapons back, from the default
+-- key too, then every key has its usual job again (owner 2026-11-25, option B, with a setting). The
+-- macro and keys are left on the owner out of combat (ApplyBindings), as only restricted code can
+-- change the button once combat starts.
+owner:SetFrameRef("button", button)
+owner:SetAttribute("_onstate-combat", [[
+	if newstate ~= "combat" then
+		return
+	end
+	self:ClearBindings()
+	local macro = self:GetAttribute("combatmacro")
+	if not macro then
+		return
+	end
+	local fishing = self:GetFrameRef("button")
+	fishing:SetAttribute("macrotext", macro)
+	fishing:SetAttribute("combatswap", true)
+	for key in string.gmatch(self:GetAttribute("combatkeys") or "", "%S+") do
+		self:SetBindingClick(true, key, fishing)
+	end
+]])
 RegisterStateDriver(owner, "combat", "[combat]combat;peace")
+-- The swap press done, the default key goes back to its job for the rest of the fight.
+SecureHandlerWrapScript(button, "OnClick", owner, [[
+	if self:GetAttribute("combatswap") then
+		return nil, "swap"
+	end
+]], [[
+	self:SetAttribute("combatswap", nil)
+	self:SetAttribute("macrotext", "")
+	owner:ClearBindings()
+]])
 
 function ns.IsHooking()
 	return ns.hooking or false
@@ -155,6 +185,10 @@ local function ApplyBindings()
 	ClearOverrideBindings(owner)
 	UpdateCVars()
 	local own, borrowed = FishingKeys()
+	local swap = ns.db.swapInCombat and ns.PoleEquipped() and ns.WeaponsMacro() or nil
+	owner:SetAttribute("combatmacro", swap)
+	owner:SetAttribute("combatkeys", swap and table.concat(borrowed, " ") or nil)
+	button:SetAttribute("combatswap", nil)
 	ns.ownKeys = table.concat(own, " ")
 	-- The key shown on the button and checked for the first-time tip, kept while overrides hide it.
 	ns.fishingKey = own[1] or borrowed[1]

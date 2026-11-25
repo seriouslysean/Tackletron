@@ -18,7 +18,7 @@ ns.LURE_MODE_LABEL = "Lures: %s"
 -- name with it in chat (toolkit docs/standards.md, "Delivery").
 local DEVICE_CLASS = "SHAMAN"
 
-local DEFAULTS = { quietWhileFishing = true, lureMode = ns.LURE_NEEDED }
+local DEFAULTS = { quietWhileFishing = true, lureMode = ns.LURE_NEEDED, swapInCombat = true }
 EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	TackletronDB = TackletronDB or {}
 	-- Before the three lure settings there was one switch.
@@ -54,6 +54,14 @@ function ns.InitSettings()
 			{ kind = "keybinding", binding = ns.BINDING,
 				note = ("Press once to equip your fishing pole, again to cast, and again to reel in. "
 					.. "Without a key set here, %s does this while a fishing pole is equipped."):format(ns.DEFAULT_KEY) },
+		} },
+		{ heading = COMBAT, rows = {
+			{ kind = "checkbox", key = "swapInCombat", label = "Weapons Back in Combat", default = DEFAULTS.swapInCombat,
+				tooltip = "In combat with a fishing pole equipped, your fishing key puts your weapons back.",
+				onChange = function()
+					ns.ApplyBindings()
+					ns.RefreshButton()
+				end },
 		} },
 		{ heading = "Lures", rows = {
 			{ kind = "dropdown", key = "lureMode", label = "Use Lures", default = DEFAULTS.lureMode, values = lureModes,

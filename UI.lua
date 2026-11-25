@@ -287,7 +287,14 @@ end
 -- exit?"). Shown while combat lasts and the pole is on; gone when either ends. HelpTip frames are not
 -- protected, so they may show and hide in combat.
 local COMBAT_TIP = "Your fishing pole is equipped. Click here to put your weapons back."
+local COMBAT_TIP_KEY = "Your fishing pole is equipped. Press %s or click here to put your weapons back."
 local inCombat, combatTipShown, combatSaid = false, false, false
+local combatTipText
+
+-- The key that swaps back in combat, as the button shows it; nil when the setting is off or no key is set.
+local function CombatKeyText()
+	return ns.db.swapInCombat and ns.fishingKey and GetBindingText(ns.fishingKey, 1) or nil
+end
 
 local function UpdateCombatTip()
 	local want = inCombat and holder:IsShown() and ns.PoleEquipped() and ns.WeaponsMacro() ~= nil
@@ -299,13 +306,15 @@ local function UpdateCombatTip()
 			combatSaid = true
 			LibStub("JigBoltgripToolkit-1.0"):Say(ns.module, ns.voice.combat)
 		end
+		local key = CombatKeyText()
+		combatTipText = key and COMBAT_TIP_KEY:format(key) or COMBAT_TIP
 		HelpTip:Show(close, {
-			text = COMBAT_TIP,
+			text = combatTipText,
 			buttonStyle = HelpTip.ButtonStyle.None,
 			targetPoint = HelpTip.Point.TopEdgeCenter,
 		})
 	elseif combatTipShown and not want then
-		HelpTip:Hide(close, COMBAT_TIP)
+		HelpTip:Hide(close, combatTipText)
 	end
 	combatTipShown = want
 end

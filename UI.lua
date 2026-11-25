@@ -297,7 +297,7 @@ end
 -- protected, so they may show and hide in combat.
 local COMBAT_TIP = "Your fishing pole is equipped. Click here to put your weapons back."
 local COMBAT_TIP_KEY = "Your fishing pole is equipped. Press %s or click here to put your weapons back."
-local inCombat, combatTipShown, combatSaid = false, false, false
+local inCombat, combatTipShown, combatSaid, autoSwapped = false, false, false, false
 local combatTipText
 
 -- The key that swaps back in combat, as the button shows it; nil when the setting is off or no key is set.
@@ -309,7 +309,7 @@ local function UpdateCombatTip()
 	local poleInFight = inCombat and holder:IsShown() and ns.PoleEquipped() and ns.WeaponsMacro() ~= nil
 	-- Once the weapons have gone back mid-fight, by key or arrow, the player knows how; the tip stops
 	-- for good, as the game's tutorial tips do (owner 2026-11-25: "Until you've used it").
-	if inCombat and combatTipShown and not ns.PoleEquipped() then
+	if inCombat and combatTipShown and not autoSwapped and not ns.PoleEquipped() then
 		ns.db.combatTipDone = true
 	end
 	-- Said once per combat; the tip can come back in the same fight if the pole goes on again (owner
@@ -318,7 +318,8 @@ local function UpdateCombatTip()
 		combatSaid = true
 		ns.Say(ns.db.swapInCombat and ns.voice.combatSwap or ns.voice.combat)
 	end
-	local want = poleInFight and not ns.db.combatTipDone
+	-- No tip while the automatic swap is on its way; it shows if the pole is still on afterwards.
+	local want = poleInFight and not ns.db.combatTipDone and not autoSwapped
 	if want and not combatTipShown then
 		local key = CombatKeyText()
 		combatTipText = key and COMBAT_TIP_KEY:format(key) or COMBAT_TIP
@@ -377,8 +378,10 @@ events:SetScript("OnEvent", function(_, event)
 	elseif event == "PLAYER_REGEN_DISABLED" then
 		-- Lockdown starts after this event, so InCombatLockdown can't be asked yet.
 		inCombat = true
+		autoSwapped = ns.AutoSwapWeapons()
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		inCombat = false
+		autoSwapped = false
 		combatSaid = false
 	end
 	ns.RefreshButton()

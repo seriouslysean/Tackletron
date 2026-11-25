@@ -175,6 +175,10 @@ C_Spell = { GetSpellName = function(id) return (id == 7620 or id == 7731) and "F
 	GetSpellTexture = function() return "fishing icon" end }
 GetInventoryItemID = function(_, slot) return state.equipped[slot] end
 C_Item = {
+	EquipItemByName = function(item, slot)
+		state.equips = state.equips or {}
+		table.insert(state.equips, item .. ">" .. slot)
+	end,
 	GetWeaponEnchantInfo = function(slot)
 		return slot == 0 and state.lureOn and { { hasEnchant = true, enchantIconID = 136243 } } or {}
 	end,
@@ -332,6 +336,7 @@ end
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	TackletronDB.keyTipDone = true
+	TackletronDB.autoSwapInCombat = false -- the fallback path: the tip and the key
 	EquipPole()
 	HelpTip.shown = {}
 	state.chat = nil
@@ -573,6 +578,32 @@ do
 	RunSnippet(owner.attributes["_onstate-combat"], { self = owner, newstate = "combat" })
 	local _, quiet = RunSnippet(state.wrap.pre, { self = fishing, owner = owner })
 	check("setting off: a press in combat is not a swap", quiet == nil)
+end
+
+-- Combat starts with the pole on: the weapons go back by themselves, in the moment before lockdown.
+do
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	TackletronDB.keyTipDone = true
+	EquipPole()
+	HelpTip.shown = {}
+	state.equips = nil
+	Fire("PLAYER_REGEN_DISABLED")
+	check("combat starts with the pole on: the weapons are equipped by the addon, and no tip shows",
+		state.equips and state.equips[1] == "item:1001>16" and next(HelpTip.shown) == nil)
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	TackletronDB.autoSwapInCombat = false
+	state.equips = nil
+	Fire("PLAYER_REGEN_DISABLED")
+	check("Swap Automatically off: nothing is equipped, the tip shows", state.equips == nil and next(HelpTip.shown) ~= nil)
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	TackletronDB.autoSwapInCombat = true
+	ns.hooking = true
+	state.equips = nil
+	Fire("PLAYER_REGEN_DISABLED")
+	check("line out as combat starts: no automatic swap, the key does it", state.equips == nil)
+	ns.hooking = false
 end
 
 os.exit(failed and 1 or 0)

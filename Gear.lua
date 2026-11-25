@@ -169,6 +169,26 @@ equipment:SetScript("OnEvent", function(_, event, slot)
 	end
 end)
 
+-- Combat with the pole on: put the weapons back with no key press, in the moment before combat lockdown
+-- starts, when the game still allows an addon to equip weapons ("Combat lockdown begins after the
+-- PLAYER_REGEN_DISABLED event fires", warcraft.wiki.gg API_InCombatLockdown). Classic Fishing
+-- Companion, another addon Utilities and fishingkit-reworked do the same; the "item:ID" form is the
+-- one fishingkit-reworked found to work in combat. Not while the line is out, where the swap would cut
+-- the cast; the fishing key still swaps then (Core.lua). Owner 2026-11-25: "Auto swap, key as fallback".
+-- Returns true when it asked for the swap.
+function ns.AutoSwapWeapons()
+	local weapons = ns.charDB.weapons
+	if not (ns.db.swapInCombat and ns.db.autoSwapInCombat and ns.PoleEquipped() and not ns.IsHooking()
+		and weapons and weapons.main and C_Item.EquipItemByName) then
+		return false
+	end
+	C_Item.EquipItemByName("item:" .. weapons.main, INVSLOT_MAINHAND)
+	if weapons.off then
+		C_Item.EquipItemByName("item:" .. weapons.off, INVSLOT_OFFHAND)
+	end
+	return true
+end
+
 -- Macro text that puts the remembered weapons back, main hand first so a two-handed pole comes off
 -- before the off hand goes on (another addon Gear.lua).
 -- With the line out, the cast stops first, so the swap doesn't land mid-channel.

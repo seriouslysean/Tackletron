@@ -154,7 +154,7 @@ lureSquare:SetScript("PostClick", function(self, mouseButton)
 	if mouseButton == "RightButton" then
 		ns.db.lureMode = ns.db.lureMode % #ns.LURE_MODES + 1
 		ns.RefreshButton()
-		ns.Say(ns.voice.lureMode[ns.db.lureMode])
+		LibStub("JigBoltgripToolkit-1.0"):Say(ns.module, ns.voice.lureMode[ns.db.lureMode])
 		if GameTooltip:IsOwned(self) then
 			self:GetScript("OnEnter")(self)
 		end

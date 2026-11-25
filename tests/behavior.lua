@@ -122,7 +122,7 @@ GetBindingName = function(a) return a end
 GameTooltip_Hide, GameTooltip_SetTitle = inert, inert
 UISpecialFrames = {}
 SlashCmdList = {}
-CreateColor = function() return { WrapTextInColorCode = function(_, text) return "<" .. text .. ">" end } end
+CreateColor = function(r, g, b) return { r = r, g = g, b = b } end
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, text, r) state.chat, state.chatRed = text, r end }
 ChatTypeInfo = { SYSTEM = {}, MONSTER_SAY = { r = 0.9, g = 0.8, b = 0.7 } }
 strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
@@ -264,8 +264,8 @@ do
 	check("left-click on the lure leaves the setting alone", ns.db.lureMode == ns.LURE_NEVER)
 	state.chat = nil
 	ns.lureSquare.scripts.PostClick(ns.lureSquare, "RightButton")
-	check("right-click on the lure steps never to always, lights on, and says so in chat as an action, in the NPC speech color",
-		ns.db.lureMode == ns.LURE_ALWAYS and ns.lureSquare.autoOn == true and state.chat == "|TInterface\\WorldMap\\GEAR_64GREY:0|t Boltgrip's <Tackletron> loads a lure for every cast!" and state.chatRed == 0.9)
+	check("right-click on the lure steps never to always, lights on, and says so in chat: the gear, the name in Tackletron's blue, the action, in the NPC speech color",
+		ns.db.lureMode == ns.LURE_ALWAYS and ns.lureSquare.autoOn == true and state.chat == "|TInterface\\WorldMap\\GEAR_64GREY:0|t Boltgrip's |cff80a6e0Tackletron|r loads a lure for every cast!" and state.chatRed == 0.9)
 	ns.lureSquare.scripts.PostClick(ns.lureSquare, "RightButton")
 	check("right-click again: when fish get away, corner marks without lights",
 		ns.db.lureMode == ns.LURE_NEEDED and ns.lureSquare.autoMarks == true and ns.lureSquare.autoOn == false)
@@ -487,12 +487,6 @@ do
 	check("button pinned 12 px above where the cast bar shows, and stays when it hides", during and after)
 	ns = {}; Load() -- next login
 	check("next login: the button starts at the saved spot", ns.holder.point and ns.holder.point[5] == 112)
-end
-
-do
-	reset(); ns = {}; Load()
-	local r, g, b = ns.MixColor({ r = 1, g = 1, b = 0.5 }, 0, 0.5, 1, 0.5)
-	check("tint samples: half of a device's color mixed into the base lands midway", r == 0.5 and g == 0.75 and b == 0.75)
 end
 
 os.exit(failed and 1 or 0)

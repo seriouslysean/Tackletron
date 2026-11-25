@@ -211,7 +211,7 @@ GetWeaponEnchantInfo = function() return state.lureOn, state.lureOn and (state.l
 C_UnitAuras = { GetPlayerAuraBySpellID = function(id) return id == 1249521 and state.fed or nil end }
 CooldownFrame_Set = function(cooldown, start, duration) cooldown.start, cooldown.duration = start, duration end
 CooldownFrame_Clear = function(cooldown) cooldown.start, cooldown.duration = nil, nil end
-C_Map = { GetMapLevels = function() return state.mapLevel or 20, 30 end, GetMapInfo = function(id) return { name = "Map " .. tostring(id) } end, GetPlayerMapPosition = function() return state.area and { x = 0.5, y = 0.5 } or nil end, GetBestMapForUnit = function() return state.map end }
+C_Map = { GetAreaInfo = function() return nil end, GetMapInfo = function(id) return { name = "Map " .. tostring(id) } end, GetPlayerMapPosition = function() return state.area and { x = 0.5, y = 0.5 } or nil end, GetBestMapForUnit = function() return state.map end }
 
 -- Load the addon as the client does: TOC order, shared namespace.
 local ns = {}
@@ -692,10 +692,18 @@ end
 -- The fishing level where the player stands: expected from the zone's levels, then fitted to what is seen.
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
-	state.mapLevel = 35
+	state.map = 1445
 	local estimate = ns.FishingEstimate()
-	check("a level 35 zone with nothing seen: expected fishing from 126, no escapes from 225",
+	check("Dustwallow with nothing seen: community data expects fishing from 126, no escapes from 225",
 		estimate.minimum == 126 and estimate.noEscape == 225 and not estimate.seen)
+	TackletronDB.fishingLevels = ns.LEVELS_OWN
+	check("My Own Only, nothing seen: no estimate", ns.FishingEstimate() == nil)
+	TackletronDB.fishingLevels = ns.LEVELS_COMMUNITY
+	state.map, state.area = 1434, 297
+	estimate = ns.FishingEstimate()
+	check("Jaguero Isle, a subzone above its zone: community data uses its own 205, from 201",
+		estimate.minimum == 201 and estimate.noEscape == 300)
+	state.map, state.area = 1445, nil
 	state.equipped[16] = 6256
 	state.rank, state.modifier = 28, 25
 	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
@@ -704,16 +712,21 @@ do
 	ns.RefreshButton()
 	check("skill below the zone's level: the fishing button is dimmed", ns.button.icon.shade == 0.4)
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
-	state.mapLevel = 20
+	state.map = 1437
 	state.rank, state.modifier = 28, 25
 	Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
 	estimate = ns.FishingEstimate()
-	check("a level 20 zone where a cast landed at 53: the 55 tier still fits, as casts land from 51",
+	check("Wetlands where a cast landed at 53: the 55 tier still fits, as casts land from 51",
 		estimate.minimum == 51 and estimate.noEscape == 150 and estimate.seen)
 	for _ = 1, 12 do
 		Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
 	end
 	check("many escapes are kept as a sign the skill is near the zone's minimum", ns.ZoneFishing().hooks[50][2] == 13)
+	TackletronDB.fishingLevels = ns.LEVELS_OWN
+	estimate = ns.FishingEstimate()
+	check("My Own Only with 13 escapes at 53: the escape rate alone places the Wetlands tier",
+		estimate and estimate.minimum == 51 and estimate.seen)
+	state.map = 1429
 end
 
 os.exit(failed and 1 or 0)

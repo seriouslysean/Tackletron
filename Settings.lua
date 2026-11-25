@@ -19,7 +19,7 @@ ns.LURE_MODE_LABEL = "Lures: %s"
 local DEVICE_CLASS = "SHAMAN"
 
 local DEFAULTS = { quietWhileFishing = true, lureMode = ns.LURE_NEEDED, swapInCombat = true,
-	autoSwapInCombat = true }
+	autoSwapInCombat = true, fishingLevels = 2 }
 EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	TackletronDB = TackletronDB or {}
 	-- Before the three lure settings there was one switch.
@@ -73,6 +73,14 @@ function ns.InitSettings()
 			{ kind = "dropdown", key = "lureMode", label = "Use Lures", default = DEFAULTS.lureMode, values = lureModes,
 				tooltip = "When your fishing key puts a lure on your pole before casting.",
 				note = "Uses the best lure in your bags. Right-click the lure beside the fishing button to switch.",
+				onChange = ns.RefreshButton },
+		} },
+		{ heading = "Fishing Levels", rows = {
+			{ kind = "dropdown", key = "fishingLevels", label = "Fishing Levels", default = DEFAULTS.fishingLevels,
+				values = { { ns.LEVELS_OWN, ns.LEVELS_CHOICES[1] }, { ns.LEVELS_COMMUNITY, ns.LEVELS_CHOICES[2] } },
+				tooltip = "Which fishing levels the fishing button shows for where you stand.",
+				note = "Your own casts, catches and escapes always come first. Community data is the fishing levels "
+					.. "other Classic fishing addons use, shown as expected until your own fishing confirms it.",
 				onChange = ns.RefreshButton },
 		} },
 		{ heading = SOUND, rows = {

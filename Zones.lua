@@ -116,19 +116,15 @@ events:SetScript("OnEvent", function(_, event)
 	end
 end)
 
--- Expected fishing level by the zone's level range (C_Map.GetMapLevels, game data), from the Classic
--- tiers every community table uses (cmangos classic-db skill_fishing_base_level: Elwynn and Dun Morogh
--- -70, Westfall and the Barrens -20, Wetlands and Duskwood 55, Stranglethorn and Dustwallow 130, Tanaris
--- and Felwood 205, Winterspring and Silithus 330; base + 95 is the no-escape level). A stopgap: what the
--- player sees replaces it (owner 2026-11-25: "by tracking, we could slowly refine our data").
-local TIERS = {
-	{ fromLevel = 1, base = -70 },
-	{ fromLevel = 10, base = -20 },
-	{ fromLevel = 20, base = 55 },
-	{ fromLevel = 30, base = 130 },
-	{ fromLevel = 40, base = 205 },
-	{ fromLevel = 50, base = 330 },
-}
+-- The fishing levels the player sees, by the "Fishing Levels" setting (owner 2026-11-25: "One setting,
+-- like Recipe Vacuum", default "Include Community Data"): only what this player has seen, or that plus
+-- the community's table (Data/FishingLevels.lua, generated), always marked as expected and replaced by
+-- what is seen. Shared data from other players is the next step and will sit between the two.
+ns.LEVELS_OWN, ns.LEVELS_COMMUNITY = 1, 2
+ns.LEVELS_CHOICES = { "My Own Only", "Include Community Data" }
+
+-- The Classic tiers (cmangos skill_fishing_base_level); every zone's base is one of these.
+local TIERS = { -70, -20, 55, 130, 205, 330 }
 local NO_ESCAPE_GAP = 95
 -- Forever refuses the cast below base - 4, the first skill with a catch chance above zero (WCLBox's
 -- Forever fishing page lists "From 51 / 126 / 201 / 326"; it fits every refusal and landed cast seen
@@ -167,37 +163,60 @@ local function BaseFromRate(seen)
 	return hooks >= RATE_HOOKS and sum / hooks or nil
 end
 
+-- The community's base where the player stands: the subzone's own value for the five subzones that
+-- differ from their zone, else the zone's.
+local function CommunityBase(zone)
+	local levels = ns.FISHING_LEVELS
+	if not levels then
+		return nil
+	end
+	local area = AreaID(zone)
+	if area and levels.areas[area] then
+		return levels.areas[area]
+	end
+	-- Unexplored spots give no area ID; the subzone's name, compared with each override's own name from
+	-- game data (both localized by the client), finds it instead.
+	local subzone = GetSubZoneText()
+	for id, base in pairs(levels.areas) do
+		if subzone ~= "" and C_Map.GetAreaInfo(id) == subzone then
+			return base
+		end
+	end
+	return levels.zones[zone]
+end
+
 -- The fishing level where the player stands: { minimum, noEscape, seen } where seen is true when the
--- player's own hooks confirm or placed it, or nil when nothing fits.
+-- player's own hooks confirm or placed it, or nil when nothing is known.
 function ns.FishingEstimate()
 	local zone = C_Map.GetBestMapForUnit("player")
 	if not zone then
 		return nil
 	end
 	local seen = ns.ZoneFishing()
-	local expected
-	local minLevel = C_Map.GetMapLevels and select(1, C_Map.GetMapLevels(zone))
-	if minLevel and minLevel > 0 then
-		for _, tier in ipairs(TIERS) do
-			if minLevel >= tier.fromLevel then
-				expected = tier.base
-			end
+	local expected = ns.db.fishingLevels == ns.LEVELS_COMMUNITY and CommunityBase(zone) or nil
+	local byRate = BaseFromRate(seen)
+	local fitting = {}
+	for _, base in ipairs(TIERS) do
+		if Fits(base, seen) then
+			table.insert(fitting, base)
 		end
 	end
-	local byRate = BaseFromRate(seen)
-	local pick, distance
-	for _, tier in ipairs(TIERS) do
-		if Fits(tier.base, seen) then
-			local target = byRate or expected
-			local d = target and math.abs(tier.base - target) or 0
+	local target = byRate or expected
+	local pick
+	if target then
+		local distance
+		for _, base in ipairs(fitting) do
+			local d = math.abs(base - target)
 			if not distance or d < distance then
-				pick, distance = tier.base, d
+				pick, distance = base, d
 			end
 		end
+	elseif #fitting == 1 and seen then
+		pick = fitting[1]
 	end
 	if not pick then
 		return nil
 	end
-	local confirmed = seen and (seen.maxRefused or seen.minCatch or seen.maxEscape) ~= nil
+	local confirmed = seen and (seen.maxRefused or seen.minLanded or seen.maxEscape) ~= nil
 	return { minimum = CastFrom(pick), noEscape = pick + NO_ESCAPE_GAP, seen = confirmed }
 end

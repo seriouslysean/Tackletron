@@ -25,7 +25,7 @@ ns.LURE_MODE_LABEL = L["Lures: %s"]
 local DEVICE_CLASS = "SHAMAN"
 
 local DEFAULTS = { quietWhileFishing = true, lureMode = ns.LURE_NEEDED, swapInCombat = true,
-	autoSwapInCombat = true, fishingLevels = 3 }
+	autoSwapInCombat = true, fishingLevels = ns.LEVELS_OWN }
 -- Saved data upgrades, one function per step, in order (toolkit docs/standards.md, "Data"). A save
 -- with no schema number is from before this list: every step runs, each safe on data it doesn't touch.
 local SCHEMA = 3

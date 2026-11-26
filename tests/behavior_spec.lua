@@ -714,6 +714,9 @@ end
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	state.map = 1445
+	check("by default only what the player sees counts: nothing seen, nothing expected",
+		ns.FishingEstimate() == nil)
+	TackletronDB.fishingLevels = ns.LEVELS_COMMUNITY
 	local estimate = ns.FishingEstimate()
 	check("Dustwallow with nothing seen: community data expects fishing from 126, no escapes from 225",
 		estimate.minimum == 126 and estimate.noEscape == 225 and not estimate.seen)
@@ -732,6 +735,7 @@ do
 	ns.RefreshButton()
 	check("skill below the zone's level: the fishing button is dimmed", ns.button.icon.shade == 0.4)
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	TackletronDB.fishingLevels = ns.LEVELS_COMMUNITY
 	state.map = 1437
 	state.rank, state.modifier = 28, 25
 	Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)

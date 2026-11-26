@@ -93,12 +93,12 @@ function ns.InitSettings()
 				note = L["Right-click the lure next to the fishing button to change this."],
 				onChange = ns.RefreshButton },
 		} },
-		{ heading = KEY_BINDING, place = "blizzard", rows = {
+		{ heading = SETTINGS_KEYBINDINGS_LABEL, place = "blizzard", rows = {
 			{ kind = "keybinding", binding = ns.BINDING,
 				note = (L["Press once to equip your pole, again to cast and to reel in. Without a key, %s fishes."]):format(
 					ns.DEFAULT_KEY) },
 		} },
-		{ heading = COMBAT, place = "blizzard", rows = {
+		{ heading = COMBAT_LABEL, place = "blizzard", rows = {
 			{ kind = "checkbox", key = "swapInCombat", label = L["Weapons Back in Combat"], default = DEFAULTS.swapInCombat,
 				tooltip = L["In combat, your fishing key equips your weapons."],
 				onChange = function()
@@ -109,7 +109,7 @@ function ns.InitSettings()
 				under = "swapInCombat",
 				tooltip = L["Equip your weapons as soon as combat starts."] },
 		} },
-		{ heading = SOUND, place = "blizzard", rows = {
+		{ heading = AUDIO_LABEL, place = "blizzard", rows = {
 			{ kind = "checkbox", key = "quietWhileFishing", label = L["Lower Other Sounds"], default = DEFAULTS.quietWhileFishing,
 				tooltip = L["Lower music, ambience and dialog while your fishing pole is equipped."],
 				onChange = ns.UpdateSound },

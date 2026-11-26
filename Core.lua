@@ -135,6 +135,7 @@ end
 local function GamepadStyle()
 	return InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled() or false
 end
+ns.GamepadStyle = GamepadStyle
 
 -- Temporary CVars are never saved, so no setting of the player's is changed: soft interact while a
 -- pole is on, so the Interact Key reaches the bobber, and the game object icon while the line is out.

@@ -12,13 +12,20 @@ holder:SetSize(button:GetSize())
 holder:Hide()
 button:SetAllPoints(holder)
 
--- The managed cast bar has no position while hidden, so the row is pinned where the bar appears: read
--- each time it shows, saved per character, and placed on the bar's container until the first cast.
+-- The hidden cast bar has no position, so the row sits where it appears: saved per character, on the
+-- bar's container until the first cast. In controller mode that is mid-screen, so the row sits above
+-- the gamepad bars' page markers instead (Blizzard_GamepadActionBars ActionBarTemplates.xml).
 local function Place()
 	local spot = ns.charDB and ns.charDB.castBarSpot
 	local bar = PlayerCastingBarFrame
+	local pad = ns.GamepadStyle() and GamepadMainActionBarFrame
+	if InCombatLockdown() then
+		return
+	end
 	holder:ClearAllPoints()
-	if spot then
+	if pad then
+		holder:SetPoint("BOTTOM", pad.PageUnit.PageTracker, "TOP", 0, CAST_BAR_GAP)
+	elseif spot then
 		holder:SetPoint("BOTTOM", UIParent, "BOTTOMLEFT", spot.x, spot.y + CAST_BAR_GAP)
 	elseif bar:GetNumPoints() > 0 then
 		holder:SetPoint("BOTTOM", bar, "TOP", 0, CAST_BAR_GAP)
@@ -389,19 +396,21 @@ end
 local events = CreateFrame("Frame")
 -- Core.lua refreshes after equipment changes, once the fishing key is known.
 for _, event in ipairs({ "PLAYER_LOGIN", "BAG_UPDATE_DELAYED", "UPDATE_BINDINGS",
-	"ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "SKILL_LINES_CHANGED", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED" }) do
+	"ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "SKILL_LINES_CHANGED", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED", "INPUT_DEVICE_INTERFACE_TRANSITION" }) do
 	events:RegisterEvent(event)
 end
 -- A lure applied or worn off shows as the pole changing.
 events:RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player")
 events:SetScript("OnEvent", function(_, event)
-	if event == "PLAYER_LOGIN" then
+	if event == "PLAYER_LOGIN" or event == "INPUT_DEVICE_INTERFACE_TRANSITION" then
 		Place()
 	elseif event == "PLAYER_REGEN_DISABLED" then
 		-- Lockdown starts after this event, so InCombatLockdown can't be asked yet.
 		inCombat = true
 		autoSwapped = ns.AutoSwapWeapons()
 	elseif event == "PLAYER_REGEN_ENABLED" then
+		-- A switch between controller and keyboard during the fight moves the row now.
+		Place()
 		inCombat = false
 		autoSwapped = false
 		combatSaid = false

@@ -45,6 +45,6 @@ L["Escape detected! Lure application imminent!"] = true
 L["starts whirring and beeping"] = true
 L["Hostile contact detected! Pole retraction engaged!"] = true
 L["Hostile contact detected! Fishing pole still deployed!"] = true
-L["Tackletron: Fish"] = true
+L["Fish with %s"] = true
 L["Show your fishing key, cast and sound settings"] = true
 L["List what the game reports for your fishing food and lures"] = true

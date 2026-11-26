@@ -14,7 +14,7 @@ ns.BINDING = "CLICK " .. ns.BUTTON_NAME .. ":LeftButton"
 ns.FISHING_SPELL_ID = 7620
 ns.FISHING_SKILL_LINE = 356
 
-_G["BINDING_NAME_" .. ns.BINDING] = L["Tackletron: Fish"]
+_G["BINDING_NAME_" .. ns.BINDING] = L["Fish with %s"]:format(addonName)
 
 -- Every step is a macro: the spell attribute may not cast Fishing here, and equipping takes /equipslot.
 -- SecureActionButtonTemplate comes last, or the flyout template's OnClick replaces the secure click.

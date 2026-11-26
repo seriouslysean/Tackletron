@@ -205,6 +205,13 @@ GetBindingText = function(k) return k end
 SetOverrideBinding = function(_, _, key, action) state.overrides[key] = action end
 SetOverrideBindingClick = function(_, _, key, name) state.overrides[key] = "CLICK " .. name end
 ClearOverrideBindings = function() state.overrides = {} end
+UnitExists = function(unit) return state.units and state.units[unit] ~= nil end
+UnitIsGameObject = function() return false end
+UnitIsInInteractRange = function() return true end
+UnitHasLootInteraction = function() return false end
+UnitIsInteractable = function(unit) return state.units and state.units[unit] == "npc" end
+UnitCanAttack = function(_, unit) return state.units and state.units[unit] == "enemy" end
+C_PetInfo = { IsPetOrderMoveToPending = function() return false end }
 UnitGUID = function(unit) return unit == "softinteract" and state.soft or nil end
 UnitChannelInfo = function() if state.channel then return "Fishing", nil, nil, nil, nil, nil, nil, state.channel end end
 C_Spell = { GetSpellName = function(id) return (id == 7620 or id == 7731) and "Fishing" or nil end,
@@ -797,6 +804,12 @@ do
 	check("controller mode, line out: the Interact button is Blizzard's again, to hook", KeyAction("PAD3") == nil)
 	state.channel = nil
 	Fire("UNIT_SPELLCAST_CHANNEL_STOP", "player")
+	state.units = { target = "enemy" }
+	Fire("PLAYER_TARGET_CHANGED")
+	check("an enemy targeted: the Interact button is the game's, to attack", KeyAction("PAD3") == nil)
+	state.units = nil
+	Fire("PLAYER_TARGET_CHANGED")
+	check("nothing to loot, use or attack: the Interact button fishes", KeyAction("PAD3") == "CLICK TackletronButton")
 	state.rightTrigger = true
 	ns.ApplyBindings()
 	check("a bar trigger held: the button goes back to the gamepad bar, so that bar's slot fires", KeyAction("PAD3") == nil)

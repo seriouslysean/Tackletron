@@ -195,10 +195,28 @@ local function BarTriggerHeld()
 	return GamepadMode ~= nil and (GamepadMode.IsLeftModifierDown() or GamepadMode.IsRightModifierDown())
 end
 
-local function PadInteractKeys()
-	if GamepadMenuOpen() or BarTriggerHeld() or C_AddOns.IsAddOnLoaded("ConsolePort") then
-		return {}
+-- The pad's Interact button first loots, uses or attacks what is near, in the order of interactActions
+-- (Blizzard_GamepadActionBars MainActionBarFrame.lua); fishing comes after all of them.
+local function PadButtonBusy()
+	if C_PetInfo.IsPetOrderMoveToPending() then
+		return true
 	end
+	if (UnitExists("softinteract") or UnitIsGameObject("softinteract")) and UnitIsInInteractRange("softinteract") then
+		return true
+	end
+	if UnitExists("target") and (UnitHasLootInteraction("target") or UnitIsInteractable("target")
+		or UnitCanAttack("player", "target")) then
+		return true
+	end
+	for _, unit in ipairs({ "mouseover", "softenemy" }) do
+		if UnitExists(unit) and UnitCanAttack("player", unit) then
+			return true
+		end
+	end
+	return false
+end
+
+local function PadButtonKeys()
 	local keys = {}
 	for _, key in ipairs({ GetBindingKey("GAMEPADACTIONBUTTON5", false, GAMEPAD_BINDINGS) }) do
 		if not key:find("-", 1, true) then
@@ -208,9 +226,18 @@ local function PadInteractKeys()
 	return keys
 end
 
+local padBusy
+local function PadInteractKeys()
+	padBusy = PadButtonBusy()
+	if padBusy or GamepadMenuOpen() or BarTriggerHeld() or C_AddOns.IsAddOnLoaded("ConsolePort") then
+		return {}
+	end
+	return PadButtonKeys()
+end
+
 -- The key that fishes when the player has set none, as the game shows it.
 function ns.DefaultKeyText()
-	local pad = GamepadStyle() and PadInteractKeys()[1]
+	local pad = GamepadStyle() and PadButtonKeys()[1]
 	return pad and GetBindingText(pad, 1) or ns.DEFAULT_KEY
 end
 
@@ -241,7 +268,7 @@ local function ApplyBindings()
 	button:SetAttribute("combatswap", nil)
 	ns.ownKeys = table.concat(own, " ")
 	-- The key shown on the button and checked for the first-time tip, kept while overrides hide it.
-	ns.fishingKey = own[1] or borrowed[1]
+	ns.fishingKey = own[1] or borrowed[1] or (GamepadStyle() and PadButtonKeys()[1]) or nil
 	if ns.hooking then
 		local onBobber = ns.BobberTargeted()
 		-- On a pad the borrowed button is Blizzard's Interact, which hooks a soft-targeted bobber itself.
@@ -315,7 +342,10 @@ end
 local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
-events:RegisterEvent("PLAYER_SOFT_INTERACT_CHANGED")
+for _, event in ipairs({ "PLAYER_SOFT_INTERACT_CHANGED", "PLAYER_SOFT_ENEMY_CHANGED", "PLAYER_TARGET_CHANGED",
+	"UPDATE_MOUSEOVER_UNIT", "PET_ORDER_MOVE_TO_PENDING_CHANGED" }) do
+	events:RegisterEvent(event)
+end
 events:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 events:RegisterEvent("UPDATE_BINDINGS")
 events:RegisterEvent("PLAYER_LOGOUT")
@@ -323,12 +353,16 @@ events:RegisterEvent("INPUT_DEVICE_INTERFACE_TRANSITION")
 events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_START", "player")
 events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_STOP", "player")
 events:SetScript("OnEvent", function(_, event, arg1)
-	if event == "PLAYER_SOFT_INTERACT_CHANGED" then
-		if ns.hooking then
-			bobberSeen = bobberSeen or ns.BobberTargeted()
-		end
-		-- Soft targets change constantly while moving; only the bobber matters, while the line is out.
-		if ns.hooking then
+	if event == "PLAYER_SOFT_INTERACT_CHANGED" and ns.hooking then
+		bobberSeen = bobberSeen or ns.BobberTargeted()
+		ApplyBindings()
+		return
+	end
+	-- Targets change constantly while moving, so the pad's button is reapplied only when its
+	-- answer changes.
+	if event:find("^PLAYER_SOFT_") or event == "PLAYER_TARGET_CHANGED" or event == "UPDATE_MOUSEOVER_UNIT"
+		or event == "PET_ORDER_MOVE_TO_PENDING_CHANGED" then
+		if not ns.hooking and GamepadStyle() and ns.PoleEquipped() and PadButtonBusy() ~= padBusy then
 			ApplyBindings()
 		end
 		return

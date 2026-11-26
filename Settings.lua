@@ -5,7 +5,7 @@ local L = ns.L
 -- Commands rows.
 ns.commands = ns.commands or {}
 function ns.OpenOptions()
-	Settings.OpenToCategory(ns.module.category:GetID())
+	ns.toolkit:OpenOptions(ns.module)
 end
 table.insert(ns.commands, 1, { action = "", description = L["Open the options"], run = ns.OpenOptions })
 

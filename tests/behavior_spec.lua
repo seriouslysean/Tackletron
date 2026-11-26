@@ -1,13 +1,14 @@
--- Offline behavior checks: loads the addon's real files against a stand-in client that keeps the
--- state a player would see (key bindings, CVars, equipped items) and checks that state.
--- luajit tests/behavior.lua .
-local repo = arg[1] or "."
-local failed = false
+-- Offline specs: load the addon's real files against a stand-in client that keeps the state a player
+-- would see (key bindings, CVars, equipped items) and check that state. Run by scripts/check (busted).
+-- busted's own names are kept before this file switches to the client's real globals, which the
+-- addon files read and busted's private spec environment would hide.
+local it, assert = it, assert
+setfenv(1, getfenv(0))
+local repo = os.getenv("TACKLETRON_REPO") or "."
 local function check(label, ok)
-	print((ok and "PASS " or "FAIL ") .. label)
-	if not ok then
-		failed = true
-	end
+	it(label, function()
+		assert.is_true(ok == true or (ok ~= nil and ok ~= false), label)
+	end)
 end
 
 -- Anything not modelled answers every call with itself, so UI calls (Settings, tooltips, textures)
@@ -232,23 +233,10 @@ C_Map = { GetAreaInfo = function() return nil end, GetMapInfo = function(id) ret
 
 -- Load the addon as the client does: TOC order, shared namespace.
 local ns = {}
--- A release build, as the BigWigs packager makes it: every --@debug@ ... --@end-debug@ block removed.
-local function Strip(source)
-	return (source:gsub("%-%-@debug@.-%-%-@end%-debug@", ""))
-end
-
-local function Load(release)
+local function Load()
 	for line in io.lines(repo .. "/Tackletron.toc") do
 		if line:match("%.lua$") then
-			local path = repo .. "/" .. line:gsub("\\", "/")
-			if release then
-				local file = assert(io.open(path))
-				local source = Strip(file:read("*a"))
-				file:close()
-				assert(loadstring(source, "@" .. path))("Tackletron", ns)
-			else
-				assert(loadfile(path))("Tackletron", ns)
-			end
+			assert(loadfile(repo .. "/" .. line:gsub("\\", "/")))("Tackletron", ns)
 		end
 	end
 	TackletronDB, TackletronCharDB = TackletronDB or {}, TackletronCharDB or {}
@@ -730,39 +718,6 @@ do
 	reset(); TackletronDB, TackletronCharDB = { fishingLevels = 2 }, nil; ns = {}; Load()
 end
 
--- Release builds: packager markers only where meant, and the addon still works with the blocks gone.
-do
-	local stray = {}
-	for line in io.lines(repo .. "/Tackletron.toc") do
-		if line:match("%.lua$") then
-			local open = false
-			for text in io.lines(repo .. "/" .. line:gsub("\\", "/")) do
-				if text:find("--@", 1, true) then
-					if text == "--@debug@" and not open then
-						open = true
-					elseif text == "--@end-debug@" and open then
-						open = false
-					else
-						table.insert(stray, line .. ": " .. text)
-					end
-				end
-			end
-			if open then
-				table.insert(stray, line .. ": block not closed")
-			end
-		end
-	end
-	check("packager markers stand alone on their own lines and pair up (a marker in a comment cuts a release)",
-		#stray == 0)
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load(true)
-	local actions = {}
-	for _, entry in ipairs(ns.commands) do
-		actions[entry.action] = true
-	end
-	check("a release build loads: the button, options and player commands are there, development ones are not",
-		ns.button and ns.module and actions.status and not actions.taint and TackletronDB.devLog == nil)
-end
-
 -- Saved data upgrades in order; the cast bar's spot moves to the character's own save.
 do
 	reset(); TackletronDB, TackletronCharDB = { useLures = false, castBarSpot = { x = 1, y = 2 } }, nil; ns = {}; Load()
@@ -813,4 +768,3 @@ do
 		and TackletronDB.keyTipDone == true)
 end
 
-os.exit(failed and 1 or 0)

@@ -6,7 +6,7 @@ The addon folder is linked into the client: `_forever_/Interface/AddOns/Tackletr
 
 ## Checks
 
-See `AGENTS.md`. The offline tests (`tests/behavior.lua`) load the addon's real files against a stand-in client. They cannot see the client's own rules: protected actions, anchoring rules for protected frames, how a frame looks. Work not yet seen in the client is reported as untested in game.
+See `AGENTS.md`. The offline specs (`tests/behavior_spec.lua`, run by `scripts/check`) load the addon's real files against a stand-in client. They cannot see the client's own rules: protected actions, anchoring rules for protected frames, how a frame looks. Work not yet seen in the client is reported as untested in game.
 
 ## Commands
 

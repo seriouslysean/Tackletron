@@ -6,6 +6,14 @@ Client: WoW Forever 1.60.1 (build 71037, Interface 16001). Blizzard's UI source 
 
 How every toolkit addon is written: the toolkit library's `docs/standards.md` (`seriouslysean/JigBoltgripToolkit`). This file adds only what is specific to Tackletron.
 
+## Toolkit
+
+A module of Jig Boltgrip's Toolkit. Every module follows the toolkit's shared [standards](https://github.com/seriouslysean/JigBoltgripToolkit/blob/main/docs/standards.md) and meets its [quality bar](https://github.com/seriouslysean/JigBoltgripToolkit/blob/main/docs/quality-bar.md) before a release; this file adds only what is specific to this module. `Libs/JigBoltgripToolkit` is the toolkit's own file: change it in the toolkit repository, never here.
+
+- `scripts/check` runs everything CI runs. Turn on the pre-push hook once per clone with `git config core.hooksPath .githooks`, and never skip it.
+- Mouse and keyboard and gamepad are both first-class: nothing releases until both are checked in game.
+- Comments say why, never history; decisions and measurements go in `docs/`.
+
 ## Rules
 
 - Extremely low friction. No journals, stats, HUDs or bars; sound only makes the splash easier to hear. The one frame is the key's own button above the cast bar, shown while a pole is equipped (owner 2026-11-23). Each addition answers one friction the owner found in game.
@@ -48,14 +56,6 @@ How every toolkit addon is written: the toolkit library's `docs/standards.md` (`
 
 ## Checks
 
-Run before every commit:
+`scripts/check` before every commit; the pre-push hook and CI run the same. It runs the toolkit's shared steps (Lua 5.1 syntax, ShellCheck and shfmt, luacheck, conformance, the release build, and the busted specs on the source and the release build) after checking `Bindings.xml`. `luacheck` and `busted` come from LuaRocks (`~/.luarocks/bin`), `luajit` from Homebrew.
 
-```sh
-for f in $(git ls-files '*.lua' | grep -v '^Libs/LibStub'); do luac -p "$f" || exit 1; done
-luacheck .
-xmllint --noout Bindings.xml
-luajit tests/behavior.lua .
-luajit Libs/JigBoltgripToolkit/tests/conformance.lua .
-```
-
-`luacheck` comes from LuaRocks (`~/.luarocks/bin`), `luajit` from Homebrew. `tests/behavior.lua` runs the real addon files against a stand-in client and checks what the player would see: key routing, the next step, the leave arrow, CVars, sound, the first-time key tip. Protected actions (casting, equipping, hooking) only run in the client.
+`tests/behavior_spec.lua` loads the real addon files against a stand-in client and checks what the player would see: key routing, the next step, the leave arrow, CVars, sound, the tips. Protected actions (casting, equipping, hooking) only run in the client.

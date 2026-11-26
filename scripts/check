@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Every check, in one command; the pre-push hook and CI run it. The steps are the kit's shared module
+# check, after Bindings.xml, which the shared steps don't read. The specs need nothing from outside.
+set -euo pipefail
+xmllint --noout Bindings.xml
+exec Libs/JigBoltgripToolkit/tests/module-check.sh

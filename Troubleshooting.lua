@@ -57,7 +57,7 @@ local function Fields(value)
 end
 
 local function Probe()
-	local skill = C_SkillInfo.GetSkillLineInfoByID(ns.FISHING_SKILL_LINE)
+	local skill = ns.FishingSkillInfo()
 	local fed = C_UnitAuras.GetPlayerAuraBySpellID(ns.WELL_FED)
 	local lines = {
 		addonName .. " probe, client " .. table.concat({ GetBuildInfo() }, " ", 1, 4),
@@ -102,15 +102,13 @@ table.insert(ns.commands, { action = "probe", description = L["List what the gam
 -- on|off and /boltgrip log [all|clear], for every toolkit addon at once. While watching, each fishing moment is written with what it was decided
 -- from: zone and subzone, effective skill, lure, pole, combat (owner 2026-11-25: "we have a lot of
 -- passive logging ... share calls"). Stripped from releases.
-local device = { addon = addonName, title = addonName, command = "tackletron" }
+local device = { addon = addonName, title = addonName, command = addonName:lower() }
 
 local function Place()
 	local zone = C_Map.GetBestMapForUnit("player")
-	local position = zone and C_Map.GetPlayerMapPosition(zone, "player")
-	local areas = position and C_MapExplorationInfo.GetExploredAreaIDsAtPosition(zone, position)
-	local info = C_SkillInfo.GetSkillLineInfoByID(ns.FISHING_SKILL_LINE)
+	local info = ns.FishingSkillInfo()
 	return ("map %s area %s, skill %s+%s temp %s, lure %s, pole %s, combat %s"):format(tostring(zone),
-		tostring(areas and areas[1]), tostring(info and info.rank), tostring(info and info.modifier),
+		tostring(ns.AreaID(zone)), tostring(info and info.rank), tostring(info and info.modifier),
 		tostring(info and info.tempPoints),
 		tostring(ns.LureOn()), tostring(ns.PoleEquipped()), tostring(InCombatLockdown()))
 end

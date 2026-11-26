@@ -4,7 +4,6 @@ local L = ns.L
 -- What Tackletron has seen of each zone's fishing level; the client has no table of them (docs/data.md).
 -- A catch or escape bounds the level, and is kept under the zone's uiMapID and the subzone's area ID,
 -- since the game checks a subzone's own level first.
-local FISHING_SKILL_LINE = ns.FISHING_SKILL_LINE
 local BUCKET = 5
 -- Loot that opens this soon after the line comes in counts as a catch when the client can't say so itself.
 local CATCH_WINDOW = 1
@@ -12,7 +11,7 @@ local CATCH_WINDOW = 1
 -- Rank plus the client's own bonus figure (food shows there; whether the pole and lure do is still to
 -- be measured in game).
 function ns.EffectiveSkill()
-	local info = C_SkillInfo.GetSkillLineInfoByID(FISHING_SKILL_LINE)
+	local info = ns.FishingSkillInfo()
 	if not info then
 		return nil
 	end
@@ -20,7 +19,7 @@ function ns.EffectiveSkill()
 end
 
 -- The subzone's area ID at the player's spot, or nil (inside an instance, or no position).
-local function AreaID(zone)
+function ns.AreaID(zone)
 	local position = zone and C_Map.GetPlayerMapPosition(zone, "player")
 	local areas = position and C_MapExplorationInfo.GetExploredAreaIDsAtPosition(zone, position)
 	return areas and areas[1]
@@ -60,7 +59,7 @@ function ns.RecordRefusal()
 	end
 	ns.Trace(("refused at %d in map %d"):format(skill, zone))
 	Refused("zoneFishing", zone, skill)
-	local area = AreaID(zone)
+	local area = ns.AreaID(zone)
 	if area then
 		Refused("areaFishing", area, skill)
 	end
@@ -73,7 +72,7 @@ local function Record(caught)
 	end
 	ns.Trace(("%s at %d in map %d"):format(caught and "catch" or "escape", skill, zone))
 	Note("zoneFishing", zone, skill, caught)
-	local area = AreaID(zone)
+	local area = ns.AreaID(zone)
 	if area then
 		Note("areaFishing", area, skill, caught)
 	end
@@ -84,7 +83,7 @@ ns.RecordHook = Record
 -- when there is one, else the zone's.
 function ns.ZoneFishing()
 	local zone = C_Map.GetBestMapForUnit("player")
-	local area = AreaID(zone)
+	local area = ns.AreaID(zone)
 	return area and ns.db.areaFishing and ns.db.areaFishing[area]
 		or zone and ns.db.zoneFishing and ns.db.zoneFishing[zone]
 end
@@ -165,7 +164,7 @@ local function CommunityBase(zone)
 	if not levels then
 		return nil
 	end
-	local area = AreaID(zone)
+	local area = ns.AreaID(zone)
 	if area and levels.areas[area] then
 		return levels.areas[area]
 	end

@@ -50,8 +50,12 @@ end
 -- another addon does first (Core.lua ReadSkill).
 local FISHING_SKILL_LINE = ns.FISHING_SKILL_LINE
 
+function ns.FishingSkillInfo()
+	return C_SkillInfo.GetSkillLineInfoByID(FISHING_SKILL_LINE)
+end
+
 local function FishingRank()
-	local info = C_SkillInfo.GetSkillLineInfoByID(FISHING_SKILL_LINE)
+	local info = ns.FishingSkillInfo()
 	return info and info.rank or 0
 end
 

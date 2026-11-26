@@ -111,6 +111,6 @@ function ns.InitSettings()
 				onChange = ns.UpdateSound },
 		} },
 	})
-	toolkit:RegisterCommands(module, "tackletron", ns.commands)
+	toolkit:RegisterCommands(module, addonName:lower(), ns.commands)
 	toolkit:FinishModule(module)
 end

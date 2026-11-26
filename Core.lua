@@ -282,8 +282,11 @@ local function ApplyBindings()
 			end
 		end
 	else
-		for _, key in ipairs(borrowed) do
-			SetOverrideBindingClick(owner, true, key, ns.BUTTON_NAME)
+		-- In controller mode the gamepad bars' bindings outrank the player's own, so those are raised too.
+		for _, keys in ipairs({ borrowed, GamepadStyle() and own or {} }) do
+			for _, key in ipairs(keys) do
+				SetOverrideBindingClick(owner, true, key, ns.BUTTON_NAME)
+			end
 		end
 	end
 end

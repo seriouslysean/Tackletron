@@ -804,6 +804,12 @@ do
 	check("controller mode, line out: the Interact button is Blizzard's again, to hook", KeyAction("PAD3") == nil)
 	state.channel = nil
 	Fire("UNIT_SPELLCAST_CHANNEL_STOP", "player")
+	state.bindings.PAD4 = "CLICK TackletronButton:LeftButton"
+	Fire("UPDATE_BINDINGS")
+	check("controller mode, own pad key: raised over the gamepad bars, which otherwise keep it",
+		state.overrides.PAD4 == "CLICK TackletronButton")
+	state.bindings.PAD4 = nil
+	Fire("UPDATE_BINDINGS")
 	state.units = { target = "enemy" }
 	Fire("PLAYER_TARGET_CHANGED")
 	check("an enemy targeted: the Interact button is the game's, to attack", KeyAction("PAD3") == nil)

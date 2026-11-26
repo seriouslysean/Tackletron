@@ -396,7 +396,8 @@ end
 local events = CreateFrame("Frame")
 -- Core.lua refreshes after equipment changes, once the fishing key is known.
 for _, event in ipairs({ "PLAYER_LOGIN", "BAG_UPDATE_DELAYED", "UPDATE_BINDINGS",
-	"ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "SKILL_LINES_CHANGED", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED", "INPUT_DEVICE_INTERFACE_TRANSITION" }) do
+	"ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "SKILL_LINES_CHANGED", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED", "INPUT_DEVICE_INTERFACE_TRANSITION",
+	"PLAYER_MOUNT_DISPLAY_CHANGED" }) do
 	events:RegisterEvent(event)
 end
 -- A lure applied or worn off shows as the pole changing.
@@ -404,6 +405,11 @@ events:RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player")
 events:SetScript("OnEvent", function(_, event)
 	if event == "PLAYER_LOGIN" or event == "INPUT_DEVICE_INTERFACE_TRANSITION" then
 		Place()
+	elseif event == "PLAYER_MOUNT_DISPLAY_CHANGED" then
+		-- Mounting up ends the fishing, and a pad has no press for the leave arrow.
+		if IsMounted() and not InCombatLockdown() then
+			ns.EquipWeapons("mount")
+		end
 	elseif event == "PLAYER_REGEN_DISABLED" then
 		-- Lockdown starts after this event, so InCombatLockdown can't be asked yet.
 		inCombat = true

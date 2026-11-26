@@ -164,25 +164,28 @@ equipment:SetScript("OnEvent", function(_, event, slot)
 	end
 end)
 
--- Before combat lockdown starts, addon code may still equip weapons, so they go back with no press.
--- Not while the line is out, where it would cut the cast; the fishing key swaps then.
--- Returns true when it asked for the swap.
-function ns.AutoSwapWeapons()
+-- Outside lockdown addon code may still equip, so the weapons go back with no press. Not while the
+-- line is out, where it would cut the cast. Returns true when it asked for the swap.
+function ns.EquipWeapons(why)
 	local weapons = ns.charDB.weapons
-	if not (ns.db.swapInCombat and ns.db.autoSwapInCombat and ns.PoleEquipped() and not ns.IsHooking()
-		and weapons and weapons.main and C_Item.EquipItemByName) then
+	if not (ns.PoleEquipped() and not ns.IsHooking() and weapons and weapons.main and C_Item.EquipItemByName) then
 		if ns.PoleEquipped() then
-			ns.Trace(("combat: no automatic swap (setting %s, line out %s, weapons %s)"):format(
-				tostring(ns.db.autoSwapInCombat), tostring(ns.IsHooking()), tostring(weapons and weapons.main)))
+			ns.Trace(("%s: no automatic swap (line out %s, weapons %s)"):format(
+				why, tostring(ns.IsHooking()), tostring(weapons and weapons.main)))
 		end
 		return false
 	end
-	ns.Trace(("combat: automatic swap to %s %s"):format(tostring(weapons.main), tostring(weapons.off)))
+	ns.Trace(("%s: automatic swap to %s %s"):format(why, tostring(weapons.main), tostring(weapons.off)))
 	C_Item.EquipItemByName("item:" .. weapons.main, INVSLOT_MAINHAND)
 	if weapons.off then
 		C_Item.EquipItemByName("item:" .. weapons.off, INVSLOT_OFFHAND)
 	end
 	return true
+end
+
+-- Runs before combat lockdown starts; with the line out the fishing key swaps instead.
+function ns.AutoSwapWeapons()
+	return ns.db.swapInCombat and ns.db.autoSwapInCombat and ns.EquipWeapons("combat") or false
 end
 
 -- Macro text that puts the remembered weapons back, main hand first so a two-handed pole comes off

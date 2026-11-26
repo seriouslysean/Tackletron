@@ -116,8 +116,8 @@ end)
 local SOURCE_LEVEL = ns.toolkit.SOURCE_LEVEL
 ns.LEVELS_OWN, ns.LEVELS_COMMUNITY = SOURCE_LEVEL.SELF, SOURCE_LEVEL.PUBLIC
 ns.LEVEL_CARDS = {
-	what = L["the zone Fishing levels"],
-	public = L["each zone's known Fishing level"],
+	self = L["Tracks only the zone Fishing levels you see for yourself."],
+	public = L["Also tracks each zone's known Fishing level."],
 	openings = false,
 }
 

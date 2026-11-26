@@ -137,6 +137,9 @@ EventUtil = { ContinueOnAddOnLoaded = function(addon, fn)
 end }
 MinimalSliderWithSteppersMixin = { Label = { Right = 1 } }
 hooksecurefunc = function() end
+GamepadSharedUtility = { InputBindingManager = {
+	IsOnlyCoreBindingSetActive = function() return not state.padMenu end,
+} }
 GetPhysicalScreenSize = function() return 1280, 800 end
 C_GamePad = { IsEnabled = function() return state.gamepad or false end, GetActiveDeviceID = function() return 1 end }
 InputUtil = { IsGamepadUIEnabled = function() return state.gamepad or false end }
@@ -149,7 +152,7 @@ date = os.date
 GetSubZoneText = function() return "" end
 UnitName = UnitName or function() return "Jig" end
 ScriptErrorsFrame = {}
-C_AddOns = { GetAddOnMetadata = function() return "Tackletron" end }
+C_AddOns = { IsAddOnLoaded = function(name) return name == state.otherAddon end, GetAddOnMetadata = function() return "Tackletron" end }
 C_KeyBindings = { GetBindingIndex = function() return 1 end }
 GetBindingName = function(a) return a end
 GameTooltip_Hide, GameTooltip_SetTitle = inert, inert
@@ -161,7 +164,7 @@ ChatTypeInfo = { SYSTEM = {}, MONSTER_SAY = { r = 0.9, g = 0.8, b = 0.7 } }
 RAID_CLASS_COLORS = { SHAMAN = { r = 0, g = 0.44, b = 0.87 } }
 strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
 bit = require("bit")
-Enum = { WeaponSlot = { MainHand = 0 }, SoftTargetEnableFlags = { Kbm = 2 }, ItemClass = { Weapon = 2, Consumable = 0 }, ItemWeaponSubclass = { Fishingpole = 20 } }
+Enum = { BindingContext = { GamepadModeInGameCore = 9 }, WeaponSlot = { MainHand = 0 }, SoftTargetEnableFlags = { Kbm = 2 }, ItemClass = { Weapon = 2, Consumable = 0 }, ItemWeaponSubclass = { Fishingpole = 20 } }
 INVSLOT_MAINHAND, INVSLOT_OFFHAND, BACKPACK_CONTAINER, NUM_BAG_SLOTS = 16, 17, 0, 4
 ERR_FISH_ESCAPED = "Your fish got away!"
 NORMAL_FONT_COLOR = { WrapTextInColorCode = function(_, text) return text end }
@@ -183,9 +186,10 @@ C_CVar = {
 	RemoveTempCVar = function(n) state.temp[n] = nil end,
 	SetCVar = function(n, v) state.cvars[n] = tostring(v) end,
 }
-GetBindingKey = function(action)
+GetBindingKey = function(action, _, context)
 	local keys = {}
-	for key, a in pairs(state.bindings) do
+	local bindings = context == 9 and state.padBindings or state.bindings
+	for key, a in pairs(bindings or {}) do
 		if a == action then
 			table.insert(keys, key)
 		end
@@ -771,5 +775,26 @@ do
 	Press("F")
 	check("first press of the fishing key: the tip closes for good", shown and next(HelpTip.shown) == nil
 		and TackletronDB.keyTipDone == true)
+end
+
+-- Controller mode: the pad's Interact button fishes while the pole is on, and Blizzard's own
+-- Interact hooks; chords and open gamepad menus are left alone.
+do
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}
+	state.gamepad = true
+	state.padBindings = { PAD3 = "GAMEPADACTIONBUTTON5", ["SHIFT-PAD3"] = "GAMEPADACTIONBUTTON5" }
+	Load()
+	EquipPole()
+	check("controller mode, pole on: the Interact button presses Tackletron's button, its chord is left alone",
+		KeyAction("PAD3") == "CLICK TackletronButton" and KeyAction("SHIFT-PAD3") == nil)
+	state.channel = 7620
+	Fire("UNIT_SPELLCAST_CHANNEL_START", "player")
+	FlushFrame()
+	check("controller mode, line out: the Interact button is Blizzard's again, to hook", KeyAction("PAD3") == nil)
+	state.channel = nil
+	Fire("UNIT_SPELLCAST_CHANNEL_STOP", "player")
+	state.padMenu = true
+	ns.ApplyBindings()
+	check("a gamepad menu open: the Interact button is left to it", KeyAction("PAD3") == nil)
 end
 

@@ -181,13 +181,40 @@ end
 -- With no key of their own, players fish with this key while a pole is equipped.
 ns.DEFAULT_KEY = "F"
 
+-- In controller mode the borrowed key is the pad's Interact button (gamepad bar slot 5), not its
+-- chords; not while a gamepad menu holds the face buttons, nor beside ConsolePort, which owns them.
+local GAMEPAD_BINDINGS = Enum.BindingContext and Enum.BindingContext.GamepadModeInGameCore
+local function GamepadMenuOpen()
+	local stack = GamepadSharedUtility and GamepadSharedUtility.InputBindingManager
+	return stack ~= nil and not stack:IsOnlyCoreBindingSetActive()
+end
+
+local function PadInteractKeys()
+	if GamepadMenuOpen() or C_AddOns.IsAddOnLoaded("ConsolePort") then
+		return {}
+	end
+	local keys = {}
+	for _, key in ipairs({ GetBindingKey("GAMEPADACTIONBUTTON5", false, GAMEPAD_BINDINGS) }) do
+		if not key:find("-", 1, true) then
+			table.insert(keys, key)
+		end
+	end
+	return keys
+end
+
+-- The key that fishes when the player has set none, as the game shows it.
+function ns.DefaultKeyText()
+	local pad = GamepadStyle() and PadInteractKeys()[1]
+	return pad and GetBindingText(pad, 1) or ns.DEFAULT_KEY
+end
+
 -- Tackletron's own binding is always active; with none, the default key while a pole is on. Read with
 -- Tackletron's overrides cleared, since an override hides a key from GetBindingKey.
 local function FishingKeys()
 	local own = { GetBindingKey(ns.BINDING) }
 	local borrowed = {}
 	if #own == 0 and ns.PoleEquipped() then
-		borrowed = { ns.DEFAULT_KEY }
+		borrowed = GamepadStyle() and PadInteractKeys() or { ns.DEFAULT_KEY }
 	end
 	return own, borrowed
 end
@@ -211,7 +238,8 @@ local function ApplyBindings()
 	ns.fishingKey = own[1] or borrowed[1]
 	if ns.hooking then
 		local onBobber = ns.BobberTargeted()
-		for _, keys in ipairs({ own, borrowed }) do
+		-- On a pad the borrowed button is Blizzard's Interact, which hooks a soft-targeted bobber itself.
+		for _, keys in ipairs({ own, GamepadStyle() and {} or borrowed }) do
 			for _, key in ipairs(keys) do
 				if onBobber then
 					SetOverrideBinding(owner, true, key, "INTERACTTARGET")
@@ -227,6 +255,18 @@ local function ApplyBindings()
 	end
 end
 ns.ApplyBindings = ApplyBindings
+
+-- A gamepad menu opening or closing changes who may hold the pad's buttons; apply again after it.
+EventUtil.ContinueOnAddOnLoaded("Blizzard_GamepadSharedUtility", function()
+	local stack = GamepadSharedUtility.InputBindingManager
+	for _, method in ipairs({ "AddBindingSet", "RemoveSet", "ClearBindings" }) do
+		if stack[method] then
+			hooksecurefunc(stack, method, function()
+				RunNextFrame(ApplyBindings)
+			end)
+		end
+	end
+end)
 
 -- Casts whose bobber never became the soft target landed out of Interact Key range.
 ns.casts = { total = 0, outOfRange = 0 }

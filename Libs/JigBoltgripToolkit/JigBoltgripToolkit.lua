@@ -1,6 +1,6 @@
 -- Shared home for Jig Boltgrip's Toolkit modules. Each module embeds this file; LibStub keeps the newest.
 -- One Settings category for the toolkit, one subcategory per installed module.
-local MAJOR, MINOR = "JigBoltgripToolkit-1.0", 30
+local MAJOR, MINOR = "JigBoltgripToolkit-1.0", 32
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then
 	return
@@ -111,7 +111,7 @@ function lib:RegisterModule(addonName, class)
 	local category, layout = Settings.RegisterVerticalLayoutSubcategory(parent, title)
 	local module = { addon = addonName, title = title, notes = notes, category = category, layout = layout, class = class }
 	table.insert(self.modules, module)
-	parentLayout:AddInitializer(CreateSettingsButtonInitializer(title, OPEN or "Open", function()
+	parentLayout:AddInitializer(CreateSettingsButtonInitializer(title, CONTEXT_ACTION_LABEL_OPEN, function()
 		Settings.OpenToCategory(category:GetID())
 	end, notes, false))
 	return module
@@ -274,14 +274,35 @@ local function UpdateWatchEvents()
 end
 
 -- At logout each log gets the session's timings, as one dated block.
+-- The game's own measurement of the addon (C_AddOnProfiler, as Blizzard's addon list reads it in
+-- AddonList.lua, GetAddonMetricPercent): its share of frame time beside the game and other addons, its peak,
+-- and how many frames it took over 1, 5 and 10 ms (owner, 2026-11-25: "Add CPU numbers").
+local function ProfilerLine(addon)
+	if not (C_AddOnProfiler and C_AddOnProfiler.IsEnabled()) then return nil end
+	local metric = Enum.AddOnProfilerMetric
+	local function Share(which)
+		local app, overall = C_AddOnProfiler.GetApplicationMetric(which), C_AddOnProfiler.GetOverallMetric(which)
+		local own = C_AddOnProfiler.GetAddOnMetric(addon, which)
+		local total = app - overall + own
+		return total > 0 and own / total * 100 or 0
+	end
+	return ("CPU game's measure: session average %.3f ms (%.2f%% of frame time) | recent %.2f%% | peak %.2f ms | frames over 1 ms %d, 5 ms %d, 10 ms %d"):format(
+		C_AddOnProfiler.GetAddOnMetric(addon, metric.SessionAverageTime), Share(metric.SessionAverageTime),
+		Share(metric.RecentAverageTime), C_AddOnProfiler.GetAddOnMetric(addon, metric.PeakTime),
+		C_AddOnProfiler.GetAddOnMetric(addon, metric.CountTimeOver1Ms), C_AddOnProfiler.GetAddOnMetric(addon, metric.CountTimeOver5Ms),
+		C_AddOnProfiler.GetAddOnMetric(addon, metric.CountTimeOver10Ms))
+end
+
 local function WriteTimings()
 	for _, log in pairs(lib.logs) do
 		local lines = lib:TimingLines(log.module)
-		if #lines > 0 then
+		local cpu = ProfilerLine(log.module.addon)
+		if #lines > 0 or cpu then
 			local version, build = GetBuildInfo()
 			lib:Log(log.module, "")
 			lib:Log(log.module, ("%s PERF session on %s (%s), %s level %d"):format(date("%Y-%m-%d %H:%M:%S"), version,
 				build, UnitName("player") or UNKNOWN, UnitLevel("player") or 0), true)
+			if cpu then lib:Log(log.module, cpu) end
 			for _, line in ipairs(lines) do
 				lib:Log(log.module, line)
 			end
@@ -572,8 +593,12 @@ local function ShowChoice(frame, value)
 	end
 end
 
-local function AddCards(layout, setting, values)
+local function AddCards(layout, setting, values, label)
 	local initializer = Settings.CreateElementInitializer(ROW_TEMPLATE, {})
+	-- Found by the options search under its label and card names, as Blizzard's own rows are.
+	local tags = { label }
+	for _, choice in ipairs(values) do tags[#tags + 1] = choice[2] end
+	initializer:AddSearchTags(unpack(tags))
 	local shown -- the list's frame for this row while it is on screen
 	initializer.GetExtent = function()
 		return CARDS_ROW_HEIGHT
@@ -660,7 +685,7 @@ local SOURCE_CARDS = {
 		text = function(spec)
 			return ("Tracks only %s you see for yourself."):format(spec.what)
 		end },
-	{ name = "Friends", icon = "Interface\\Icons\\INV_Misc_GroupLooking", opening = "Medium range.",
+	{ name = FRIENDS, icon = "Interface\\Icons\\INV_Misc_GroupLooking", opening = "Medium range.",
 		text = function(spec) return spec.friends and "Also tracks what your party, guild and friends find." end },
 	{ name = "Public", icon = "Interface\\Icons\\Ability_Warrior_BattleShout", opening = "Long range.",
 		text = function(spec) return spec.public and ("Also tracks %s."):format(spec.public) end },
@@ -708,7 +733,7 @@ function lib:BuildOptions(module, db, sections)
 					return container:GetData()
 				end, row.tooltip)
 			elseif row.kind == "cards" then
-				showChoice = AddCards(layout, setting, row.values)
+				showChoice = AddCards(layout, setting, row.values, row.label)
 			elseif row.kind == "keybinding" then
 				-- Blizzard's own key binding row, as the Controls page shows the Interact Key (Controls.lua).
 				local bindingIndex = C_KeyBindings.GetBindingIndex(row.binding)

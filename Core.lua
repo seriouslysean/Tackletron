@@ -410,6 +410,8 @@ events:SetScript("OnEvent", function(_, event, arg1)
 	if event == "PLAYER_LOGIN" then
 		fishingName = C_Spell.GetSpellName(ns.FISHING_SPELL_ID)
 		ns.InitSettings()
+		-- Working builds only: Troubleshooting.lua defines it inside its debug markers.
+		if ns.StartWorkingLog then ns.StartWorkingLog() end
 		ns.WatchFights()
 	end
 	-- After combat, the secure frame has dropped the overrides; put them back.

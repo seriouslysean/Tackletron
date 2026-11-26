@@ -11,4 +11,4 @@ permissions:
 
 jobs:
   test:
-    uses: seriouslysean/JigBoltgripToolkit/.github/workflows/module-ci.yml@952fb590329c934a579e0884b25165730d6c9171
+    uses: seriouslysean/JigBoltgripToolkit/.github/workflows/module-ci.yml@3fca659db260106ecb0ce1f648b159d95b379356

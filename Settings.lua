@@ -70,10 +70,6 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	end
 	ns.db = TackletronDB
 	ns.charDB = TackletronCharDB
-	-- Development builds only; nil in a release.
-	if ns.StartWorkingLog then
-		ns.StartWorkingLog()
-	end
 end)
 
 -- Called at login, once the client has read Bindings.xml.

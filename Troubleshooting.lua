@@ -150,9 +150,10 @@ local handlers = {
 	end,
 }
 
-EventUtil.ContinueOnAddOnLoaded(addonName, function()
+-- Started by Settings.lua once the saved data is ready.
+function ns.StartWorkingLog()
 	toolkit:StartLog(device, ns.db, handlers)
-end)
+end
 
 -- Chasing a blocked action in Blizzard's action bar code blamed on Tackletron (2026-11-25:
 -- "ADDON_ACTION_BLOCKED Tackletron, OverrideActionBarButton3:SetAttribute()", from

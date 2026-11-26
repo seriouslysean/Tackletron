@@ -31,6 +31,7 @@ local function reset()
 		lureOn = false,
 		map = 1429,
 		frames = {},
+		loaded = {},
 		nextFrame = {},
 	}
 end
@@ -126,7 +127,9 @@ function HelpTip:Hide(_, text) self.shown[text] = nil end
 function HelpTip:IsShowing(_, text) return self.shown[text] or false end
 CreateSettingsListSectionHeaderInitializer, CreateSettingsButtonInitializer = inert, inert
 CreateKeybindingEntryInitializer = inert
-EventUtil = { ContinueOnAddOnLoaded = function(_, fn) fn() end }
+-- The client runs ADDON_LOADED callbacks once every file has loaded, in no promised order: run them
+-- last, newest first, so no callback can lean on another's having run.
+EventUtil = { ContinueOnAddOnLoaded = function(_, fn) table.insert(state.loaded, 1, fn) end }
 hooksecurefunc = function() end
 InputUtil = { IsGamepadUIEnabled = function() return state.gamepad or false end }
 GetLocale = function() return "enUS" end
@@ -247,6 +250,10 @@ local function Load(release)
 		end
 	end
 	TackletronDB, TackletronCharDB = TackletronDB or {}, TackletronCharDB or {}
+	for _, fn in ipairs(state.loaded) do
+		fn()
+	end
+	state.loaded = {}
 	Fire("PLAYER_LOGIN")
 	FlushFrame()
 end

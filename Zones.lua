@@ -121,7 +121,7 @@ ns.LEVEL_CHOICES = {
 	openings = false,
 }
 
--- The Classic tiers (cmangos skill_fishing_base_level); every zone's base is one of these.
+-- The Classic tiers, sourced in docs/data.md; every zone's base is one of these.
 local TIERS = { -70, -20, 55, 130, 205, 330 }
 local NO_ESCAPE_GAP = 95
 -- Casts land from base - 4, the first skill with any catch chance (docs/data.md).

@@ -1,4 +1,5 @@
 local _, ns = ...
+local L = LibStub("AceLocale-3.0"):GetLocale("Tackletron")
 
 -- Every chat line Tackletron says, as a noise and a report: the library prints "Boltgrip's Tackletron
 -- <noise>. <report>" (lib:Say). Read the toolkit's docs/standards.md, "Voice", before adding one. The
@@ -8,15 +9,15 @@ ns.voice = {
 	-- The lure setting, by ns.LURE_ALWAYS, ns.LURE_NEEDED, ns.LURE_NEVER; a setting change ends with its
 	-- plain effect.
 	lureMode = {
-		{ noise = "hums", report = "Lure feeder armed! A lure for every cast!" },
-		{ noise = "chirps", report = "Escape sensors armed! Lures on escape only!" },
-		{ noise = "clunks", report = "Lure feeder offline! Lures disabled!" },
+		{ noise = L["hums"], report = L["Lure feeder armed! A lure for every cast!"] },
+		{ noise = L["chirps"], report = L["Escape sensors armed! Lures on escape only!"] },
+		{ noise = L["clunks"], report = L["Lure feeder offline! Lures disabled!"] },
 	},
 	-- A fish got away and the next press will put a lure on.
-	lureNeeded = { noise = "clicks rapidly", report = "Escape detected! Lure application imminent!" },
+	lureNeeded = { noise = L["clicks rapidly"], report = L["Escape detected! Lure application imminent!"] },
 	-- Combat started with the fishing pole in hand: with the swap on, the next press puts the weapons back.
-	combatSwap = { noise = "starts whirring and beeping", report = "Hostile contact detected! Pole retraction engaged!" },
-	combat = { noise = "starts whirring and beeping", report = "Hostile contact detected! Fishing pole still deployed!" },
+	combatSwap = { noise = L["starts whirring and beeping"], report = L["Hostile contact detected! Pole retraction engaged!"] },
+	combat = { noise = L["starts whirring and beeping"], report = L["Hostile contact detected! Fishing pole still deployed!"] },
 }
 
 function ns.Say(line)

@@ -1,4 +1,5 @@
 local _, ns = ...
+local L = LibStub("AceLocale-3.0"):GetLocale("Tackletron")
 
 -- What Tackletron has seen of each zone's fishing level, learned from hooks (owner 2026-11-25: "Learn
 -- first, share later"). The game keeps zone levels on the server; the client has no table of them.
@@ -130,8 +131,8 @@ end)
 local SOURCE_LEVEL = LibStub("JigBoltgripToolkit-1.0").SOURCE_LEVEL
 ns.LEVELS_OWN, ns.LEVELS_COMMUNITY = SOURCE_LEVEL.SELF, SOURCE_LEVEL.PUBLIC
 ns.LEVEL_CARDS = {
-	what = "the zone Fishing levels",
-	public = "each zone's known Fishing level",
+	what = L["the zone Fishing levels"],
+	public = L["each zone's known Fishing level"],
 	openings = false, -- owner 2026-11-25: "Game terms, no range opening"
 }
 

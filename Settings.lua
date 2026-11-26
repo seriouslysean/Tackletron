@@ -1,4 +1,5 @@
 local addonName, ns = ...
+local L = LibStub("AceLocale-3.0"):GetLocale("Tackletron")
 
 -- Player commands; Troubleshooting.lua adds diagnostics. One table drives the chat help and the
 -- Commands rows.
@@ -6,13 +7,13 @@ ns.commands = ns.commands or {}
 function ns.OpenOptions()
 	Settings.OpenToCategory(ns.module.category:GetID())
 end
-table.insert(ns.commands, 1, { action = "", description = "Open the options", run = ns.OpenOptions })
+table.insert(ns.commands, 1, { action = "", description = L["Open the options"], run = ns.OpenOptions })
 
 -- Saved options, ready before PLAYER_LOGIN.
 -- When the key puts a lure on the pole. Right-clicking the lure's square steps through these too.
 ns.LURE_ALWAYS, ns.LURE_NEEDED, ns.LURE_NEVER = 1, 2, 3
-ns.LURE_MODES = { "Always", "When a Fish Gets Away", "Never" }
-ns.LURE_MODE_LABEL = "Lures: %s"
+ns.LURE_MODES = { L["Always"], L["When a Fish Gets Away"], L["Never"] }
+ns.LURE_MODE_LABEL = L["Lures: %s"]
 
 -- Tackletron's color in the toolkit family, a RAID_CLASS_COLORS key: the library tints the addon's
 -- name with it in chat (toolkit docs/standards.md, "Delivery").
@@ -81,35 +82,35 @@ function ns.InitSettings()
 		table.insert(lureModes, { mode, label })
 	end
 	toolkit:BuildOptions(module, ns.db, {
-		{ heading = "Fishing Sources", place = "sources", rows = {
-			{ kind = "cards", key = "fishingLevels", label = "Fishing Sources", default = DEFAULTS.fishingLevels,
+		{ heading = L["Fishing Sources"], place = "sources", rows = {
+			{ kind = "cards", key = "fishingLevels", label = L["Fishing Sources"], default = DEFAULTS.fishingLevels,
 				values = toolkit:SourceCards(ns.LEVEL_CARDS), onChange = ns.RefreshButton },
 		} },
-		{ heading = "Lures", place = "features", rows = {
-			{ kind = "dropdown", key = "lureMode", label = "Use Lures", default = DEFAULTS.lureMode, values = lureModes,
-				tooltip = "Choose when your fishing key puts a lure on your fishing pole.",
-				note = "Right-click the lure next to the fishing button to change this.",
+		{ heading = L["Lures"], place = "features", rows = {
+			{ kind = "dropdown", key = "lureMode", label = L["Use Lures"], default = DEFAULTS.lureMode, values = lureModes,
+				tooltip = L["Choose when your fishing key puts a lure on your fishing pole."],
+				note = L["Right-click the lure next to the fishing button to change this."],
 				onChange = ns.RefreshButton },
 		} },
 		{ heading = KEY_BINDING, place = "blizzard", rows = {
 			{ kind = "keybinding", binding = ns.BINDING,
-				note = ("Press once to equip your pole, again to cast and to reel in. Without a key, %s fishes."):format(
+				note = (L["Press once to equip your pole, again to cast and to reel in. Without a key, %s fishes."]):format(
 					ns.DEFAULT_KEY) },
 		} },
 		{ heading = COMBAT, place = "blizzard", rows = {
-			{ kind = "checkbox", key = "swapInCombat", label = "Weapons Back in Combat", default = DEFAULTS.swapInCombat,
-				tooltip = "In combat, your fishing key equips your weapons.",
+			{ kind = "checkbox", key = "swapInCombat", label = L["Weapons Back in Combat"], default = DEFAULTS.swapInCombat,
+				tooltip = L["In combat, your fishing key equips your weapons."],
 				onChange = function()
 					ns.ApplyBindings()
 					ns.RefreshButton()
 				end },
-			{ kind = "checkbox", key = "autoSwapInCombat", label = "Swap Automatically", default = DEFAULTS.autoSwapInCombat,
+			{ kind = "checkbox", key = "autoSwapInCombat", label = L["Swap Automatically"], default = DEFAULTS.autoSwapInCombat,
 				under = "swapInCombat",
-				tooltip = "Equip your weapons as soon as combat starts." },
+				tooltip = L["Equip your weapons as soon as combat starts."] },
 		} },
 		{ heading = SOUND, place = "blizzard", rows = {
-			{ kind = "checkbox", key = "quietWhileFishing", label = "Lower Other Sounds", default = DEFAULTS.quietWhileFishing,
-				tooltip = "Lower music, ambience and dialog while your fishing pole is equipped.",
+			{ kind = "checkbox", key = "quietWhileFishing", label = L["Lower Other Sounds"], default = DEFAULTS.quietWhileFishing,
+				tooltip = L["Lower music, ambience and dialog while your fishing pole is equipped."],
 				onChange = ns.UpdateSound },
 		} },
 	})

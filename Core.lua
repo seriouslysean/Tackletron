@@ -1,4 +1,5 @@
 -- One key to fish. The key is bound to a secure button. Before each press, the button picks the next
+local L = LibStub("AceLocale-3.0"):GetLocale("Tackletron")
 -- step: equip a pole, apply a lure, or cast Fishing (Gear.lua). While the Fishing channel runs, the
 -- same key is overridden to Blizzard's Interact Key action, which hooks the soft-targeted bobber.
 -- Same approach as another addon, another addon and another addon; every step is a key press.
@@ -10,7 +11,7 @@ ns.BINDING = "CLICK " .. ns.BUTTON_NAME .. ":LeftButton"
 -- rank known.
 ns.FISHING_SPELL_ID = 7620
 
-_G["BINDING_NAME_" .. ns.BINDING] = "Tackletron: Fish"
+_G["BINDING_NAME_" .. ns.BINDING] = L["Tackletron: Fish"]
 
 -- Secure button the binding presses. "AnyDown", "AnyUp" lets SecureActionButton follow the player's
 -- Cast on Key Down setting (ActionButtonUseKeyDown, SecureTemplates.lua). Every step is a macro:

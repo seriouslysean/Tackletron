@@ -1,4 +1,5 @@
 -- While a pole is equipped, the key's button shows above the player's cast bar, with Fishing's
+local L = LibStub("AceLocale-3.0"):GetLocale("Tackletron")
 -- icon and the key on it, the way action buttons show theirs (ActionButton.lua UpdateHotkeys). It sits
 -- where the cast bar appears, so it follows wherever Edit Mode puts the bar. The leave arrow beside it puts the remembered weapons back.
 -- The button and leave arrow are secure, so showing and hiding waits until combat ends. A first-time
@@ -71,12 +72,12 @@ end)
 -- The button shows only while a pole is equipped, so it is always Fishing's.
 -- Under Fishing's own tooltip: the player's effective skill and what Tackletron has seen in this zone
 -- (Zones.lua). Facts only; no zone level is guessed.
-local ZONE_SKILL = "Your Fishing skill is %d."
-local ZONE_EXPECTED = "This zone needs Fishing %d to cast and %d to keep every fish. Not yet tested here."
-local ZONE_LEARNED = "This zone needs Fishing %d to cast and %d to keep every fish."
-local ZONE_CAUGHT = "You caught a fish here at %d."
-local ZONE_ESCAPED = "A fish got away from you here at %d."
-local ZONE_REFUSED = "Skill not high enough here at %d."
+local ZONE_SKILL = L["Your Fishing skill is %d."]
+local ZONE_EXPECTED = L["This zone needs Fishing %d to cast and %d to keep every fish. Not yet tested here."]
+local ZONE_LEARNED = L["This zone needs Fishing %d to cast and %d to keep every fish."]
+local ZONE_CAUGHT = L["You caught a fish here at %d."]
+local ZONE_ESCAPED = L["A fish got away from you here at %d."]
+local ZONE_REFUSED = L["Skill not high enough here at %d."]
 
 button:SetScript("OnEnter", function(self)
 	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -124,7 +125,7 @@ close:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
 -- A title only, as the leave button's own tooltip (VehicleLeaveButton.lua, LEAVE_VEHICLE).
 close:SetScript("OnEnter", function(self)
 	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-	GameTooltip_SetTitle(GameTooltip, ns.WeaponsMacro() and "Put Weapons Back" or CLOSE)
+	GameTooltip_SetTitle(GameTooltip, ns.WeaponsMacro() and L["Put Weapons Back"] or CLOSE)
 	GameTooltip:Show()
 end)
 close:SetScript("OnLeave", GameTooltip_Hide)
@@ -194,8 +195,8 @@ ns.lureSquare, ns.foodSquare = lureSquare, foodSquare
 -- the way the pet bar shows autocast (PetActionBar.lua, the template's own AutoCastOverlay): corner
 -- marks while the key may use it, circling lights for always. The change is said in chat (Voice.lua).
 -- Left-click still uses the lure.
-local LURE_CHANGE_HINT = "Right-click to change."
-local LURE_ON_POLE = "Lure on your fishing pole"
+local LURE_CHANGE_HINT = L["Right-click to change."]
+local LURE_ON_POLE = L["Lure on your fishing pole"]
 
 lureSquare:SetAttribute("type", nil)
 lureSquare:SetAttribute("type1", "macro")
@@ -305,7 +306,7 @@ end
 -- fishes, so F is never taken over unannounced. Shown until the player closes it or opens the options
 -- by right-clicking. A plain white sentence, worded like Blizzard's own tips ("Right-click to favorite a
 -- toy. Favorite toys are pinned to the first page.", the Toy Box's).
-local KEY_TIP = "Press %s to fish. Right-click this icon to change the key."
+local KEY_TIP = L["Press %s to fish. Right-click this icon to change the key."]
 local shownTip
 
 local function UpdateKeyTip()
@@ -338,8 +339,8 @@ end
 -- 2026-11-23, in game: "Swapping in combat works, we need to notify though, maybe with the tip on
 -- exit?"). Shown while combat lasts and the pole is on; gone when either ends. HelpTip frames are not
 -- protected, so they may show and hide in combat.
-local COMBAT_TIP = "Your fishing pole is equipped. Click here to put your weapons back."
-local COMBAT_TIP_KEY = "Your fishing pole is equipped. Press %s or click here to put your weapons back."
+local COMBAT_TIP = L["Your fishing pole is equipped. Click here to put your weapons back."]
+local COMBAT_TIP_KEY = L["Your fishing pole is equipped. Press %s or click here to put your weapons back."]
 local inCombat, combatTipShown, combatSaid, autoSwapped = false, false, false, false
 local combatTipText
 

@@ -1,4 +1,5 @@
 -- Troubleshooting commands. Shipped in every build and listed in the chat help, not on the settings page
+local L = LibStub("AceLocale-3.0"):GetLocale("Tackletron")
 -- (as other addons list theirs). Nothing runs until a command does.
 local addonName, ns = ...
 
@@ -92,9 +93,9 @@ local function Probe()
 end
 
 ns.commands = ns.commands or {}
-table.insert(ns.commands, { action = "status", description = "Show your fishing key, cast and sound settings",
+table.insert(ns.commands, { action = "status", description = L["Show your fishing key, cast and sound settings"],
 	troubleshooting = true, run = Status })
-table.insert(ns.commands, { action = "probe", description = "List what the game reports for your fishing food and lures",
+table.insert(ns.commands, { action = "probe", description = L["List what the game reports for your fishing food and lures"],
 	troubleshooting = true, run = Probe })
 
 --@debug@

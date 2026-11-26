@@ -51,6 +51,12 @@ button:SetScript("PreClick", function(self, mouseButton)
 		return
 	end
 	ns.AcknowledgeKeyTip()
+	local passThrough = ns.PadBarButton()
+	if passThrough then
+		ns.Trace("press: passed to " .. passThrough)
+		self:SetAttribute("macrotext", "/click " .. passThrough)
+		return
+	end
 	local macro, step, item = ns.NextStep()
 	ns.Trace(("press: %s %s"):format(tostring(step), tostring(item)))
 	self:SetAttribute("macrotext", macro or "")
@@ -200,6 +206,19 @@ local function PadInteractKeys()
 		end
 	end
 	return keys
+end
+
+-- With a bar trigger held, the pad's Interact button is that bar's slot 5, which the gamepad bars
+-- choose in their own code; the press goes on to that slot's button, named as IconIntro.lua names it.
+local PAD_BAR_BUTTON = "GamepadMainActionBarFramePageUnit%sCenteredAnchor%sBarActionButton5"
+function ns.PadBarButton()
+	if not (GamepadStyle() and GamepadMode) then
+		return nil
+	end
+	local left, right = GamepadMode.IsLeftModifierDown(), GamepadMode.IsRightModifierDown()
+	local bar = left and right and "Bottom" or left and "Left" or right and "Right"
+	local name = bar and PAD_BAR_BUTTON:format(bar, bar)
+	return name and _G[name] and name or nil
 end
 
 -- The key that fishes when the player has set none, as the game shows it.

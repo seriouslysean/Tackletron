@@ -137,6 +137,10 @@ EventUtil = { ContinueOnAddOnLoaded = function(addon, fn)
 end }
 MinimalSliderWithSteppersMixin = { Label = { Right = 1 } }
 hooksecurefunc = function() end
+GamepadMode = {
+	IsLeftModifierDown = function() return false end,
+	IsRightModifierDown = function() return state.rightTrigger or false end,
+}
 GamepadSharedUtility = { InputBindingManager = {
 	IsOnlyCoreBindingSetActive = function() return not state.padMenu end,
 } }
@@ -793,6 +797,14 @@ do
 	check("controller mode, line out: the Interact button is Blizzard's again, to hook", KeyAction("PAD3") == nil)
 	state.channel = nil
 	Fire("UNIT_SPELLCAST_CHANNEL_STOP", "player")
+	_G.GamepadMainActionBarFramePageUnitRightCenteredAnchorRightBarActionButton5 = {}
+	state.rightTrigger = true
+	local _, macro = Press("PAD3")
+	check("right trigger held: the press goes on to the right bar's slot 5, so that ability fires",
+		macro == "/click GamepadMainActionBarFramePageUnitRightCenteredAnchorRightBarActionButton5")
+	state.rightTrigger = false
+	_, macro = Press("PAD3")
+	check("no trigger held: the Interact button fishes", macro == "/cast Fishing")
 	state.padMenu = true
 	ns.ApplyBindings()
 	check("a gamepad menu open: the Interact button is left to it", KeyAction("PAD3") == nil)

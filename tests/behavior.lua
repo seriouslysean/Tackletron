@@ -131,6 +131,8 @@ CreateKeybindingEntryInitializer = inert
 -- last, newest first, so no callback can lean on another's having run.
 EventUtil = { ContinueOnAddOnLoaded = function(_, fn) table.insert(state.loaded, 1, fn) end }
 hooksecurefunc = function() end
+GetPhysicalScreenSize = function() return 1280, 800 end
+C_GamePad = { IsEnabled = function() return state.gamepad or false end, GetActiveDeviceID = function() return 1 end }
 InputUtil = { IsGamepadUIEnabled = function() return state.gamepad or false end }
 GetLocale = function() return "enUS" end
 geterrorhandler = function() return error end

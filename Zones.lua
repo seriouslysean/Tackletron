@@ -1,16 +1,9 @@
 local _, ns = ...
-local L = LibStub("AceLocale-3.0"):GetLocale("Tackletron")
+local L = ns.L
 
--- What Tackletron has seen of each zone's fishing level, learned from hooks (owner 2026-11-25: "Learn
--- first, share later"). The game keeps zone levels on the server; the client has no table of them.
--- On Classic-era rules as rebuilt by the emulators (vmangos GameObject.cpp, case
--- GAMEOBJECT_TYPE_FISHINGNODE), a catch at effective skill s means the zone's minimum is at most s, and
--- an escape means its no-escape level is above s. Kept as facts, never guessed into a level:
--- TackletronDB.zoneFishing[uiMapID] = { minCatch, minLanded, maxEscape, maxRefused, hooks = { [bucket] = { catches, escapes } } },
--- skill in 5-point buckets so the counts can later be pooled between players. The server looks a
--- subzone's own level up first, then the zone's (same emulator code), so each hook is kept twice: under
--- the zone's uiMapID and under the subzone's area ID, read by position as Recipe Vacuum does
--- (C_MapExplorationInfo.GetExploredAreaIDsAtPosition), in TackletronDB.areaFishing.
+-- What Tackletron has seen of each zone's fishing level; the client has no table of them (docs/data.md).
+-- A catch or escape bounds the level, and is kept under the zone's uiMapID and the subzone's area ID,
+-- since the game checks a subzone's own level first.
 local FISHING_SKILL_LINE = 356
 local BUCKET = 5
 -- Loot that opens this soon after the line comes in counts as a catch when the client can't say so itself.
@@ -119,29 +112,20 @@ events:SetScript("OnEvent", function(_, event)
 	end
 end)
 
--- The fishing levels the player sees, by the "Fishing Sources" cards (owner 2026-11-25: "One setting,
--- like Recipe Vacuum", default "Include Community Data"): only what this player has seen, or that plus
--- the community's table (Data/FishingLevels.lua, generated), always marked as expected and replaced by
--- what is seen. Shared data from other players is the next step and will sit between the two.
--- The toolkit's source levels and cards (lib.SOURCE_LEVEL, lib:SourceCards), shared with Recipe Vacuum's
--- "Recipe Sources" (owner 2026-11-25: "We need to follow the card style and how vacuum does it"). Friends
--- (shared fishing levels) has no text until sharing is built, so its card is left out. Worded as
--- Recipe Vacuum's cards are (its Core.lua ns.levelText): "Tracks only what you see for yourself.",
--- "Also tracks ...".
-local SOURCE_LEVEL = LibStub("JigBoltgripToolkit-1.0").SOURCE_LEVEL
+-- Which fishing levels the player sees, on the kit's source cards: their own only, or with each zone's
+-- known level as an expectation that their own fishing replaces.
+local SOURCE_LEVEL = ns.toolkit.SOURCE_LEVEL
 ns.LEVELS_OWN, ns.LEVELS_COMMUNITY = SOURCE_LEVEL.SELF, SOURCE_LEVEL.PUBLIC
 ns.LEVEL_CARDS = {
 	what = L["the zone Fishing levels"],
 	public = L["each zone's known Fishing level"],
-	openings = false, -- owner 2026-11-25: "Game terms, no range opening"
+	openings = false,
 }
 
 -- The Classic tiers (cmangos skill_fishing_base_level); every zone's base is one of these.
 local TIERS = { -70, -20, 55, 130, 205, 330 }
 local NO_ESCAPE_GAP = 95
--- Forever refuses the cast below base - 4, the first skill with a catch chance above zero (WCLBox's
--- Forever fishing page lists "From 51 / 126 / 201 / 326"; it fits every refusal and landed cast seen
--- 2026-11-25). Unverified at the edge.
+-- Casts land from base - 4, the first skill with any catch chance (docs/data.md).
 local CAST_MARGIN = 4
 -- Hooks needed before the escape rate is trusted to place the base.
 local RATE_HOOKS = 10
@@ -160,9 +144,7 @@ local function Fits(base, seen)
 		and (not seen.maxEscape or base + NO_ESCAPE_GAP > seen.maxEscape)
 end
 
--- Where the base sits by the escape rate: catch chance is skill - base + 5 percent (emulator rule), so
--- many escapes mean the skill is close to the minimum (owner 2026-11-25: "If fish get away, it's also a
--- good signal we're close to the lower bound").
+-- Catch chance is skill - base + 5 percent, so many escapes put the skill near the minimum.
 local function BaseFromRate(seen)
 	local hooks, sum = 0, 0
 	for bucket, counts in pairs(seen and seen.hooks or {}) do

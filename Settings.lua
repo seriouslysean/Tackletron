@@ -1,5 +1,5 @@
 local addonName, ns = ...
-local L = LibStub("AceLocale-3.0"):GetLocale("Tackletron")
+local L = ns.L
 
 -- Player commands; Troubleshooting.lua adds diagnostics. One table drives the chat help and the
 -- Commands rows.
@@ -69,14 +69,11 @@ end)
 
 -- Called at login, once the client has read Bindings.xml.
 function ns.InitSettings()
-	local toolkit = LibStub("JigBoltgripToolkit-1.0")
+	local toolkit = ns.toolkit
 	local module = toolkit:RegisterModule(addonName, DEVICE_CLASS)
 	ns.module = module
 
-	-- The page is built by the toolkit from this table, so every toolkit addon's page looks the same
-	-- (toolkit docs/standards.md, "Options"), in the toolkit's order: sources, the addon's own features,
-	-- then Blizzard-named sections in Blizzard's order (owner 2026-11-25: "Sources first"). The key binding row is Blizzard's own, as the Controls page
-	-- shows the Interact Key.
+	-- The kit builds the page, in its order: sources, features, then Blizzard-named sections.
 	local lureModes = {}
 	for mode, label in ipairs(ns.LURE_MODES) do
 		table.insert(lureModes, { mode, label })

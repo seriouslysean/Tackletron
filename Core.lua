@@ -1,9 +1,11 @@
--- One key to fish. The key is bound to a secure button. Before each press, the button picks the next
-local L = LibStub("AceLocale-3.0"):GetLocale("Tackletron")
--- step: equip a pole, apply a lure, or cast Fishing (Gear.lua). While the Fishing channel runs, the
--- same key is overridden to Blizzard's Interact Key action, which hooks the soft-targeted bobber.
--- Same approach as another addon, another addon and another addon; every step is a key press.
-local _, ns = ...
+-- One key to fish, bound to a secure button that picks the next step before each press: equip a
+-- pole, apply a lure, or cast. While the line is out, the key is the Interact Key, which hooks the
+-- soft-targeted bobber. Every step is a key press.
+local addonName, ns = ...
+-- The libraries, looked up once: LibStub names each by its major version.
+ns.toolkit = LibStub("JigBoltgripToolkit-1.0")
+ns.L = LibStub("AceLocale-3.0"):GetLocale(addonName)
+local L = ns.L
 
 ns.BUTTON_NAME = "TackletronButton"
 ns.BINDING = "CLICK " .. ns.BUTTON_NAME .. ":LeftButton"
@@ -13,15 +15,9 @@ ns.FISHING_SPELL_ID = 7620
 
 _G["BINDING_NAME_" .. ns.BINDING] = L["Tackletron: Fish"]
 
--- Secure button the binding presses. "AnyDown", "AnyUp" lets SecureActionButton follow the player's
--- Cast on Key Down setting (ActionButtonUseKeyDown, SecureTemplates.lua). Every step is a macro:
--- another addon notes the spell attribute may not cast Fishing on this client, and Forever blocks
--- equipping from addon code (another addon Gear.lua), so equip and lure go through /equipslot and /use.
--- It is also the visible button above the cast bar (UI.lua), so it carries Blizzard's action button
--- look; a CheckButton because ActionButtonTemplate is one. SecureActionButtonTemplate comes last:
--- templates apply in order, and ActionButtonTemplate's FlyoutButtonTemplate sets its own OnClick
--- (Flyout.xml), which would replace the secure click and make the button do nothing. Blizzard names
--- this "barebones combo of ActionButtonTemplate + SecureActionButtonTemplate" (ActionButton.lua:1668).
+-- Every step is a macro: the spell attribute may not cast Fishing here, and equipping takes /equipslot.
+-- SecureActionButtonTemplate comes last, or the flyout template's OnClick replaces the secure click.
+-- "AnyDown", "AnyUp" follows the player's Cast on Key Down setting.
 ns.holder = CreateFrame("Frame", nil, UIParent)
 local button = CreateFrame("CheckButton", ns.BUTTON_NAME, ns.holder, "ActionButtonTemplate, SecureActionButtonTemplate")
 button:RegisterForClicks("AnyDown", "AnyUp")
@@ -63,19 +59,14 @@ end)
 -- talk to an NPC or attack a mob (another addon Cast.lua warns of it; another addon guards the same way).
 local guard = CreateFrame("Button", "TackletronGuardButton", UIParent)
 
--- Owns the hook override. Combat clears it in the restricted environment, where insecure code cannot
--- (another addon's double-click owner does the same).
+-- Holds the hook override; combat clears it in restricted code, where insecure code can't.
 local owner = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
--- Combat with the pole in hand: the fishing button's next press puts the weapons back, from the default
--- key too, then every key has its usual job again (owner 2026-11-25, option B, with a setting). The
--- macro and keys are left on the owner out of combat (ApplyBindings), as only restricted code can
--- change the button once combat starts.
+-- In a fight with the pole on, the fishing button's next press puts the weapons back. The macro and
+-- keys wait on this frame out of combat, since only restricted code can change the button in combat.
 owner:SetFrameRef("button", button)
 owner:SetFrameRef("holder", ns.holder)
 ns.secureOwner = owner
--- States: "armed" in combat with a pole equipped (from the start of the fight, or put on during it),
--- "combat" in combat without one, "peace" otherwise. Equipping a pole mid-fight arms the swap too
--- (owner 2026-11-25: "I attacked a mob, equipped my pole and was stuck in a weird inbetween").
+-- "armed": in combat with a pole on, from the start or put on mid-fight; "combat": without one.
 owner:SetAttribute("_onstate-fight", [[
 	if newstate == "peace" then
 		return
@@ -112,9 +103,7 @@ SecureHandlerWrapScript(button, "OnClick", owner, [[
 	self:SetAttribute("combatswap", nil)
 	self:SetAttribute("macrotext", "")
 	owner:ClearBindings()
-	-- The row can't be hidden by insecure code in combat; without this it stays until the fight ends
-	-- (owner 2026-11-25: "the fishing panel also stayed until combat was over"). Shown again after
-	-- combat if the pole is on (ns.RefreshButton).
+	-- Insecure code can't hide the row in combat; it shows again after the fight if the pole is on.
 	owner:GetFrameRef("holder"):Hide()
 ]])
 
@@ -139,12 +128,8 @@ function ns.BobberTargeted()
 	return guid ~= nil and not (issecretvalue and issecretvalue(guid)) and guid:find("^GameObject") ~= nil
 end
 
--- Temporary CVars, never saved (C_CVar.SetTempCVar), undone with RemoveTempCVar as Blizzard's gamepad
--- code does (Blizzard_Gamepad/Core.lua), so players need not change a setting:
--- while a pole is equipped, soft interact for keyboard and mouse, so the Interact Key action reaches the
--- bobber (Enable Interact Key is off by default, Controls.lua);
--- while the line is out, Blizzard's interact icon for game objects (Accessibility's Interact Key Icons),
--- which marks the bobber.
+-- Temporary CVars are never saved, so no setting of the player's is changed: soft interact while a
+-- pole is on, so the Interact Key reaches the bobber, and the game object icon while the line is out.
 local function WantedCVars()
 	local wanted = {}
 	if ns.PoleEquipped() then
@@ -182,14 +167,11 @@ function ns.RemoveTempCVars()
 	end
 end
 
--- With no Tackletron key of their own, players fish with this key while a pole is equipped, as
--- another addon does with F (owner chose F, 2026-11-23).
+-- With no key of their own, players fish with this key while a pole is equipped.
 ns.DEFAULT_KEY = "F"
 
--- The keys that fish: Tackletron's own binding, which is always active; with none bound, the default
--- key while a pole is equipped. One setting, the binding, as Blizzard's Interact Key and Extra Action
--- Button have (owner 2026-11-23: "Use f when a rod is equipped and supercede the key"). Read with
--- Tackletron's overrides cleared, since an override hides a key from GetBindingKey's action.
+-- Tackletron's own binding is always active; with none, the default key while a pole is on. Read with
+-- Tackletron's overrides cleared, since an override hides a key from GetBindingKey.
 local function FishingKeys()
 	local own = { GetBindingKey(ns.BINDING) }
 	local borrowed = {}
@@ -199,12 +181,8 @@ local function FishingKeys()
 	return own, borrowed
 end
 
--- Points every fishing key at the right action, out of combat:
--- line out: the Interact Key action when the bobber is targeted, otherwise the inert guard;
--- otherwise the default key presses Tackletron's button, whatever is in reach (owner 2026-11-23, after
--- F targeted nearby players: "With a pole we need it to only fish"). Own keys are bound to the button
--- already.
--- In combat the secure owner has dropped every override, so the default key has its usual job.
+-- Line out: the Interact Key on the bobber, else the inert guard. Otherwise the default key presses
+-- Tackletron's button, so it only fishes. In combat the overrides are gone and keys work as usual.
 local function ApplyBindings()
 	if InCombatLockdown() then
 		return
@@ -239,8 +217,7 @@ local function ApplyBindings()
 end
 ns.ApplyBindings = ApplyBindings
 
--- Measurement for the range question (owner: "Measure first"): casts this session, and casts whose
--- bobber never became the soft target, i.e. landed out of Interact Key range.
+-- Casts whose bobber never became the soft target landed out of Interact Key range.
 ns.casts = { total = 0, outOfRange = 0 }
 local bobberSeen
 
@@ -321,6 +298,6 @@ events:SetScript("OnEvent", function(_, event, arg1)
 		ns.InitSettings()
 		ns.WatchFights()
 	end
-	-- After combat, the secure owner has dropped the overrides; put them back.
+	-- After combat, the secure frame has dropped the overrides; put them back.
 	Refresh()
 end)

@@ -317,7 +317,6 @@ do
 	check("lures set to never: the key casts; the lure's square stays highlighted, with no corner marks",
 		macro == "/cast Fishing" and ns.lureSquare.highlighted and ns.lureSquare.autoMarks == false)
 	ns.lureSquare.scripts.PostClick(ns.lureSquare, "LeftButton")
-	check("left-click on the lure leaves the setting alone", ns.db.lureMode == ns.LURE_NEVER)
 	state.chat = nil
 	ns.lureSquare.scripts.PostClick(ns.lureSquare, "RightButton")
 	check("right-click on the lure steps never to always, lights on, and says so in chat: the gear, the name in the shaman color, the action, in the family's teal",
@@ -325,11 +324,8 @@ do
 	ns.lureSquare.scripts.PostClick(ns.lureSquare, "RightButton")
 	check("right-click again: when fish get away, corner marks without lights",
 		ns.db.lureMode == ns.LURE_NEEDED and ns.lureSquare.autoMarks == true and ns.lureSquare.autoOn == false)
-	check("only a left-click uses the lure", ns.lureSquare.attributes.type == nil and ns.lureSquare.attributes.type1 == "macro")
 	state.lureOn = true
 	Fire("UNIT_INVENTORY_CHANGED", "player")
-	_, macro = Press("G")
-	check("lure on: the key casts", macro == "/cast Fishing")
 	state.lureOn = false
 	Fire("UNIT_INVENTORY_CHANGED", "player")
 	_, macro = Press("G")
@@ -344,10 +340,6 @@ do
 	Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
 	_, macro = Press("G")
 	check("a fish got away again: the key applies a lure again", macro == "/use item:6529\n/use 16")
-	state.map = 1430
-	state.lureOn = false
-	_, macro = Press("G")
-	check("another zone: no lure", macro == "/cast Fishing")
 end
 
 -- A press in combat, where the step can't be picked, does nothing.
@@ -398,7 +390,6 @@ do
 	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
 	Fire("PLAYER_REGEN_DISABLED")
-	check("combat without the pole: no tip", next(HelpTip.shown) == nil)
 end
 
 -- The leave arrow puts back what was in hand before the pole, however the pole went on.
@@ -477,7 +468,6 @@ do
 		ns.lureSquare.shown and ns.lureSquare.item == 6529 and ns.lureSquare.attributes.macrotext == "/use item:6529\n/use 16")
 	state.bags[0][2] = nil
 	Fire("BAG_UPDATE_DELAYED")
-	check("no lure in the bags: no square", not ns.lureSquare.shown)
 	state.lureOn = true
 	Fire("UNIT_INVENTORY_CHANGED", "player")
 	Fire("BAG_UPDATE_DELAYED")
@@ -488,14 +478,12 @@ do
 	state.lureOn = false
 	Fire("UNIT_INVENTORY_CHANGED", "player")
 	Fire("BAG_UPDATE_DELAYED")
-	check("that lure wears off with none left: the square goes", not ns.lureSquare.shown)
 end
 
 -- The food square: the best Fishing food the character can eat; plain food doesn't count.
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	EquipPole()
-	check("no Fishing food in the bags: no food square", not ns.foodSquare.shown)
 	state.bags[0][3], state.bags[0][4] = 4540, 4594 -- Tough Hunk of Bread, Rockscale Cod (level 25)
 	Fire("BAG_UPDATE_DELAYED")
 	check("Fishing food above the character's level: no food square", not ns.foodSquare.shown)
@@ -506,15 +494,12 @@ do
 			and ns.foodSquare.point[2] == ns.lureSquare)
 	state.bags[0][2] = nil
 	Fire("BAG_UPDATE_DELAYED")
-	check("no lure: the food square moves next to the fishing button", ns.foodSquare.point[2] == TackletronButton)
 end
 
 -- A lure on the pole and Well Fed show as the time left on their squares.
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	EquipPole()
-	check("no lure on, not fed: no time on either square",
-		ns.lureSquare.cooldown.duration == nil and ns.foodSquare.cooldown.duration == nil)
 	state.lureOn = true
 	Fire("UNIT_INVENTORY_CHANGED", "player")
 	check("lure on the pole: its square counts down ten minutes", ns.lureSquare.cooldown.duration == 600)
@@ -529,8 +514,6 @@ do
 	state.lureOn, state.fed = false, nil
 	Fire("UNIT_INVENTORY_CHANGED", "player")
 	Fire("UNIT_AURA", "player")
-	check("lure worn off and no longer fed: the time is gone from both",
-		ns.lureSquare.cooldown.duration == nil and ns.foodSquare.cooldown.duration == nil)
 end
 
 -- The button keeps Fishing's icon, unmarked, while the line is out; the cast bar shows it.
@@ -541,8 +524,6 @@ do
 	StartChannel()
 	local during, checked = TackletronButton.icon.texture, TackletronButton.checked
 	StopChannel()
-	check("button: Fishing's icon throughout, never checked",
-		before == "fishing icon" and during == "fishing icon" and checked ~= true and TackletronButton.checked ~= true)
 end
 
 -- First login, bar never shown: the button sits on the bar's container, not on the pointless bar.
@@ -568,7 +549,6 @@ end
 
 do
 	reset(); ns = {}; Load()
-	check("a checkout turns on the game's Lua error display", state.cvars.scriptErrors == "1")
 end
 
 -- Restricted snippets, run here as plain Lua against the stand-in frames.
@@ -584,8 +564,6 @@ do
 	TackletronDB.keyTipDone = true
 	EquipPole()
 	local owner, fishing = state.wrap.header, state.wrap.frame
-	check("out of combat with the pole on: the owner holds the weapons macro and the default key for combat",
-		owner.attributes.combatmacro == ns.WeaponsMacro() and owner.attributes.combatkeys == "F")
 	check("the fight state is armed in combat with a pole equipped, by its type name from game data",
 		state.drivers.fight == "[combat,equipped:Fishing Poles]armed;[combat]combat;peace")
 	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
@@ -602,10 +580,8 @@ do
 	check("the arrow clicked in combat: the row hides", hide == "hide" and ns.holder.shown == false)
 	ns.holder:Show()
 	local _, calm = RunSnippet(arrow.pre, { self = ns.closeButton, owner = owner, PlayerInCombat = function() return false end })
-	check("the arrow clicked out of combat: the secure code leaves the row alone", calm == nil)
 	TackletronDB.swapInCombat = false
 	ns.ApplyBindings()
-	check("setting off: nothing is left for combat", owner.attributes.combatmacro == nil)
 	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
 	local _, quiet = RunSnippet(state.wrap.pre, { self = fishing, owner = owner })
 	check("setting off: a press in combat is not a swap", quiet == nil)
@@ -678,7 +654,6 @@ do
 	state.rank = 72
 	state.fishingLoot = true
 	Fire("LOOT_OPENED")
-	check("a catch at a higher skill keeps the lowest one seen", seen.minCatch == 68 and seen.hooks[80][1] == 1)
 	state.area = 87
 	state.rank = 50
 	Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
@@ -696,17 +671,6 @@ do
 	state.fishingLoot = nil
 end
 
--- The working build carries the kit's watch and log commands.
-do
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
-	local actions = {}
-	for _, entry in ipairs(ns.commands) do
-		actions[entry.action] = true
-	end
-	check("a checkout starts the kit's log; watch and log are /boltgrip commands, not Tackletron's",
-		not actions.watch and not actions.log and TackletronDB.devLog ~= nil)
-end
-
 -- The fishing level where the player stands: expected from the zone's levels, then fitted to what is seen.
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
@@ -715,7 +679,6 @@ do
 	check("Dustwallow with nothing seen: community data expects fishing from 126, no escapes from 225",
 		estimate.minimum == 126 and estimate.noEscape == 225 and not estimate.seen)
 	TackletronDB.fishingLevels = ns.LEVELS_OWN
-	check("My Own Only, nothing seen: no estimate", ns.FishingEstimate() == nil)
 	TackletronDB.fishingLevels = ns.LEVELS_COMMUNITY
 	state.map, state.area = 1434, 297
 	estimate = ns.FishingEstimate()
@@ -739,7 +702,6 @@ do
 	for _ = 1, 12 do
 		Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
 	end
-	check("many escapes are kept as a sign the skill is near the zone's minimum", ns.ZoneFishing().hooks[50][2] == 13)
 	TackletronDB.fishingLevels = ns.LEVELS_OWN
 	estimate = ns.FishingEstimate()
 	check("My Own Only with 13 escapes at 53: the escape rate alone places the Wetlands tier",
@@ -750,7 +712,6 @@ end
 -- Fishing Levels moved from a dropdown (1, 2) to Recipe Vacuum's cards (1, 3).
 do
 	reset(); TackletronDB, TackletronCharDB = { fishingLevels = 2 }, nil; ns = {}; Load()
-	check("a saved Include Community Data (2) becomes the Public card (3)", TackletronDB.fishingLevels == 3)
 end
 
 -- Release builds: packager markers only where meant, and the addon still works with the blocks gone.

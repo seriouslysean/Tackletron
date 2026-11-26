@@ -1,10 +1,8 @@
 local _, ns = ...
-local L = LibStub("AceLocale-3.0"):GetLocale("Tackletron")
+local L = ns.L
 
--- Every chat line Tackletron says, as a noise and a report: the library prints "Boltgrip's Tackletron
--- <noise>. <report>" (lib:Say). Read the toolkit's docs/standards.md, "Voice", before adding one. The
--- noise has no end mark; each beat of the report ends in "!". Owner 2026-11-25: "Boltgrip's Tackletron
--- starts whirring and beeping. Hostile contact detected! Pole retraction functionality engaged."
+-- Every chat line as a noise and a report; the library prints "Boltgrip's Tackletron <noise>. <report>".
+-- The noise has no end mark; each beat of the report ends in "!".
 ns.voice = {
 	-- The lure setting, by ns.LURE_ALWAYS, ns.LURE_NEEDED, ns.LURE_NEVER; a setting change ends with its
 	-- plain effect.
@@ -21,13 +19,13 @@ ns.voice = {
 }
 
 function ns.Say(line)
-	LibStub("JigBoltgripToolkit-1.0"):Say(ns.module, line.noise, line.report)
+	ns.toolkit:Say(ns.module, line.noise, line.report)
 end
 
 -- A line in the working build's log while it is logging, nothing in a release (toolkit lib:Trace):
 -- what Tackletron decided and why, for reading back after a test.
 function ns.Trace(line)
 	if ns.module then
-		LibStub("JigBoltgripToolkit-1.0"):Trace(ns.module, line)
+		ns.toolkit:Trace(ns.module, line)
 	end
 end

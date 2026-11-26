@@ -1,9 +1,9 @@
 -- Troubleshooting commands. Shipped in every build and listed in the chat help, not on the settings page
-local L = LibStub("AceLocale-3.0"):GetLocale("Tackletron")
 -- (as other addons list theirs). Nothing runs until a command does.
 local addonName, ns = ...
+local L = ns.L
 
-local toolkit = LibStub("JigBoltgripToolkit-1.0")
+local toolkit = ns.toolkit
 
 --@debug@
 -- A checkout turns on the toolkit's working-build helpers: Lua error popups and a line naming any
@@ -38,9 +38,8 @@ local function Status()
 	toolkit:ShowText("Tackletron status: select all, then copy", table.concat(lines, "\n"))
 end
 
--- Temporary research aid (owner 2026-11-23: "we need to research a way to get it"): what the client
--- reports for each usable consumable in the bags, to find game data that marks a lure or a Fishing
--- food without a list. Remove once detection is settled.
+-- What the client reports for each usable consumable in the bags, to find game data that marks a lure
+-- or Fishing food. Remove once detection is settled.
 local function Fields(value)
 	local parts = {}
 	for key, field in pairs(value) do

@@ -1,10 +1,8 @@
 -- While a pole is equipped, the key's button shows above the player's cast bar, with Fishing's
-local L = LibStub("AceLocale-3.0"):GetLocale("Tackletron")
--- icon and the key on it, the way action buttons show theirs (ActionButton.lua UpdateHotkeys). It sits
--- where the cast bar appears, so it follows wherever Edit Mode puts the bar. The leave arrow beside it puts the remembered weapons back.
--- The button and leave arrow are secure, so showing and hiding waits until combat ends. A first-time
--- tip names the key.
+-- icon and its key, as action buttons show theirs. It sits where the cast bar appears; the leave arrow
+-- beside it puts the weapons back. Secure frames, so showing and hiding waits for combat to end.
 local _, ns = ...
+local L = ns.L
 
 -- Gap between the cast bar and the button.
 local CAST_BAR_GAP = 12
@@ -14,14 +12,8 @@ holder:SetSize(button:GetSize())
 holder:Hide()
 button:SetAllPoints(holder)
 
--- In its default spot the cast bar is one of Blizzard's bottom managed frames: the container places it
--- only while it shows and lets it go when it hides (ManagedFrameSystem.lua AddManagedFrame and
--- RemoveManagedFrame), so anchoring to it made the button jump after every cast. Instead the button is
--- pinned where the bar appears: read each time the bar shows, after Blizzard's layout (HookScript runs
--- after the bar's own OnShow), and saved so the next login starts there. Until the first cast ever,
--- it sits on top of the container the bar shows in (its layoutParent): a hidden managed bar has no
--- points, so anything anchored to it isn't drawn (owner: "On reload with the pole equipped the frame
--- is gone").
+-- The managed cast bar has no position while hidden, so the row is pinned where the bar appears: read
+-- each time it shows, saved per character, and placed on the bar's container until the first cast.
 local function Place()
 	local spot = ns.charDB and ns.charDB.castBarSpot
 	local bar = PlayerCastingBarFrame
@@ -107,14 +99,10 @@ button:SetScript("OnEnter", function(self)
 end)
 button:SetScript("OnLeave", GameTooltip_Hide)
 
--- Blizzard's leave button, the red arrow that leaves a vehicle or taxi (VehicleLeaveButton.xml: same
--- size, textures and highlight), beside the fishing button; secure so its click can equip (owner
--- 2026-11-23: "The x is weird in the icon", chose "Leave-vehicle arrow").
+-- Blizzard's leave-vehicle arrow, secure so its click can equip.
 local TEX = { 0.140625, 0.859375, 0.140625, 0.859375 }
 local close = CreateFrame("Button", "TackletronPutBackButton", holder, "SecureActionButtonTemplate")
--- Centered on the button: lining up the bottoms left the smaller arrow sitting low (owner's
--- screenshot, "It's not aligned"). Anchored to the button itself, a frame: a protected frame cannot
--- anchor to a texture such as the button's icon ("Cannot anchor protected frames to regions").
+-- Centered on the button, anchored to the frame: a protected frame can't anchor to a texture.
 close:SetPoint("LEFT", button, "RIGHT", 6, 0)
 close:SetSize(32, 32)
 close:SetNormalTexture("Interface\\Vehicles\\UI-Vehicles-Button-Exit-Up")
@@ -136,8 +124,7 @@ close:RegisterForClicks("AnyUp")
 close:SetAttribute("useOnKeyDown", false)
 close:SetAttribute("type", "macro")
 ns.closeButton = close
--- In combat the row is hidden by the secure owner once the arrow is clicked (Core.lua), as insecure code
--- can't hide it until the fight ends.
+-- Insecure code can't hide the row in combat, so the arrow's click hides it through secure code.
 SecureHandlerWrapScript(close, "OnClick", ns.secureOwner, [[
 	if PlayerInCombat() then
 		return nil, "hide"
@@ -159,11 +146,8 @@ close:SetScript("PostClick", function()
 	end
 end)
 
--- Small action buttons left of the fishing button for the best lure and the best Fishing food in the
--- bags, each with its count, shown when there is one (owner 2026-11-23: "show the highest bait in s
--- square if you have some, snd the food"). Clicking uses the item, whether or not it is needed; the
--- key never eats, since eating means sitting for ten seconds. Anchored frame to frame: a protected
--- frame cannot anchor to a texture.
+-- Squares for the best lure and Fishing food in the bags, with their counts. A click uses the item;
+-- the key never eats, since eating means sitting.
 local SQUARE_SCALE = 0.7
 local SQUARE_GAP = 8
 
@@ -191,10 +175,8 @@ end
 local lureSquare, foodSquare = ItemSquare(), ItemSquare()
 ns.lureSquare, ns.foodSquare = lureSquare, foodSquare
 
--- Right-click the lure steps through when the key uses it: always, when fish get away, never. Shown
--- the way the pet bar shows autocast (PetActionBar.lua, the template's own AutoCastOverlay): corner
--- marks while the key may use it, circling lights for always. The change is said in chat (Voice.lua).
--- Left-click still uses the lure.
+-- Right-click steps through when the key uses the lure, shown as the pet bar shows autocast: corner
+-- marks while it may, circling lights for always. Left-click uses the lure.
 local LURE_CHANGE_HINT = L["Right-click to change."]
 local LURE_ON_POLE = L["Lure on your fishing pole"]
 
@@ -225,14 +207,8 @@ lureSquare:HookScript("OnEnter", function(self)
 	end
 end)
 
--- Out of combat only: the squares are secure. Macros are kept filled in, so they still work in combat.
--- Each shown square sits left of the one before it, the lure nearest the fishing button.
--- The lure square also stays while a lure is on the pole and none is left in the bags, so its time left
--- and the lure setting stay in reach (owner 2026-11-25: "The bauble used my last one, so I don't see a
--- timeout"). It is then dimmed with a count of 0, as an action button shows an item you have run out of
--- (ActionButton.lua, icon vertex color 0.4). Its icon is the enchantment's own, as the buff frame shows
--- it (owner 2026-11-25: "the icon shows as a buff, and can be matched to the pole"); a stand-in lure's
--- icon if the client gives none.
+-- Out of combat only, since the squares are secure. The lure square also stays while a lure is on the
+-- pole and none is in the bags, dimmed at 0 like an action button out of items, with the buff's icon.
 local UNUSABLE_SHADE = 0.4
 local PLACEHOLDER_LURE = 6529 -- Shiny Bauble: its icon only
 
@@ -271,10 +247,8 @@ local function UpdateSquares()
 	end
 end
 
--- A lure on the pole or Well Fed from Fishing food shows on its square as the time left: the action
--- button's own cooldown sweep and countdown (owner 2026-11-23: "We should probably show the buff is
--- applied somehow? Same with the lure"). The client gives a lure's time left but not its length, so the
--- sweep starts from when the lure is first seen.
+-- Time left on a lure or Well Fed, as the action button's own sweep. The client gives a lure's time
+-- left but not its length, so the sweep starts when the lure is first seen.
 local lureStart, lureLength, lureEnd
 
 local function UpdateActive()
@@ -302,10 +276,8 @@ local function UpdateActive()
 	end
 end
 
--- The first time a pole is in hand: one Blizzard tutorial tip on the button, naming the key that
--- fishes, so F is never taken over unannounced. Shown until the player closes it or opens the options
--- by right-clicking. A plain white sentence, worded like Blizzard's own tips ("Right-click to favorite a
--- toy. Favorite toys are pinned to the first page.", the Toy Box's).
+-- The first time a pole is in hand, one tutorial tip names the key that fishes, so F is never taken
+-- over unannounced.
 local KEY_TIP = L["Press %s to fish. Right-click this icon to change the key."]
 local shownTip
 
@@ -318,8 +290,7 @@ local function UpdateKeyTip()
 	end
 	if text and not shownTip then
 		shownTip = text
-		-- A frame later: shown during login, the tip measured its text before the font was ready and
-		-- cut off the last line (owner's screenshot).
+		-- A frame later, so the tip measures its text after the font is ready.
 		RunNextFrame(function()
 			if shownTip == text then
 				HelpTip:Show(button, {
@@ -335,10 +306,8 @@ local function UpdateKeyTip()
 	end
 end
 
--- Combat with the pole still in hand: one tip on the leave arrow, which still works in combat (owner
--- 2026-11-23, in game: "Swapping in combat works, we need to notify though, maybe with the tip on
--- exit?"). Shown while combat lasts and the pole is on; gone when either ends. HelpTip frames are not
--- protected, so they may show and hide in combat.
+-- In a fight with the pole on, a tip on the leave arrow, which works in combat. HelpTip frames aren't
+-- protected, so it may show and hide in combat.
 local COMBAT_TIP = L["Your fishing pole is equipped. Click here to put your weapons back."]
 local COMBAT_TIP_KEY = L["Your fishing pole is equipped. Press %s or click here to put your weapons back."]
 local inCombat, combatTipShown, combatSaid, autoSwapped = false, false, false, false
@@ -351,13 +320,11 @@ end
 
 local function UpdateCombatTip()
 	local poleInFight = inCombat and not ns.dismissed and ns.PoleEquipped() and ns.WeaponsMacro() ~= nil
-	-- Once the weapons have gone back mid-fight, by key or arrow, the player knows how; the tip stops
-	-- for good, as the game's tutorial tips do (owner 2026-11-25: "Until you've used it").
+	-- Once the weapons have gone back mid-fight, the player knows how; the tip stops for good.
 	if inCombat and combatTipShown and not autoSwapped and not ns.PoleEquipped() then
 		ns.db.combatTipDone = true
 	end
-	-- Said once per combat; the tip can come back in the same fight if the pole goes on again (owner
-	-- 2026-11-25: "should we also have the bot alert in chat ... only once per combat").
+	-- Said once per fight; the tip may come back if the pole goes on again.
 	if poleInFight and not combatSaid then
 		combatSaid = true
 		ns.Say(ns.db.swapInCombat and ns.voice.combatSwap or ns.voice.combat)
@@ -379,19 +346,15 @@ local function UpdateCombatTip()
 end
 
 function ns.RefreshButton()
-	-- Always Fishing's icon, unmarked: the line being out shows only on the cast bar below (owner chose
-	-- "Nothing").
+	-- Always Fishing's icon; the cast bar shows the line is out.
 	button.icon:SetTexture(C_Spell.GetSpellTexture(ns.FISHING_SPELL_ID))
 	-- Dimmed as an action button shows what can't be used (ActionButton.lua, 0.4), when the player's
 	-- skill is below this zone's fishing level, expected or seen.
 	local estimate, skill = ns.FishingEstimate(), ns.EffectiveSkill()
 	local shade = estimate and skill and skill < estimate.minimum and 0.4 or 1
 	button.icon:SetVertexColor(shade, shade, shade)
-	-- A needed lure is marked on its own square, with the template's steady NewActionTexture frame, which
-	-- Blizzard shows on a newly added action (ActionButton.lua UpdateHighlightMark); not the animated
-	-- spell alert (owner 2026-11-23: "The glow is pretty annoying though, can it just be highlighted",
-	-- then "we need the bauble to glow when it's needed, and then auto apply based on the setting").
-	-- Marked whether or not the key applies lures; the setting only decides that.
+	-- A needed lure gets the template's steady "new" frame, not the animated alert. Marked whether or not
+	-- the key applies lures; the setting only decides that.
 	lureSquare.NewActionTexture:SetShown(not ns.LureOn() and (ns.ZoneNeedsLure() or ns.db.lureMode == ns.LURE_ALWAYS))
 	lureSquare.AutoCastOverlay:SetShown(ns.db.lureMode ~= ns.LURE_NEVER)
 	lureSquare.AutoCastOverlay:ShowAutoCastEnabled(ns.db.lureMode == ns.LURE_ALWAYS)
@@ -409,8 +372,7 @@ function ns.RefreshButton()
 		ns.dismissed = nil
 	end
 	UpdateSquares()
-	-- An automatic swap lands after combat lockdown starts, when the row can no longer be hidden; hide
-	-- it now, while it still can be (owner 2026-11-25: "it left the fishing window open still"). It
+	-- An automatic swap lands after lockdown starts, when the row can't be hidden; hide it now. It
 	-- comes back after the fight if the pole is still on.
 	holder:SetShown(ns.PoleEquipped() and not ns.dismissed and not autoSwapped)
 	UpdateKeyTip()

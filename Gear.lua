@@ -13,11 +13,8 @@ local LURES = {
 	{ id = 6529, bonus = 25, req = 1 }, -- Shiny Bauble
 }
 
--- Zones (uiMapID) where a fish got away since the last lure went on. One lure answers it: the mark is
--- cleared when a lure lands on the pole, so after it wears off nothing is suggested until a fish gets
--- away again (owner 2026-11-23: "add one once when we see the error and wait for the trigger again").
--- A fish that gets away with a lure on marks the zone again, so the next lure is suggested when this
--- one wears off. Kept for the session only.
+-- Zones where a fish got away since the last lure went on. A lure landing clears them, so a worn-off
+-- lure is replaced only after another escape. Kept for the session only.
 local needsLure = {}
 
 local function IsPole(itemID)
@@ -81,13 +78,8 @@ function ns.ZoneNeedsLure()
 	return zone ~= nil and needsLure[zone] or false
 end
 
--- Food that raises Fishing, best first: bonus = Fishing gained, level = level needed to eat it. No API
--- says what a food's buff gives, and its use text can't be matched across languages (owner 2026-11-23:
--- "That doesn't work for locales, we need to use game data"), so the list comes from Blizzard's data
--- tables for build 1.60.1.71037 (wago.tools DB2): SpellEffect rows with the skill aura (30) on Fishing
--- (356) give the Well Fed buff 1249521; the use spells that trigger it, through ItemEffect and
--- ItemXItemEffect, give the items; levels from ItemSparse. Amounts are the ones the owner's client
--- printed for the same six items.
+-- Food that raises Fishing, best first. No API says what a food gives, so the list comes from the
+-- game's data tables (docs/data.md); bonus is Fishing gained, level the level needed to eat it.
 local FOODS = {
 	{ id = 13930, bonus = 18, level = 35 }, -- Filet of Redgill
 	{ id = 8957, bonus = 18, level = 45 }, -- Spinefin Halibut
@@ -147,8 +139,7 @@ function ns.NextStep()
 end
 
 -- Remember the weapons in hand whenever no pole is, so the leave arrow can put them back however the
--- pole went on, by the key or by hand (another addon re-equips either way; owner: "open a frame and
--- on close will the gear again").
+-- pole went on.
 local function RememberWeapons()
 	if ns.charDB and not ns.PoleEquipped() then
 		ns.charDB.weapons = {
@@ -169,12 +160,8 @@ equipment:SetScript("OnEvent", function(_, event, slot)
 	end
 end)
 
--- Combat with the pole on: put the weapons back with no key press, in the moment before combat lockdown
--- starts, when the game still allows an addon to equip weapons ("Combat lockdown begins after the
--- PLAYER_REGEN_DISABLED event fires", warcraft.wiki.gg API_InCombatLockdown). Classic Fishing
--- Companion, another addon Utilities and fishingkit-reworked do the same; the "item:ID" form is the
--- one fishingkit-reworked found to work in combat. Not while the line is out, where the swap would cut
--- the cast; the fishing key still swaps then (Core.lua). Owner 2026-11-25: "Auto swap, key as fallback".
+-- Before combat lockdown starts, addon code may still equip weapons, so they go back with no press.
+-- Not while the line is out, where it would cut the cast; the fishing key swaps then.
 -- Returns true when it asked for the swap.
 function ns.AutoSwapWeapons()
 	local weapons = ns.charDB.weapons
@@ -249,9 +236,8 @@ events:SetScript("OnEvent", function(_, event, _, message)
 	if issecretvalue and issecretvalue(message) then
 		return
 	end
-	-- Forever refuses the cast below a zone's minimum with the game's "Skill not high enough"
-	-- (SPELL_FAILED_LOW_CASTLEVEL, no number in it; seen 2026-11-25 at Theramore Isle, skill 28+25),
-	-- where the emulators let the cast land. With the pole on, that is the fishing cast.
+	-- Below a zone's minimum the game refuses the cast with "Skill not high enough"; with the pole on,
+	-- that is the fishing cast.
 	if SPELL_FAILED_LOW_CASTLEVEL and message == SPELL_FAILED_LOW_CASTLEVEL and ns.PoleEquipped() then
 		ns.RecordRefusal()
 		return
@@ -260,8 +246,7 @@ events:SetScript("OnEvent", function(_, event, _, message)
 		ns.RecordHook(false)
 		local zone = ZoneID()
 		if zone then
-			-- Said once, when the mark is new, and only where the next press changes: the setting is
-			-- When a Fish Gets Away and a lure is in the bags (owner 2026-11-25).
+			-- Said once, and only where the next press changes: lures set to When a Fish Gets Away, one in bags.
 			local announce = not needsLure[zone] and ns.db.lureMode == ns.LURE_NEEDED and not ns.LureOn()
 				and ns.FindLure() ~= nil
 			needsLure[zone] = true

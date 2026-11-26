@@ -42,6 +42,7 @@ How every toolkit addon is written: the toolkit library's `docs/standards.md` (`
 | File | What it holds |
 |---|---|
 | `docs/client-notes.md` | What the client does, as seen in game or read in Blizzard's source |
+| `docs/decisions.md` | Why the code is the way it is: the owner's words and dates, moved out of comments |
 | `docs/data.md` | The lure and food tables, the queries behind them, and the open work to drop them |
 | `docs/development.md` | Install, commands, temporary code, prior art |
 

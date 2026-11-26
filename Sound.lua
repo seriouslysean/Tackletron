@@ -1,10 +1,8 @@
--- While a pole is equipped, music, ambience and dialog play lower, so the bobber's splash stands out.
--- The splash is a sound effect, which no setting can single out; lowering the rest is what Forever
--- Fishing, another addon and another addon do. Temporary CVars are never saved (C_CVar.SetTempCVar), so a
--- crash or disconnect can't leave saved volumes lowered.
+-- While a pole is on, music, ambience and dialog play lower so the splash stands out; no setting can
+-- single out the splash. Temporary CVars are never saved, so a crash can't leave volumes lowered.
 local _, ns = ...
 
--- Share of each volume kept while fishing (owner: "Lower, not mute").
+-- Share of each volume kept while fishing: lower, not muted.
 local QUIET_SHARE = 0.2
 local QUIET_CVARS = { "Sound_MusicVolume", "Sound_AmbienceVolume", "Sound_DialogVolume" }
 
@@ -43,8 +41,7 @@ function ns.UpdateSound()
 	end
 end
 
--- Not during combat lockdown: CVar changes from addon code then are a likely source of taint for
--- Blizzard's action bars (standards review 2026-11-25); they wait for the fight to end.
+-- Not during combat lockdown: CVar changes from addon code then can taint Blizzard's action bars.
 local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")

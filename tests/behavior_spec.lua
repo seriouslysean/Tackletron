@@ -131,18 +131,31 @@ CreateKeybindingEntryInitializer = inert
 -- The client runs ADDON_LOADED callbacks once every file has loaded, in no promised order: run them
 -- last, newest first, so no callback can lean on another's having run.
 EventUtil = { ContinueOnAddOnLoaded = function(addon, fn)
-	if addon == "Tackletron" then
+	if addon == "Tackletron" or addon == "Blizzard_Gamepad" or addon == "Blizzard_GamepadSharedUtility" then
 		table.insert(state.loaded, 1, fn)
 	end
 end }
 MinimalSliderWithSteppersMixin = { Label = { Right = 1 } }
-hooksecurefunc = function() end
+-- Runs the hook after the original, as the client does. The originals are kept across reloads so
+-- hooks from earlier loads don't pile up.
+local unhooked = {}
+hooksecurefunc = function(tbl, name, fn)
+	if type(tbl) ~= "table" then
+		return
+	end
+	unhooked[tbl] = unhooked[tbl] or {}
+	unhooked[tbl][name] = unhooked[tbl][name] or tbl[name]
+	local original = unhooked[tbl][name]
+	tbl[name] = function(...) original(...); fn(...) end
+end
 GamepadMode = {
 	IsLeftModifierDown = function() return false end,
 	IsRightModifierDown = function() return state.rightTrigger or false end,
+	OnCrossBarModifierChanged = function() end,
 }
 GamepadSharedUtility = { InputBindingManager = {
 	IsOnlyCoreBindingSetActive = function() return not state.padMenu end,
+	AddBindingSet = function() end, RemoveSet = function() end, ClearBindings = function() end,
 } }
 GetPhysicalScreenSize = function() return 1280, 800 end
 C_GamePad = { IsEnabled = function() return state.gamepad or false end, GetActiveDeviceID = function() return 1 end }
@@ -818,14 +831,32 @@ do
 	state.units = nil
 	Fire("PLAYER_TARGET_CHANGED")
 	check("nothing to loot, use or attack: the Interact button fishes", KeyAction("PAD3") == "CLICK TackletronButton")
+	check("the left trigger's chord is never taken, so it reaches the left bar", state.overrides["SHIFT-PAD3"] == nil)
 	state.rightTrigger = true
-	ns.ApplyBindings()
-	check("a bar trigger held: the button goes back to the gamepad bar, so that bar's slot fires", KeyAction("PAD3") == nil)
+	GamepadMode.OnCrossBarModifierChanged("right", true)
+	check("a bar trigger pressed: Tackletron lets go of the button, so that bar's slot fires",
+		state.overrides.PAD3 == nil)
 	state.rightTrigger = false
-	ns.ApplyBindings()
+	GamepadMode.OnCrossBarModifierChanged("right", false)
 	check("trigger released: the button fishes again", KeyAction("PAD3") == "CLICK TackletronButton")
 	state.padMenu = true
-	ns.ApplyBindings()
-	check("a gamepad menu open: the Interact button is left to it", KeyAction("PAD3") == nil)
+	GamepadSharedUtility.InputBindingManager:AddBindingSet()
+	FlushFrame()
+	check("a gamepad menu opens: Tackletron lets go of the button", state.overrides.PAD3 == nil)
+	state.padMenu = false
+	GamepadSharedUtility.InputBindingManager:RemoveSet()
+	FlushFrame()
+	state.units = { target = "enemy" }
+	Fire("PLAYER_TARGET_CHANGED")
+	local owner = state.wrap.header
+	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
+	check("a fight starts with an enemy targeted: the button still puts the weapons back once",
+		owner.bindings.PAD3 == state.wrap.frame)
+	state.units = nil
+	state.bindings.PAD4 = "CLICK TackletronButton:LeftButton"
+	Fire("UPDATE_BINDINGS")
+	owner.bindings = {}
+	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
+	check("a fight starts with an own pad key: that key puts the weapons back", owner.bindings.PAD4 == state.wrap.frame)
 end
 

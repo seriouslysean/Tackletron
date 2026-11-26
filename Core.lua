@@ -233,17 +233,6 @@ local function InteractKeys()
 end
 
 local interactBusy
-local function BorrowedKeys()
-	local keys, isInteract = InteractKeys()
-	interactBusy = InteractBusy()
-	if isInteract and interactBusy then
-		return {}
-	end
-	if GamepadStyle() and (GamepadMenuOpen() or BarTriggerHeld() or C_AddOns.IsAddOnLoaded("ConsolePort")) then
-		return {}
-	end
-	return keys
-end
 
 -- The key that fishes when the player has set none, as the game shows it.
 function ns.DefaultKeyText()
@@ -251,15 +240,21 @@ function ns.DefaultKeyText()
 	return key and GetBindingText(key, 1) or NOT_BOUND
 end
 
--- Tackletron's own binding is always active; with none, the default key while a pole is on. Read with
--- Tackletron's overrides cleared, since an override hides a key from GetBindingKey.
+-- Tackletron's own binding is always active; with none, Interact while a pole is on and it is free.
+-- The fight's swap press is armed on these keys whatever Interact holds at the time, and on a pad on
+-- the player's own keys too. Read with the overrides cleared, which hide keys from GetBindingKey.
 local function FishingKeys()
 	local own = { GetBindingKey(ns.BINDING) }
-	local borrowed = {}
-	if #own == 0 and ns.PoleEquipped() then
-		borrowed = BorrowedKeys()
+	if #own > 0 then
+		return own, {}, GamepadStyle() and own or {}
 	end
-	return own, borrowed
+	if not ns.PoleEquipped() or (GamepadStyle() and C_AddOns.IsAddOnLoaded("ConsolePort")) then
+		return own, {}, {}
+	end
+	local keys, isInteract = InteractKeys()
+	interactBusy = InteractBusy()
+	local taken = (isInteract and interactBusy) or (GamepadStyle() and (GamepadMenuOpen() or BarTriggerHeld()))
+	return own, taken and {} or keys, keys
 end
 
 -- Line out: the Interact Key on the bobber, else the inert guard. Otherwise the default key presses
@@ -270,11 +265,11 @@ local function ApplyBindings()
 	end
 	ClearOverrideBindings(owner)
 	UpdateCVars()
-	local own, borrowed = FishingKeys()
+	local own, borrowed, combat = FishingKeys()
 	-- Kept ready even without a pole on, since one can be put on mid-fight.
 	local swap = ns.db.swapInCombat and ns.WeaponsMacro() or nil
 	owner:SetAttribute("combatmacro", swap)
-	owner:SetAttribute("combatkeys", swap and table.concat(borrowed, " ") or nil)
+	owner:SetAttribute("combatkeys", swap and table.concat(combat, " ") or nil)
 	button:SetAttribute("combatswap", nil)
 	ns.ownKeys = table.concat(own, " ")
 	-- The key shown on the button and checked for the first-time tip, kept while overrides hide it.
@@ -375,7 +370,7 @@ events:SetScript("OnEvent", function(_, event, arg1)
 	-- answer changes.
 	if event:find("^PLAYER_SOFT_") or event == "PLAYER_TARGET_CHANGED" or event == "UPDATE_MOUSEOVER_UNIT"
 		or event == "PET_ORDER_MOVE_TO_PENDING_CHANGED" then
-		if not ns.hooking and ns.PoleEquipped() and InteractBusy() ~= interactBusy then
+		if not ns.hooking and ns.ownKeys == "" and ns.PoleEquipped() and InteractBusy() ~= interactBusy then
 			ApplyBindings()
 		end
 		return

@@ -123,7 +123,12 @@ end
 
 local function IsFishingChannel()
 	local _, _, _, _, _, _, _, spellID = UnitChannelInfo("player")
-	return spellID ~= nil and C_Spell.GetSpellName(spellID) == fishingName
+	-- The channel can be secret where spell casts are restricted (UnitChannelInfo,
+	-- SecretWhenUnitSpellCastRestricted); then it can't be read, and is taken as not fishing.
+	if spellID == nil or (issecretvalue and issecretvalue(spellID)) then
+		return false
+	end
+	return C_Spell.GetSpellName(spellID) == fishingName
 end
 
 -- The bobber is a game object. Its GUID can be secret in restricted areas; then we can't tell, so

@@ -122,6 +122,8 @@ CreateSettingsListSectionHeaderInitializer, CreateSettingsButtonInitializer = in
 CreateKeybindingEntryInitializer = inert
 EventUtil = { ContinueOnAddOnLoaded = function(_, fn) fn() end }
 hooksecurefunc = function() end
+EventRegistry = { callbacks = {} }
+function EventRegistry:RegisterCallback(name, fn) self.callbacks[name] = fn end
 GetBuildInfo = function() return "1.60.1", "71037", "", 16001 end
 date = os.date
 GetSubZoneText = function() return "" end
@@ -204,10 +206,11 @@ C_SkillInfo = { GetSkillLineInfoByID = function(id)
 end }
 IsFishingLoot = function() return state.fishingLoot or false end
 C_MapExplorationInfo = { GetExploredAreaIDsAtPosition = function() return state.area and { state.area } or nil end }
-C_PaperDollInfo = { GetTemporaryEnchantmentInfo = function() return state.lureOn and {} or nil end }
+C_PaperDollInfo = { GetTemporaryEnchantmentInfo = function()
+	return state.lureOn and { remainingTimeMs = state.lureMs or 600000 } or nil
+end }
 UnitLevel = function() return state.level or 20 end
 GetTime = function() return state.now or 1000 end
-GetWeaponEnchantInfo = function() return state.lureOn, state.lureOn and (state.lureMs or 600000) or nil end
 C_UnitAuras = { GetPlayerAuraBySpellID = function(id) return id == 1249521 and state.fed or nil end }
 CooldownFrame_Set = function(cooldown, start, duration) cooldown.start, cooldown.duration = start, duration end
 CooldownFrame_Clear = function(cooldown) cooldown.start, cooldown.duration = nil, nil end
@@ -779,6 +782,32 @@ do
 	end
 	check("a release build loads: the button, options and player commands are there, development ones are not",
 		ns.button and ns.module and actions.status and not actions.taint and TackletronDB.devLog == nil)
+end
+
+-- Saved data upgrades in order; the cast bar's spot moves to the character's own save.
+do
+	reset(); TackletronDB, TackletronCharDB = { useLures = false, castBarSpot = { x = 1, y = 2 } }, nil; ns = {}; Load()
+	check("an old save upgrades in order: lures off, the spot moved to this character, schema 3",
+		TackletronDB.lureMode == ns.LURE_NEVER and TackletronDB.castBarSpot == nil
+			and TackletronCharDB.castBarSpot and TackletronCharDB.castBarSpot.x == 1 and TackletronDB.schema == 3)
+	EventRegistry.callbacks["EditMode.Exit"]()
+	check("leaving Edit Mode drops the saved spot so the row follows the moved cast bar",
+		TackletronCharDB.castBarSpot == nil)
+end
+
+-- Sound volumes are not changed during combat lockdown; they catch up when the fight ends.
+do
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	EquipPole()
+	local lowered = state.temp.Sound_MusicVolume
+	state.combat = true
+	state.equipped[16] = 1001
+	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
+	local during = state.temp.Sound_MusicVolume
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	check("weapons back mid-fight: sound stays lowered until combat ends, then comes back",
+		lowered ~= nil and during == lowered and state.temp.Sound_MusicVolume == nil)
 end
 
 os.exit(failed and 1 or 0)

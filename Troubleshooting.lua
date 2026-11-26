@@ -63,7 +63,8 @@ local function Probe()
 		"Tackletron probe, client " .. table.concat({ GetBuildInfo() }, " ", 1, 4),
 		"Pole equipped: " .. tostring(ns.PoleEquipped()),
 		"Fishing skill line: " .. (skill and Fields(skill) or "nil"),
-		"Weapon enchant info: " .. table.concat({ tostringall(GetWeaponEnchantInfo()) }, ", "),
+		"Lure on the pole: " .. (C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND) and
+			Fields(C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND)) or "none"),
 		"Well Fed aura: " .. (fed and Fields(fed) or "not on"),
 	}
 	local seen = {}

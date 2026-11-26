@@ -22,7 +22,7 @@ button:SetAllPoints(holder)
 -- points, so anything anchored to it isn't drawn (owner: "On reload with the pole equipped the frame
 -- is gone").
 local function Place()
-	local spot = ns.db and ns.db.castBarSpot
+	local spot = ns.charDB and ns.charDB.castBarSpot
 	local bar = PlayerCastingBarFrame
 	holder:ClearAllPoints()
 	if spot then
@@ -40,13 +40,23 @@ PlayerCastingBarFrame:HookScript("OnShow", function(bar)
 		return
 	end
 	local scale = bar:GetEffectiveScale() / UIParent:GetEffectiveScale()
-	local spot = ns.db.castBarSpot or {}
+	local spot = ns.charDB.castBarSpot or {}
 	if spot.x ~= x * scale or spot.y ~= top * scale then
 		spot.x, spot.y = x * scale, top * scale
-		ns.db.castBarSpot = spot
+		ns.charDB.castBarSpot = spot
 		Place()
 	end
 end)
+
+-- After the player moves the cast bar in Edit Mode, the row follows it at once instead of after the
+-- next cast: the saved spot is dropped and the row anchors to the bar (Blizzard_EditMode
+-- EditModeManager.lua fires EventRegistry "EditMode.Exit").
+EventRegistry:RegisterCallback("EditMode.Exit", function()
+	if ns.charDB and not InCombatLockdown() then
+		ns.charDB.castBarSpot = nil
+		Place()
+	end
+end, holder)
 
 -- Clicking a CheckButton checks it; this button never stays checked.
 -- After each press the macro is emptied, so a press in combat, where PreClick can't pick the step,
@@ -267,8 +277,11 @@ end
 local lureStart, lureLength, lureEnd
 
 local function UpdateActive()
-	local hasLure, msLeft = GetWeaponEnchantInfo()
-	if hasLure and ns.PoleEquipped() and msLeft then
+	-- The current call; GetWeaponEnchantInfo is a deprecated shim over it (Blizzard_Deprecated
+	-- Deprecated_12_1_0.lua).
+	local lure = C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND)
+	local msLeft = lure and lure.remainingTimeMs
+	if lure and ns.PoleEquipped() and msLeft then
 		local ends = GetTime() + msLeft / 1000
 		-- A new or refreshed lure ends at a different time.
 		if not lureEnd or math.abs(ends - lureEnd) > 2 then

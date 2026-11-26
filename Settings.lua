@@ -20,24 +20,49 @@ local DEVICE_CLASS = "SHAMAN"
 
 local DEFAULTS = { quietWhileFishing = true, lureMode = ns.LURE_NEEDED, swapInCombat = true,
 	autoSwapInCombat = true, fishingLevels = 3 }
+-- Saved data upgrades, one function per step, in order (toolkit docs/standards.md, "Data"). A save
+-- with no schema number is from before this list: every step runs, each safe on data it doesn't touch.
+local SCHEMA = 3
+local MIGRATIONS = {
+	-- 1: one lure switch became three lure settings.
+	function(db)
+		if db.useLures == false then
+			db.lureMode = ns.LURE_NEVER
+		end
+		db.useLures = nil
+	end,
+	-- 2: Fishing Levels moved from a dropdown (1, 2) to the toolkit's source cards (1, 3).
+	function(db)
+		if db.fishingLevels == 2 then
+			db.fishingLevels = 3
+		end
+	end,
+	-- 3: the cast bar's spot follows each character's Edit Mode layout, so it is kept per character.
+	function(db, charDB)
+		if db.castBarSpot and not charDB.castBarSpot then
+			charDB.castBarSpot = db.castBarSpot
+		end
+		db.castBarSpot = nil
+	end,
+}
+
+local function Migrate(db, charDB)
+	for step = (db.schema or 0) + 1, SCHEMA do
+		MIGRATIONS[step](db, charDB)
+	end
+	db.schema = SCHEMA
+end
+
 EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	TackletronDB = TackletronDB or {}
-	-- Before the three lure settings there was one switch.
-	if TackletronDB.useLures == false then
-		TackletronDB.lureMode = ns.LURE_NEVER
-	end
-	TackletronDB.useLures = nil
-	-- Fishing Levels was a dropdown whose second choice was 2; the cards use Recipe Vacuum's 3 for it.
-	if TackletronDB.fishingLevels == 2 then
-		TackletronDB.fishingLevels = 3
-	end
+	TackletronCharDB = TackletronCharDB or {}
+	Migrate(TackletronDB, TackletronCharDB)
 	for key, value in pairs(DEFAULTS) do
 		if TackletronDB[key] == nil then
 			TackletronDB[key] = value
 		end
 	end
 	ns.db = TackletronDB
-	TackletronCharDB = TackletronCharDB or {}
 	ns.charDB = TackletronCharDB
 end)
 

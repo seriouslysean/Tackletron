@@ -43,12 +43,17 @@ function ns.UpdateSound()
 	end
 end
 
+-- Not during combat lockdown: CVar changes from addon code then are a likely source of taint for
+-- Blizzard's action bars (standards review 2026-11-25); they wait for the fight to end.
 local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
+events:RegisterEvent("PLAYER_REGEN_ENABLED")
 events:RegisterEvent("PLAYER_LOGOUT")
 events:SetScript("OnEvent", function(_, event, slot)
-	if event == "PLAYER_LOGOUT" then
+	if event == "PLAYER_REGEN_ENABLED" then
+		ns.UpdateSound()
+	elseif event == "PLAYER_LOGOUT" then
 		Restore()
 	elseif event == "PLAYER_LOGIN" then
 		-- A reload keeps temporary values; start from the saved volumes.
@@ -56,7 +61,7 @@ events:SetScript("OnEvent", function(_, event, slot)
 			C_CVar.RemoveTempCVar(name)
 		end
 		ns.UpdateSound()
-	elseif slot == INVSLOT_MAINHAND then
+	elseif slot == INVSLOT_MAINHAND and not InCombatLockdown() then
 		ns.UpdateSound()
 	end
 end)

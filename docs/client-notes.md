@@ -19,7 +19,7 @@ What WoW Forever 1.60.1 (build 71037) does, as seen in the client or read in Bli
 - A button registered for `AnyUp` only needs `useOnKeyDown` false, or `SecureActionButton_OnClick` waits for a down click (Cast on Key Down is on by default). Seen in game.
 - A protected frame cannot anchor to a texture ("Cannot anchor protected frames to regions"); anchor to the frame. Seen in game.
 - Key bindings arrive as `LeftButton`, so a right-click on the button is never a key press.
-- Equipping from addon code is blocked; `/equipslot` and `/use` in a secure macro work. Seen in game.
+- Key presses equip through `/equipslot` and `/use` in a secure macro. Seen in game. In the handler for `PLAYER_REGEN_DISABLED`, before combat lockdown begins, `C_Item.EquipItemByName("item:<id>", slot)` from addon code equipped weapons (seen 2026-11-25); later in combat it does not. A blocked action blamed on Tackletron (`OverrideActionBarButton3:SetAttribute`) is not yet traced to a cause; this path and sound changes during combat are the suspects.
 - Weapons can be swapped in combat through a secure button whose macro was set before combat. Seen in game.
 - `PLAYER_REGEN_DISABLED` fires before lockdown starts, so `InCombatLockdown()` is still false inside it.
 

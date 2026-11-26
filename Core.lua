@@ -7,11 +7,12 @@ ns.toolkit = LibStub("JigBoltgripToolkit-1.0")
 ns.L = LibStub("AceLocale-3.0"):GetLocale(addonName)
 local L = ns.L
 
-ns.BUTTON_NAME = "TackletronButton"
+ns.BUTTON_NAME = addonName .. "Button"
 ns.BINDING = "CLICK " .. ns.BUTTON_NAME .. ":LeftButton"
 -- Fishing's spell ID on Forever (another addon's and another addon's tables); the name casts the highest
 -- rank known.
 ns.FISHING_SPELL_ID = 7620
+ns.FISHING_SKILL_LINE = 356
 
 _G["BINDING_NAME_" .. ns.BINDING] = L["Tackletron: Fish"]
 
@@ -57,7 +58,7 @@ end)
 -- An inert button for the key while the line is out but the bobber isn't soft-targeted yet. The
 -- Interact Key acts on the current target when nothing is soft-targeted, so an early press could
 -- talk to an NPC or attack a mob (another addon Cast.lua warns of it; another addon guards the same way).
-local guard = CreateFrame("Button", "TackletronGuardButton", UIParent)
+local guard = CreateFrame("Button", addonName .. "GuardButton", UIParent)
 
 -- Holds the hook override; combat clears it in restricted code, where insecure code can't.
 local owner = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")

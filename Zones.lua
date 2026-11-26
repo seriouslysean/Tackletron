@@ -4,7 +4,7 @@ local L = ns.L
 -- What Tackletron has seen of each zone's fishing level; the client has no table of them (docs/data.md).
 -- A catch or escape bounds the level, and is kept under the zone's uiMapID and the subzone's area ID,
 -- since the game checks a subzone's own level first.
-local FISHING_SKILL_LINE = 356
+local FISHING_SKILL_LINE = ns.FISHING_SKILL_LINE
 local BUCKET = 5
 -- Loot that opens this soon after the line comes in counts as a catch when the client can't say so itself.
 local CATCH_WINDOW = 1

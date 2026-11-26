@@ -1,7 +1,7 @@
 -- While a pole is equipped, the key's button shows above the player's cast bar, with Fishing's
 -- icon and its key, as action buttons show theirs. It sits where the cast bar appears; the leave arrow
 -- beside it puts the weapons back. Secure frames, so showing and hiding waits for combat to end.
-local _, ns = ...
+local addonName, ns = ...
 local L = ns.L
 
 -- Gap between the cast bar and the button.
@@ -101,7 +101,7 @@ button:SetScript("OnLeave", GameTooltip_Hide)
 
 -- Blizzard's leave-vehicle arrow, secure so its click can equip.
 local TEX = { 0.140625, 0.859375, 0.140625, 0.859375 }
-local close = CreateFrame("Button", "TackletronPutBackButton", holder, "SecureActionButtonTemplate")
+local close = CreateFrame("Button", addonName .. "PutBackButton", holder, "SecureActionButtonTemplate")
 -- Centered on the button, anchored to the frame: a protected frame can't anchor to a texture.
 close:SetPoint("LEFT", button, "RIGHT", 6, 0)
 close:SetSize(32, 32)

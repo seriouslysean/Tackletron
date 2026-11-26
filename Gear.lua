@@ -48,7 +48,7 @@ end
 -- Fishing's skill line. GetProfessions returns a different order on Forever (Camelot
 -- Blizzard_ProfessionsFrame.lua: prim1, prim2, sec1..sec5), so read the skill line directly, as
 -- another addon does first (Core.lua ReadSkill).
-local FISHING_SKILL_LINE = 356
+local FISHING_SKILL_LINE = ns.FISHING_SKILL_LINE
 
 local function FishingRank()
 	local info = C_SkillInfo.GetSkillLineInfoByID(FISHING_SKILL_LINE)

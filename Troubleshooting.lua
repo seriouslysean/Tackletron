@@ -15,7 +15,7 @@ toolkit:EnableWorkingBuild()
 local function Status()
 	local keys = { GetBindingKey(ns.BINDING) }
 	local lines = {
-		"Tackletron " .. (C_AddOns.GetAddOnMetadata("Tackletron", "Version") or "?"),
+		addonName .. " " .. (C_AddOns.GetAddOnMetadata(addonName, "Version") or "?"),
 		"Client: " .. table.concat({ GetBuildInfo() }, " ", 1, 4),
 		"Fishing spell name: " .. tostring(ns.FishingName()),
 		"Key: " .. (#keys > 0 and table.concat(keys, ", ") or "not bound"),
@@ -35,7 +35,7 @@ local function Status()
 		table.insert(lines, ("%s: %s (default %s)"):format(cvar, tostring(GetCVar(cvar)),
 			tostring(GetCVarDefault(cvar))))
 	end
-	toolkit:ShowText("Tackletron status: select all, then copy", table.concat(lines, "\n"))
+	toolkit:ShowText(addonName .. " status: select all, then copy", table.concat(lines, "\n"))
 end
 
 -- What the client reports for each usable consumable in the bags, to find game data that marks a lure
@@ -57,10 +57,10 @@ local function Fields(value)
 end
 
 local function Probe()
-	local skill = C_SkillInfo.GetSkillLineInfoByID(356)
+	local skill = C_SkillInfo.GetSkillLineInfoByID(ns.FISHING_SKILL_LINE)
 	local fed = C_UnitAuras.GetPlayerAuraBySpellID(ns.WELL_FED)
 	local lines = {
-		"Tackletron probe, client " .. table.concat({ GetBuildInfo() }, " ", 1, 4),
+		addonName .. " probe, client " .. table.concat({ GetBuildInfo() }, " ", 1, 4),
 		"Pole equipped: " .. tostring(ns.PoleEquipped()),
 		"Fishing skill line: " .. (skill and Fields(skill) or "nil"),
 		"Lure on the pole: " .. (C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND) and
@@ -88,7 +88,7 @@ local function Probe()
 			end
 		end
 	end
-	toolkit:ShowText("Tackletron probe: select all, then copy", table.concat(lines, "\n"))
+	toolkit:ShowText(addonName .. " probe: select all, then copy", table.concat(lines, "\n"))
 end
 
 ns.commands = ns.commands or {}
@@ -108,7 +108,7 @@ local function Place()
 	local zone = C_Map.GetBestMapForUnit("player")
 	local position = zone and C_Map.GetPlayerMapPosition(zone, "player")
 	local areas = position and C_MapExplorationInfo.GetExploredAreaIDsAtPosition(zone, position)
-	local info = C_SkillInfo.GetSkillLineInfoByID(356)
+	local info = C_SkillInfo.GetSkillLineInfoByID(ns.FISHING_SKILL_LINE)
 	return ("map %s area %s, skill %s+%s temp %s, lure %s, pole %s, combat %s"):format(tostring(zone),
 		tostring(areas and areas[1]), tostring(info and info.rank), tostring(info and info.modifier),
 		tostring(info and info.tempPoints),
@@ -153,7 +153,7 @@ local handlers = {
 }
 
 EventUtil.ContinueOnAddOnLoaded(addonName, function()
-	toolkit:StartLog(device, TackletronDB, handlers)
+	toolkit:StartLog(device, ns.db, handlers)
 end)
 
 -- Chasing a blocked action in Blizzard's action bar code blamed on Tackletron (2026-11-25:

@@ -789,22 +789,20 @@ do
 	state.padBindings = { PAD3 = "GAMEPADACTIONBUTTON5", ["SHIFT-PAD3"] = "GAMEPADACTIONBUTTON5" }
 	Load()
 	EquipPole()
-	check("controller mode, pole on: the Interact button presses Tackletron's button; the left trigger's chord goes back to the bar",
-		KeyAction("PAD3") == "CLICK TackletronButton" and KeyAction("SHIFT-PAD3") == "GAMEPADACTIONBUTTON5")
+	check("controller mode, pole on: the Interact button presses Tackletron's button",
+		KeyAction("PAD3") == "CLICK TackletronButton")
 	state.channel = 7620
 	Fire("UNIT_SPELLCAST_CHANNEL_START", "player")
 	FlushFrame()
 	check("controller mode, line out: the Interact button is Blizzard's again, to hook", KeyAction("PAD3") == nil)
 	state.channel = nil
 	Fire("UNIT_SPELLCAST_CHANNEL_STOP", "player")
-	_G.GamepadMainActionBarFramePageUnitRightCenteredAnchorRightBarActionButton5 = {}
 	state.rightTrigger = true
-	local _, macro = Press("PAD3")
-	check("right trigger held: the press goes on to the right bar's slot 5, so that ability fires",
-		macro == "/click GamepadMainActionBarFramePageUnitRightCenteredAnchorRightBarActionButton5")
+	ns.ApplyBindings()
+	check("a bar trigger held: the button goes back to the gamepad bar, so that bar's slot fires", KeyAction("PAD3") == nil)
 	state.rightTrigger = false
-	_, macro = Press("PAD3")
-	check("no trigger held: the Interact button fishes", macro == "/cast Fishing")
+	ns.ApplyBindings()
+	check("trigger released: the button fishes again", KeyAction("PAD3") == "CLICK TackletronButton")
 	state.padMenu = true
 	ns.ApplyBindings()
 	check("a gamepad menu open: the Interact button is left to it", KeyAction("PAD3") == nil)

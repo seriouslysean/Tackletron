@@ -100,7 +100,7 @@ function ns.InitSettings()
 		} },
 		{ heading = SETTINGS_KEYBINDINGS_LABEL, place = "blizzard", rows = {
 			{ kind = "keybinding", binding = ns.BINDING,
-				note = (L["Press once to equip your pole, again to cast and to reel in. Without a key, %s fishes."]):format(
+				note = (L["Equips your pole, then casts and reels in. Without a key, %s fishes. Out of combat, a key set here only fishes."]):format(
 					ns.DefaultKeyText()) },
 		} },
 		{ heading = COMBAT_LABEL, place = "blizzard", rows = {

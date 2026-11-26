@@ -281,6 +281,14 @@ end
 local KEY_TIP = L["Press %s to fish. Right-click this icon to change the key."]
 local shownTip
 
+-- Fishing with the key is what the tip asks, so the first press ends it, as Blizzard's tutorials end.
+-- Controller mode shows no tips at all (HelpTip:AreHelpTipsEnabled).
+function ns.AcknowledgeKeyTip()
+	if shownTip and HelpTip:IsShowing(button, shownTip) then
+		HelpTip:Acknowledge(button, shownTip)
+	end
+end
+
 local function UpdateKeyTip()
 	local text = holder:IsShown() and not ns.db.keyTipDone and ns.fishingKey
 		and KEY_TIP:format(GetBindingText(ns.fishingKey))

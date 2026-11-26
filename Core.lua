@@ -50,6 +50,7 @@ button:SetScript("PreClick", function(self, mouseButton)
 		ns.RefreshButton()
 		return
 	end
+	ns.AcknowledgeKeyTip()
 	local macro, step, item = ns.NextStep()
 	ns.Trace(("press: %s %s"):format(tostring(step), tostring(item)))
 	self:SetAttribute("macrotext", macro or "")
@@ -129,10 +130,19 @@ function ns.BobberTargeted()
 	return guid ~= nil and not (issecretvalue and issecretvalue(guid)) and guid:find("^GameObject") ~= nil
 end
 
+-- In controller mode Blizzard's gamepad code owns the soft-target CVars and rewrites them as targets
+-- change, so Tackletron leaves them to it.
+local function GamepadStyle()
+	return InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled() or false
+end
+
 -- Temporary CVars are never saved, so no setting of the player's is changed: soft interact while a
 -- pole is on, so the Interact Key reaches the bobber, and the game object icon while the line is out.
 local function WantedCVars()
 	local wanted = {}
+	if GamepadStyle() then
+		return wanted
+	end
 	if ns.PoleEquipped() then
 		local interact = tonumber(GetCVar("SoftTargetInteract")) or 0
 		wanted.SoftTargetInteract = bit.bor(interact, Enum.SoftTargetEnableFlags.Kbm)
@@ -256,6 +266,7 @@ events:RegisterEvent("PLAYER_SOFT_INTERACT_CHANGED")
 events:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 events:RegisterEvent("UPDATE_BINDINGS")
 events:RegisterEvent("PLAYER_LOGOUT")
+events:RegisterEvent("INPUT_DEVICE_INTERFACE_TRANSITION")
 events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_START", "player")
 events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_STOP", "player")
 events:SetScript("OnEvent", function(_, event, arg1)
@@ -291,10 +302,17 @@ events:SetScript("OnEvent", function(_, event, arg1)
 		end
 		return
 	end
+	-- Blizzard has just set or removed its own temporary values for the new style; forget Tackletron's
+	-- claim on them and apply again, after combat if in one.
+	if event == "INPUT_DEVICE_INTERFACE_TRANSITION" then
+		for name in pairs(raised) do
+			raised[name] = nil
+		end
+		ApplyBindings()
+		ns.RefreshButton()
+		return
+	end
 	if event == "PLAYER_LOGIN" then
-		-- A reload keeps temporary values; start from the saved ones.
-		C_CVar.RemoveTempCVar("SoftTargetInteract")
-		C_CVar.RemoveTempCVar("SoftTargetIconGameObject")
 		fishingName = C_Spell.GetSpellName(ns.FISHING_SPELL_ID)
 		ns.InitSettings()
 		ns.WatchFights()

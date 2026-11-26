@@ -115,13 +115,20 @@ PlayerCastingBarFrame = setmetatable({
 	layoutParent = "container",
 }, { __index = function(_, k) return castBar[k] or inert end, __newindex = castBar })
 HelpTip = setmetatable({ ButtonStyle = {}, Point = {}, shown = {} }, { __index = function() return function() return false end end })
-function HelpTip:Show(_, info) self.shown[info.text] = true end
+HelpTip.infos = {}
+function HelpTip:Show(_, info) self.shown[info.text] = true; self.infos[info.text] = info end
+function HelpTip:Acknowledge(_, text)
+	local info = self.infos[text]
+	self.shown[text] = nil
+	if info and info.onAcknowledgeCallback then info.onAcknowledgeCallback() end
+end
 function HelpTip:Hide(_, text) self.shown[text] = nil end
 function HelpTip:IsShowing(_, text) return self.shown[text] or false end
 CreateSettingsListSectionHeaderInitializer, CreateSettingsButtonInitializer = inert, inert
 CreateKeybindingEntryInitializer = inert
 EventUtil = { ContinueOnAddOnLoaded = function(_, fn) fn() end }
 hooksecurefunc = function() end
+InputUtil = { IsGamepadUIEnabled = function() return state.gamepad or false end }
 GetLocale = function() return "enUS" end
 geterrorhandler = function() return error end
 EventRegistry = { callbacks = {} }
@@ -771,6 +778,30 @@ do
 	Fire("PLAYER_REGEN_ENABLED")
 	check("weapons back mid-fight: sound stays lowered until combat ends, then comes back",
 		lowered ~= nil and during == lowered and state.temp.Sound_MusicVolume == nil)
+end
+
+-- Controller mode: Blizzard's gamepad code owns the soft-target CVars, so Tackletron writes none.
+do
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}
+	state.gamepad = true
+	Load()
+	EquipPole()
+	check("controller mode with the pole on: Tackletron sets no soft-target values of its own",
+		state.temp.SoftTargetInteract == nil and state.temp.SoftTargetIconGameObject == nil)
+	state.gamepad = false
+	Fire("INPUT_DEVICE_INTERFACE_TRANSITION")
+	check("switching to keyboard mode with the pole on: soft interact comes back at once",
+		state.temp.SoftTargetInteract ~= nil)
+end
+
+-- The key tip ends the first time the key fishes, since a press is what the tip asks for.
+do
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; HelpTip.shown = {}; Load()
+	EquipPole()
+	local shown = next(HelpTip.shown) ~= nil
+	Press("F")
+	check("first press of the fishing key: the tip closes for good", shown and next(HelpTip.shown) == nil
+		and TackletronDB.keyTipDone == true)
 end
 
 os.exit(failed and 1 or 0)

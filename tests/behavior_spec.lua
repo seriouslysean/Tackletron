@@ -460,6 +460,17 @@ do
 		during and afterCast and poleOff)
 end
 
+-- Another addon removing its temporary value clears Tackletron's too; it is asked for again.
+do
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	state.cvars.SoftTargetInteract = "1"
+	EquipPole()
+	C_CVar.RemoveTempCVar("SoftTargetInteract")
+	Fire("CVAR_UPDATE", "SoftTargetInteract", "1")
+	check("another addon clears the temporary interact value: Tackletron sets it again while the pole is on",
+		GetCVar("SoftTargetInteract") == "3")
+end
+
 -- Sound: lower with the pole, back without; a volume the player moved stays; a reload doesn't compound.
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()

@@ -163,8 +163,10 @@ local function UpdateCVars()
 			raised[name] = nil
 		end
 	end
+	-- Another addon removing its temporary value clears this one too, so a value seen reverted is
+	-- asked for again while it is still wanted.
 	for name, value in pairs(wanted) do
-		if not raised[name] and tonumber(GetCVar(name)) ~= value then
+		if tonumber(GetCVar(name)) ~= value then
 			C_CVar.SetTempCVar(name, tostring(value))
 			raised[name] = true
 		end
@@ -358,6 +360,7 @@ events:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 events:RegisterEvent("UPDATE_BINDINGS")
 events:RegisterEvent("PLAYER_LOGOUT")
 events:RegisterEvent("INPUT_DEVICE_INTERFACE_TRANSITION")
+events:RegisterEvent("CVAR_UPDATE")
 events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_START", "player")
 events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_STOP", "player")
 events:SetScript("OnEvent", function(_, event, arg1)
@@ -372,6 +375,12 @@ events:SetScript("OnEvent", function(_, event, arg1)
 		or event == "PET_ORDER_MOVE_TO_PENDING_CHANGED" then
 		if not ns.hooking and ns.ownKeys == "" and ns.PoleEquipped() and InteractBusy() ~= interactBusy then
 			ApplyBindings()
+		end
+		return
+	end
+	if event == "CVAR_UPDATE" then
+		if raised[arg1] and not InCombatLockdown() then
+			UpdateCVars()
 		end
 		return
 	end

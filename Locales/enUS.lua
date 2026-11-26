@@ -48,3 +48,6 @@ L["Hostile contact detected! Fishing pole still deployed!"] = true
 L["Fish with %s"] = true
 L["Show your fishing key, cast and sound settings"] = true
 L["List what the game reports for your fishing food and lures"] = true
+L["Every cast gets a lure when none is on your pole."] = true
+L["A lure goes on after a fish gets away."] = true
+L["Your fishing key never puts a lure on."] = true

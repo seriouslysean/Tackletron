@@ -111,11 +111,11 @@ events:SetScript("OnEvent", function(_, event)
 	end
 end)
 
--- Which fishing levels the player sees, on the kit's source cards: their own only, or with each zone's
+-- Which fishing levels the player sees, on the kit's source choices: their own only, or with each zone's
 -- known level as an expectation that their own fishing replaces.
 local SOURCE_LEVEL = ns.toolkit.SOURCE_LEVEL
 ns.LEVELS_OWN, ns.LEVELS_COMMUNITY = SOURCE_LEVEL.SELF, SOURCE_LEVEL.PUBLIC
-ns.LEVEL_CARDS = {
+ns.LEVEL_CHOICES = {
 	self = L["Tracks only the zone Fishing levels you see for yourself."],
 	public = L["Also tracks each zone's known Fishing level."],
 	openings = false,

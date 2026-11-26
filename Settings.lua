@@ -13,6 +13,11 @@ table.insert(ns.commands, 1, { action = "", description = L["Open the options"],
 -- When the key puts a lure on the pole. Right-clicking the lure's square steps through these too.
 ns.LURE_ALWAYS, ns.LURE_NEEDED, ns.LURE_NEVER = 1, 2, 3
 ns.LURE_MODES = { L["Always"], L["When a Fish Gets Away"], L["Never"] }
+ns.LURE_MODE_TEXT = {
+	L["Every cast gets a lure when none is on your pole."],
+	L["A lure goes on after a fish gets away."],
+	L["Your fishing key never puts a lure on."],
+}
 ns.LURE_MODE_LABEL = L["Lures: %s"]
 
 -- Tackletron's color in the toolkit family, a RAID_CLASS_COLORS key: the library tints the addon's
@@ -80,15 +85,15 @@ function ns.InitSettings()
 	-- The kit builds the page, in its order: sources, features, then Blizzard-named sections.
 	local lureModes = {}
 	for mode, label in ipairs(ns.LURE_MODES) do
-		table.insert(lureModes, { mode, label })
+		table.insert(lureModes, { value = mode, label = label, description = ns.LURE_MODE_TEXT[mode] })
 	end
 	toolkit:BuildOptions(module, ns.db, {
 		{ heading = L["Fishing Sources"], place = "sources", rows = {
-			{ kind = "cards", key = "fishingLevels", label = L["Fishing Sources"], default = DEFAULTS.fishingLevels,
-				values = toolkit:SourceCards(ns.LEVEL_CARDS), onChange = ns.RefreshButton },
+			{ kind = "choice", key = "fishingLevels", label = L["Fishing Sources"], default = DEFAULTS.fishingLevels,
+				values = toolkit:SourceChoices(ns.LEVEL_CHOICES), onChange = ns.RefreshButton },
 		} },
 		{ heading = L["Lures"], place = "features", rows = {
-			{ kind = "dropdown", key = "lureMode", label = L["Use Lures"], default = DEFAULTS.lureMode, values = lureModes,
+			{ kind = "choice", key = "lureMode", label = L["Use Lures"], default = DEFAULTS.lureMode, values = lureModes,
 				tooltip = L["Choose when your fishing key puts a lure on your fishing pole."],
 				note = L["Right-click the lure next to the fishing button to change this."],
 				onChange = ns.RefreshButton },

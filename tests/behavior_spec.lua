@@ -130,7 +130,12 @@ CreateSettingsListSectionHeaderInitializer, CreateSettingsButtonInitializer = in
 CreateKeybindingEntryInitializer = inert
 -- The client runs ADDON_LOADED callbacks once every file has loaded, in no promised order: run them
 -- last, newest first, so no callback can lean on another's having run.
-EventUtil = { ContinueOnAddOnLoaded = function(_, fn) table.insert(state.loaded, 1, fn) end }
+EventUtil = { ContinueOnAddOnLoaded = function(addon, fn)
+	if addon == "Tackletron" then
+		table.insert(state.loaded, 1, fn)
+	end
+end }
+MinimalSliderWithSteppersMixin = { Label = { Right = 1 } }
 hooksecurefunc = function() end
 GetPhysicalScreenSize = function() return 1280, 800 end
 C_GamePad = { IsEnabled = function() return state.gamepad or false end, GetActiveDeviceID = function() return 1 end }

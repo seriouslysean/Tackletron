@@ -117,6 +117,22 @@ local function Note(what)
 	toolkit:Log(device, what .. " | " .. Place())
 end
 
+-- The controller facts that decide whether the pad's X can be borrowed, written to the log so they need
+-- no typing on a Steam Deck.
+local GAMEPAD_CONTEXT = 9
+local function PadState()
+	local function Keys(action, context)
+		return table.concat({ tostringall(GetBindingKey(action, false, context)) }, " ")
+	end
+	return ("pad: style %s, ConsolePort %s, X %s / %s, left mod %s, right mod %s, emulate shift %s ctrl %s, "
+		.. "soft interact %s, object icon %s"):format(tostring(C_InputInterfaceStyle and
+		C_InputInterfaceStyle.GetCurrentStyle()), tostring(C_AddOns.IsAddOnLoaded("ConsolePort")),
+		Keys("GAMEPADACTIONBUTTON5"), Keys("GAMEPADACTIONBUTTON5", GAMEPAD_CONTEXT),
+		Keys("GAMEPADLEFTMOD", GAMEPAD_CONTEXT), Keys("GAMEPADRIGHTMOD", GAMEPAD_CONTEXT),
+		tostring(GetCVar("GamePadEmulateShift")), tostring(GetCVar("GamePadEmulateCtrl")),
+		tostring(GetCVar("SoftTargetInteract")), tostring(GetCVar("SoftTargetIconGameObject")))
+end
+
 local handlers = {
 	UNIT_SPELLCAST_CHANNEL_START = function(unit)
 		if unit == "player" then
@@ -146,7 +162,15 @@ local handlers = {
 	PLAYER_EQUIPMENT_CHANGED = function(slot)
 		if slot == INVSLOT_MAINHAND then
 			Note("main hand " .. tostring(GetInventoryItemID("player", INVSLOT_MAINHAND)))
+			-- A frame later, once Tackletron has set or removed its own values for the new hand.
+			RunNextFrame(function() toolkit:Log(device, PadState()) end)
 		end
+	end,
+	INPUT_DEVICE_INTERFACE_TRANSITION = function()
+		RunNextFrame(function() toolkit:Log(device, PadState()) end)
+	end,
+	PLAYER_ENTERING_WORLD = function()
+		toolkit:Log(device, PadState())
 	end,
 }
 

@@ -304,6 +304,8 @@ do
 		{ "pole off: F is left alone", function() end, nil },
 		{ "pole on, nothing in reach: F fishes", function() EquipPole() end, "macro" },
 		{ "pole on, NPC in reach: F still fishes", function() EquipPole(); Npc() end, "macro" },
+		{ "Interact bound to E, NPC in reach: E is left to the game, to talk", function()
+			state.bindings.E = "INTERACTTARGET"; state.units = { softinteract = "npc" }; EquipPole(); Npc() end, "INTERACTTARGET", "E" },
 		{ "line out, bobber not targeted: F does nothing", function() EquipPole(); StartChannel() end, "CLICK TackletronGuardButton" },
 		{ "line out, bobber targeted: F hooks", function() EquipPole(); StartChannel(); Bobber() end, "INTERACTTARGET" },
 		{ "line in again: F fishes", function() EquipPole(); StartChannel(); StopChannel() end, "macro" },
@@ -312,7 +314,7 @@ do
 	for _, row in ipairs(rows) do
 		reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 		row[2]()
-		check(row[1], Press("F") == row[3])
+		check(row[1], Press(row[4] or "F") == row[3])
 	end
 end
 

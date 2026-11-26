@@ -179,9 +179,6 @@ function ns.RemoveTempCVars()
 	end
 end
 
--- With no key of their own, players fish with this key while a pole is equipped.
-ns.DEFAULT_KEY = "F"
-
 -- In controller mode the borrowed key is the pad's Interact button (gamepad bar slot 5), not its
 -- chords; not while a gamepad menu holds the face buttons, nor beside ConsolePort, which owns them.
 local GAMEPAD_BINDINGS = Enum.BindingContext and Enum.BindingContext.GamepadModeInGameCore
@@ -195,10 +192,12 @@ local function BarTriggerHeld()
 	return GamepadMode ~= nil and (GamepadMode.IsLeftModifierDown() or GamepadMode.IsRightModifierDown())
 end
 
--- The pad's Interact button first loots, uses or attacks what is near, in the order of interactActions
--- (Blizzard_GamepadActionBars MainActionBarFrame.lua); fishing comes after all of them.
-local function PadButtonBusy()
-	if C_PetInfo.IsPetOrderMoveToPending() then
+-- Interact first loots, uses or attacks what is near, in the pad's order of interactActions
+-- (Blizzard_GamepadActionBars MainActionBarFrame.lua); fishing comes after all of them. The pad also
+-- attacks reticle enemies and confirms pet orders.
+local function InteractBusy()
+	local pad = GamepadStyle()
+	if pad and C_PetInfo.IsPetOrderMoveToPending() then
 		return true
 	end
 	if (UnitExists("softinteract") or UnitIsGameObject("softinteract")) and UnitIsInInteractRange("softinteract") then
@@ -208,7 +207,7 @@ local function PadButtonBusy()
 		or UnitCanAttack("player", "target")) then
 		return true
 	end
-	for _, unit in ipairs({ "mouseover", "softenemy" }) do
+	for _, unit in ipairs(pad and { "mouseover", "softenemy" } or {}) do
 		if UnitExists(unit) and UnitCanAttack("player", unit) then
 			return true
 		end
@@ -216,29 +215,41 @@ local function PadButtonBusy()
 	return false
 end
 
-local function PadButtonKeys()
+-- The keys that press Interact, without their chords: the pad's Interact button in controller mode.
+-- Forever binds no key to Interact, so a keyboard without one fishes with F.
+local DEFAULT_KEY = "F"
+local function InteractKeys()
 	local keys = {}
-	for _, key in ipairs({ GetBindingKey("GAMEPADACTIONBUTTON5", false, GAMEPAD_BINDINGS) }) do
+	local found = GamepadStyle() and { GetBindingKey("GAMEPADACTIONBUTTON5", false, GAMEPAD_BINDINGS) }
+		or { GetBindingKey("INTERACTTARGET") }
+	for _, key in ipairs(found) do
 		if not key:find("-", 1, true) then
 			table.insert(keys, key)
 		end
 	end
-	return keys
+	if #keys == 0 and not GamepadStyle() then
+		return { DEFAULT_KEY }, false
+	end
+	return keys, true
 end
 
-local padBusy
-local function PadInteractKeys()
-	padBusy = PadButtonBusy()
-	if padBusy or GamepadMenuOpen() or BarTriggerHeld() or C_AddOns.IsAddOnLoaded("ConsolePort") then
+local interactBusy
+local function BorrowedKeys()
+	local keys, isInteract = InteractKeys()
+	interactBusy = InteractBusy()
+	if isInteract and interactBusy then
 		return {}
 	end
-	return PadButtonKeys()
+	if GamepadStyle() and (GamepadMenuOpen() or BarTriggerHeld() or C_AddOns.IsAddOnLoaded("ConsolePort")) then
+		return {}
+	end
+	return keys
 end
 
 -- The key that fishes when the player has set none, as the game shows it.
 function ns.DefaultKeyText()
-	local pad = GamepadStyle() and PadButtonKeys()[1]
-	return pad and GetBindingText(pad, 1) or ns.DEFAULT_KEY
+	local key = InteractKeys()[1]
+	return key and GetBindingText(key, 1) or NOT_BOUND
 end
 
 -- Tackletron's own binding is always active; with none, the default key while a pole is on. Read with
@@ -247,7 +258,7 @@ local function FishingKeys()
 	local own = { GetBindingKey(ns.BINDING) }
 	local borrowed = {}
 	if #own == 0 and ns.PoleEquipped() then
-		borrowed = GamepadStyle() and PadInteractKeys() or { ns.DEFAULT_KEY }
+		borrowed = BorrowedKeys()
 	end
 	return own, borrowed
 end
@@ -268,7 +279,7 @@ local function ApplyBindings()
 	button:SetAttribute("combatswap", nil)
 	ns.ownKeys = table.concat(own, " ")
 	-- The key shown on the button and checked for the first-time tip, kept while overrides hide it.
-	ns.fishingKey = own[1] or borrowed[1] or (GamepadStyle() and PadButtonKeys()[1]) or nil
+	ns.fishingKey = own[1] or borrowed[1] or InteractKeys()[1]
 	if ns.hooking then
 		local onBobber = ns.BobberTargeted()
 		-- On a pad the borrowed button is Blizzard's Interact, which hooks a soft-targeted bobber itself.
@@ -365,7 +376,7 @@ events:SetScript("OnEvent", function(_, event, arg1)
 	-- answer changes.
 	if event:find("^PLAYER_SOFT_") or event == "PLAYER_TARGET_CHANGED" or event == "UPDATE_MOUSEOVER_UNIT"
 		or event == "PET_ORDER_MOVE_TO_PENDING_CHANGED" then
-		if not ns.hooking and GamepadStyle() and ns.PoleEquipped() and PadButtonBusy() ~= padBusy then
+		if not ns.hooking and ns.PoleEquipped() and InteractBusy() ~= interactBusy then
 			ApplyBindings()
 		end
 		return

@@ -4,6 +4,8 @@
 local addonName, ns = ...
 -- The libraries, looked up once: LibStub names each by its major version.
 ns.toolkit = LibStub("JigBoltgripToolkit-1.0")
+-- What the working log is filed under; the kit keys logs by the addon's name.
+ns.logModule = { addon = addonName }
 ns.L = LibStub("AceLocale-3.0"):GetLocale(addonName)
 local L = ns.L
 
@@ -234,7 +236,7 @@ local function InteractKeys()
 	return keys, true
 end
 
-local interactBusy
+local interactBusy, lastKeys
 
 -- The key that fishes when the player has set none, as the game shows it.
 function ns.DefaultKeyText()
@@ -268,6 +270,14 @@ local function ApplyBindings()
 	ClearOverrideBindings(owner)
 	UpdateCVars()
 	local own, borrowed, combat = FishingKeys()
+	-- Which keys fish and why, written when that changes.
+	local state = ("keys: own %s, fishing %s, fight %s, interact busy %s, trigger %s, menu %s"):format(
+		table.concat(own, " "), table.concat(borrowed, " "), table.concat(combat, " "), tostring(interactBusy),
+		tostring(BarTriggerHeld()), tostring(GamepadMenuOpen()))
+	if state ~= lastKeys then
+		lastKeys = state
+		ns.Trace(state)
+	end
 	-- Kept ready even without a pole on, since one can be put on mid-fight.
 	local swap = ns.db.swapInCombat and ns.WeaponsMacro() or nil
 	owner:SetAttribute("combatmacro", swap)
@@ -350,6 +360,9 @@ local function Refresh()
 end
 
 local events = CreateFrame("Frame")
+--@debug@
+ns.toolkit:WatchEvents(ns.logModule, events)
+--@end-debug@
 events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
 for _, event in ipairs({ "PLAYER_SOFT_INTERACT_CHANGED", "PLAYER_SOFT_ENEMY_CHANGED", "PLAYER_TARGET_CHANGED",

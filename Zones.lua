@@ -90,6 +90,9 @@ end
 
 local lineInAt
 local events = CreateFrame("Frame")
+--@debug@
+ns.toolkit:WatchEvents(ns.logModule, events)
+--@end-debug@
 events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_STOP", "player")
 events:RegisterEvent("LOOT_OPENED")
 events:SetScript("OnEvent", function(_, event)

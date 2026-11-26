@@ -394,6 +394,9 @@ function ns.RefreshButton()
 end
 
 local events = CreateFrame("Frame")
+--@debug@
+ns.toolkit:WatchEvents(ns.logModule, events)
+--@end-debug@
 -- Core.lua refreshes after equipment changes, once the fishing key is known.
 for _, event in ipairs({ "PLAYER_LOGIN", "BAG_UPDATE_DELAYED", "UPDATE_BINDINGS",
 	"ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "SKILL_LINES_CHANGED", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED", "INPUT_DEVICE_INTERFACE_TRANSITION",
@@ -426,5 +429,8 @@ end)
 
 -- Well Fed coming or going. Auras change constantly in combat, so only the sweeps are updated.
 local auras = CreateFrame("Frame")
+--@debug@
+ns.toolkit:WatchEvents(ns.logModule, auras)
+--@end-debug@
 auras:RegisterUnitEvent("UNIT_AURA", "player")
 auras:SetScript("OnEvent", UpdateActive)

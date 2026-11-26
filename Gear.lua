@@ -152,6 +152,9 @@ local function RememberWeapons()
 end
 
 local equipment = CreateFrame("Frame")
+--@debug@
+ns.toolkit:WatchEvents(ns.logModule, equipment)
+--@end-debug@
 equipment:RegisterEvent("PLAYER_LOGIN")
 equipment:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 equipment:SetScript("OnEvent", function(_, event, slot)
@@ -209,6 +212,9 @@ end
 -- Which message event carries "Your fish got away!" (ERR_FISH_ESCAPED) isn't confirmed on Forever,
 -- so both are watched.
 local events = CreateFrame("Frame")
+--@debug@
+ns.toolkit:WatchEvents(ns.logModule, events)
+--@end-debug@
 events:RegisterEvent("UI_ERROR_MESSAGE")
 events:RegisterEvent("UI_INFO_MESSAGE")
 -- A lure applied or worn off shows as the pole changing.

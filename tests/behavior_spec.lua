@@ -789,8 +789,8 @@ do
 	state.padBindings = { PAD3 = "GAMEPADACTIONBUTTON5", ["SHIFT-PAD3"] = "GAMEPADACTIONBUTTON5" }
 	Load()
 	EquipPole()
-	check("controller mode, pole on: the Interact button presses Tackletron's button, its chord is left alone",
-		KeyAction("PAD3") == "CLICK TackletronButton" and KeyAction("SHIFT-PAD3") == nil)
+	check("controller mode, pole on: the Interact button presses Tackletron's button; the left trigger's chord goes back to the bar",
+		KeyAction("PAD3") == "CLICK TackletronButton" and KeyAction("SHIFT-PAD3") == "GAMEPADACTIONBUTTON5")
 	state.channel = 7620
 	Fire("UNIT_SPELLCAST_CHANNEL_START", "player")
 	FlushFrame()

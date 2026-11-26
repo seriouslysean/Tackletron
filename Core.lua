@@ -52,6 +52,8 @@ button:SetScript("PreClick", function(self, mouseButton)
 	end
 	ns.AcknowledgeKeyTip()
 	local passThrough = ns.PadBarButton()
+	-- Passed on, the press belongs to the bar's button, so Tackletron's doesn't show it.
+	self:GetPushedTexture():SetAlpha(passThrough and 0 or 1)
 	if passThrough then
 		ns.Trace("press: passed to " .. passThrough)
 		self:SetAttribute("macrotext", "/click " .. passThrough)
@@ -189,6 +191,7 @@ ns.DEFAULT_KEY = "F"
 
 -- In controller mode the borrowed key is the pad's Interact button (gamepad bar slot 5), not its
 -- chords; not while a gamepad menu holds the face buttons, nor beside ConsolePort, which owns them.
+local PAD_CHORDS = { "SHIFT-", "CTRL-", "CTRL-SHIFT-" }
 local GAMEPAD_BINDINGS = Enum.BindingContext and Enum.BindingContext.GamepadModeInGameCore
 local function GamepadMenuOpen()
 	local stack = GamepadSharedUtility and GamepadSharedUtility.InputBindingManager
@@ -270,6 +273,13 @@ local function ApplyBindings()
 	else
 		for _, key in ipairs(borrowed) do
 			SetOverrideBindingClick(owner, true, key, ns.BUTTON_NAME)
+			-- A chord with no binding of its own falls back to the plain key; the pad's modifier chords
+			-- go back to the gamepad bar's slot, so the left trigger's ability still fires there.
+			if GamepadStyle() then
+				for _, modifier in ipairs(PAD_CHORDS) do
+					SetOverrideBinding(owner, true, modifier .. key, "GAMEPADACTIONBUTTON5")
+				end
+			end
 		end
 	end
 end

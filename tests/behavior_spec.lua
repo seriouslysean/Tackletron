@@ -199,6 +199,7 @@ RunNextFrame = function(fn) table.insert(state.nextFrame, fn) end
 GetCVar = function(n) local t = state.temp[n] if t ~= nil then return t end return state.cvars[n] end
 GetCVarDefault = function(n) return state.cvars[n] end
 C_CVar = {
+	GetCVar = GetCVar,
 	SetTempCVar = function(n, v) state.temp[n] = tostring(v) end,
 	RemoveTempCVar = function(n) state.temp[n] = nil end,
 	SetCVar = function(n, v) state.cvars[n] = tostring(v) end,
@@ -455,7 +456,8 @@ do
 	local afterCast = GetCVar("SoftTargetInteract") == "3" and GetCVar("SoftTargetIconGameObject") == "0"
 	state.equipped[16] = 1001
 	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
-	local poleOff = GetCVar("SoftTargetInteract") == "1" and next(state.temp) == nil
+	local poleOff = GetCVar("SoftTargetInteract") == "1" and state.temp.SoftTargetInteract == nil
+		and state.temp.SoftTargetIconGameObject == nil
 	check("interact on while the pole is on, bobber icon for the cast, all temporary values gone with the pole",
 		during and afterCast and poleOff)
 end

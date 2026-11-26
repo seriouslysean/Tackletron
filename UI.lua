@@ -364,9 +364,10 @@ function ns.RefreshButton()
 	-- Always Fishing's icon; the cast bar shows the line is out.
 	button.icon:SetTexture(C_Spell.GetSpellTexture(ns.FISHING_SPELL_ID))
 	-- Dimmed as an action button shows what can't be used (ActionButton.lua, 0.4), when the player's
-	-- skill is below this zone's fishing level, expected or seen.
-	local estimate, skill = ns.FishingEstimate(), ns.EffectiveSkill()
-	local shade = estimate and skill and skill < estimate.minimum and 0.4 or 1
+	-- skill is below this zone's fishing level, or no higher than a skill the game refused here.
+	local estimate, skill, seen = ns.FishingEstimate(), ns.EffectiveSkill(), ns.ZoneFishing()
+	local below = skill and (estimate and skill < estimate.minimum or seen and seen.maxRefused and skill <= seen.maxRefused)
+	local shade = below and 0.4 or 1
 	button.icon:SetVertexColor(shade, shade, shade)
 	-- A needed lure gets the template's steady "new" frame, not the animated alert. Marked whether or not
 	-- the key applies lures; the setting only decides that.

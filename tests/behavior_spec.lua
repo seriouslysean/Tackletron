@@ -746,9 +746,12 @@ do
 		Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
 	end
 	TackletronDB.fishingLevels = ns.LEVELS_OWN
-	estimate = ns.FishingEstimate()
-	check("My Own Only with 13 escapes at 53: the escape rate alone places the Wetlands tier",
-		estimate and estimate.minimum == 51 and estimate.seen)
+	check("Self Found with 13 escapes at 53: no range, since it rests on the public tiers",
+		ns.FishingEstimate() == nil)
+	state.equipped[16] = 6256
+	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
+	ns.RefreshButton()
+	check("Self Found, refused at this skill: the fishing button is dimmed", ns.button.icon.shade == 0.4)
 	state.map = 1429
 end
 

@@ -183,11 +183,12 @@ end
 -- player's own hooks confirm or placed it, or nil when nothing is known.
 function ns.FishingEstimate()
 	local zone = C_Map.GetBestMapForUnit("player")
-	if not zone then
+	-- The range rests on the known tiers, which are public, so Self Found shows only what was seen.
+	if not zone or ns.db.fishingLevels ~= ns.LEVELS_COMMUNITY then
 		return nil
 	end
 	local seen = ns.ZoneFishing()
-	local expected = ns.db.fishingLevels == ns.LEVELS_COMMUNITY and CommunityBase(zone) or nil
+	local expected = CommunityBase(zone)
 	local byRate = BaseFromRate(seen)
 	local fitting = {}
 	for _, base in ipairs(TIERS) do

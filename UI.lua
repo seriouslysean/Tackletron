@@ -126,7 +126,7 @@ end)
 close:SetScript("OnLeave", GameTooltip_Hide)
 -- Act on release, like Blizzard's buttons. Without useOnKeyDown false, SecureActionButton follows
 -- Cast on Key Down (on by default) and waits for a down click this button never gets (SecureTemplates.lua
--- SecureActionButton_OnClick; another addon sets its secure buttons up the same way).
+-- SecureActionButton_OnClick).
 close:RegisterForClicks("AnyUp")
 close:SetAttribute("useOnKeyDown", false)
 close:SetAttribute("type", "macro")
@@ -380,8 +380,7 @@ function ns.RefreshButton()
 		return
 	end
 	-- Kept filled in, so the leave arrow still works once combat has started, when PreClick can no
-	-- longer set it (another addon rebuilds its pole button the same way). Weapons may swap in combat on
-	-- classic-era rules; unverified on Forever.
+	-- longer set it. Weapons swapping in combat on classic-era rules is unverified on Forever.
 	ns.closeButton:SetAttribute("macrotext", ns.WeaponsMacro() or "")
 	if not ns.PoleEquipped() then
 		ns.dismissed = nil

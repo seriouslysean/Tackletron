@@ -24,13 +24,3 @@ Code between `--@debug@` and `--@end-debug@` runs in a checkout and is stripped 
 
 - The cast counter (`ns.casts` in `Core.lua`): casts this session and casts whose bobber never became the soft target, to decide whether interact range needs raising. Remove once measured.
 - The probe command. Remove once lures and food are recognized without a list.
-
-## Prior art read
-
-| Addon | What was taken from it |
-|---|---|
-| another addon (MIT) | lure table; `/equipslot` and `/use` macros; pole button kept ready for combat; skill line 356 |
-| another addon (MIT) | spell 7620; override to `INTERACTTARGET` while the line is out |
-| another addon (all rights reserved, read only) | `/cast` macro over the spell attribute; combat state driver clearing overrides; guarding the early press; re-equipping weapons on close |
-| another addon | F as the default key while a pole is equipped |
-| another addon (MIT) | `CLICK` binding in `Bindings.xml` with a `BINDING_NAME_` global |

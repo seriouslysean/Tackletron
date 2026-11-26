@@ -4,17 +4,15 @@ Why the code is the way it is, with the owner's words and the dates they were gi
 
 ## Core.lua:16-24
 Secure button the binding presses. "AnyDown", "AnyUp" lets SecureActionButton follow the player's
-Cast on Key Down setting (ActionButtonUseKeyDown, SecureTemplates.lua). Every step is a macro:
-another addon notes the spell attribute may not cast Fishing on this client, and Forever blocks
-equipping from addon code (another addon Gear.lua), so equip and lure go through /equipslot and /use.
+Cast on Key Down setting (ActionButtonUseKeyDown, SecureTemplates.lua). Every step is a macro, so
+the key press itself equips, uses the lure and casts through /equipslot, /use and /cast.
 It is also the visible button above the cast bar (UI.lua), so it carries Blizzard's action button
 look; a CheckButton because ActionButtonTemplate is one. SecureActionButtonTemplate comes last:
 templates apply in order, and ActionButtonTemplate's FlyoutButtonTemplate sets its own OnClick
 (Flyout.xml), which would replace the secure click and make the button do nothing. Blizzard names
 this "barebones combo of ActionButtonTemplate + SecureActionButtonTemplate" (ActionButton.lua:1668).
 ## Core.lua:66-67
-Owns the hook override. Combat clears it in the restricted environment, where insecure code cannot
-(another addon's double-click owner does the same).
+Owns the hook override. Combat clears it in the restricted environment, where insecure code cannot.
 ## Core.lua:69-72
 Combat with the pole in hand: the fishing button's next press puts the weapons back, from the default
 key too, then every key has its usual job again (owner 2026-11-25, option B, with a setting). The
@@ -36,8 +34,9 @@ bobber (Enable Interact Key is off by default, Controls.lua);
 while the line is out, Blizzard's interact icon for game objects (Accessibility's Interact Key Icons),
 which marks the bobber.
 ## Core.lua:185-186
-With no Tackletron key of their own, players fish with this key while a pole is equipped, as
-another addon does with F (owner chose F, 2026-11-23).
+With no Tackletron key of their own, players fish with this key while a pole is equipped (owner chose
+F, 2026-11-23). Since 2026-11-26 a bound Interact key is used instead, as its last choice: it fishes
+only when Interact has nothing to loot, use or attack (owner's choice, 2026-11-26).
 ## Core.lua:189-192
 The keys that fish: Tackletron's own binding, which is always active; with none bound, the default
 key while a pole is equipped. One setting, the binding, as Blizzard's Interact Key and Extra Action
@@ -76,14 +75,12 @@ ItemXItemEffect, give the items; levels from ItemSparse. Amounts are the ones th
 printed for the same six items.
 ## Gear.lua:149-151
 Remember the weapons in hand whenever no pole is, so the leave arrow can put them back however the
-pole went on, by the key or by hand (another addon re-equips either way; owner: "open a frame and
-on close will the gear again").
+pole went on, by the key or by hand (owner: "open a frame and on close will the gear again").
 ## Gear.lua:172-178
 Combat with the pole on: put the weapons back with no key press, in the moment before combat lockdown
 starts, when the game still allows an addon to equip weapons ("Combat lockdown begins after the
-PLAYER_REGEN_DISABLED event fires", warcraft.wiki.gg API_InCombatLockdown). Classic Fishing
-Companion, another addon Utilities and fishingkit-reworked do the same; the "item:ID" form is the
-one fishingkit-reworked found to work in combat. Not while the line is out, where the swap would cut
+PLAYER_REGEN_DISABLED event fires", warcraft.wiki.gg API_InCombatLockdown). Seen working in game
+with the "item:ID" form, 2026-11-26. Not while the line is out, where the swap would cut
 the cast; the fishing key still swaps then (Core.lua). Owner 2026-11-25: "Auto swap, key as fallback".
 Returns true when it asked for the swap.
 ## Gear.lua:252-254
@@ -126,8 +123,8 @@ many escapes mean the skill is close to the minimum (owner 2026-11-25: "If fish 
 good signal we're close to the lower bound").
 ## Sound.lua:1-4
 While a pole is equipped, music, ambience and dialog play lower, so the bobber's splash stands out.
-The splash is a sound effect, which no setting can single out; lowering the rest is what Forever
-Fishing, another addon and another addon do. Temporary CVars are never saved (C_CVar.SetTempCVar), so a
+The splash is a sound effect, which no setting can single out, so the rest is lowered. Temporary
+CVars are never saved (C_CVar.SetTempCVar), so a
 crash or disconnect can't leave saved volumes lowered.
 ## Sound.lua:7-7
 Share of each volume kept while fishing (owner: "Lower, not mute").

@@ -1,16 +1,15 @@
 -- The step the key takes next: equip a pole, apply a lure where fish get away, or cast.
 local _, ns = ...
 
--- Lures, best first: item ID, skill bonus, fishing skill needed to use it. No API lists lures.
--- Copied from another addon Data.lua (MIT, another addon);
--- its license is in THIRD-PARTY-NOTICES.md.
+-- Lures, best first: item ID, skill bonus, Fishing needed to use it. No API lists lures; the values
+-- are the client's (ItemSparse RequiredSkillRank, SpellItemEnchantment 263 to 266), docs/data.md.
 local LURES = {
 	{ id = 6533, bonus = 100, req = 100 }, -- Aquadynamic Fish Attractor
 	{ id = 7307, bonus = 75, req = 100 }, -- Flesh Eating Worm
 	{ id = 6532, bonus = 75, req = 100 }, -- Bright Baubles
 	{ id = 6811, bonus = 50, req = 50 }, -- Aquadynamic Fish Lens
 	{ id = 6530, bonus = 50, req = 50 }, -- Nightcrawlers
-	{ id = 6529, bonus = 25, req = 1 }, -- Shiny Bauble
+	{ id = 6529, bonus = 25, req = 0 }, -- Shiny Bauble
 }
 
 -- Zones where a fish got away since the last lure went on. A lure landing clears them, so a worn-off
@@ -46,8 +45,7 @@ local function FindPole()
 end
 
 -- Fishing's skill line. GetProfessions returns a different order on Forever (Camelot
--- Blizzard_ProfessionsFrame.lua: prim1, prim2, sec1..sec5), so read the skill line directly, as
--- another addon does first (Core.lua ReadSkill).
+-- Blizzard_ProfessionsFrame.lua: prim1, prim2, sec1..sec5), so read the skill line directly.
 local FISHING_SKILL_LINE = ns.FISHING_SKILL_LINE
 
 function ns.FishingSkillInfo()
@@ -110,7 +108,7 @@ function ns.FoodMacro(food)
 	return ("%s item:%d"):format(SLASH_USE1 or "/use", food)
 end
 
--- Use the lure, then the pole in the main hand (another addon Gear.lua, another addon).
+-- Use the lure, then the pole in the main hand, which the lure's spell waits for as its target.
 function ns.LureMacro(lure)
 	local use = SLASH_USE1 or "/use"
 	return ("%s item:%d\n%s %d"):format(use, lure, use, INVSLOT_MAINHAND)
@@ -189,7 +187,7 @@ function ns.AutoSwapWeapons()
 end
 
 -- Macro text that puts the remembered weapons back, main hand first so a two-handed pole comes off
--- before the off hand goes on (another addon Gear.lua).
+-- before the off hand goes on.
 -- With the line out, the cast stops first, so the swap doesn't land mid-channel.
 function ns.WeaponsMacro()
 	local weapons = ns.charDB.weapons
@@ -208,8 +206,8 @@ function ns.WeaponsMacro()
 	return table.concat(lines, "\n")
 end
 
--- "Your fish got away!" arrives as an error or an info message depending on the client (another addon
--- Stats.lua).
+-- Which message event carries "Your fish got away!" (ERR_FISH_ESCAPED) isn't confirmed on Forever,
+-- so both are watched.
 local events = CreateFrame("Frame")
 events:RegisterEvent("UI_ERROR_MESSAGE")
 events:RegisterEvent("UI_INFO_MESSAGE")

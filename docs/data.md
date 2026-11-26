@@ -29,7 +29,7 @@ The amounts were printed by the client for the same six items. Item 286732 (use 
 
 ## Lures
 
-The table (ID, bonus, skill needed) was copied from another addon (MIT, see `THIRD-PARTY-NOTICES.md`). Blizzard's tables agree on the six items and show what defines a lure:
+The table (ID, bonus, skill needed) is read from the client's tables, build 1.60.1.71139: `ItemSparse` gives each item `RequiredSkill` 356 (Fishing) and `RequiredSkillRank` (50 or 100; none for Shiny Bauble), and each use spell's enchant gives the bonus. The same tables show what defines a lure:
 
 - its use spell (8087, 8088, 8089, 8090, 8532, 9092) has a `SpellEquippedItems` row for item class 2 (Weapon), subclass mask 1048576 (bit 20, Fishing Pole);
 - the spell's effect 54 (temporary item enchant) applies enchant 263 to 266, "Fishing Lure +25" to "+100".

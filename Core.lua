@@ -9,8 +9,7 @@ local L = ns.L
 
 ns.BUTTON_NAME = addonName .. "Button"
 ns.BINDING = "CLICK " .. ns.BUTTON_NAME .. ":LeftButton"
--- Fishing's spell ID on Forever (another addon's and another addon's tables); the name casts the highest
--- rank known.
+-- Fishing's spell ID on Forever (the client's SpellName table); the name casts the highest rank known.
 ns.FISHING_SPELL_ID = 7620
 ns.FISHING_SKILL_LINE = 356
 
@@ -35,8 +34,8 @@ function ns.CastMacro()
 	return fishingName and (SLASH_CAST1 or "/cast") .. " " .. fishingName
 end
 
--- Insecure code may change a secure button's attributes out of combat, so PreClick picks the step
--- (another addon Cast.lua). In combat the last macro stands.
+-- Insecure code may change a secure button's attributes out of combat, so PreClick picks the step.
+-- In combat the last macro stands.
 button:SetScript("PreClick", function(self, mouseButton)
 	if InCombatLockdown() then
 		return
@@ -58,7 +57,7 @@ end)
 
 -- An inert button for the key while the line is out but the bobber isn't soft-targeted yet. The
 -- Interact Key acts on the current target when nothing is soft-targeted, so an early press could
--- talk to an NPC or attack a mob (another addon Cast.lua warns of it; another addon guards the same way).
+-- talk to an NPC or attack a mob.
 local guard = CreateFrame("Button", addonName .. "GuardButton", UIParent)
 
 -- Holds the hook override; combat clears it in restricted code, where insecure code can't.

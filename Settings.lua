@@ -8,7 +8,7 @@ ns.commands = ns.commands or {}
 -- Saved options, ready before PLAYER_LOGIN.
 -- When the key puts a lure on the pole. Right-clicking the lure's square steps through these too.
 ns.LURE_ALWAYS, ns.LURE_NEEDED, ns.LURE_NEVER = 1, 2, 3
-ns.LURE_MODES = { L["Always"], L["When Fish Get Away"], L["Never"] }
+ns.LURE_MODES = { L["Always"], L["Auto"], L["Never"] }
 ns.LURE_MODE_TEXT = {
 	L["Your fishing key puts a lure on every cast without one."],
 	L["Your fishing key puts a lure on after a fish gets away."],

@@ -440,11 +440,10 @@ function ns.RefreshButton()
 	-- An automatic swap lands after lockdown starts, when the row can't be hidden; hide it now. It
 	-- comes back after the fight if the pole is still on.
 	local show = ns.PoleEquipped() and not ns.dismissed and not autoSwapped
-	if show ~= holder:IsShown() and ns.toolkit:IsLogging(ns.module) then
+	if show ~= holder:IsShown() then
 		local point, anchor = holder:GetPoint(1)
-		ns.toolkit:Trace(ns.module, "row %s: pole %s, dismissed %s, swapped %s, at %s on %s", show and "shown" or "hidden",
-			tostring(ns.PoleEquipped()), tostring(ns.dismissed), tostring(autoSwapped), tostring(point),
-			anchor and (anchor:GetDebugName() or "?") or "nothing")
+		ns.toolkit:Trace(ns.module, "row", "shown", show, "pole", ns.PoleEquipped(), "dismissed", ns.dismissed,
+			"swapped", autoSwapped, "point", point, "anchor", anchor and anchor:GetDebugName())
 	end
 	holder:SetShown(show)
 	UpdateKeyTip()
@@ -466,10 +465,8 @@ local handlers = {
 		RunNextFrame(function()
 			Place()
 			ns.RefreshButton()
-			if ns.toolkit:IsLogging(ns.module) then
-				ns.toolkit:Trace(ns.module, "row after entering: shown %s, visible %s, bottom %s", tostring(holder:IsShown()),
-					tostring(holder:IsVisible()), tostring(holder:GetBottom()))
-			end
+			ns.toolkit:Trace(ns.module, "row entered", "shown", holder:IsShown(), "visible", holder:IsVisible(),
+				"bottom", holder:GetBottom())
 		end)
 	end,
 	BAG_UPDATE_DELAYED = Refresh,

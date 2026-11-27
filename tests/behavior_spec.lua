@@ -219,6 +219,11 @@ SecureHandlerWrapScript = function(frame, _, header, pre, post)
 	end
 end
 RunNextFrame = function(fn) table.insert(state.nextFrame, fn) end
+tostringall = function(...)
+	local out = {}
+	for i = 1, select("#", ...) do out[i] = tostring((select(i, ...))) end
+	return unpack(out, 1, select("#", ...))
+end
 -- CVars: saved values plus temporary ones on top, which a reload keeps and RemoveTempCVar drops.
 GetCVar = function(n) local t = state.temp[n] if t ~= nil then return t end return state.cvars[n] end
 GetCVarDefault = function(n) return state.cvars[n] end

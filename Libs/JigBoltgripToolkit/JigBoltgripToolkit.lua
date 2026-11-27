@@ -1,6 +1,6 @@
 -- Shared home for Jig Boltgrip's Toolkit modules. Each module embeds this file; LibStub keeps the newest.
 -- One Settings category for the toolkit, one subcategory per installed module.
-local MAJOR, MINOR = "JigBoltgripToolkit-1.0", 81
+local MAJOR, MINOR = "JigBoltgripToolkit-1.0", 83
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then
 	return
@@ -32,6 +32,52 @@ do
 		or setmetatable({}, { __index = function(_, text) return text end })
 end
 lib.modules = lib.modules or {}
+
+-- A value in a log line, logfmt style (docs/standards.md, "Working build"): bare, or quoted when it holds a space, a quote
+-- or an equals sign.
+local function LogValue(value)
+	local text = tostring(value)
+	if text == "" or text:find('[%s"=]') then return '"' .. text:gsub('"', "'") .. '"' end
+	return text
+end
+lib.LogValue = LogValue
+
+-- One log line, built by the kit so every module writes the one form: an event of one to three lowercase words, then ordered
+-- key=value pairs (docs/standards.md, "Working build").
+local LOG_EVENT = "^[a-z][a-z0-9]*$"
+local function IsLogEvent(text)
+	if type(text) ~= "string" or text:find("[^a-z0-9 ]") then return false end
+	local words = 0
+	for word in text:gmatch("%S+") do
+		if not word:match(LOG_EVENT) then return false end
+		words = words + 1
+	end
+	return words >= 1 and words <= 3 and not text:find("  ") and not text:find("^ ") and not text:find(" $")
+end
+lib.IsLogEvent = IsLogEvent
+
+local function LogNumber(key, value)
+	if key:find("ms$") or value % 1 ~= 0 then
+		local size = math.abs(value)
+		return (size > 0 and size < 0.1) and ("%.2f"):format(value) or ("%.1f"):format(value)
+	end
+	return ("%.0f"):format(value) -- %d is 32-bit on some clients; IDs and times run past it
+end
+
+-- nil is "-", booleans read true or false, and a value with a space, quote or equals sign is quoted (LogValue).
+function lib.LogLine(event, ...)
+	local parts = { event }
+	for index = 1, select("#", ...), 2 do
+		local key, value = select(index, ...)
+		assert(type(key) == "string" and key:match("^[a-z][a-z0-9_]*$"),
+			("log key %s after %q is not snake_case"):format(tostring(key), tostring(event)))
+		local kind = type(value)
+		local text = value == nil and "-" or kind == "number" and LogNumber(key, value) or kind == "boolean" and tostring(value)
+			or LogValue(value)
+		parts[#parts + 1] = key .. "=" .. text
+	end
+	return table.concat(parts, " ")
+end
 lib.records = lib.records or {} -- module records made by NewModule, by addon name, before settings load
 
 -- Header for modules' key bindings: a module's Bindings.xml uses category="BINDING_HEADER_JIGBOLTGRIPTOOLKIT".
@@ -137,7 +183,7 @@ function lib:ResetOnce()
 			db[key] = nil
 		end
 	end
-	self:Debug(("Once-only lines reset: %d cleared; each says itself again."):format(cleared))
+	self:Debug(("once reset cleared=%d"):format(cleared))
 	return cleared
 end
 
@@ -239,7 +285,7 @@ end
 local function UsableSave(self, module, globalName, current)
 	local saved = _G[globalName]
 	if saved ~= nil and type(saved) ~= "table" then
-		self:Trace(module, "SAVED %s is a %s, not a table; left unchanged, running on an empty copy", globalName, type(saved))
+		self:Trace(module, "saved kept", "name", globalName, "type", type(saved), "running", "empty_copy")
 		return {}, false
 	end
 	local result = saved or {}
@@ -272,7 +318,7 @@ function lib:LoadSaved(module, globalName, spec)
 	-- is left alone would pair data of two builds. Either one newer (or not a table) leaves both as they are, and the module
 	-- runs on empty copies.
 	if not (usable and (characterUsable ~= false)) then
-		self:Trace(module, "SAVED %s left unchanged; running on empty copies", globalName)
+		self:Trace(module, "saved kept", "name", globalName, "reason", "newer", "running", "empty_copies")
 		db, characterDb = {}, characterDb and {}
 		FillDefaults(db, spec.defaults)
 		db.schema = spec.schema
@@ -345,7 +391,7 @@ local function ApplyWorkingCVars()
 	for name, value in pairs(WORKING_CVARS) do
 		if C_CVar.GetCVar(name) ~= value then
 			C_CVar.SetTempCVar(name, value)
-			lib:LogAll(("working build: %s set to %s for this session"):format(name, value))
+			lib:LogAll("cvar set", "name", name, "value", value, "scope", "session")
 		end
 	end
 end
@@ -366,7 +412,7 @@ local function TaintedFields(path, t, depth, seen, out)
 		if #out >= TAINT_MAX then return end
 		if type(key) == "string" then
 			local secure, addon = issecurevariable(t, key)
-			if not secure then out[#out + 1] = ("%s.%s tainted by %s"):format(path, key, tostring(addon)) end
+			if not secure then out[#out + 1] = lib.LogLine("tainted field", "path", path .. "." .. key, "addon", addon) end
 		end
 		if type(value) == "table" then TaintedFields(path .. "." .. tostring(key), value, depth + 1, seen, out) end
 	end
@@ -391,13 +437,13 @@ function lib:BlameFromStack(stack, gameAddon)
 			if rest:find("^Libs[/\\]JigBoltgripToolkit") then
 				kitVia = kitVia or folder
 			else
-				return folder, ""
+				return folder, " " .. lib.LogLine("x", "owner", folder):sub(3)
 			end
 		end
 	end
-	if kitVia then return kitVia, (" [kit, via %s's copy]"):format(kitVia) end
-	if gameAddon and self.logs[gameAddon] then return gameAddon, (" [game blames %s]"):format(gameAddon) end
-	return self.logOrder[1], (" [no module in the stack; game blames %s]"):format(tostring(gameAddon))
+	if kitVia then return kitVia, " " .. lib.LogLine("x", "owner", "kit", "copy", kitVia):sub(3) end
+	if gameAddon and self.logs[gameAddon] then return gameAddon, " " .. lib.LogLine("x", "owner", gameAddon, "source", "game"):sub(3) end
+	return self.logOrder[1], " " .. lib.LogLine("x", "owner", "unknown", "blamed", gameAddon):sub(3)
 end
 
 -- One error or block, written once, to the log of the module its stack names, with the stack under it.
@@ -413,19 +459,19 @@ end
 
 -- Methods, so a newer copy's handler replaces an older copy's on the one listener.
 function lib:OnBlocked(event, addon, action)
-	local line = ("%s: %s, %s"):format(event, tostring(addon), tostring(action))
+	local line = lib.LogLine("blocked", "event", event, "addon", addon, "call", action)
 	local fields = self:ScanTaint()
-	local extra = { ("tainted gamepad fields: %d%s"):format(#fields, #fields >= TAINT_MAX and " (first " .. TAINT_MAX .. ")" or "") }
-	for _, field in ipairs(fields) do extra[#extra + 1] = "  " .. field end
+	local extra = { lib.LogLine("tainted fields", "count", #fields, "capped", #fields >= TAINT_MAX) }
+	for _, field in ipairs(fields) do extra[#extra + 1] = field end
 	self:LogBlamed(line, debugstack(3, 12, 0), addon, extra)
 end
 
 function lib:OnInterfaceBlocked(text, stack)
-	self:LogBlamed("interface action blocked (no event): " .. tostring(text), stack)
+	self:LogBlamed(lib.LogLine("interface blocked", "text", text), stack)
 end
 
 function lib:OnLuaError(message, stack)
-	self:LogBlamed("Lua error: " .. tostring(message), stack or tostring(message))
+	self:LogBlamed(lib.LogLine("lua error", "message", message), stack or tostring(message))
 end
 
 function lib:EnableWorkingBuild()
@@ -481,16 +527,18 @@ function lib:EnableWorkingBuild()
 		for name, direction in pairs(SMART_NAV_INPUT_DIRECTION) do directions[direction] = name end
 		local function Taint(t, key)
 			local secure, addon = issecurevariable(t, key)
-			return secure and "clean" or ("tainted by " .. tostring(addon))
+			if secure then return "clean" end
+			return "tainted", addon
 		end
 		hooksecurefunc(SmartNavigation, "HandleNavigationInput", function(nav, isDown, direction)
 			if isDown then return end
 			local button = nav.currentButton
 			local data = button and button.GetElementData and button:GetElementData()
 			local recipe = type(data) == "table" and data.recipeInfo and data.recipeInfo.recipeID
-			lib:LogAll(("pad %s -> %s%s | cursor %s"):format(directions[direction] or "?",
-				button and button.GetDebugName and button:GetDebugName() or "nothing",
-				recipe and (" recipe " .. recipe) or "", Taint(nav, "currentButton")))
+			local state, by = Taint(nav, "currentButton")
+			lib:LogAll("pad move", "dir", directions[direction] or "?",
+				"to", button and button.GetDebugName and button:GetDebugName() or "nothing", "recipe", recipe, "cursor", state,
+				"tainted_by", by)
 		end)
 	end)
 end
@@ -504,7 +552,8 @@ lib.logs = lib.logs or {}
 lib.logOrder = lib.logOrder or {} -- addon names in the order their logs started, for /boltgrip log
 
 -- A paused log takes no shared context.
-function lib:LogAll(line)
+function lib:LogAll(event, ...)
+	local line = (select("#", ...) > 0 or IsLogEvent(event)) and lib.LogLine(event, ...) or event
 	for _, addon in ipairs(self.logOrder) do
 		local log = self.logs[addon]
 		if log.watching then self:Log(log.module, line) end
@@ -525,17 +574,19 @@ local function ZoneLine()
 	local info = mapID and C_Map.GetMapInfo(mapID)
 	local position = mapID and C_Map.GetPlayerMapPosition(mapID, "player")
 	local areas = position and C_MapExplorationInfo.GetExploredAreaIDsAtPosition(mapID, position)
-	return ("zone %s areas %s | %s | %s"):format(tostring(mapID), areas and table.concat(areas, ",") or "-",
-		info and info.name or "?", GetSubZoneText() or "")
+	return "map", mapID, "areas", areas and table.concat(areas, ",") or nil, "zone", info and info.name or "?",
+		"subzone", GetSubZoneText() or ""
 end
 -- Context every log keeps while watching: where the player is, which input is in use (a report reads
 -- each line against it), and each screenshot, which is the player's way to mark a moment worth reading.
 local CONTEXT_EVENTS = {
-	ZONE_CHANGED_NEW_AREA = ZoneLine, ZONE_CHANGED = ZoneLine, ZONE_CHANGED_INDOORS = ZoneLine,
+	ZONE_CHANGED_NEW_AREA = function() return "zone", ZoneLine() end,
+	ZONE_CHANGED = function() return "zone", ZoneLine() end,
+	ZONE_CHANGED_INDOORS = function() return "zone", ZoneLine() end,
 	GAME_PAD_ACTIVE_CHANGED = function(isActive)
-		return "input: " .. (isActive and "gamepad" or "keyboard and mouse")
+		return "input", "device", isActive and "gamepad" or "mouse_keyboard"
 	end,
-	SCREENSHOT_SUCCEEDED = function() return "screenshot taken: " .. date("%m%d%y_%H%M%S") end,
+	SCREENSHOT_SUCCEEDED = function() return "screenshot", "file", "WoWScrnShot_" .. date("%m%d%y_%H%M%S") end,
 }
 
 local function UpdateWatchEvents()
@@ -553,9 +604,9 @@ local function UpdateWatchEvents()
 				if handler then
 					local ok, problem = pcall(handler, ...)
 					if not ok then
-						local line = ("Malfunction in %s! %s"):format(event, tostring(problem))
+						local line = lib.LogLine("handler error", "event", event, "message", problem)
 						lib:Log(log.module, line)
-						lib:Debug(("%s: %s"):format(log.module.title, line))
+						lib:Debug(lib.LogLine("handler error", "event", event, "message", problem, "module", log.module.title))
 					end
 				end
 			end
@@ -585,20 +636,21 @@ local function ProfilerLine(addon)
 		local total = app - overall + own
 		return total > 0 and own / total * 100 or 0
 	end
-	return ("CPU game's measure: session average %.3f ms (%.2f%% of frame time) | recent %.2f%% | peak %.2f ms | frames over 1 ms %d, 5 ms %d, 10 ms %d"):format(
-		C_AddOnProfiler.GetAddOnMetric(addon, metric.SessionAverageTime), Share(metric.SessionAverageTime),
-		Share(metric.RecentAverageTime), C_AddOnProfiler.GetAddOnMetric(addon, metric.PeakTime),
-		C_AddOnProfiler.GetAddOnMetric(addon, metric.CountTimeOver1Ms), C_AddOnProfiler.GetAddOnMetric(addon, metric.CountTimeOver5Ms),
-		C_AddOnProfiler.GetAddOnMetric(addon, metric.CountTimeOver10Ms))
+	return lib.LogLine("cpu", "avg_ms", C_AddOnProfiler.GetAddOnMetric(addon, metric.SessionAverageTime),
+		"share_pct", Share(metric.SessionAverageTime), "recent_pct", Share(metric.RecentAverageTime),
+		"peak_ms", C_AddOnProfiler.GetAddOnMetric(addon, metric.PeakTime),
+		"over_1ms", C_AddOnProfiler.GetAddOnMetric(addon, metric.CountTimeOver1Ms),
+		"over_5ms", C_AddOnProfiler.GetAddOnMetric(addon, metric.CountTimeOver5Ms),
+		"over_10ms", C_AddOnProfiler.GetAddOnMetric(addon, metric.CountTimeOver10Ms))
 end
 
 -- How the game is being played: language, screen, UI scale and gamepad, so a report reads on its own.
 local function DeviceLine()
 	local width, height = GetPhysicalScreenSize()
 	local pad = C_GamePad and C_GamePad.IsEnabled()
-	return ("device: locale %s | screen %sx%s | UI scale %s | gamepad %s, device %s"):format(tostring(GetLocale()),
-		tostring(width), tostring(height), tostring(UIParent and UIParent:GetEffectiveScale()),
-		pad and "on" or "off", tostring(pad and C_GamePad.GetActiveDeviceID() or "-"))
+	return lib.LogLine("device", "locale", GetLocale(), "screen", ("%sx%s"):format(tostring(width), tostring(height)),
+		"ui_scale", UIParent and UIParent:GetEffectiveScale(), "gamepad", pad and "on" or "off",
+		"pad_device", pad and C_GamePad.GetActiveDeviceID() or nil)
 end
 
 -- Memory as Blizzard's AddOns list reads it (UpdateAddOnMemoryUsage, then GetAddOnMemoryUsage, AddonList.lua:775), once
@@ -619,9 +671,9 @@ end
 local function MemoryLine(addon)
 	local now, start = OwnMemory(addon), lib.memoryAtLogin[addon]
 	if not now then return nil end
-	return ("MEMORY own %.0f KB at logout | %s at login + %d s | growth %s | all Lua %.1f MB"):format(now,
-		start and ("%.0f KB"):format(start) or "?", MEMORY_SETTLE_SECONDS, start and ("%+.0f KB"):format(now - start) or "?",
-		collectgarbage("count") / 1024)
+	return lib.LogLine("memory", "own_kb", math.floor(now + 0.5), "login_kb", start and math.floor(start + 0.5),
+		"login_after_s", MEMORY_SETTLE_SECONDS, "growth_kb", start and math.floor(now - start + 0.5),
+		"all_lua_mb", collectgarbage("count") / 1024)
 end
 
 local function WriteTimings()
@@ -633,8 +685,8 @@ local function WriteTimings()
 		if #lines > 0 or cpu or memory then
 			local version, build = GetBuildInfo()
 			lib:Log(log.module, "")
-			lib:Log(log.module, ("%s PERF session on %s (%s), %s level %d"):format(date("%Y-%m-%d %H:%M:%S"), version,
-				build, UnitName("player") or UNKNOWN, UnitLevel("player") or 0), true)
+			lib:Log(log.module, date("%Y-%m-%d %H:%M:%S ") .. lib.LogLine("perf session", "client", version, "build", build,
+				"character", UnitName("player") or UNKNOWN, "level", UnitLevel("player") or 0), true)
 			if cpu then lib:Log(log.module, cpu) end
 			if memory then lib:Log(log.module, memory) end
 			for _, line in ipairs(lines) do
@@ -649,7 +701,7 @@ function lib:StartLog(module, saved, handlers)
 	self:EnableWorkingBuild()
 	-- Without its saved table a module keeps no log; a working build must not break over it.
 	if type(saved) ~= "table" then
-		self:Debug(("%s: no saved table for the log yet; nothing is logged this session."):format(tostring(module.title)))
+		self:Debug(lib.LogLine("log off", "module", module.title, "reason", "no_saved_table"))
 		return
 	end
 	local log = self.logs[module.addon]
@@ -672,9 +724,9 @@ function lib:StartLog(module, saved, handlers)
 	-- Session header: one line per load, so each log reads on its own.
 	local version, build = GetBuildInfo()
 	self:Log(module, "")
-	self:Log(module, ("%s session: client %s (%s) | addon %s | %s, level %d | %s"):format(date("%Y-%m-%d %H:%M:%S"),
-		version, build, C_AddOns.GetAddOnMetadata(module.addon, "Version") or "?", UnitName("player") or "?",
-		UnitLevel("player") or 0, ZoneLine()), true)
+	self:Log(module, date("%Y-%m-%d %H:%M:%S ") .. lib.LogLine("session", "client", version, "build", build,
+		"addon", C_AddOns.GetAddOnMetadata(module.addon, "Version") or "?", "character", UnitName("player") or "?",
+		"level", UnitLevel("player") or 0, ZoneLine()), true)
 	self:Log(module, DeviceLine())
 	if not log.watching then
 		self:SetWatch(module, true, true)
@@ -684,10 +736,13 @@ end
 -- A line for the module's log while it is logging; nothing otherwise, and nothing in a release, where no
 -- log is started. For events worth reading back but not worth a chat line (sharing, timers). With format
 -- arguments the line is built only while logging, so a call costs nothing otherwise.
-function lib:Trace(module, line, ...)
+function lib:Trace(module, event, ...)
 	local log = self.logs[module.addon]
-	if log and log.watching then
-		self:Log(module, select("#", ...) > 0 and line:format(...) or line)
+	if not (log and log.watching) then return end
+	if IsLogEvent(event) and select("#", ...) % 2 == 0 then
+		self:Log(module, lib.LogLine(event, ...))
+	else -- a copy older than MINOR 83 passes a format string; kept until every module calls the kit's form
+		self:Log(module, select("#", ...) > 0 and event:format(...) or event)
 	end
 end
 
@@ -712,7 +767,7 @@ function lib:CountEvent(module, event)
 			for name in pairs(state.counts) do names[#names + 1] = name end
 			table.sort(names)
 			for _, name in ipairs(names) do
-				lib:Trace(module, state.counts[name] > 1 and ("EVENT %s x%d"):format(name, state.counts[name]) or "EVENT " .. name)
+				lib:Trace(module, "event", "name", name, "count", state.counts[name])
 			end
 			state.counts = {}
 		end)
@@ -728,7 +783,7 @@ function lib:EventFrame(module, handlers, options)
 		local unit = options.unit and options.unit[event]
 		-- A game update that drops an event makes the module slower, not broken (Blizzard_Console.lua guards the same way).
 		if C_EventUtils and C_EventUtils.IsEventValid and not C_EventUtils.IsEventValid(event) then
-			lib:Trace(module, "EVENT %s is not a client event; not registered", event)
+			lib:Trace(module, "event skipped", "name", event, "reason", "not_a_client_event")
 		elseif unit then
 			frame:RegisterUnitEvent(event, unit)
 		elseif not (options.later and options.later[event]) then
@@ -820,13 +875,13 @@ function lib:SetWatch(module, on, quiet)
 	if not log then return end
 	if on and not log.saved.watch then
 		self:StartRun(module, true)
-		self:Log(module, date("%Y-%m-%d %H:%M:%S") .. " watch on | " .. ZoneLine(), true)
+		self:Log(module, date("%Y-%m-%d %H:%M:%S ") .. lib.LogLine("watch on", ZoneLine()), true)
 	end
 	log.watching = on or nil
 	log.saved.watch = on and true or false
 	UpdateWatchEvents()
 	if not quiet then
-		self:Debug(("%s: %s"):format(module.title, on and "Watch enabled!" or "Watch disabled!"))
+		self:Debug(lib.LogLine("watch", "module", module.title, "on", on and true or false))
 	end
 end
 
@@ -841,10 +896,11 @@ function lib:LoggedCommand(module, action, run, details)
 		self:Log(module, "")
 		self:StartRun(module)
 		log.viewStart = #log.saved.devLog + 1
-		self:Log(module, ("%s /%s %s"):format(date("%Y-%m-%d %H:%M:%S"), module.command or module.addon:lower(), action), true)
-		self:Log(module, ("client %s (%s) | addon %s | %s, %s, level %d"):format(version, build,
-			C_AddOns.GetAddOnMetadata(module.addon, "Version") or "?", UnitName("player"), tostring(faction),
-			UnitLevel("player")))
+		self:Log(module, date("%Y-%m-%d %H:%M:%S ") .. lib.LogLine("command", "name",
+			"/" .. (module.command or module.addon:lower()) .. " " .. action), true)
+		self:Log(module, lib.LogLine("context", "client", version, "build", build,
+			"addon", C_AddOns.GetAddOnMetadata(module.addon, "Version") or "?", "character", UnitName("player"),
+			"faction", faction, "level", UnitLevel("player")))
 		for _, line in ipairs(details and details() or {}) do
 			self:Log(module, line)
 		end
@@ -910,8 +966,8 @@ function lib:TimingLines(module)
 	local lines, record = {}, self.timings[module.addon]
 	for _, name in ipairs(record and record.order or {}) do
 		local entry = record[name]
-		lines[#lines + 1] = ("PERF %-24s runs %5d | average %7.2f ms | slowest %7.2f ms | total %8.1f ms"):format(
-			name, entry.count, entry.total / entry.count, entry.max, entry.total)
+		lines[#lines + 1] = lib.LogLine("timing", "name", name, "runs", entry.count, "avg_ms", entry.total / entry.count,
+			"max_ms", entry.max, "total_ms", entry.total)
 	end
 	return lines
 end
@@ -1405,10 +1461,8 @@ function wire.Optional(check, value, ...)
 	return value == nil or check(value, ...)
 end
 
-local function Trace(share, text, ...)
-	if lib:IsLogging(share.module) then
-		lib:Trace(share.module, "SHARE " .. text:format(...))
-	end
+local function Trace(share, event, ...)
+	lib:Trace(share.module, "share " .. event, ...)
 end
 
 local function NewCollectionID()
@@ -1534,15 +1588,14 @@ function Share:Load(db, each)
 	if highest > exchange.revision then
 		-- A counter behind its revisions was reset: renumber under a new ID so peers resync.
 		exchange.id, exchange.revision = NewCollectionID(), highest
-		Trace(self, "counter was behind its revisions: new collection %s at %d", exchange.id, highest)
+		Trace(self,  "counter reset", "collection", exchange.id, "revision", highest, "reason", "behind_revisions")
 	end
 	for _, row in ipairs(unrevised) do
 		exchange.revision = exchange.revision + 1
 		row.entry.rev, row.rev = exchange.revision, exchange.revision
 		table.insert(self.revisions, row)
 	end
-	Trace(self, "loaded collection %s at revision %d, %d entries (%d newly numbered)", exchange.id, exchange.revision,
-		#self.revisions, #unrevised)
+	Trace(self,  "loaded", "collection", exchange.id, "revision", exchange.revision, "entries", #self.revisions, "newly_numbered", #unrevised)
 end
 
 -- A new or changed entry of the found layer: it gets the next revision and peers are told.
@@ -1575,18 +1628,18 @@ end
 function Share:Merge(rows, maxRows)
 	local spec = self.spec
 	if type(rows) ~= "table" then
-		Trace(self, "batch rejected: not a list")
+		Trace(self,  "batch rejected", "reason", "not_a_list")
 		return nil
 	end
 	if #rows > (maxRows or MAX_ROWS) then
-		Trace(self, "batch rejected: %d rows, over the limit of %d", #rows, maxRows or MAX_ROWS)
+		Trace(self,  "batch rejected", "rows", #rows, "limit", maxRows or MAX_ROWS)
 		return nil
 	end
 	local count, skipped, unknown = 0, 0, 0
 	local known = {}
 	for index, row in pairs(rows) do
 		if not wire.ID(index) or index > #rows or type(row) ~= "table" then
-			Trace(self, "batch rejected: row %s is not in a list of tables", tostring(index))
+			Trace(self,  "batch rejected", "row", index, "reason", "not_a_table")
 			return nil
 		end
 		-- One bad row is dropped, not the batch: the same batch would be refused every time it is asked for.
@@ -1596,7 +1649,7 @@ function Share:Merge(rows, maxRows)
 				known[#known + 1] = row
 			else
 				skipped = skipped + 1
-				Trace(self, "row %d rejected: %s %s", index, tostring(row.k), reason or "failed its checks")
+				Trace(self,  "row rejected", "index", index, "kind", row.k, "reason", reason or "failed_checks")
 			end
 		else
 			-- A kind a newer version added: skipped, not a reason to refuse the batch.
@@ -1605,12 +1658,12 @@ function Share:Merge(rows, maxRows)
 		count = count + 1
 	end
 	if count ~= #rows then
-		Trace(self, "batch rejected: the list has gaps")
+		Trace(self,  "batch rejected", "reason", "gaps")
 		return nil
 	end
-	if unknown > 0 then Trace(self, "%d rows of kinds this version does not read were skipped", unknown) end
+	if unknown > 0 then Trace(self,  "rows skipped", "count", unknown, "reason", "unknown_kind") end
 	local changed = spec.merge(known) and true or false
-	Trace(self, "merged %d of %d rows, %d rejected: %s", #known, #rows, skipped, changed and "changed" or "nothing new")
+	Trace(self,  "merged", "rows", #known, "of", #rows, "rejected", skipped, "changed", changed and true or false)
 	return changed, skipped
 end
 
@@ -1639,10 +1692,10 @@ end
 
 function Share:Send(text, channel, target)
 	if channel == "WHISPER" and self.unreachable[target] then
-		Trace(self, "not sent to %s: the game could not reach them", target)
+		Trace(self,  "not sent", "target", target, "reason", "unreachable")
 		return
 	end
-	Trace(self, "sent %s to %s%s", text, channel, target and (" " .. target) or "")
+	Trace(self, "sent", "message", text, "channel", channel, "target", target)
 	if channel == "WHISPER" then
 		self.comm:SendCommMessage(self.prefix, text, channel, target, "BULK", function(name) self:WhisperSent(name) end, target)
 	else
@@ -1652,7 +1705,7 @@ end
 
 function Share:SendData(text, target)
 	if self.unreachable[target] then
-		Trace(self, "not sent to %s: the game could not reach them", target)
+		Trace(self,  "not sent", "target", target, "reason", "unreachable")
 		return
 	end
 	self.comm:SendCommMessage(self.dataPrefix, text, "WHISPER", target, "BULK", function(name) self:WhisperSent(name) end, target)
@@ -1672,7 +1725,7 @@ function Share:OnSystem(message)
 	if sent then
 		self.whispered[name] = nil
 		self.unreachable[name] = true
-		Trace(self, "the game says %s is not playing: not whispered again until offline", name)
+		Trace(self,  "whisper paused", "name", name, "reason", "not_playing")
 	end
 end
 
@@ -1694,7 +1747,7 @@ function Share:Broadcast(kind)
 			sent = sent + 1
 		end
 	end
-	Trace(self, "%s sent to %d channels or friends", message, sent)
+	Trace(self,  "offer", "message", message, "targets", sent)
 end
 
 function Share:ScheduleOffer()
@@ -1744,17 +1797,17 @@ function Share:FinishRequest()
 end
 
 function Share:Ask(peer)
-	Trace(self, "asked %s for entries %d to %d (%d tries left)", peer.sender, peer.after, peer.tip, peer.retries)
+	Trace(self,  "asked", "name", peer.sender, "from", peer.after, "to", peer.tip, "tries_left", peer.retries)
 	if peer.timer then peer.timer:Cancel() end
 	self:SendData(("%s %s %d"):format(KIND.GET, peer.id, peer.after), peer.sender)
 	peer.timer = C_Timer.NewTimer(REQUEST_TIMEOUT, function()
 		if self.active ~= peer then return end
-		Trace(self, "no answer from %s", peer.sender)
+		Trace(self,  "no answer", "name", peer.sender)
 		if peer.retries > 0 and self:Ready() and self:IsTrusted(peer.sender) then
 			peer.retries = peer.retries - 1
 			self:Ask(peer)
 		else
-			Trace(self, "gave up on %s", peer.sender)
+			Trace(self,  "gave up", "name", peer.sender)
 			self:FinishRequest()
 		end
 	end)
@@ -1771,7 +1824,7 @@ function Share:NextPeer()
 			self:Ask(peer)
 			return
 		end
-		Trace(self, "dropped the wait for %s: nothing to ask or no longer trusted", sender)
+		Trace(self,  "wait dropped", "name", sender, "reason", "nothing_to_ask_or_untrusted")
 	end
 end
 
@@ -1781,7 +1834,7 @@ function Share:QueuePeer(sender, id, tip)
 	local received = self.exchange.received
 	-- Tip below what we saved: that collection was reset, restart from zero.
 	if received[id] and tip < received[id] then
-		Trace(self, "collection %s from %s restarted (tip %d, we had %d)", id, sender, tip, received[id])
+		Trace(self,  "collection restarted", "id", id, "name", sender, "tip", tip, "had", received[id])
 		received[id] = 0
 	end
 	if (received[id] or 0) >= tip then return end
@@ -1790,8 +1843,8 @@ function Share:QueuePeer(sender, id, tip)
 		peer.tip = math.max(peer.tip, tip)
 	else
 		self.waiting[sender] = { sender = sender, id = id, tip = tip, retries = REQUEST_RETRIES }
-		Trace(self, "%s is ahead of us (collection %s at %d, we have %d): queued%s", sender, id, tip, received[id] or 0,
-			self.active and ", waiting for the request in progress" or "")
+		Trace(self, "peer queued", "name", sender, "collection", id, "tip", tip, "have", received[id] or 0,
+			"behind_request", self.active and true or false)
 	end
 	self:NextPeer()
 end
@@ -1800,7 +1853,7 @@ end
 function Share:ScheduleChannelReply(channel)
 	if self.replyTimers[channel] then
 		self.replyTimers[channel]:Cancel()
-		Trace(self, "another probe on %s: answer delayed again", channel)
+		Trace(self,  "probe again", "channel", channel, "answer", "delayed")
 	end
 	self.replyTimers[channel] = C_Timer.NewTimer(REPLY_DELAY, function()
 		self.replyTimers[channel] = nil
@@ -1814,20 +1867,20 @@ function Share:OnProbe(message, channel, sender)
 	if not self:Ready() or issecretvalue(sender) or issecretvalue(message) then return end
 	if channel == "WHISPER" then
 		if not self:IsTrusted(sender) then
-			Trace(self, "probe from %s ignored: not a friend, guild member or group member", sender)
+			Trace(self,  "probe ignored", "name", sender, "reason", "not_friend_guild_or_group")
 			return
 		end
 	elseif not DISCOVERY_CHANNELS[channel] then
-		Trace(self, "probe from %s ignored: not on a channel we use (%s)", sender, tostring(channel))
+		Trace(self,  "probe ignored", "name", sender, "reason", "channel", "channel", channel)
 		return
 	end
 	local kind, id, revision, rest = ParseHeader(message)
 	if not kind or rest ~= "" then
-		Trace(self, "probe from %s ignored: unreadable header", sender)
+		Trace(self,  "probe ignored", "name", sender, "reason", "bad_header")
 		return
 	end
 	if id == self.exchange.id then return end
-	Trace(self, "heard %s from %s on %s: collection %s at %d", kind, sender, channel, id, revision)
+	Trace(self,  "heard", "kind", kind, "name", sender, "channel", channel, "collection", id, "revision", revision)
 	if kind == KIND.HELLO then
 		if channel == "WHISPER" then
 			-- Friends outside guild and group: answer the prober directly.
@@ -1836,7 +1889,7 @@ function Share:OnProbe(message, channel, sender)
 				self.replied[sender] = now
 				self:Send(self:Offer(KIND.ANSWER), "WHISPER", sender)
 			else
-				Trace(self, "no second answer to %s within %d seconds", sender, REPLY_DELAY)
+				Trace(self,  "reply missing", "name", sender, "within_s", REPLY_DELAY)
 			end
 		else
 			self:ScheduleChannelReply(channel)
@@ -1844,13 +1897,13 @@ function Share:OnProbe(message, channel, sender)
 	elseif kind == KIND.ANSWER then
 		self.replied[sender] = GetTime()
 	elseif kind ~= KIND.OFFER then
-		Trace(self, "probe from %s ignored: unknown kind %s", sender, kind)
+		Trace(self,  "probe ignored", "name", sender, "reason", "unknown_kind", "kind", kind)
 		return
 	end
 	if self.spec.receiving() then
 		self:QueuePeer(sender, id, revision)
 	else
-		Trace(self, "not taking entries from %s: receiving is off", sender)
+		Trace(self,  "entries refused", "name", sender, "reason", "receiving_off")
 	end
 end
 
@@ -1863,42 +1916,42 @@ end
 
 function Share:HandleData(message, channel, sender)
 	if channel ~= "WHISPER" then
-		Trace(self, "data from %s ignored: not a whisper (%s)", sender, tostring(channel))
+		Trace(self,  "data ignored", "name", sender, "reason", "not_whisper", "channel", channel)
 		return
 	end
 	if not self:IsTrusted(sender) then
-		Trace(self, "data from %s ignored: not a friend, guild member or group member", sender)
+		Trace(self,  "data ignored", "name", sender, "reason", "not_friend_guild_or_group")
 		return
 	end
 	local kind, id, after, rest = ParseHeader(message)
 	local exchange = self.exchange
 	if kind == KIND.GET then
 		if not self.spec.sending() or rest ~= "" or id ~= exchange.id or after >= exchange.revision then
-			Trace(self, "request from %s ignored: sending off, malformed, another collection or nothing after %d", sender, after or -1)
+			Trace(self,  "request ignored", "name", sender, "after", after or -1, "reason", "off_malformed_or_other")
 			return
 		end
 		local reply = self:Reply(after)
-		Trace(self, "%s asked for entries after %d: %s", sender, after, reply and ("sent " .. #reply .. " bytes") or "nothing to send")
+		Trace(self,  "request", "name", sender, "after", after, "reply_bytes", reply and #reply or 0)
 		if reply then self:SendData(reply, sender) end
 	elseif kind == KIND.DATA and self.spec.receiving() then
 		-- Accept only the reply to our own request.
 		local peer = self.active
 		if not peer or peer.sender ~= sender or peer.id ~= id or peer.after ~= after then
-			Trace(self, "data from %s ignored: not the reply to our request", sender)
+			Trace(self,  "data ignored", "name", sender, "reason", "not_our_request")
 			return
 		end
 		local through, encoded = rest:match("^ (%d+) (%S+)$")
 		through = tonumber(through)
 		if not through or through <= after or through >= MAX_WIRE_NUMBER then
-			Trace(self, "data from %s ignored: unreadable header", sender)
+			Trace(self,  "data ignored", "name", sender, "reason", "bad_header")
 			return
 		end
 		local ok, rows = pcall(Decode, encoded)
 		local changed, skipped
 		if ok and rows then changed, skipped = self:Merge(rows) end
-		Trace(self, "received %d bytes from %s, entries %d to %d: %s", #encoded, sender, after, through,
-			not (ok and rows) and "could not be read" or changed == nil and "rejected, nothing written"
-			or ("%d rows, %d skipped, %s"):format(#rows, skipped, changed and "merged" or "nothing new"))
+		Trace(self, "received", "bytes", #encoded, "name", sender, "from", after, "to", through,
+			"result", not (ok and rows) and "unreadable" or changed == nil and "rejected" or changed and "merged" or "nothing_new",
+			"rows", rows and #rows or nil, "skipped", skipped)
 		if changed == nil then
 			-- Asked for again it would fail the same way, so the cursor moves past it.
 			exchange.received[id] = through
@@ -1916,7 +1969,7 @@ function Share:HandleData(message, channel, sender)
 			self:FinishRequest()
 		end
 	else
-		Trace(self, "data from %s ignored: kind %s while receiving is %s", sender, tostring(kind), self.spec.receiving() and "on" or "off")
+		Trace(self,  "data ignored", "name", sender, "kind", kind, "receiving", self.spec.receiving() and true or false)
 	end
 end
 
@@ -2050,7 +2103,7 @@ end
 function Share:Connect(value)
 	if not self.inWorld or (self.enabled or false) == value then return end
 	self.enabled = value
-	Trace(self, "%s on prefixes %s and %s", value and "connected" or "disconnected", self.prefix, self.dataPrefix)
+	Trace(self, value and "connected" or "disconnected", "prefix", self.prefix, "data_prefix", self.dataPrefix)
 	lib:UpdateShareEvents()
 	if value then
 		if not self.comm then

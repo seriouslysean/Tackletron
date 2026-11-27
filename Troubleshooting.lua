@@ -108,17 +108,12 @@ table.insert(ns.commands, { action = "probe", label = L["Fishing Food and Lure D
 -- from: zone and subzone, effective skill, lure, pole, combat (owner 2026-11-25: "we have a lot of
 -- passive logging ... share calls"). Stripped from releases.
 
+-- Where each fishing moment happened, as the log's pairs.
 local function Place()
 	local zone = C_Map.GetBestMapForUnit("player")
 	local info = ns.FishingSkillInfo()
-	return ("map %s area %s, skill %s+%s temp %s, lure %s, pole %s, combat %s"):format(tostring(zone),
-		tostring(ns.AreaID(zone)), tostring(info and info.rank), tostring(info and info.modifier),
-		tostring(info and info.tempPoints),
-		tostring(ns.LureOn()), tostring(ns.PoleEquipped()), tostring(InCombatLockdown()))
-end
-
-local function Note(what)
-	toolkit:Log(ns.module, what .. " | " .. Place())
+	return { "map", zone, "area", ns.AreaID(zone), "skill", info and info.rank, "mod", info and info.modifier,
+		"temp", info and info.tempPoints, "lure", ns.LureOn(), "pole", ns.PoleEquipped(), "combat", InCombatLockdown() }
 end
 
 -- The controller facts that decide whether the pad's X can be borrowed, written to the log so they need
@@ -126,59 +121,63 @@ end
 local GAMEPAD_CONTEXT = 9
 local function PadState()
 	local function Keys(action, context)
-		return table.concat({ tostringall(GetBindingKey(action, false, context)) }, " ")
+		return table.concat({ tostringall(GetBindingKey(action, false, context)) }, ",")
 	end
 	-- Interact's keys with Tackletron's overrides on, asked each way: whether GetBindingKey can skip
 	-- overrides decides if the keys can be read without clearing them first.
-	return ("pad: style %s, ConsolePort %s, X %s / %s, left mod %s, right mod %s, emulate shift %s ctrl %s, "
-		.. "soft interact %s, object icon %s, interact keys %s / checkOverride true %s / false %s"):format(tostring(C_InputInterfaceStyle and
-		C_InputInterfaceStyle.GetCurrentStyle()), tostring(C_AddOns.IsAddOnLoaded("ConsolePort")),
-		Keys("GAMEPADACTIONBUTTON5"), Keys("GAMEPADACTIONBUTTON5", GAMEPAD_CONTEXT),
-		Keys("GAMEPADLEFTMOD", GAMEPAD_CONTEXT), Keys("GAMEPADRIGHTMOD", GAMEPAD_CONTEXT),
-		tostring(GetCVar("GamePadEmulateShift")), tostring(GetCVar("GamePadEmulateCtrl")),
-		tostring(GetCVar("SoftTargetInteract")), tostring(GetCVar("SoftTargetIconGameObject")),
-		table.concat({ tostringall(GetBindingKey("INTERACTTARGET")) }, " "),
-		table.concat({ tostringall(GetBindingKey("INTERACTTARGET", true)) }, " "), Keys("INTERACTTARGET"))
+	return { "style", C_InputInterfaceStyle and C_InputInterfaceStyle.GetCurrentStyle(),
+		"consoleport", C_AddOns.IsAddOnLoaded("ConsolePort"), "x", Keys("GAMEPADACTIONBUTTON5"),
+		"x_pad", Keys("GAMEPADACTIONBUTTON5", GAMEPAD_CONTEXT), "left_mod", Keys("GAMEPADLEFTMOD", GAMEPAD_CONTEXT),
+		"right_mod", Keys("GAMEPADRIGHTMOD", GAMEPAD_CONTEXT), "emulate_shift", GetCVar("GamePadEmulateShift"),
+		"emulate_ctrl", GetCVar("GamePadEmulateCtrl"), "soft_interact", GetCVar("SoftTargetInteract"),
+		"object_icon", GetCVar("SoftTargetIconGameObject"),
+		"interact_keys", table.concat({ tostringall(GetBindingKey("INTERACTTARGET")) }, ","),
+		"interact_keys_override", table.concat({ tostringall(GetBindingKey("INTERACTTARGET", true)) }, ","),
+		"interact_keys_plain", Keys("INTERACTTARGET") }
+end
+
+local function LogPad()
+	toolkit:Log(ns.module, "pad", unpack(PadState(), 1, 26))
 end
 
 local handlers = {
 	UNIT_SPELLCAST_CHANNEL_START = function(unit)
 		if unit == "player" then
-			Note("line out")
+			toolkit:Log(ns.module, "line out", unpack(Place(), 1, 16))
 		end
 	end,
 	UNIT_SPELLCAST_CHANNEL_STOP = function(unit)
 		if unit == "player" then
-			Note("line in")
+			toolkit:Log(ns.module, "line in", unpack(Place(), 1, 16))
 		end
 	end,
 	LOOT_OPENED = function()
-		Note(IsFishingLoot and (IsFishingLoot() and "fishing loot" or "other loot") or "loot")
+		toolkit:Log(ns.module, "loot", "fishing", IsFishingLoot and IsFishingLoot(), unpack(Place(), 1, 16))
 	end,
 	UI_ERROR_MESSAGE = function(id, message)
-		Note(("error %s: %s"):format(tostring(id), tostring(message)))
+		toolkit:Log(ns.module, "ui error", "id", id, "message", message, unpack(Place(), 1, 16))
 	end,
 	UI_INFO_MESSAGE = function(id, message)
-		Note(("info %s: %s"):format(tostring(id), tostring(message)))
+		toolkit:Log(ns.module, "ui info", "id", id, "message", message, unpack(Place(), 1, 16))
 	end,
 	PLAYER_REGEN_DISABLED = function()
-		Note("combat starts")
+		toolkit:Log(ns.module, "combat start", unpack(Place(), 1, 16))
 	end,
 	PLAYER_REGEN_ENABLED = function()
-		Note("combat ends")
+		toolkit:Log(ns.module, "combat end", unpack(Place(), 1, 16))
 	end,
 	PLAYER_EQUIPMENT_CHANGED = function(slot)
 		if slot == INVSLOT_MAINHAND then
-			Note("main hand " .. tostring((GetInventoryItemID("player", INVSLOT_MAINHAND))))
+			toolkit:Log(ns.module, "main hand", "id", (GetInventoryItemID("player", INVSLOT_MAINHAND)), unpack(Place(), 1, 16))
 			-- A frame later, once Tackletron has set or removed its own values for the new hand.
-			RunNextFrame(function() toolkit:Log(ns.module, PadState()) end)
+			RunNextFrame(LogPad)
 		end
 	end,
 	INPUT_DEVICE_INTERFACE_TRANSITION = function()
-		RunNextFrame(function() toolkit:Log(ns.module, PadState()) end)
+		RunNextFrame(LogPad)
 	end,
 	PLAYER_ENTERING_WORLD = function()
-		toolkit:Log(ns.module, PadState())
+		LogPad()
 	end,
 }
 
@@ -193,7 +192,7 @@ ns.StartWorkingLog = ns.Timed("working log start", ns.StartWorkingLog)
 -- ActionBarButtonEventsFrameMixin:OnEvent). Lists every value in the tables that code walks which an
 -- addon wrote (issecurevariable), with the addon named, into the log. Remove once found.
 local function Taint()
-	local lines = {}
+	local found = 0
 	local function Scan(label, t)
 		if type(t) ~= "table" then
 			return
@@ -201,7 +200,8 @@ local function Taint()
 		for key in pairs(t) do
 			local secure, owner = issecurevariable(t, key)
 			if not secure then
-				table.insert(lines, ("%s[%s] written by %s"):format(label, tostring(key), tostring(owner)))
+				found = found + 1
+				toolkit:Log(ns.module, "taint", "table", label, "key", tostring(key), "owner", owner)
 			end
 		end
 	end
@@ -209,19 +209,14 @@ local function Taint()
 		"OverrideActionBar", "PlayerCastingBarFrame", "HelpTip" }) do
 		local secure, owner = issecurevariable(name)
 		if not secure then
-			table.insert(lines, ("global %s written by %s"):format(name, tostring(owner)))
+			found = found + 1
+			toolkit:Log(ns.module, "taint", "global", name, "owner", owner)
 		end
 		local frame = _G[name]
 		Scan(name, frame)
 		Scan(name .. ".frames", type(frame) == "table" and frame.frames)
 	end
-	local found = #lines
-	if found == 0 then
-		lines[1] = "nothing written by an addon in those tables"
-	end
-	for _, line in ipairs(lines) do
-		toolkit:Log(ns.module, "taint " .. line)
-	end
+	toolkit:Log(ns.module, "taint scan", "found", found)
 	toolkit:Debug(("Taint scan: %d finding(s), in the log."):format(found))
 end
 table.insert(ns.commands, { action = "taint", label = "Action Bar Changes", button = "List", description = "List what changed the action bars",

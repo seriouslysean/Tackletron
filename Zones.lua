@@ -60,7 +60,7 @@ function ns.RecordRefusal()
 	if not (zone and skill) then
 		return
 	end
-	ns.toolkit:Trace(ns.module, "refused at %d in map %d", skill, zone)
+	ns.toolkit:Trace(ns.module, "refused", "map", zone, "skill", skill)
 	Refused("zoneFishing", zone, skill)
 	local area = ns.AreaID(zone)
 	if area then
@@ -73,7 +73,11 @@ local function Record(caught)
 	if not (zone and skill) then
 		return
 	end
-	ns.toolkit:Trace(ns.module, "%s at %d in map %d", caught and "catch" or "escape", skill, zone)
+	if caught then
+		ns.toolkit:Trace(ns.module, "catch", "map", zone, "skill", skill)
+	else
+		ns.toolkit:Trace(ns.module, "escape", "map", zone, "skill", skill)
+	end
 	Note("zoneFishing", zone, skill, caught)
 	local area = ns.AreaID(zone)
 	if area then
@@ -256,7 +260,7 @@ local function Announce()
 	-- comes with the next ZONE_CHANGED_NEW_AREA.
 	local info = C_Map.GetMapInfo(zone)
 	if not (info and info.mapType and info.mapType >= Enum.UIMapType.Zone) then
-		ns.toolkit:Trace(ns.module, "zone alert waits: map %d is not a zone", zone)
+		ns.toolkit:Trace(ns.module, "zone alert wait", "map", zone)
 		return
 	end
 	told[zone] = true
@@ -265,7 +269,7 @@ local function Announce()
 	local lure = not ns.LureOn() and ns.FindLure()
 	local better = lure and ns.FishingState(skill + ns.LureBonus(lure))
 	local helps = better and state and RANK[better] > RANK[state]
-	ns.toolkit:Trace(ns.module, "zone %d at %d: %s, lure %s", zone, skill, tostring(state), tostring(helps and lure))
+	ns.toolkit:Trace(ns.module, "zone alert", "map", zone, "skill", skill, "state", state, "lure", helps and lure or nil)
 	if state == "easy" or not ns.db.chatAlerts then
 		return
 	end

@@ -165,8 +165,8 @@ end
 -- so a log shows whether each swap landed.
 local function HandsLanded()
 	-- An empty slot returns no value at all, so each call is cut to one value before tostring.
-	ns.toolkit:Trace(ns.module, "hands: main %s, off %s", tostring((GetInventoryItemID("player", INVSLOT_MAINHAND))),
-		tostring((GetInventoryItemID("player", INVSLOT_OFFHAND))))
+	ns.toolkit:Trace(ns.module, "hands", "main", (GetInventoryItemID("player", INVSLOT_MAINHAND)),
+		"off", (GetInventoryItemID("player", INVSLOT_OFFHAND)))
 	RememberWeapons()
 end
 
@@ -199,12 +199,11 @@ function ns.EquipWeapons(why)
 	local weapons = Weapons()
 	if not (ns.PoleEquipped() and not ns.IsHooking() and weapons and C_Item.EquipItemByName) then
 		if ns.PoleEquipped() then
-			ns.toolkit:Trace(ns.module, "%s: no automatic swap (line out %s, weapons %s)", why, tostring(ns.IsHooking()),
-				tostring(weapons and weapons.main))
+			ns.toolkit:Trace(ns.module, "swap skipped", "why", why, "line_out", ns.IsHooking(), "main", weapons and weapons.main)
 		end
 		return false
 	end
-	ns.toolkit:Trace(ns.module, "%s: automatic swap to %s %s", why, tostring(weapons.main), tostring(weapons.off))
+	ns.toolkit:Trace(ns.module, "swap", "why", why, "main", weapons.main, "off", weapons.off)
 	C_Item.EquipItemByName("item:" .. weapons.main, INVSLOT_MAINHAND)
 	if weapons.off then
 		C_Item.EquipItemByName("item:" .. weapons.off, INVSLOT_OFFHAND)

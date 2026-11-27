@@ -90,7 +90,7 @@ button:SetScript("PreClick", function(self, mouseButton, down)
 	end
 	ns.AcknowledgeKeyTip()
 	local macro, step, item = ns.NextStep()
-	ns.toolkit:Trace(ns.module, "press: %s %s", tostring(step), tostring(item))
+	ns.toolkit:Trace(ns.module, "press", "step", step, "item", item)
 	self:SetAttribute("macrotext", macro or "")
 end)
 
@@ -302,12 +302,12 @@ local function ApplyBindings()
 	local own, borrowed, combat = FishingKeys()
 	-- Which keys fish and why, written when that changes; built only while the log is taking lines.
 	if ns.toolkit:IsLogging(ns.module) then
-		local state = ("keys: own %s, fishing %s, fight %s, interact busy %s, trigger %s, menu %s"):format(
-			table.concat(own, " "), table.concat(borrowed, " "), table.concat(combat, " "), tostring(interactBusy),
-			tostring(BarTriggerHeld()), tostring(GamepadMenuOpen()))
+		local facts = { "own", table.concat(own, ","), "fishing", table.concat(borrowed, ","), "fight",
+			table.concat(combat, ","), "interact_busy", interactBusy, "trigger", BarTriggerHeld(), "menu", GamepadMenuOpen() }
+		local state = table.concat({ tostringall(unpack(facts, 1, 12)) }, " ")
 		if state ~= lastKeys then
 			lastKeys = state
-			ns.toolkit:Trace(ns.module, state)
+			ns.toolkit:Trace(ns.module, "keys", unpack(facts, 1, 12))
 		end
 	end
 	-- The phase a press acts on follows the player's Cast on Key Down, read where the fight's swap
@@ -428,7 +428,7 @@ local handlers = {
 		end
 		-- What the soft target is while the line is out, so a log can name the bobber's object ID.
 		local kind, id = ns.toolkit.GUID(UnitGUID("softinteract"))
-		ns.toolkit:Trace(ns.module, "soft target, line out: %s %s", tostring(kind), tostring(id))
+		ns.toolkit:Trace(ns.module, "soft target", "kind", kind, "id", id)
 		bobberSeen = bobberSeen or ns.BobberTargeted()
 		ApplyBindings()
 	end,

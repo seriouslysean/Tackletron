@@ -382,7 +382,9 @@ local function UpdateCombatTip()
 	-- Said once per fight; the tip may come back if the pole goes on again.
 	if poleInFight and not combatSaid then
 		combatSaid = true
-		ns.toolkit:Say(ns.module, ns.db.swapInCombat and ns.voice.combatSwap or ns.voice.combat)
+		if ns.db.chatAlerts then
+			ns.toolkit:Say(ns.module, ns.db.swapInCombat and ns.voice.combatSwap or ns.voice.combat)
+		end
 	end
 	-- No tip while the automatic swap is on its way; it shows if the pole is still on afterwards.
 	local want = poleInFight and not ns.db.combatTipDone and not autoSwapped

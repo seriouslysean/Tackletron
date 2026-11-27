@@ -270,6 +270,7 @@ C_Item = {
 	GetWeaponEnchantInfo = function(slot)
 		return slot == 0 and state.lureOn and { { hasEnchant = true, enchantIconID = 136243 } } or {}
 	end,
+	GetItemNameByID = function(id) return id == 6529 and "Shiny Bauble" or nil end,
 	GetItemInfoInstant = function(id) local i = items[id] return id, nil, nil, nil, nil, i and i[1], i and i[2] end,
 	GetCurrentItemLevel = function(loc) return itemLevel[state.bags[loc.bag][loc.slot]] end,
 	GetItemCount = function(id) for _, bag in pairs(state.bags) do for _, i in pairs(bag) do if i == id then return 1 end end end return 0 end,
@@ -794,14 +795,9 @@ end
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	state.map = 1445
-	check("by default only what the player sees counts: nothing seen, nothing expected",
-		ns.FishingEstimate() == nil)
-	TackletronDB.fishingLevels = ns.LEVELS_COMMUNITY
 	local estimate = ns.FishingEstimate()
 	check("Dustwallow with nothing seen: community data expects fishing from 126, no escapes from 225",
 		estimate.minimum == 126 and estimate.noEscape == 225 and not estimate.seen)
-	TackletronDB.fishingLevels = ns.LEVELS_OWN
-	TackletronDB.fishingLevels = ns.LEVELS_COMMUNITY
 	state.map, state.area = 1434, 297
 	estimate = ns.FishingEstimate()
 	check("Jaguero Isle, a subzone above its zone: community data uses its own 205, from 201",
@@ -816,7 +812,6 @@ do
 	ns.RefreshButton()
 	check("skill below the zone's level: the fishing button is dimmed", ns.button.icon.shade == 0.4)
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
-	TackletronDB.fishingLevels = ns.LEVELS_COMMUNITY
 	state.map = 1437
 	state.rank, state.modifier = 28, 25
 	Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
@@ -826,28 +821,71 @@ do
 	for _ = 1, 12 do
 		Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
 	end
-	TackletronDB.fishingLevels = ns.LEVELS_OWN
-	check("Self Found with 13 escapes at 53: no range, since it rests on the public tiers",
-		ns.FishingEstimate() == nil)
-	state.equipped[16] = 6256
-	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
-	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
-	ns.RefreshButton()
-	check("Self Found, refused at this skill: the fishing button is dimmed", ns.button.icon.shade == 0.4)
 	state.map = 1429
 end
 
--- Fishing Levels moved from a dropdown (1, 2) to Recipe Vacuum's cards (1, 3).
+-- A zone with no built-in level (Forever's new zones) is settled by the player's own casts.
 do
-	reset(); TackletronDB, TackletronCharDB = { fishingLevels = 2 }, nil; ns = {}; Load()
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	state.map = 99999
+	state.rank, state.modifier = 140, 0
+	check("no built-in level and nothing seen: unknown", ns.FishingState(140) == nil)
+	state.equipped[16] = 6256
+	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
+	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
+	check("a refused cast there: impossible at that skill", ns.FishingState(140) == "impossible")
+	state.map = 1429
+end
+
+-- The pole on in a new zone: one line on how its fish fare, once per zone each login.
+do
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	local function Said() local text = state.chat; state.chat = nil; return text or "" end
+	state.rank, state.modifier = 140, 0
+	state.map = 1434 -- Stranglethorn Vale, base 130: casts land from 126, none get away from 225
+	state.chat = nil
+	EquipPole()
+	check("possible: drag sensors report evasive fish in the zone",
+		Said():find("pings twice. Drag sensors online! Evasive fish detected in Map 1434!", 1, true) ~= nil)
+	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
+	check("the same zone again this login: nothing more", Said() == "")
+	state.map = 1411 -- Durotar: no fish get away at 140
+	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
+	check("easy water: nothing said", Said() == "")
+	state.rank = 100
+	state.bags[2] = { [1] = 6529 }
+	state.map = 1445 -- Dustwallow Marsh, base 130: a Shiny Bauble lifts 100 to 125, still short of 126
+	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
+	check("impossible, and the best lure would not help: no lure named",
+		Said():find("Fish beyond Fishing skill detected in Map 1445!", 1, true) ~= nil)
+	state.rank = 105
+	state.map = 1437 -- Wetlands, base 55: 105 is possible, a Shiny Bauble makes 130, still short of 150
+	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
+	check("possible, and the lure would not make it easy: no lure named",
+		Said():find("Evasive fish detected in Map 1437!", 1, true) ~= nil)
+	state.rank = 130
+	state.map = 1442 -- a base 55 zone: 130 is possible, a Shiny Bauble makes 155, so none get away
+	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
+	local lureLine = Said()
+	state.map = 99999
+	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
+	check("no readings for a zone with no data", Said():find("No readings for Map 99999!", 1, true) ~= nil)
+	TackletronDB.chatAlerts = false
+	state.map = 1440
+	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
+	check("Chat Alerts off: nothing said", Said() == "")
+	check("possible, and the best lure would make it easy: the lure is recommended",
+		lureLine:find("Evasive fish detected in Map 1442! Shiny Bauble recommended!", 1, true) ~= nil)
+	state.map = 1429
 end
 
 -- Saved data upgrades in order; the cast bar's spot moves to the character's own save.
 do
-	reset(); TackletronDB, TackletronCharDB = { useLures = false, castBarSpot = { x = 1, y = 2 } }, nil; ns = {}; Load()
-	check("an old save upgrades in order: lures off, the spot moved to this character, schema 3",
+	reset(); TackletronDB, TackletronCharDB = { useLures = false, fishingLevels = 3, castBarSpot = { x = 1, y = 2 } }, nil; ns = {}; Load()
+	check("an old save upgrades in order: lures off, the spot moved to this character, schema 4",
 		TackletronDB.lureMode == ns.LURE_NEVER and TackletronDB.castBarSpot == nil
-			and TackletronCharDB.castBarSpot and TackletronCharDB.castBarSpot.x == 1 and TackletronDB.schema == 3)
+			and TackletronCharDB.castBarSpot and TackletronCharDB.castBarSpot.x == 1 and TackletronDB.schema == 4
+			and TackletronDB.fishingLevels == nil)
 	EventRegistry.callbacks["EditMode.Exit"]()
 	check("leaving Edit Mode drops the saved spot so the row follows the moved cast bar",
 		TackletronCharDB.castBarSpot == nil)
@@ -995,7 +1033,6 @@ end
 do
 	-- Ten catches and no escape gave a point (skill minus 95) that overrode the zone's known level.
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
-	TackletronDB.fishingLevels = ns.LEVELS_COMMUNITY
 	state.map, state.rank, state.modifier, state.fishingLoot = 1411, 300, 0, true
 	for _ = 1, 10 do
 		Fire("LOOT_OPENED")

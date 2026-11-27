@@ -18,6 +18,16 @@ ns.voice = {
 	combat = { noise = L["starts whirring and beeping"], report = L["Hostile contact detected! Fishing pole still deployed!"] },
 	-- The first time the pad's Interact button fishes, said once: a pad shows no tutorial tips.
 	padKey = { noise = L["clicks into place"], report = L["Interact linkage online! Engaging Fishing when nothing else is in reach!"] },
+	-- The pole on in a new zone: its fish against the player's skill, and the best lure in the bags when it
+	-- would help. The zone's name, then the lure's.
+	zone = {
+		possible = { noise = L["pings twice"], report = L["Drag sensors online! Evasive fish detected in %s!"] },
+		possibleLure = { noise = L["pings twice"], report = L["Drag sensors online! Evasive fish detected in %s! %s recommended!"] },
+		impossible = { noise = L["pings twice"], report = L["Drag sensors online! Fish beyond Fishing skill detected in %s!"] },
+		impossibleLure = { noise = L["pings twice"],
+			report = L["Drag sensors online! Fish beyond Fishing skill detected in %s! %s required!"] },
+		unknown = { noise = L["pings twice"], report = L["Drag sensors online! No readings for %s!"] },
+	},
 	-- The first time other sounds are lowered, said once.
 	soundLowered = { noise = L["whirs softly"],
 		report = L["Splash amplifier enabled! Dampening world audio!"] },

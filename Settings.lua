@@ -17,10 +17,10 @@ ns.LURE_MODE_TEXT = {
 ns.LURE_MODE_LABEL = L["Lures: %s"]
 
 local DEFAULTS = { quietWhileFishing = true, lureMode = ns.LURE_NEEDED, swapInCombat = true,
-	autoSwapInCombat = true, fishingLevels = ns.LEVELS_OWN }
+	autoSwapInCombat = true, chatAlerts = true }
 -- Saved data upgrades, one function per step, in order (toolkit docs/standards.md, "Data"). A save
 -- with no schema number is from before this list: every step runs, each safe on data it doesn't touch.
-local SCHEMA = 3
+local SCHEMA = 4
 local MIGRATIONS = {
 	-- 1: one lure switch became three lure settings.
 	function(db)
@@ -41,6 +41,10 @@ local MIGRATIONS = {
 			charDB.castBarSpot = db.castBarSpot
 		end
 		db.castBarSpot = nil
+	end,
+	-- 4: zone fishing levels are built in, so the source choice is gone.
+	function(db)
+		db.fishingLevels = nil
 	end,
 }
 
@@ -69,14 +73,12 @@ function ns.InitSettings()
 		table.insert(lureModes, { value = mode, label = ns.LURE_MODES[mode], description = ns.LURE_MODE_TEXT[mode] })
 	end
 	toolkit:BuildOptions(module, ns.db, {
-		{ heading = L["Fishing Sources"], place = "sources", rows = {
-			{ kind = "choice", key = "fishingLevels", label = L["Zone Fishing Levels"], default = DEFAULTS.fishingLevels,
-				values = toolkit:SourceChoices(ns.LEVEL_CHOICES), onChange = ns.RefreshButton },
-		} },
-		{ heading = L["Lures"], place = "features", rows = {
+		{ heading = FISHING, place = "features", rows = {
 			{ kind = "choice", key = "lureMode", label = L["Use Lures"], default = DEFAULTS.lureMode, values = lureModes,
 				tooltip = L["Choose when your fishing key puts a lure on your fishing pole."],
 				onChange = ns.RefreshButton },
+			{ kind = "checkbox", key = "chatAlerts", label = L["Chat Alerts"], default = DEFAULTS.chatAlerts,
+				tooltip = L["Says in chat when you need a lure, a fight starts or you reach new water."] },
 		} },
 		{ heading = SETTINGS_KEYBINDINGS_LABEL, place = "blizzard", rows = {
 			{ kind = "keybinding", binding = ns.BINDING },

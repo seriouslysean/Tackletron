@@ -67,6 +67,15 @@ function ns.FindLure()
 	end
 end
 
+function ns.LureBonus(itemID)
+	for _, lure in ipairs(LURES) do
+		if lure.id == itemID then
+			return lure.bonus
+		end
+	end
+	return 0
+end
+
 function ns.LureOn()
 	return C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND) ~= nil
 end
@@ -285,7 +294,7 @@ local messageHandlers = {
 				and ns.FindLure() ~= nil
 			needsLure[zone] = true
 			ns.RefreshButton()
-			if announce then
+			if announce and ns.db.chatAlerts then
 				ns.toolkit:Say(ns.module, ns.voice.lureNeeded)
 			end
 		end

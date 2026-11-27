@@ -1,5 +1,4 @@
 local _, ns = ...
-local L = ns.L
 
 -- What Tackletron has seen of each zone's fishing level; the client has no table of them (docs/data.md).
 -- A catch or escape bounds the level, and is kept under the zone's uiMapID and the subzone's area ID,
@@ -117,16 +116,6 @@ ns.TimeHandlers(catchHandlers)
 --@end-debug@
 ns.toolkit:EventFrame(ns.module, catchHandlers, { unit = { UNIT_SPELLCAST_CHANNEL_STOP = "player" } })
 
--- Which fishing levels the player sees, on the kit's source choices: their own only, or with each zone's
--- known level as an expectation that their own fishing replaces.
-local SOURCE_LEVEL = ns.toolkit.SOURCE_LEVEL
-ns.LEVELS_OWN, ns.LEVELS_COMMUNITY = SOURCE_LEVEL.SELF, SOURCE_LEVEL.PUBLIC
-ns.LEVEL_CHOICES = {
-	self = L["Tracks only the zone Fishing levels you see for yourself."],
-	public = L["Also tracks each zone's known Fishing level."],
-	openings = false,
-}
-
 -- The Classic tiers, sourced in docs/data.md; every zone's base is one of these.
 local TIERS = { -70, -20, 55, 130, 205, 330 }
 local NO_ESCAPE_GAP = 95
@@ -191,8 +180,7 @@ end
 -- player's own hooks confirm or placed it, or nil when nothing is known.
 function ns.FishingEstimate()
 	local zone = C_Map.GetBestMapForUnit("player")
-	-- The range rests on the known tiers, which are public, so Self Found shows only what was seen.
-	if not zone or ns.db.fishingLevels ~= ns.LEVELS_COMMUNITY then
+	if not zone then
 		return nil
 	end
 	local seen = ns.ZoneFishing()
@@ -221,8 +209,84 @@ function ns.FishingEstimate()
 		return nil
 	end
 	local confirmed = seen and (seen.maxRefused or seen.minLanded or seen.maxEscape) ~= nil
-	return { minimum = CastFrom(pick), noEscape = pick + NO_ESCAPE_GAP, seen = confirmed }
+	return { base = pick, minimum = CastFrom(pick), noEscape = pick + NO_ESCAPE_GAP, seen = confirmed }
 end
+-- How the zone's fish fare against a skill: "impossible" below the cast minimum, "easy" when none get
+-- away, else "possible"; nil while nothing known settles it. With no level to pick, every tier that fits
+-- what was seen must agree.
+local function StateAt(skill, base)
+	if skill < CastFrom(base) then
+		return "impossible"
+	end
+	return skill >= base + NO_ESCAPE_GAP and "easy" or "possible"
+end
+
+function ns.FishingState(skill)
+	local estimate = ns.FishingEstimate()
+	if estimate then
+		return StateAt(skill, estimate.base)
+	end
+	local seen = ns.ZoneFishing()
+	if not seen then
+		return nil
+	end
+	local state
+	for _, base in ipairs(TIERS) do
+		if Fits(base, seen) then
+			local here = StateAt(skill, base)
+			if state and here ~= state then
+				return nil
+			end
+			state = here
+		end
+	end
+	return state
+end
+
+-- With the pole on in a zone, once per zone each login, one line says how its fish fare, and whether the
+-- best lure in the bags would help. Easy water is not worth a line.
+local told = {}
+local RANK = { impossible = 1, possible = 2, easy = 3 }
+local function Announce()
+	local zone, skill = C_Map.GetBestMapForUnit("player"), ns.EffectiveSkill()
+	if not (zone and skill and ns.PoleEquipped()) or told[zone] then
+		return
+	end
+	told[zone] = true
+	local info = C_Map.GetMapInfo(zone)
+	local name = info and info.name or UNKNOWN
+	local state = ns.FishingState(skill)
+	local lure = not ns.LureOn() and ns.FindLure()
+	local better = lure and ns.FishingState(skill + ns.LureBonus(lure))
+	local helps = better and state and RANK[better] > RANK[state]
+	ns.toolkit:Trace(ns.module, "zone %d at %d: %s, lure %s", zone, skill, tostring(state), tostring(helps and lure))
+	if state == "easy" or not ns.db.chatAlerts then
+		return
+	end
+	local voice = ns.voice.zone
+	if not state then
+		ns.toolkit:Say(ns.module, voice.unknown, name)
+	elseif helps then
+		ns.toolkit:Say(ns.module, voice[state .. "Lure"], name, C_Item.GetItemNameByID(lure) or UNKNOWN)
+	else
+		ns.toolkit:Say(ns.module, voice[state], name)
+	end
+end
+ns.AnnounceZone = Announce
+
+local zoneHandlers = {
+	PLAYER_ENTERING_WORLD = function() RunNextFrame(Announce) end,
+	ZONE_CHANGED_NEW_AREA = function() RunNextFrame(Announce) end,
+	PLAYER_EQUIPMENT_CHANGED = function(slot)
+		if slot == INVSLOT_MAINHAND then
+			RunNextFrame(Announce)
+		end
+	end,
+}
+--@debug@
+ns.TimeHandlers(zoneHandlers)
+--@end-debug@
+ns.toolkit:EventFrame(ns.module, zoneHandlers)
 --@debug@
 ns.MarkLoaded("Zones")
 --@end-debug@

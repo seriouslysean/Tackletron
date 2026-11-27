@@ -512,6 +512,14 @@ do
 	check("other sounds lowered: said the first time only", first and state.chat == nil)
 end
 
+-- A fight ending with the pole still on keeps the sound lowered.
+do
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	EquipPole()
+	Fire("PLAYER_REGEN_ENABLED")
+	check("a fight ends with the pole on: other sounds stay lowered", tonumber(GetCVar("Sound_MusicVolume")) == 0.1)
+end
+
 -- Another addon's temporary volume is not Tackletron's to drop at login.
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}

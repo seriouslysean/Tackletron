@@ -147,7 +147,7 @@ local handlers = {
 		end
 	end,
 	LOOT_OPENED = function()
-		Note(IsFishingLoot() and "fishing loot" or "other loot")
+		Note(IsFishingLoot and (IsFishingLoot() and "fishing loot" or "other loot") or "loot")
 	end,
 	UI_ERROR_MESSAGE = function(id, message)
 		Note(("error %s: %s"):format(tostring(id), tostring(message)))

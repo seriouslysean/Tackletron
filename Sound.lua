@@ -23,7 +23,6 @@ local function DropLeftover()
 end
 
 local function Lower()
-	DropLeftover()
 	for _, name in ipairs(QUIET_CVARS) do
 		if not lowered[name] then
 			C_CVar.SetTempCVar(name, tostring((tonumber(GetCVar(name)) or 0) * QUIET_SHARE))

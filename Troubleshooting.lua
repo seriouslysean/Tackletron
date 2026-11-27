@@ -137,38 +137,38 @@ local function PadState()
 end
 
 local function LogPad()
-	toolkit:Log(ns.module, "pad", unpack(PadState(), 1, 26))
+	toolkit:Trace(ns.module, "pad", unpack(PadState(), 1, 26))
 end
 
 local handlers = {
 	UNIT_SPELLCAST_CHANNEL_START = function(unit)
 		if unit == "player" then
-			toolkit:Log(ns.module, "line out", unpack(Place(), 1, 16))
+			toolkit:Trace(ns.module, "line out", unpack(Place(), 1, 16))
 		end
 	end,
 	UNIT_SPELLCAST_CHANNEL_STOP = function(unit)
 		if unit == "player" then
-			toolkit:Log(ns.module, "line in", unpack(Place(), 1, 16))
+			toolkit:Trace(ns.module, "line in", unpack(Place(), 1, 16))
 		end
 	end,
 	LOOT_OPENED = function()
-		toolkit:Log(ns.module, "loot", "fishing", IsFishingLoot and IsFishingLoot(), unpack(Place(), 1, 16))
+		toolkit:Trace(ns.module, "loot", "fishing", IsFishingLoot and IsFishingLoot(), unpack(Place(), 1, 16))
 	end,
 	UI_ERROR_MESSAGE = function(id, message)
-		toolkit:Log(ns.module, "ui error", "id", id, "message", message, unpack(Place(), 1, 16))
+		toolkit:Trace(ns.module, "ui error", "id", id, "message", message, unpack(Place(), 1, 16))
 	end,
 	UI_INFO_MESSAGE = function(id, message)
-		toolkit:Log(ns.module, "ui info", "id", id, "message", message, unpack(Place(), 1, 16))
+		toolkit:Trace(ns.module, "ui info", "id", id, "message", message, unpack(Place(), 1, 16))
 	end,
 	PLAYER_REGEN_DISABLED = function()
-		toolkit:Log(ns.module, "combat start", unpack(Place(), 1, 16))
+		toolkit:Trace(ns.module, "combat start", unpack(Place(), 1, 16))
 	end,
 	PLAYER_REGEN_ENABLED = function()
-		toolkit:Log(ns.module, "combat end", unpack(Place(), 1, 16))
+		toolkit:Trace(ns.module, "combat end", unpack(Place(), 1, 16))
 	end,
 	PLAYER_EQUIPMENT_CHANGED = function(slot)
 		if slot == INVSLOT_MAINHAND then
-			toolkit:Log(ns.module, "main hand", "id", (GetInventoryItemID("player", INVSLOT_MAINHAND)), unpack(Place(), 1, 16))
+			toolkit:Trace(ns.module, "main hand", "id", (GetInventoryItemID("player", INVSLOT_MAINHAND)), unpack(Place(), 1, 16))
 			-- A frame later, once Tackletron has set or removed its own values for the new hand.
 			RunNextFrame(LogPad)
 		end
@@ -201,7 +201,7 @@ local function Taint()
 			local secure, owner = issecurevariable(t, key)
 			if not secure then
 				found = found + 1
-				toolkit:Log(ns.module, "taint", "table", label, "key", tostring(key), "owner", owner)
+				toolkit:Trace(ns.module, "taint", "table", label, "key", tostring(key), "owner", owner)
 			end
 		end
 	end
@@ -210,13 +210,13 @@ local function Taint()
 		local secure, owner = issecurevariable(name)
 		if not secure then
 			found = found + 1
-			toolkit:Log(ns.module, "taint", "global", name, "owner", owner)
+			toolkit:Trace(ns.module, "taint", "global", name, "owner", owner)
 		end
 		local frame = _G[name]
 		Scan(name, frame)
 		Scan(name .. ".frames", type(frame) == "table" and frame.frames)
 	end
-	toolkit:Log(ns.module, "taint scan", "found", found)
+	toolkit:Trace(ns.module, "taint scan", "found", found)
 	toolkit:Debug(("Taint scan: %d finding(s), in the log."):format(found))
 end
 table.insert(ns.commands, { action = "taint", label = "Action Bar Changes", button = "List", description = "List what changed the action bars",

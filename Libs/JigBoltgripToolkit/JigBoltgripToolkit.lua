@@ -1,6 +1,6 @@
 -- Shared home for Jig Boltgrip's Toolkit modules. Each module embeds this file; LibStub keeps the newest.
 -- One Settings category for the toolkit, one subcategory per installed module.
-local MAJOR, MINOR = "JigBoltgripToolkit-1.0", 83
+local MAJOR, MINOR = "JigBoltgripToolkit-1.0", 84
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then
 	return
@@ -152,6 +152,15 @@ function lib:Say(module, line, ...)
 	assert(type(noise) == "string" and noise ~= "" and type(report) == "string" and report ~= "",
 		("%s: a voiced line needs a noise and a report (docs/standards.md, \"Voice\")"):format(tostring(module.title)))
 	AddLine(("%s %s %s"):format(MARK, L["Boltgrip's %s %s."]:format(DeviceName(module), noise), report))
+end
+
+-- An item in a chat line, as the game names items in chat: its link, else its name while it loads, else "item:<id>"
+-- (docs/standards.md, "Voice").
+function lib.ItemText(itemID)
+	local name, link = C_Item.GetItemInfo(itemID)
+	if link then return link end
+	C_Item.RequestLoadItemDataByID(itemID)
+	return name or C_Item.GetItemNameByID(itemID) or ("item:" .. tostring(itemID))
 end
 
 -- A voiced line said once ever: db[key] remembers it, for the first time a module changes something the

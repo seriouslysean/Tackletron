@@ -50,7 +50,7 @@ A module of Jig Boltgrip's Toolkit. Every module follows the toolkit's shared [s
 | File | What it holds |
 |---|---|
 | `docs/client-notes.md` | What the client does, as seen in game or read in Blizzard's source |
-| `docs/decisions.md` | Why the code is the way it is: the owner's words and dates, moved out of comments |
+| [Toolkit decisions](https://github.com/seriouslysean/JigBoltgripToolkit/blob/main/docs/decisions/README.md) | Why the code is the way it is: one file per decision, Tackletron's are 0048 to 0064 |
 | `docs/data.md` | The lure and food tables, the queries behind them, and the open work to drop them |
 | `docs/development.md` | Install, commands, temporary code, prior art |
 

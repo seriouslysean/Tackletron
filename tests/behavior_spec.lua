@@ -437,36 +437,26 @@ do
 	check("in combat after an equip press: the key does nothing", macro == "")
 end
 
--- Combat with the pole in hand: a tip on the leave arrow until the weapons are back or combat ends.
+-- Combat with the pole in hand: one chat line, and no tip on any input.
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
-	TackletronDB.keyTipDone = true
-	TackletronDB.autoSwapInCombat = false -- the fallback path: the tip and the key
+	TackletronDB.autoSwapInCombat = false -- the fallback path: the key
 	EquipPole()
 	HelpTip.shown = {}
 	state.chat = nil
 	Fire("PLAYER_REGEN_DISABLED")
 	state.combat = true
-	local tip = next(HelpTip.shown)
-	check("combat starts with the pole on: a tip on the leave arrow says so",
-		tip == "Your fishing pole is equipped. Press F or click here to put your weapons back.")
+	check("combat starts with the pole on: no tip", next(HelpTip.shown) == nil)
 	check("combat starts with the pole on: chat says so once",
 		state.chat and state.chat:find("starts whirring and beeping. Hostile contact detected! Pole retraction engaged!", 1, true) ~= nil)
 	state.chat = nil
 	state.equipped[16] = 1001
 	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
-	check("weapons back in combat: the tip goes, and is marked as learned", next(HelpTip.shown) == nil
-		and TackletronDB.combatTipDone == true)
 	state.equipped[16] = 6256
 	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
-	local again = next(HelpTip.shown) ~= nil
-	check("the pole back on after the player has used it: no tip, chat stays quiet", not again and state.chat == nil)
-	TackletronDB.combatTipDone = nil
-	ns.RefreshButton()
-	again = next(HelpTip.shown) ~= nil
+	check("the pole back on in the same fight: chat stays quiet", state.chat == nil)
 	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
-	check("combat ends with the pole on: the tip goes", again and next(HelpTip.shown) == nil)
 	Fire("PLAYER_REGEN_DISABLED")
 	state.combat = true
 	state.equipped[16] = 1001
@@ -564,19 +554,17 @@ do
 	check("another addon's temporary music volume survives Tackletron's login", GetCVar("Sound_MusicVolume") == "0.25")
 end
 
--- First time with a pole: the tip names F; right-click opens the options and retires the tip.
+-- First time with a pole on mouse and keyboard: no tip; right-click opens the options.
 do
 	reset(); state.bindings = {}; TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	HelpTip.shown = {}
 	EquipPole(); ns.RefreshButton(); FlushFrame()
-	local tip = next(HelpTip.shown)
-	check("first pole: the tip names F", tip ~= nil and tip:find("Press F to fish") ~= nil)
-	check("tip showing: F still fishes", Press("F") == "macro")
+	check("first pole: no tip shows", next(HelpTip.shown) == nil)
+	check("first pole: F fishes", Press("F") == "macro")
 	TackletronButton.scripts.PreClick(TackletronButton, "RightButton", true)
 	TackletronButton.scripts.PreClick(TackletronButton, "RightButton", false)
-	check("right-click: the options open, nothing is cast, the tip is gone for good",
-		state.optionsOpened and TackletronButton.attributes.macrotext == "" and next(HelpTip.shown) == nil
-		and ns.db.keyTipDone)
+	check("right-click: the options open and nothing is cast",
+		state.optionsOpened and TackletronButton.attributes.macrotext == "")
 end
 
 -- A key bound in Keybindings after login is picked up at once.
@@ -689,7 +677,6 @@ end
 -- Combat with the pole in hand: the next press puts the weapons back, from F too, then F is released.
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
-	TackletronDB.keyTipDone = true
 	EquipPole()
 	local owner, fishing = state.wrap.header, state.wrap.frame
 	check("the fight state is armed in combat with a pole equipped, by its type name from game data",
@@ -728,20 +715,18 @@ end
 -- Combat starts with the pole on: the weapons go back by themselves, in the moment before lockdown.
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
-	TackletronDB.keyTipDone = true
 	EquipPole()
-	HelpTip.shown = {}
 	state.equips = nil
 	Fire("PLAYER_REGEN_DISABLED")
-	check("combat starts with the pole on: the weapons are equipped by the addon, the row hides, no tip shows",
-		state.equips and state.equips[1] == "item:1001>16" and next(HelpTip.shown) == nil and ns.holder.shown == false)
+	check("combat starts with the pole on: the weapons are equipped by the addon and the row hides",
+		state.equips and state.equips[1] == "item:1001>16" and ns.holder.shown == false)
 	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
 	TackletronDB.autoSwapInCombat = false
 	state.equips = nil
 	Fire("PLAYER_REGEN_DISABLED")
-	check("Swap Automatically off: nothing is equipped, the row and the tip show", state.equips == nil
-		and next(HelpTip.shown) ~= nil and ns.holder.shown == true)
+	check("Swap Automatically off: nothing is equipped and the row shows", state.equips == nil
+		and ns.holder.shown == true)
 	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
 	TackletronDB.autoSwapInCombat = true
@@ -755,7 +740,6 @@ end
 -- A pole put on mid-fight: once the fight ends, the row shows.
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
-	TackletronDB.keyTipDone = true
 	Fire("PLAYER_REGEN_DISABLED")
 	state.combat = true
 	EquipPole()
@@ -933,16 +917,6 @@ do
 		state.temp.SoftTargetInteract ~= nil)
 end
 
--- The key tip ends the first time the key fishes, since a press is what the tip asks for.
-do
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; HelpTip.shown = {}; Load()
-	EquipPole()
-	local shown = next(HelpTip.shown) ~= nil
-	Press("F")
-	check("first press of the fishing key: the tip closes for good", shown and next(HelpTip.shown) == nil
-		and TackletronDB.keyTipDone == true)
-end
-
 -- Controller mode: the pad's Interact button fishes while the pole is on, and Blizzard's own
 -- Interact hooks; chords and open gamepad menus are left alone.
 do
@@ -1008,14 +982,14 @@ end
 
 -- Bugs found in review, 2026-11-27, each with the breakage it guards.
 do
-	-- A tip lent from Blizzard's shared pool taints its action bars in combat.
+	-- A tip lent from Blizzard's shared pool taints its action bars in combat; no tip is shown at all now.
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; HelpTip.shown = {}; Load()
 	TackletronDB.autoSwapInCombat = false
 	EquipPole()
 	FlushFrame()
 	Fire("PLAYER_REGEN_DISABLED")
-	check("tips come from Tackletron's own frames, never Blizzard's shared pool",
-		next(HelpTip.shown) ~= nil and HelpTip.fromOwnFrame and not rawget(HelpTip, "sharedPoolUsed"))
+	check("no tip from any frame, and never Blizzard's shared pool",
+		next(HelpTip.shown) == nil and not rawget(HelpTip, "sharedPoolUsed"))
 	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
 

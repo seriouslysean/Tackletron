@@ -58,4 +58,4 @@ A module of Jig Boltgrip's Toolkit. Every module follows the toolkit's shared [s
 
 `scripts/check` before every commit; the pre-push hook and CI run the same. It runs the toolkit's shared steps (Lua 5.1 syntax, ShellCheck and shfmt, luacheck, conformance, the release build, and the busted specs on the source and the release build) after checking `Bindings.xml`. `luacheck` and `busted` come from LuaRocks (`~/.luarocks/bin`), `luajit` from Homebrew.
 
-`tests/behavior_spec.lua` loads the real addon files against a stand-in client and checks what the player would see: key routing, the next step, the leave arrow, CVars, sound, the tips. Protected actions (casting, equipping, hooking) only run in the client.
+`tests/behavior_spec.lua` loads the real addon files against a stand-in client and checks what the player would see: key routing, the next step, the leave arrow, CVars, sound, the chat lines. Protected actions (casting, equipping, hooking) only run in the client.

@@ -79,7 +79,6 @@ button:SetScript("PreClick", function(self, mouseButton, down)
 	if mouseButton == "RightButton" then
 		self:SetAttribute("macrotext", "")
 		if not down then
-			ns.db.keyTipDone = true
 			ns.toolkit:OpenOptions(ns.module)
 			ns.RefreshButton()
 		end
@@ -88,7 +87,6 @@ button:SetScript("PreClick", function(self, mouseButton, down)
 	if not ActsOn(self, down) then
 		return
 	end
-	ns.AcknowledgeKeyTip()
 	local macro, step, item = ns.NextStep()
 	ns.toolkit:Trace(ns.module, "press", "step", step, "item", item)
 	self:SetAttribute("macrotext", macro or "")

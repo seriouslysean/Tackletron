@@ -49,7 +49,7 @@ What WoW Forever 1.60.1 (build 71037) does, as seen in the client or read in Bli
 
 ## Tutorial tips
 
-- `HelpTip:Show` lends a frame from Blizzard's pool and writes the tip's `info` on it from the caller's code (`Blizzard_SharedXML/HelpTip.lua`, `Show`, `HelpTipTemplateMixin:Init`). The override bar's buttons walk every active tip on each slot change (`OverrideActionBar.lua`, `EvaluateTutorials`, `HelpTip:HideAll`), and the next button in that loop sets a protected attribute (`ActionButton.lua`, `pressAndHoldAction`). With an addon's tip showing in combat, that read taints the walk and the set is blocked: the likely cause of "ADDON_ACTION_BLOCKED Tackletron, OverrideActionBarButton3:SetAttribute()" (2026-11-25). Read in source; the Mac's `taint.log` would confirm it. Tackletron's tips are its own `HelpTipTemplate` frames, which Blizzard never walks.
+- `HelpTip:Show` lends a frame from Blizzard's pool and writes the tip's `info` on it from the caller's code (`Blizzard_SharedXML/HelpTip.lua`, `Show`, `HelpTipTemplateMixin:Init`). The override bar's buttons walk every active tip on each slot change (`OverrideActionBar.lua`, `EvaluateTutorials`, `HelpTip:HideAll`), and the next button in that loop sets a protected attribute (`ActionButton.lua`, `pressAndHoldAction`). With an addon's tip showing in combat, that read taints the walk and the set is blocked: the likely cause of "ADDON_ACTION_BLOCKED Tackletron, OverrideActionBarButton3:SetAttribute()" (2026-11-25). Read in source; the Mac's `taint.log` would confirm it. Tackletron now shows no tips at all: a pad never shows them, so first-use guidance is a once-only chat line on every input (owner, 2026-11-27).
 
 ## Gamepad binding stack
 

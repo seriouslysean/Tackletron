@@ -293,117 +293,22 @@ local function UpdateActive()
 	end
 end
 
--- Tips from HelpTipTemplate frames of our own: HelpTip:Show lends a frame from Blizzard's pool, which the
--- action bars walk in combat, and our write there blocks them (docs/client-notes.md). Controller mode
--- shows no tips at all, as Blizzard's own.
-local function NewTip()
-	return CreateFrame("Frame", nil, nil, "HelpTipTemplate")
-end
+local inCombat, combatSaid, autoSwapped = false, false, false
 
-local function TipShowing(tip)
-	return tip.info ~= nil and tip:IsShown()
-end
-
-local function ShowTip(tip, parent, info)
-	-- Blizzard's own tips skip a pad and the player's hidden-tips setting (HelpTip.lua AreHelpTipsEnabled).
-	if ns.toolkit.IsGamepadUI() or GetCVarBool("hideHelptips") or TipShowing(tip) then
-		return
-	end
-	-- What HelpTip:Show and the pool's reset do for a lent frame.
-	tip:Reset()
-	tip.width = HelpTip.width
-	tip:SetWidth(tip.width)
-	tip:Init(parent, info, parent)
-	tip:Show()
-end
-
-local function HideTip(tip)
-	if TipShowing(tip) then
-		tip:Close()
-	end
-end
-
--- The first time a pole is in hand, one tutorial tip names the key that fishes, so F is never taken
--- over unannounced.
-local KEY_TIP = L["Press %s to fish. Right-click this icon to change the key."]
-local keyTip = NewTip()
-local shownTip
-
--- Fishing with the key is what the tip asks, so the first press ends it, as Blizzard's tutorials end.
-function ns.AcknowledgeKeyTip()
-	if TipShowing(keyTip) then
-		keyTip:Acknowledge()
-	end
-end
-
-local function UpdateKeyTip()
-	local text = holder:IsShown() and not ns.db.keyTipDone and ns.fishingKey
-		and KEY_TIP:format(GetBindingText(ns.fishingKey))
-	if shownTip and shownTip ~= text then
-		HideTip(keyTip)
-		shownTip = nil
-	end
-	if text and not shownTip then
-		shownTip = text
-		-- A frame later, so the tip measures its text after the font is ready.
-		RunNextFrame(function()
-			if shownTip == text then
-				ShowTip(keyTip, button, {
-					text = text,
-					buttonStyle = HelpTip.ButtonStyle.Close,
-					targetPoint = HelpTip.Point.TopEdgeCenter,
-					onAcknowledgeCallback = function()
-						ns.db.keyTipDone = true
-					end,
-				})
-			end
-		end)
-	end
-end
-
--- In a fight with the pole on, a tip on the leave arrow, which works in combat. Tip frames aren't
--- protected, so it may show and hide in combat.
-local COMBAT_TIP = L["Your fishing pole is equipped. Click here to put your weapons back."]
-local COMBAT_TIP_KEY = L["Your fishing pole is equipped. Press %s or click here to put your weapons back."]
-local inCombat, combatTipShown, combatSaid, autoSwapped = false, false, false, false
-local combatTip = NewTip()
-
--- The key that swaps back in combat, as the button shows it; nil when the setting is off or no key is set.
-local function CombatKeyText()
-	return ns.db.swapInCombat and ns.fishingKey and GetBindingText(ns.fishingKey, 1) or nil
-end
-
-local function UpdateCombatTip()
+-- Said once per fight with the pole on; a pad shows no tips, so no module uses them (toolkit standards).
+local function UpdateCombatLine()
 	local poleInFight = inCombat and not ns.dismissed and ns.PoleEquipped() and ns.WeaponsMacro() ~= nil
-	-- Once the weapons have gone back mid-fight, the player knows how; the tip stops for good.
-	if inCombat and combatTipShown and not autoSwapped and not ns.PoleEquipped() then
-		ns.db.combatTipDone = true
-	end
-	-- Said once per fight; the tip may come back if the pole goes on again.
 	if poleInFight and not combatSaid then
 		combatSaid = true
 		if ns.db.chatAlerts then
 			ns.toolkit:Say(ns.module, ns.db.swapInCombat and ns.voice.combatSwap or ns.voice.combat)
 		end
 	end
-	-- No tip while the automatic swap is on its way; it shows if the pole is still on afterwards.
-	local want = poleInFight and not ns.db.combatTipDone and not autoSwapped
-	if want and not combatTipShown then
-		local key = CombatKeyText()
-		ShowTip(combatTip, close, {
-			text = key and COMBAT_TIP_KEY:format(key) or COMBAT_TIP,
-			buttonStyle = HelpTip.ButtonStyle.None,
-			targetPoint = HelpTip.Point.TopEdgeCenter,
-		})
-	elseif combatTipShown and not want then
-		HideTip(combatTip)
-	end
-	combatTipShown = want
 end
 
 function ns.RefreshButton()
 	-- No pole and nothing of the row showing: nothing to update, so ordinary play costs next to nothing.
-	if not ns.PoleEquipped() and not holder:IsShown() and not combatTipShown and not shownTip then
+	if not ns.PoleEquipped() and not holder:IsShown() then
 		if not InCombatLockdown() then
 			ns.dismissed = nil
 		end
@@ -426,7 +331,7 @@ function ns.RefreshButton()
 	local keyText = not ns.toolkit.IsGamepadUI() and ns.fishingKey and GetBindingText(ns.fishingKey, 1) or ""
 	button.HotKey:SetText(keyText)
 	UpdateActive()
-	UpdateCombatTip()
+	UpdateCombatLine()
 	if InCombatLockdown() then
 		return
 	end
@@ -446,7 +351,6 @@ function ns.RefreshButton()
 			"swapped", autoSwapped, "point", point, "anchor", anchor and anchor:GetDebugName())
 	end
 	holder:SetShown(show)
-	UpdateKeyTip()
 end
 
 -- Core.lua refreshes after equipment changes and key changes, once the fishing key is known.

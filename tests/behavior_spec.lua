@@ -137,7 +137,6 @@ PlayerCastingBarFrame = setmetatable({
 }, { __index = function(_, k) return castBar[k] or inert end, __newindex = castBar })
 -- Blizzard's shared tips: a call to Show from addon code is the bug the addon's own tip frames avoid.
 HelpTip = setmetatable({ ButtonStyle = {}, Point = {}, shown = {}, width = 226 }, { __index = function() return function() return false end end })
-function HelpTip:AreHelpTipsEnabled() return not state.gamepad end
 function HelpTip:Show() self.sharedPoolUsed = true end
 CreateSettingsListSectionHeaderInitializer, CreateSettingsButtonInitializer = inert, inert
 CreateKeybindingEntryInitializer = inert

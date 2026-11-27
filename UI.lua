@@ -295,7 +295,7 @@ end
 
 -- Tips from HelpTipTemplate frames of our own: HelpTip:Show lends a frame from Blizzard's pool, which the
 -- action bars walk in combat, and our write there blocks them (docs/client-notes.md). Controller mode
--- shows no tips at all, as Blizzard's own (HelpTip:AreHelpTipsEnabled).
+-- shows no tips at all, as Blizzard's own.
 local function NewTip()
 	return CreateFrame("Frame", nil, nil, "HelpTipTemplate")
 end
@@ -305,7 +305,8 @@ local function TipShowing(tip)
 end
 
 local function ShowTip(tip, parent, info)
-	if not HelpTip:AreHelpTipsEnabled() or TipShowing(tip) then
+	-- Blizzard's own tips skip a pad and the player's hidden-tips setting (HelpTip.lua AreHelpTipsEnabled).
+	if ns.toolkit.IsGamepadUI() or GetCVarBool("hideHelptips") or TipShowing(tip) then
 		return
 	end
 	-- What HelpTip:Show and the pool's reset do for a lent frame.

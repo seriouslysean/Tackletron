@@ -20,7 +20,7 @@ What WoW Forever 1.60.1 (build 71037) does, as seen in the client or read in Bli
 - A button registered for `AnyUp` only needs `useOnKeyDown` false, or `SecureActionButton_OnClick` waits for a down click (Cast on Key Down is on by default). Seen in game.
 - A protected frame cannot anchor to a texture ("Cannot anchor protected frames to regions"); anchor to the frame. Seen in game.
 - Key bindings arrive as `LeftButton`, so a right-click on the button is never a key press.
-- Key presses equip through `/equipslot` and `/use` in a secure macro. Seen in game. In the handler for `PLAYER_REGEN_DISABLED`, before combat lockdown begins, `C_Item.EquipItemByName("item:<id>", slot)` from addon code equipped weapons (seen 2026-11-25); later in combat it does not. A blocked action blamed on Tackletron (`OverrideActionBarButton3:SetAttribute`) is not yet traced to a cause; this path and sound changes during combat are the suspects.
+- Key presses equip through `/equipslot` and `/use` in a secure macro. Seen in game. In the handler for `PLAYER_REGEN_DISABLED`, before combat lockdown begins, `C_Item.EquipItemByName("item:<id>", slot)` from addon code equipped weapons (seen 2026-11-25); later in combat it does not. A blocked action blamed on Tackletron (`OverrideActionBarButton3:SetAttribute`) was traced to the shared tips ("Tutorial tips"); sound changes in combat are cleared ("Sound in combat").
 - Weapons can be swapped in combat through a secure button whose macro was set before combat. Seen in game.
 - `PLAYER_REGEN_DISABLED` fires before lockdown starts, so `InCombatLockdown()` is still false inside it.
 
@@ -59,3 +59,7 @@ What WoW Forever 1.60.1 (build 71037) does, as seen in the client or read in Bli
 
 - The Fishing bobber is game object 35591 on Forever 1.60.1, seen on every cast in the Deck's working log (2026-11-27, `soft target, line out: GameObject 35591`). The hook waits for that ID, so a chest or herb in reach is never mistaken for it.
 - Fishing beside an NPC with the pad's Interact button (Deck, 2026-11-27, seen and logged): with the line out, the soft target is the bobber, so Interact hooks and loots first; once the line is in, the NPC is the soft target and Interact talks to it. Tackletron lets go of the button whenever something is in reach ("interact busy true"), and holds it inert while the line is out and nothing is targeted.
+
+## Sound in combat
+
+- Changing the lowered volumes during combat lockdown blocks nothing. Mac, 2026-11-27: the pole on, a fight, F put the weapons back mid-fight (14:58:51), the music came back at once, and `taint.log` held no blocked action. The earlier lockdown guard rested on a suspicion that the shared-tips taint (now gone) explained.

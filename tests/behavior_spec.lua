@@ -888,7 +888,7 @@ do
 		TackletronCharDB.castBarSpot == nil)
 end
 
--- Sound volumes are not changed during combat lockdown; they catch up when the fight ends.
+-- Weapons back mid-fight kept the music low until the fight ended (a lockdown guard, cleared on the Mac).
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	EquipPole()
@@ -896,11 +896,9 @@ do
 	state.combat = true
 	state.equipped[16] = 1001
 	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
-	local during = state.temp.Sound_MusicVolume
+	check("weapons back mid-fight: sound comes back at once", lowered ~= nil and state.temp.Sound_MusicVolume == nil)
 	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
-	check("weapons back mid-fight: sound stays lowered until combat ends, then comes back",
-		lowered ~= nil and during == lowered and state.temp.Sound_MusicVolume == nil)
 end
 
 -- Controller mode: Blizzard's gamepad code owns the soft-target CVars, so Tackletron writes none.

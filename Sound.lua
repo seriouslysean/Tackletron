@@ -47,18 +47,19 @@ function ns.UpdateSound()
 	end
 end
 
--- Not during combat lockdown: CVar changes from addon code then can taint Blizzard's action bars.
+-- Volumes change in combat lockdown too, so weapons back mid-fight bring the sound back at once
+-- (docs/client-notes.md, "Sound in combat").
 local handlers = {
 	PLAYER_LOGIN = function() ns.UpdateSound() end,
 	PLAYER_REGEN_ENABLED = function() ns.UpdateSound() end,
 	PLAYER_LOGOUT = Restore,
 	PLAYER_EQUIPMENT_CHANGED = function(slot)
-		if slot == INVSLOT_MAINHAND and not InCombatLockdown() then
+		if slot == INVSLOT_MAINHAND then
 			ns.UpdateSound()
 		end
 	end,
 	CVAR_UPDATE = function(name)
-		if lowered[name] and not InCombatLockdown() then
+		if lowered[name] then
 			ns.UpdateSound()
 		end
 	end,

@@ -306,6 +306,19 @@ local function UpdateCombatLine()
 	end
 end
 
+-- The fishing key as the button shows it: on a pad, the button's own picture for the connected controller,
+-- from the icon sets Blizzard's gamepad prompts use (InputIconTexture.lua); else the key's short name.
+local PAD_ICON_SIZE = 14
+local function KeyText(key)
+	if not key then
+		return ""
+	end
+	local icons = ns.toolkit.IsGamepadUI() and InputIconTextureSetUtility
+		and InputIconTextureSetUtility.GetActiveInputIconButtonTextures(key)
+	local atlas = icons and icons[1]
+	return atlas and CreateAtlasMarkup(atlas, PAD_ICON_SIZE, PAD_ICON_SIZE) or GetBindingText(key, 1)
+end
+
 function ns.RefreshButton()
 	-- No pole and nothing of the row showing: nothing to update, so ordinary play costs next to nothing.
 	if not ns.PoleEquipped() and not holder:IsShown() then
@@ -327,9 +340,7 @@ function ns.RefreshButton()
 	lureSquare.NewActionTexture:SetShown(not ns.LureOn() and (ns.ZoneNeedsLure() or ns.db.lureMode == ns.LURE_ALWAYS))
 	lureSquare.AutoCastOverlay:SetShown(ns.db.lureMode ~= ns.LURE_NEVER)
 	lureSquare.AutoCastOverlay:ShowAutoCastEnabled(ns.db.lureMode == ns.LURE_ALWAYS)
-	-- Blizzard's gamepad bars show no key text; a pad button's place says which it is.
-	local keyText = not ns.toolkit.IsGamepadUI() and ns.fishingKey and GetBindingText(ns.fishingKey, 1) or ""
-	button.HotKey:SetText(keyText)
+	button.HotKey:SetText(KeyText(ns.fishingKey))
 	UpdateActive()
 	UpdateCombatLine()
 	if InCombatLockdown() then

@@ -1097,11 +1097,17 @@ do
 end
 
 do
-	-- On a pad the fishing button showed "3", the game's short name for PAD3; Blizzard's gamepad bars show no key text.
+	-- On a pad the fishing button showed "3", the game's short name for PAD3, not the button's picture.
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	state.gamepad = true
+	state.padBindings = { PAD3 = "GAMEPADACTIONBUTTON5" }
+	InputIconTextureSetUtility = { GetActiveInputIconButtonTextures = function(key)
+		return key == "PAD3" and { "gamepad-xbox1-buttonx-normal" } or nil end }
+	CreateAtlasMarkup = function(atlas) return "|A:" .. atlas .. "|a" end
 	EquipPole()
 	ns.RefreshButton()
-	check("controller mode: the fishing button shows no key text", ns.button.HotKey.text == "")
+	check("controller mode: the fishing button shows the pad button's picture",
+		ns.button.HotKey.text == "|A:gamepad-xbox1-buttonx-normal|a")
 	state.gamepad = nil
+	InputIconTextureSetUtility = nil
 end

@@ -22,10 +22,10 @@ ns.voice = {
 	-- would help. The zone's name, then the lure's.
 	zone = {
 		possible = { noise = L["pings twice"], report = L["Sensors online! Aquatic anomaly detected in %s!"] },
-		possibleLure = { noise = L["pings twice"], report = L["Sensors online! Aquatic anomaly detected in %s! Countermeasure available! Recommending %s!"] },
+		possibleLure = { noise = L["pings twice"], report = L["Sensors online! Aquatic anomaly detected in %s! Countermeasure available, recommending %s!"] },
 		impossible = { noise = L["pings twice"], report = L["Sensors online! Crafty fish detected in %s!"] },
 		impossibleLure = { noise = L["pings twice"],
-			report = L["Sensors online! Crafty fish detected in %s! Countermeasure available! Recommending %s!"] },
+			report = L["Sensors online! Crafty fish detected in %s! Countermeasure available, recommending %s!"] },
 		unknown = { noise = L["pings twice"], report = L["Sensors online! No readings for %s!"] },
 	},
 	-- The first time other sounds are lowered, said once.

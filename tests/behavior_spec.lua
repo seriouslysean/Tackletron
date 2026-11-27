@@ -845,8 +845,8 @@ do
 	state.map = 1434 -- Stranglethorn Vale, base 130: casts land from 126, none get away from 225
 	state.chat = nil
 	EquipPole()
-	check("possible: drag sensors report evasive fish in the zone",
-		Said():find("pings twice. Drag sensors online! Evasive fish detected in Map 1434!", 1, true) ~= nil)
+	check("possible: sensors report evasive fish in the zone",
+		Said():find("pings twice. Sensors online! Evasive fish detected in Map 1434!", 1, true) ~= nil)
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
 	check("the same zone again this login: nothing more", Said() == "")
 	state.map = 1411 -- Durotar: no fish get away at 140
@@ -857,7 +857,7 @@ do
 	state.map = 1445 -- Dustwallow Marsh, base 130: a Shiny Bauble lifts 100 to 125, still short of 126
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
 	check("impossible, and the best lure would not help: no lure named",
-		Said():find("Fish beyond Fishing skill detected in Map 1445!", 1, true) ~= nil)
+		Said():find("Fish ignoring bait in Map 1445!", 1, true) ~= nil)
 	state.rank = 105
 	state.map = 1437 -- Wetlands, base 55: 105 is possible, a Shiny Bauble makes 130, still short of 150
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
@@ -874,8 +874,8 @@ do
 	state.map = 1440
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
 	check("Chat Alerts off: nothing said", Said() == "")
-	check("possible, and the best lure would make it easy: the lure is recommended",
-		lureLine:find("Evasive fish detected in Map 1442! Shiny Bauble recommended!", 1, true) ~= nil)
+	check("possible, and the best lure would make it easy: the lure is named with what it does",
+		lureLine:find("Evasive fish detected in Map 1442! Shiny Bauble stops escapes!", 1, true) ~= nil)
 	state.map = 1429
 end
 

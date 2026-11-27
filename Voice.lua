@@ -16,9 +16,9 @@ ns.voice = {
 	-- Combat started with the fishing pole in hand: with the swap on, the next press puts the weapons back.
 	combatSwap = { noise = L["starts whirring and beeping"], report = L["Hostile contact detected! Pole retraction engaged!"] },
 	combat = { noise = L["starts whirring and beeping"], report = L["Hostile contact detected! Fishing pole still deployed!"] },
-	-- The first time other sounds are lowered: what changed and where to turn it off, said once.
+	-- The first time other sounds are lowered, said once.
 	soundLowered = { noise = L["whirs softly"],
-		report = L["Audio dampers engaged! Music, ambience and dialog lowered for the splash! Lower Other Sounds in the options turns them off!"] },
+		report = L["Splash amplifier enabled! Dampening world audio!"] },
 }
 
 function ns.Say(line)

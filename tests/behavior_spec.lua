@@ -494,7 +494,7 @@ do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	state.chat = nil
 	EquipPole()
-	local first = state.chat and state.chat:find("Audio dampers engaged!", 1, true) ~= nil
+	local first = state.chat and state.chat:find("Splash amplifier enabled!", 1, true) ~= nil
 	state.equipped[16] = 1001
 	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
 	state.chat = nil

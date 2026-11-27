@@ -205,7 +205,7 @@ ChatTypeInfo = { SYSTEM = {}, MONSTER_SAY = { r = 0.9, g = 0.8, b = 0.7 } }
 RAID_CLASS_COLORS = { SHAMAN = { r = 0, g = 0.44, b = 0.87 } }
 strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
 bit = require("bit")
-Enum = { BindingContext = { GamepadModeInGameCore = 9 }, WeaponSlot = { MainHand = 0 }, SoftTargetEnableFlags = { Kbm = 2 }, ItemClass = { Weapon = 2, Consumable = 0 }, ItemWeaponSubclass = { Fishingpole = 20 } }
+Enum = { BindingContext = { GamepadModeInGameCore = 9 }, WeaponSlot = { MainHand = 0 }, SoftTargetEnableFlags = { Kbm = 2 }, ItemClass = { Weapon = 2, Consumable = 0 }, ItemWeaponSubclass = { Fishingpole = 20 }, UIMapType = { Continent = 2, Zone = 3 } }
 INVSLOT_MAINHAND, INVSLOT_OFFHAND, BACKPACK_CONTAINER, NUM_BAG_SLOTS = 16, 17, 0, 4
 ERR_FISH_ESCAPED = "Your fish got away!"
 NORMAL_FONT_COLOR = { WrapTextInColorCode = function(_, text) return text end }
@@ -295,7 +295,7 @@ GetTime = function() return state.now or 1000 end
 C_UnitAuras = { GetPlayerAuraBySpellID = function(id) return id == 1249521 and state.fed or nil end }
 CooldownFrame_Set = function(cooldown, start, duration) cooldown.start, cooldown.duration = start, duration end
 CooldownFrame_Clear = function(cooldown) cooldown.start, cooldown.duration = nil, nil end
-C_Map = { GetAreaInfo = function() return nil end, GetMapInfo = function(id) return { name = "Map " .. tostring(id) } end, GetPlayerMapPosition = function() return state.area and { x = 0.5, y = 0.5 } or nil end, GetBestMapForUnit = function() return state.map end }
+C_Map = { GetAreaInfo = function() return nil end, GetMapInfo = function(id) return { name = "Map " .. tostring(id), mapType = id == 1415 and 2 or 3 } end, GetPlayerMapPosition = function() return state.area and { x = 0.5, y = 0.5 } or nil end, GetBestMapForUnit = function() return state.map end }
 
 -- Load the addon as the client does: TOC order, shared namespace.
 local ns = {}
@@ -846,9 +846,13 @@ do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	local function Said() local text = state.chat; state.chat = nil; return text or "" end
 	state.rank, state.modifier = 140, 0
-	state.map = 1434 -- Stranglethorn Vale, base 130: casts land from 126, none get away from 225
+	-- Just after login the map was still the continent, and the alert named Eastern Kingdoms (Deck, 2026-11-27).
+	state.map = 1415
 	state.chat = nil
 	EquipPole()
+	check("the continent's map just after login: no alert yet", not Said():find("Sensors online!", 1, true))
+	state.map = 1434 -- Stranglethorn Vale, base 130: casts land from 126, none get away from 225
+	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
 	check("possible: sensors report evasive fish in the zone",
 		Said():find("pings twice. Sensors online! Evasive fish detected in Map 1434!", 1, true) ~= nil)
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()

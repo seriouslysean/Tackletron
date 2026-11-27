@@ -252,9 +252,15 @@ local function Announce()
 	if not (zone and skill and ns.PoleEquipped()) or told[zone] then
 		return
 	end
-	told[zone] = true
+	-- Just after login the player's map can still be the continent; wait for the zone's own map, which
+	-- comes with the next ZONE_CHANGED_NEW_AREA.
 	local info = C_Map.GetMapInfo(zone)
-	local name = info and info.name or UNKNOWN
+	if not (info and info.mapType and info.mapType >= Enum.UIMapType.Zone) then
+		ns.toolkit:Trace(ns.module, "zone alert waits: map %d is not a zone", zone)
+		return
+	end
+	told[zone] = true
+	local name = info.name
 	local state = ns.FishingState(skill)
 	local lure = not ns.LureOn() and ns.FindLure()
 	local better = lure and ns.FishingState(skill + ns.LureBonus(lure))

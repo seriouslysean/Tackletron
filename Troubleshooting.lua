@@ -169,7 +169,7 @@ local handlers = {
 	end,
 	PLAYER_EQUIPMENT_CHANGED = function(slot)
 		if slot == INVSLOT_MAINHAND then
-			Note("main hand " .. tostring(GetInventoryItemID("player", INVSLOT_MAINHAND)))
+			Note("main hand " .. tostring((GetInventoryItemID("player", INVSLOT_MAINHAND))))
 			-- A frame later, once Tackletron has set or removed its own values for the new hand.
 			RunNextFrame(function() toolkit:Log(ns.module, PadState()) end)
 		end

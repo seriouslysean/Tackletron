@@ -155,8 +155,9 @@ end
 -- moment (off hand gone, weapon still in the main hand) is never remembered. The hands are logged too,
 -- so a log shows whether each swap landed.
 local function HandsLanded()
-	ns.toolkit:Trace(ns.module, "hands: main %s, off %s", tostring(GetInventoryItemID("player", INVSLOT_MAINHAND)),
-		tostring(GetInventoryItemID("player", INVSLOT_OFFHAND)))
+	-- An empty slot returns no value at all, so each call is cut to one value before tostring.
+	ns.toolkit:Trace(ns.module, "hands: main %s, off %s", tostring((GetInventoryItemID("player", INVSLOT_MAINHAND))),
+		tostring((GetInventoryItemID("player", INVSLOT_OFFHAND))))
 	RememberWeapons()
 end
 

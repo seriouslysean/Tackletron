@@ -255,7 +255,12 @@ UnitGUID = function(unit) return unit == "softinteract" and state.soft or nil en
 UnitChannelInfo = function() if state.channel then return "Fishing", nil, nil, nil, nil, nil, nil, state.channel end end
 C_Spell = { GetSpellName = function(id) return (id == 7620 or id == 7731) and "Fishing" or nil end,
 	GetSpellTexture = function() return "fishing icon" end }
-GetInventoryItemID = function(_, slot) return state.equipped[slot] end
+-- An empty slot returns no value at all, not nil, as the client does.
+GetInventoryItemID = function(_, slot)
+	if state.equipped[slot] then
+		return state.equipped[slot]
+	end
+end
 C_Item = {
 	GetItemSubClassInfo = function(class, sub) return class == 2 and sub == 20 and "Fishing Poles" or nil end,
 	EquipItemByName = function(item, slot)
@@ -1050,4 +1055,13 @@ do
 	local actions = {}
 	for _, command in ipairs(ns.commands) do actions[command.action] = true end
 	check("status ships in every build", actions.status == true)
+end
+
+do
+	-- A two-handed pole empties the off hand, whose slot then returns no value at all: the hands trace raised
+	-- "bad argument #1 to 'tostring'" on every pole equip (Deck, 2026-11-27).
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	state.equipped[16], state.equipped[17] = 1, 2
+	local ok = pcall(EquipPole)
+	check("a pole that empties the off hand equips without a Lua error", ok)
 end

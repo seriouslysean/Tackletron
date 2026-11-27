@@ -489,6 +489,19 @@ do
 		GetCVar("Sound_MusicVolume") == "0.5" and GetCVar("Sound_AmbienceVolume") == "0.3")
 end
 
+-- The first lowering says so once, with where to turn it off; never again.
+do
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	state.chat = nil
+	EquipPole()
+	local first = state.chat and state.chat:find("Audio dampers engaged!", 1, true) ~= nil
+	state.equipped[16] = 1001
+	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
+	state.chat = nil
+	EquipPole()
+	check("other sounds lowered: said the first time only", first and state.chat == nil)
+end
+
 -- Another addon's temporary volume is not Tackletron's to drop at login.
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}

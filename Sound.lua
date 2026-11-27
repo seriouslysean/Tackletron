@@ -31,6 +31,10 @@ local function Lower()
 			ns.db.soundLowered = true
 		end
 	end
+	if not ns.db.soundTold and ns.module then
+		ns.db.soundTold = true
+		ns.Say(ns.voice.soundLowered)
+	end
 end
 
 local function Restore()

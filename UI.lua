@@ -437,7 +437,14 @@ function ns.RefreshButton()
 	UpdateSquares()
 	-- An automatic swap lands after lockdown starts, when the row can't be hidden; hide it now. It
 	-- comes back after the fight if the pole is still on.
-	holder:SetShown(ns.PoleEquipped() and not ns.dismissed and not autoSwapped)
+	local show = ns.PoleEquipped() and not ns.dismissed and not autoSwapped
+	if show ~= holder:IsShown() and ns.toolkit:IsLogging(ns.module) then
+		local point, anchor = holder:GetPoint(1)
+		ns.toolkit:Trace(ns.module, "row %s: pole %s, dismissed %s, swapped %s, at %s on %s", show and "shown" or "hidden",
+			tostring(ns.PoleEquipped()), tostring(ns.dismissed), tostring(autoSwapped), tostring(point),
+			anchor and (anchor:GetDebugName() or "?") or "nothing")
+	end
+	holder:SetShown(show)
 	UpdateKeyTip()
 end
 
@@ -451,6 +458,17 @@ local handlers = {
 	PLAYER_LOGIN = function()
 		Place()
 		ns.RefreshButton()
+	end,
+	-- The gamepad bars lay themselves out on entering the world, after login; place the row again then.
+	PLAYER_ENTERING_WORLD = function()
+		RunNextFrame(function()
+			Place()
+			ns.RefreshButton()
+			if ns.toolkit:IsLogging(ns.module) then
+				ns.toolkit:Trace(ns.module, "row after entering: shown %s, visible %s, bottom %s", tostring(holder:IsShown()),
+					tostring(holder:IsVisible()), tostring(holder:GetBottom()))
+			end
+		end)
 	end,
 	BAG_UPDATE_DELAYED = Refresh,
 	ZONE_CHANGED_NEW_AREA = Refresh,

@@ -273,6 +273,9 @@ local function Announce()
 	end
 end
 ns.AnnounceZone = Announce
+function ns.ResetZoneAlerts()
+	wipe(told)
+end
 
 local zoneHandlers = {
 	PLAYER_ENTERING_WORLD = function() RunNextFrame(Announce) end,

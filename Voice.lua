@@ -21,11 +21,11 @@ ns.voice = {
 	-- The pole on in a new zone: its fish against the player's skill, and the best lure in the bags when it
 	-- would help. The zone's name, then the lure's.
 	zone = {
-		possible = { noise = L["pings twice"], report = L["Sensors online! Evasive fish detected in %s!"] },
-		possibleLure = { noise = L["pings twice"], report = L["Sensors online! Evasive fish detected in %s! %s stops escapes!"] },
-		impossible = { noise = L["pings twice"], report = L["Sensors online! Fish ignoring bait in %s!"] },
+		possible = { noise = L["pings twice"], report = L["Sensors online! Aquatic anomaly detected in %s!"] },
+		possibleLure = { noise = L["pings twice"], report = L["Sensors online! Aquatic anomaly detected in %s! Countermeasure available! %s improves the odds!"] },
+		impossible = { noise = L["pings twice"], report = L["Sensors online! Crafty fish detected in %s!"] },
 		impossibleLure = { noise = L["pings twice"],
-			report = L["Sensors online! Fish ignoring bait in %s! %s draws bites!"] },
+			report = L["Sensors online! Crafty fish detected in %s! Countermeasure available! %s improves the odds!"] },
 		unknown = { noise = L["pings twice"], report = L["Sensors online! No readings for %s!"] },
 	},
 	-- The first time other sounds are lowered, said once.

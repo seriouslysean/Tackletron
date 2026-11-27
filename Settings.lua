@@ -76,6 +76,8 @@ end)
 function ns.InitSettings()
 	local toolkit = ns.toolkit
 	local module = toolkit:RegisterModule(addonName, DEVICE_CLASS)
+	-- Names Tackletron in a working build's build line; its capitals alone give one letter.
+	module.short = "tt"
 	ns.module = module
 
 	-- The kit builds the page, in its order: sources, features, then Blizzard-named sections.

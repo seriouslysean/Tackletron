@@ -8,10 +8,10 @@ ns.commands = ns.commands or {}
 -- Saved options, ready before PLAYER_LOGIN.
 -- When the key puts a lure on the pole. Right-clicking the lure's square steps through these too.
 ns.LURE_ALWAYS, ns.LURE_NEEDED, ns.LURE_NEVER = 1, 2, 3
-ns.LURE_MODES = { L["Always"], L["When a Fish Gets Away"], L["Never"] }
+ns.LURE_MODES = { L["Always"], L["When Fish Get Away"], L["Never"] }
 ns.LURE_MODE_TEXT = {
-	L["Every cast gets a lure when none is on your pole."],
-	L["A lure goes on after a fish gets away."],
+	L["Your fishing key puts a lure on every cast without one."],
+	L["Your fishing key puts a lure on after a fish gets away."],
 	L["Your fishing key never puts a lure on."],
 }
 ns.LURE_MODE_LABEL = L["Lures: %s"]
@@ -64,12 +64,13 @@ function ns.InitSettings()
 
 	-- The kit builds the page, in its order: sources, features, then Blizzard-named sections.
 	local lureModes = {}
-	for mode, label in ipairs(ns.LURE_MODES) do
-		table.insert(lureModes, { value = mode, label = label, description = ns.LURE_MODE_TEXT[mode] })
+	-- Stops run least to most, as Blizzard's sliders do.
+	for _, mode in ipairs({ ns.LURE_NEVER, ns.LURE_NEEDED, ns.LURE_ALWAYS }) do
+		table.insert(lureModes, { value = mode, label = ns.LURE_MODES[mode], description = ns.LURE_MODE_TEXT[mode] })
 	end
 	toolkit:BuildOptions(module, ns.db, {
 		{ heading = L["Fishing Sources"], place = "sources", rows = {
-			{ kind = "choice", key = "fishingLevels", label = L["Fishing Sources"], default = DEFAULTS.fishingLevels,
+			{ kind = "choice", key = "fishingLevels", label = L["Zone Fishing Levels"], default = DEFAULTS.fishingLevels,
 				values = toolkit:SourceChoices(ns.LEVEL_CHOICES), onChange = ns.RefreshButton },
 		} },
 		{ heading = L["Lures"], place = "features", rows = {
@@ -79,24 +80,22 @@ function ns.InitSettings()
 				onChange = ns.RefreshButton },
 		} },
 		{ heading = SETTINGS_KEYBINDINGS_LABEL, place = "blizzard", rows = {
-			{ kind = "keybinding", binding = ns.BINDING,
-				note = (L["Equips your pole, then casts and reels in. Without a key, %s fishes. Out of combat, a key set here only fishes."]):format(
-					ns.DefaultKeyText()) },
+			{ kind = "keybinding", binding = ns.BINDING },
 		} },
 		{ heading = COMBAT_LABEL, place = "blizzard", rows = {
-			{ kind = "checkbox", key = "swapInCombat", label = L["Weapons Back in Combat"], default = DEFAULTS.swapInCombat,
-				tooltip = L["In combat, your fishing key equips your weapons."],
+			{ kind = "checkbox", key = "swapInCombat", label = L["Combat Weapon Swap"], default = DEFAULTS.swapInCombat,
+				tooltip = L["Equips your weapons when you press your fishing key in combat."],
 				onChange = function()
 					ns.ApplyBindings()
 					ns.RefreshButton()
 				end },
-			{ kind = "checkbox", key = "autoSwapInCombat", label = L["Swap Automatically"], default = DEFAULTS.autoSwapInCombat,
+			{ kind = "checkbox", key = "autoSwapInCombat", label = L["Automatic Weapon Swap"], default = DEFAULTS.autoSwapInCombat,
 				under = "swapInCombat",
-				tooltip = L["Equip your weapons as soon as combat starts."] },
+				tooltip = L["Equips your weapons as soon as combat starts."] },
 		} },
 		{ heading = AUDIO_LABEL, place = "blizzard", rows = {
 			{ kind = "checkbox", key = "quietWhileFishing", label = L["Lower Other Sounds"], default = DEFAULTS.quietWhileFishing,
-				tooltip = L["Lower music, ambience and dialog while your fishing pole is equipped."],
+				tooltip = L["Lowers music, ambience and dialog while your fishing pole is equipped."],
 				onChange = ns.UpdateSound },
 		} },
 	})

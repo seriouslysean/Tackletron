@@ -259,12 +259,6 @@ end
 
 local interactBusy, lastKeys
 
--- The key that fishes when the player has set none, as the game shows it.
-function ns.DefaultKeyText()
-	local key = InteractKeys()[1]
-	return key and GetBindingText(key, 1) or NOT_BOUND
-end
-
 -- Tackletron's own binding is always active; with none, Interact while a pole is on and it is free.
 -- The fight's swap press is armed on these keys whatever Interact holds at the time, and on a pad on
 -- the player's own keys too. Read with the overrides cleared, which hide keys from GetBindingKey.
@@ -309,13 +303,14 @@ local function ApplyBindings()
 	ns.fishingKey = own[1] or borrowed[1] or InteractKeys()[1]
 	if ns.hooking then
 		local onBobber = ns.BobberTargeted()
-		-- On a pad the borrowed button is Blizzard's Interact, which hooks a soft-targeted bobber itself.
-		for _, keys in ipairs({ own, IsGamepadUI() and {} or borrowed }) do
+		-- Every fishing key is inert until the bobber is the soft target, so an early press can't talk or
+		-- attack. Then a key hooks; on a pad, Blizzard's own Interact hooks the bobber itself.
+		for _, keys in ipairs({ own, #own == 0 and combat or {} }) do
 			for _, key in ipairs(keys) do
-				if onBobber then
-					SetOverrideBinding(owner, true, key, "INTERACTTARGET")
-				else
+				if not onBobber then
 					SetOverrideBindingClick(owner, true, key, guard:GetName())
+				elseif keys == own or not IsGamepadUI() then
+					SetOverrideBinding(owner, true, key, "INTERACTTARGET")
 				end
 			end
 		end

@@ -875,7 +875,12 @@ do
 	state.channel = 7620
 	Fire("UNIT_SPELLCAST_CHANNEL_START", "player")
 	FlushFrame()
-	check("controller mode, line out: the Interact button is Blizzard's again, to hook", KeyAction("PAD3") == nil)
+	check("controller mode, line out before the bobber is targeted: the Interact button does nothing, so it can't attack",
+		KeyAction("PAD3") == "CLICK TackletronGuardButton")
+	state.soft = "GameObject-0-1-2-3-35591-6"
+	Fire("PLAYER_SOFT_INTERACT_CHANGED")
+	check("controller mode, bobber targeted: the Interact button is Blizzard's again, to hook", KeyAction("PAD3") == nil)
+	state.soft = nil
 	state.channel = nil
 	Fire("UNIT_SPELLCAST_CHANNEL_STOP", "player")
 	state.bindings.PAD4 = "CLICK TackletronButton:LeftButton"

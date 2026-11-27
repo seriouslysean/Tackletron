@@ -252,7 +252,7 @@ local function OnMessageEvent(event, _, message)
 		ns.RecordHook(false)
 		local zone = ZoneID()
 		if zone then
-			-- Said once, and only where the next press changes: lures set to When a Fish Gets Away, one in bags.
+			-- Said once, and only where the next press changes: lures set to When Fish Get Away, one in bags.
 			local announce = not needsLure[zone] and ns.db.lureMode == ns.LURE_NEEDED and not ns.LureOn()
 				and ns.FindLure() ~= nil
 			needsLure[zone] = true

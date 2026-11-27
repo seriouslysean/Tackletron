@@ -873,7 +873,7 @@ do
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
 	check("Chat Alerts off: nothing said", Said() == "")
 	check("possible, and the best lure would make it easy: the lure is named with what it does",
-		lureLine:find("Aquatic anomaly detected in Map 1442! Countermeasure available! |cffffffff|Hitem:6529|h[Shiny Bauble]|h|r improves the odds!", 1, true) ~= nil)
+		lureLine:find("Aquatic anomaly detected in Map 1442! Countermeasure available! Recommending |cffffffff|Hitem:6529|h[Shiny Bauble]|h|r!", 1, true) ~= nil)
 	state.map = 1429
 end
 

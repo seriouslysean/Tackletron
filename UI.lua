@@ -422,7 +422,9 @@ function ns.RefreshButton()
 	lureSquare.NewActionTexture:SetShown(not ns.LureOn() and (ns.ZoneNeedsLure() or ns.db.lureMode == ns.LURE_ALWAYS))
 	lureSquare.AutoCastOverlay:SetShown(ns.db.lureMode ~= ns.LURE_NEVER)
 	lureSquare.AutoCastOverlay:ShowAutoCastEnabled(ns.db.lureMode == ns.LURE_ALWAYS)
-	button.HotKey:SetText(ns.fishingKey and GetBindingText(ns.fishingKey, 1) or "")
+	-- Blizzard's gamepad bars show no key text; a pad button's place says which it is.
+	local keyText = not ns.toolkit.IsGamepadUI() and ns.fishingKey and GetBindingText(ns.fishingKey, 1) or ""
+	button.HotKey:SetText(keyText)
 	UpdateActive()
 	UpdateCombatTip()
 	if InCombatLockdown() then

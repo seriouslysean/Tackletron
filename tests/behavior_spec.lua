@@ -1117,3 +1117,13 @@ do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	check("the gamepad binding stack's methods are left unhooked", unhooked[GamepadSharedUtility.InputBindingManager] == nil)
 end
+
+do
+	-- On a pad the fishing button showed "3", the game's short name for PAD3; Blizzard's gamepad bars show no key text.
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	state.gamepad = true
+	EquipPole()
+	ns.RefreshButton()
+	check("controller mode: the fishing button shows no key text", ns.button.HotKey.text == "")
+	state.gamepad = nil
+end

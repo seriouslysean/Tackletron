@@ -226,15 +226,4 @@ local function Taint()
 end
 table.insert(ns.commands, { action = "taint", label = "Action Bar Changes", button = "List", description = "List what changed the action bars",
 	troubleshooting = true, run = Taint })
-
--- Once-only lines and tips are said once ever; a test of them needs them back.
-local function ResetLines()
-	for _, key in ipairs({ "padKeyTold", "soundTold", "keyTipDone", "combatTipDone" }) do
-		ns.db[key] = nil
-	end
-	ns.ResetZoneAlerts()
-	toolkit:Debug("Once-only lines, tips and zone alerts will show again.")
-end
-table.insert(ns.commands, { action = "resetlines", label = "Once-Only Lines and Tips", button = "Reset",
-	description = "Show the once-only chat lines, tips and zone alerts again", troubleshooting = true, run = ResetLines })
 --@end-debug@

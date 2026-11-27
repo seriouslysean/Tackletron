@@ -276,6 +276,7 @@ C_Item = {
 		return slot == 0 and state.lureOn and { { hasEnchant = true, enchantIconID = 136243 } } or {}
 	end,
 	GetItemNameByID = function(id) return id == 6529 and "Shiny Bauble" or nil end,
+	GetItemInfo = function(id) if id == 6529 then return "Shiny Bauble", "|cffffffff|Hitem:6529|h[Shiny Bauble]|h|r" end end,
 	GetItemInfoInstant = function(id) local i = items[id] return id, nil, nil, nil, nil, i and i[1], i and i[2] end,
 	GetCurrentItemLevel = function(loc) return itemLevel[state.bags[loc.bag][loc.slot]] end,
 	GetItemCount = function(id) for _, bag in pairs(state.bags) do for _, i in pairs(bag) do if i == id then return 1 end end end return 0 end,
@@ -872,7 +873,7 @@ do
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
 	check("Chat Alerts off: nothing said", Said() == "")
 	check("possible, and the best lure would make it easy: the lure is named with what it does",
-		lureLine:find("Aquatic anomaly detected in Map 1442! Countermeasure available! Shiny Bauble improves the odds!", 1, true) ~= nil)
+		lureLine:find("Aquatic anomaly detected in Map 1442! Countermeasure available! |cffffffff|Hitem:6529|h[Shiny Bauble]|h|r improves the odds!", 1, true) ~= nil)
 	state.map = 1429
 end
 

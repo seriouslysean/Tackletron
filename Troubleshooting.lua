@@ -206,7 +206,7 @@ local function Taint()
 		end
 	end
 	for _, name in ipairs({ "ActionBarButtonEventsFrame", "ActionBarActionEventsFrame", "ActionBarButtonUpdateFrame",
-		"OverrideActionBar", "PlayerCastingBarFrame", "HelpTip" }) do
+		"OverrideActionBar", "PlayerCastingBarFrame" }) do
 		local secure, owner = issecurevariable(name)
 		if not secure then
 			found = found + 1

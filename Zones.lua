@@ -277,7 +277,9 @@ local function Announce()
 	if not state then
 		ns.toolkit:Say(ns.module, voice.unknown, name)
 	elseif helps then
-		ns.toolkit:Say(ns.module, voice[state .. "Lure"], name, C_Item.GetItemNameByID(lure) or UNKNOWN)
+		-- The lure as its item link, as the game names items in chat; the name alone until the item is cached.
+		local link = select(2, C_Item.GetItemInfo(lure))
+		ns.toolkit:Say(ns.module, voice[state .. "Lure"], name, link or C_Item.GetItemNameByID(lure) or UNKNOWN)
 	else
 		ns.toolkit:Say(ns.module, voice[state], name)
 	end

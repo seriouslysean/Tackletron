@@ -50,3 +50,7 @@ What WoW Forever 1.60.1 (build 71037) does, as seen in the client or read in Bli
 ## Tutorial tips
 
 - `HelpTip:Show` lends a frame from Blizzard's pool and writes the tip's `info` on it from the caller's code (`Blizzard_SharedXML/HelpTip.lua`, `Show`, `HelpTipTemplateMixin:Init`). The override bar's buttons walk every active tip on each slot change (`OverrideActionBar.lua`, `EvaluateTutorials`, `HelpTip:HideAll`), and the next button in that loop sets a protected attribute (`ActionButton.lua`, `pressAndHoldAction`). With an addon's tip showing in combat, that read taints the walk and the set is blocked: the likely cause of "ADDON_ACTION_BLOCKED Tackletron, OverrideActionBarButton3:SetAttribute()" (2026-11-25). Read in source; the Mac's `taint.log` would confirm it. Tackletron's tips are its own `HelpTipTemplate` frames, which Blizzard never walks.
+
+## Gamepad binding stack
+
+- Hooking `GamepadSharedUtility.InputBindingManager`'s `AddBindingSet`, `RemoveSet` and `ClearBindings` with `hooksecurefunc` was followed by "Tackletron has been blocked" on `SetPreferredGamepadInteractTarget`, in `MainActionBarFrame.lua` `UpdateInteractIcons`, reached through `RemoveSet` when B closed the bags and `AddBindingSet` when a radial opened (Deck taint.log, 2026-11-27). Tackletron now waits for the bars' own `Gamepad.PreferredGamepadInteractTargetChanged`, which `UpdateInteractIcons` fires after that protected call. Whether the hooks were the cause is unconfirmed until the same steps run clean.

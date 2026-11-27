@@ -934,11 +934,11 @@ do
 	GamepadMode.OnCrossBarModifierChanged("right", false)
 	check("trigger released: the button fishes again", KeyAction("PAD3") == "CLICK TackletronButton")
 	state.padMenu = true
-	GamepadSharedUtility.InputBindingManager:AddBindingSet()
+	EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"]()
 	FlushFrame()
 	check("a gamepad menu opens: Tackletron lets go of the button", state.overrides.PAD3 == nil)
 	state.padMenu = false
-	GamepadSharedUtility.InputBindingManager:RemoveSet()
+	EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"]()
 	FlushFrame()
 	state.units = { target = "enemy" }
 	Fire("PLAYER_TARGET_CHANGED")
@@ -1064,4 +1064,11 @@ do
 	state.equipped[16], state.equipped[17] = 1, 2
 	local ok = pcall(EquipPole)
 	check("a pole that empties the off hand equips without a Lua error", ok)
+end
+
+do
+	-- Hooking the gamepad binding stack's methods left Blizzard's gamepad bars blocked on
+	-- SetPreferredGamepadInteractTarget when B closed the bags or a radial opened (Deck taint.log, 2026-11-27).
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	check("the gamepad binding stack's methods are left unhooked", unhooked[GamepadSharedUtility.InputBindingManager] == nil)
 end

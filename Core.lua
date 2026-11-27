@@ -357,17 +357,11 @@ EventUtil.ContinueOnAddOnLoaded("Blizzard_Gamepad", function()
 	end)
 end)
 
--- A gamepad menu opening or closing changes who may hold the pad's buttons; apply again after it.
-EventUtil.ContinueOnAddOnLoaded("Blizzard_GamepadSharedUtility", function()
-	local stack = GamepadSharedUtility.InputBindingManager
-	for _, method in ipairs({ "AddBindingSet", "RemoveSet", "ClearBindings" }) do
-		if stack[method] then
-			hooksecurefunc(stack, method, function()
-				RunNextFrame(ApplyBindings)
-			end)
-		end
-	end
-end)
+-- A gamepad menu opening or closing changes who may hold the pad's buttons; apply again after the gamepad
+-- bars announce it (MainActionBarFrame.lua, UpdateInteractIcons). Never hook the binding stack (client-notes.md).
+EventRegistry:RegisterCallback("Gamepad.PreferredGamepadInteractTargetChanged", function()
+	RunNextFrame(ApplyBindings)
+end, ns)
 
 -- Casts whose bobber never became the soft target landed out of Interact Key range.
 ns.casts = { total = 0, outOfRange = 0 }

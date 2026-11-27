@@ -9,6 +9,7 @@ What WoW Forever 1.60.1 (build 71037) does, as seen in the client or read in Bli
 - While the line is out, the bobber is a GameObject and becomes the soft interact target (`UnitGUID("softinteract")`, `PLAYER_SOFT_INTERACT_CHANGED`). The Interact Key action (`INTERACTTARGET`) on it hooks and loots. Seen in game.
 - With nothing soft-targeted, `INTERACTTARGET` acts on the current target, so the key is pointed at an inert button until the bobber is the soft target.
 - The Interact Key is unbound by default on Forever, and Enable Interact Key is off by default. Seen in game. Soft interact for keyboard and mouse is `SoftTargetInteract` with `Enum.SoftTargetEnableFlags.Kbm`.
+- In controller mode the setting does not matter: Blizzard's gamepad targeting sets a temporary `SoftTargetInteract` of 1 on every target change and combat change, and 0 only in combat with an attackable target (`Blizzard_GamepadTargeting/TargetLogic.lua`, `UpdateSoftTargetInteract`). The Deck had Enable Interact Key off on 2026-11-27, which this covers.
 - Nearby players count as soft interact targets. Routing F to `INTERACTTARGET` whenever something was in reach made F select people; with a pole equipped F now only fishes. Seen in game.
 - No event or API reports the bobber's splash (no fishing or bobber entry in `Blizzard_APIDocumentationGenerated`).
 - No API says whether water is in range before a cast.

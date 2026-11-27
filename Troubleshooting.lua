@@ -34,7 +34,7 @@ local function Status()
 end
 
 ns.commands = ns.commands or {}
-table.insert(ns.commands, { action = "status", description = L["Show your fishing key, cast and sound settings"],
+table.insert(ns.commands, { action = "status", label = L["Fishing Status"], button = L["Show"], description = L["Show your fishing key, cast and sound settings"],
 	troubleshooting = true, run = Status })
 
 --@debug@
@@ -100,7 +100,7 @@ local function Probe()
 	toolkit:ShowText(addonName .. " probe: select all, then copy", table.concat(lines, "\n"))
 end
 
-table.insert(ns.commands, { action = "probe", description = L["List what the game reports for your fishing food and lures"],
+table.insert(ns.commands, { action = "probe", label = L["Fishing Food and Lure Data"], button = L["List"], description = L["List what the game reports for your fishing food and lures"],
 	troubleshooting = true, run = Probe })
 
 -- The toolkit's working-build log (toolkit docs/standards.md, "Working build helpers"): /boltgrip watch
@@ -224,6 +224,6 @@ local function Taint()
 	end
 	toolkit:Print(("Taint scan: %d finding(s), in the log."):format(found))
 end
-table.insert(ns.commands, { action = "taint", description = "List what changed the action bars",
+table.insert(ns.commands, { action = "taint", label = "Action Bar Changes", button = "List", description = "List what changed the action bars",
 	troubleshooting = true, run = Taint })
 --@end-debug@

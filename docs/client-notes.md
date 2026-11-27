@@ -54,3 +54,8 @@ What WoW Forever 1.60.1 (build 71037) does, as seen in the client or read in Bli
 ## Gamepad binding stack
 
 - Hooking `GamepadSharedUtility.InputBindingManager`'s `AddBindingSet`, `RemoveSet` and `ClearBindings` with `hooksecurefunc` was followed by "Tackletron has been blocked" on `SetPreferredGamepadInteractTarget`, in `MainActionBarFrame.lua` `UpdateInteractIcons`, reached through `RemoveSet` when B closed the bags and `AddBindingSet` when a radial opened (Deck taint.log, 2026-11-27). Tackletron now waits for the bars' own `Gamepad.PreferredGamepadInteractTargetChanged`, which `UpdateInteractIcons` fires after that protected call. Whether the hooks were the cause is unconfirmed until the same steps run clean.
+
+## The bobber
+
+- The Fishing bobber is game object 35591 on Forever 1.60.1, seen on every cast in the Deck's working log (2026-11-27, `soft target, line out: GameObject 35591`). The hook waits for that ID, so a chest or herb in reach is never mistaken for it.
+- Fishing beside an NPC with the pad's Interact button (Deck, 2026-11-27, seen and logged): with the line out, the soft target is the bobber, so Interact hooks and loots first; once the line is in, the NPC is the soft target and Interact talks to it. Tackletron lets go of the button whenever something is in reach ("interact busy true"), and holds it inert while the line is out and nothing is targeted.

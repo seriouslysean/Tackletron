@@ -77,7 +77,7 @@ function ns.InitSettings()
 			{ kind = "choice", key = "lureMode", label = L["Use Lures"], default = DEFAULTS.lureMode, values = lureModes,
 				tooltip = L["Choose when your fishing key puts a lure on your fishing pole."],
 				onChange = ns.RefreshButton },
-			{ kind = "checkbox", key = "chatAlerts", label = L["Chat Alerts"], default = DEFAULTS.chatAlerts,
+			{ kind = "checkbox", key = "chatAlerts", label = L["Show Chat Alerts"], default = DEFAULTS.chatAlerts,
 				tooltip = L["Says in chat when you need a lure, a fight starts or you reach new water."] },
 		} },
 		{ heading = SETTINGS_KEYBINDINGS_LABEL, place = "blizzard", rows = {

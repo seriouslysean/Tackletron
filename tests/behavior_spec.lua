@@ -357,6 +357,10 @@ do
 			state.bindings.E = "INTERACTTARGET"; state.units = { softinteract = "npc" }; EquipPole(); Npc() end, "INTERACTTARGET", "E" },
 		{ "line out, bobber not targeted: F does nothing", function() EquipPole(); StartChannel() end, "CLICK TackletronGuardButton" },
 		{ "line out, bobber targeted: F hooks", function() EquipPole(); StartChannel(); Bobber() end, "INTERACTTARGET" },
+		-- Any game object counted as the bobber, so a chest or herb in reach took the hook press.
+		{ "line out, another game object targeted: F does nothing", function()
+			EquipPole(); StartChannel(); state.soft = "GameObject-0-1-2-3-1617-6"; Fire("PLAYER_SOFT_INTERACT_CHANGED") end,
+			"CLICK TackletronGuardButton" },
 		{ "line in again: F fishes", function() EquipPole(); StartChannel(); StopChannel() end, "macro" },
 		{ "own key G bound, pole on: F is left alone", function() state.bindings.G = "CLICK TackletronButton:LeftButton"; EquipPole() end, nil },
 	}

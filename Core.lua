@@ -163,10 +163,12 @@ local function IsFishingChannel()
 	return C_Spell.GetSpellName(spellID) == fishingName
 end
 
--- The bobber is a game object. Its GUID can be secret in restricted areas; then we can't tell, so
--- the key stays inert.
+-- The Fishing bobber's game object ID, read from the Deck's log (client-notes.md). Its GUID can be
+-- secret in restricted areas; then we can't tell, so the key stays inert.
+local BOBBER_ID = 35591
 function ns.BobberTargeted()
-	return ns.toolkit.GUID(UnitGUID("softinteract")) == "GameObject"
+	local kind, id = ns.toolkit.GUID(UnitGUID("softinteract"))
+	return kind == "GameObject" and id == BOBBER_ID
 end
 
 local IsGamepadUI = ns.toolkit.IsGamepadUI

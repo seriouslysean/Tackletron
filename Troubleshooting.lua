@@ -222,7 +222,7 @@ local function Taint()
 	for _, line in ipairs(lines) do
 		toolkit:Log(ns.module, "taint " .. line)
 	end
-	toolkit:Print(("Taint scan: %d finding(s), in the log."):format(found))
+	toolkit:Debug(("Taint scan: %d finding(s), in the log."):format(found))
 end
 table.insert(ns.commands, { action = "taint", label = "Action Bar Changes", button = "List", description = "List what changed the action bars",
 	troubleshooting = true, run = Taint })

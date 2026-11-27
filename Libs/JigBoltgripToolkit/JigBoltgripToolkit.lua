@@ -1,6 +1,6 @@
 -- Shared home for Jig Boltgrip's Toolkit modules. Each module embeds this file; LibStub keeps the newest.
 -- One Settings category for the toolkit, one subcategory per installed module.
-local MAJOR, MINOR = "JigBoltgripToolkit-1.0", 48
+local MAJOR, MINOR = "JigBoltgripToolkit-1.0", 51
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then
 	return
@@ -18,6 +18,7 @@ do
 		"%s commands:", "Troubleshooting", "List these commands",
 		"Prints these commands in your chat window, with what each one does.",
 		"Commands", "Type these in chat, or run them here. /%s help lists them all.", "Run",
+		"Working Build", "Working build only: reload and the development commands, as buttons.",
 		"Links", "Copy link", "Website", "CurseForge", "Find it in Options, then %s, %s, %s.",
 		"Self Found", "Public", "Short range.", "Medium range.", "Long range.",
 		"Also tracks what your party, guild and friends find.", "Boltgrip's %s %s.",
@@ -374,6 +375,7 @@ function lib:StartLog(module, saved, handlers)
 		self.logOrder[#self.logOrder + 1] = module.addon
 	end
 	log.module, log.saved, log.handlers = module, saved, handlers or {}
+	self:AddWorkingSection(module)
 	saved.devLog = saved.devLog or {}
 	if not self.logWriter then
 		self.logWriter = CreateFrame("Frame")
@@ -770,6 +772,25 @@ function lib:BuildOptions(module, db, sections)
 end
 
 -- Closing sections every module page shares: commands and links.
+-- A working build's page gets a reload and its development commands as buttons: a gamepad has no keyboard. Development
+-- commands or a started log mark one, so a log started after the page was built adds the section then.
+function lib:AddWorkingSection(module)
+	if module.workingSection or not module.finished then return end
+	local command, working = self.commands[module.command or ""], {}
+	for _, entry in ipairs(command and command.entries or {}) do
+		if entry.troubleshooting then table.insert(working, entry) end
+	end
+	if #working == 0 and not self.logs[module.addon] then return end
+	module.workingSection = true
+	module.layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L["Working Build"],
+		L["Working build only: reload and the development commands, as buttons."]))
+	module.layout:AddInitializer(CreateSettingsButtonInitializer(RELOADUI, L["Run"], function() C_UI.Reload() end, RELOADUI, false))
+	for _, entry in ipairs(working) do
+		module.layout:AddInitializer(CreateSettingsButtonInitializer("/" .. command.name .. " " .. entry.action, L["Run"],
+			function() entry.run("") end, entry.description, false))
+	end
+end
+
 function lib:FinishModule(module)
 	local command = self.commands[module.command or ""]
 	if command then
@@ -790,6 +811,8 @@ function lib:FinishModule(module)
 			end
 		end
 	end
+	module.finished = true
+	lib:AddWorkingSection(module)
 	local links = ModuleLinks(module.addon)
 	if #links > 0 then
 		module.layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L["Links"]))
@@ -1057,7 +1080,7 @@ end
 
 -- spec: protocol (a number in both prefixes), kinds (set of row kinds this version reads), wire(entry, context)
 -- -> row, validate(row) -> ok[, reason], merge(rows) -> whether anything changed, sending(), receiving(), and
--- optionally changed() after a request's rows were merged.
+-- optionally changed() after a request's rows were merged and prefix, a shorter name when the addon's is too long.
 function lib:NewShare(module, spec)
 	assert(type(spec.protocol) == "number" and type(spec.kinds) == "table" and type(spec.wire) == "function"
 		and type(spec.validate) == "function" and type(spec.merge) == "function"
@@ -1071,7 +1094,8 @@ function lib:NewShare(module, spec)
 			if share == existing then table.remove(self.shareList, index) break end
 		end
 	end
-	local prefix = module.addon .. spec.protocol
+	assert(spec.prefix == nil or type(spec.prefix) == "string", "NewShare: prefix must be a string")
+	local prefix = (spec.prefix or module.addon) .. spec.protocol
 	assert(#prefix + 1 <= MAX_PREFIX_LENGTH, ("NewShare: the prefix %sD is over %d characters"):format(prefix, MAX_PREFIX_LENGTH))
 	local share = setmetatable({
 		module = module, spec = spec, prefix = prefix, dataPrefix = prefix .. "D", testPrefix = prefix .. "T",

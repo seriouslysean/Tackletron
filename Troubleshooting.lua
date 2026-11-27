@@ -1,5 +1,5 @@
--- Troubleshooting commands. Shipped in every build and listed in the chat help, not on the settings page.
--- Nothing runs until a command does.
+-- Troubleshooting for working builds only, stripped from releases: the log, timings and the commands
+-- the options page shows as buttons. Nothing runs until a command does.
 local addonName, ns = ...
 local L = ns.L
 
@@ -14,7 +14,6 @@ for name, label in pairs({ InitSettings = "settings", RefreshButton = "row refre
 	FindFood = "food search", FishingEstimate = "zone estimate", WatchFights = "fight driver" }) do
 	ns[name] = ns.Timed(label, ns[name])
 end
---@end-debug@
 
 -- The values that decide whether one key can cast and hook, in a copyable window.
 local function Status()
@@ -102,7 +101,6 @@ table.insert(ns.commands, { action = "status", description = L["Show your fishin
 table.insert(ns.commands, { action = "probe", description = L["List what the game reports for your fishing food and lures"],
 	troubleshooting = true, run = Probe })
 
---@debug@
 -- The toolkit's working-build log (toolkit docs/standards.md, "Working build helpers"): /boltgrip watch
 -- on|off and /boltgrip log [all|clear], for every toolkit addon at once. While watching, each fishing moment is written with what it was decided
 -- from: zone and subzone, effective skill, lure, pole, combat (owner 2026-11-25: "we have a lot of

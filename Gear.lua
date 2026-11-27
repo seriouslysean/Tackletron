@@ -151,20 +151,21 @@ local function RememberWeapons()
 	end
 end
 
-local equipment = CreateFrame("Frame")
-equipment:RegisterEvent("PLAYER_LOGIN")
-equipment:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
-equipment:SetScript("OnEvent", function(_, event, slot)
+local function OnEquipmentEvent(event, slot)
 	-- A two-handed pole changes both hands, one event each; read once both have landed, so a half-swapped
 	-- moment (off hand gone, weapon still in the main hand) is never remembered.
 	if event == "PLAYER_LOGIN" or slot == INVSLOT_MAINHAND or slot == INVSLOT_OFFHAND then
 		RunNextFrame(RememberWeapons)
 	end
-end)
+end
+local OnEquipmentEventHandlers = {}
+for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_EQUIPMENT_CHANGED" }) do
+	OnEquipmentEventHandlers[event] = function(...) OnEquipmentEvent(event, ...) end
+end
 --@debug@
-ns.TimeEvents(equipment)
-ns.toolkit:WatchEvents(ns.logModule, equipment)
+ns.TimeHandlers(OnEquipmentEventHandlers)
 --@end-debug@
+ns.toolkit:EventFrame(ns.module, OnEquipmentEventHandlers)
 
 -- Outside lockdown addon code may still equip, so the weapons go back with no press. Not while the
 -- line is out, where it would cut the cast. Returns true when it asked for the swap.
@@ -172,12 +173,12 @@ function ns.EquipWeapons(why)
 	local weapons = ns.charDB.weapons
 	if not (ns.PoleEquipped() and not ns.IsHooking() and weapons and weapons.main and C_Item.EquipItemByName) then
 		if ns.PoleEquipped() then
-			ns.Trace(("%s: no automatic swap (line out %s, weapons %s)"):format(
+			ns.toolkit:Trace(ns.module, ("%s: no automatic swap (line out %s, weapons %s)"):format(
 				why, tostring(ns.IsHooking()), tostring(weapons and weapons.main)))
 		end
 		return false
 	end
-	ns.Trace(("%s: automatic swap to %s %s"):format(why, tostring(weapons.main), tostring(weapons.off)))
+	ns.toolkit:Trace(ns.module, ("%s: automatic swap to %s %s"):format(why, tostring(weapons.main), tostring(weapons.off)))
 	C_Item.EquipItemByName("item:" .. weapons.main, INVSLOT_MAINHAND)
 	if weapons.off then
 		C_Item.EquipItemByName("item:" .. weapons.off, INVSLOT_OFFHAND)
@@ -212,11 +213,7 @@ end
 
 -- Which message event carries "Your fish got away!" (ERR_FISH_ESCAPED) isn't confirmed on Forever,
 -- so both are watched.
-local events = CreateFrame("Frame")
-events:RegisterEvent("UI_ERROR_MESSAGE")
-events:RegisterEvent("UI_INFO_MESSAGE")
 -- A lure applied or worn off shows as the pole changing.
-events:RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player")
 local lureWasOn = false
 
 -- The icon of the lure on the pole, as the buff frame shows it: the game gives the enchantment's own
@@ -233,7 +230,7 @@ function ns.LureIcon()
 	end
 end
 
-events:SetScript("OnEvent", function(_, event, _, message)
+local function OnMessageEvent(event, _, message)
 	if event == "UNIT_INVENTORY_CHANGED" then
 		local lureOn = ns.LureOn()
 		if lureOn and not lureWasOn then
@@ -242,7 +239,7 @@ events:SetScript("OnEvent", function(_, event, _, message)
 		lureWasOn = lureOn
 		return
 	end
-	if issecretvalue and issecretvalue(message) then
+	if not ns.toolkit.Readable(message) then
 		return
 	end
 	-- Below a zone's minimum the game refuses the cast with "Skill not high enough"; with the pole on,
@@ -261,15 +258,19 @@ events:SetScript("OnEvent", function(_, event, _, message)
 			needsLure[zone] = true
 			ns.RefreshButton()
 			if announce then
-				ns.Say(ns.voice.lureNeeded)
+				ns.toolkit:Say(ns.module, ns.voice.lureNeeded)
 			end
 		end
 	end
-end)
+end
+local OnMessageEventHandlers = {}
+for _, event in ipairs({ "UI_ERROR_MESSAGE", "UI_INFO_MESSAGE", "UNIT_INVENTORY_CHANGED" }) do
+	OnMessageEventHandlers[event] = function(...) OnMessageEvent(event, ...) end
+end
 --@debug@
-ns.TimeEvents(events)
-ns.toolkit:WatchEvents(ns.logModule, events)
+ns.TimeHandlers(OnMessageEventHandlers)
 --@end-debug@
+ns.toolkit:EventFrame(ns.module, OnMessageEventHandlers, { unit = { UNIT_INVENTORY_CHANGED = "player" } })
 --@debug@
 ns.MarkLoaded("Gear")
 --@end-debug@

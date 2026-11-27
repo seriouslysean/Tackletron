@@ -8,8 +8,7 @@ local toolkit = ns.toolkit
 --@debug@
 -- A checkout turns on the toolkit's working-build helpers: Lua error popups and a line naming any
 -- action the game blocks (toolkit docs/standards.md, "Working build helpers"). Stripped from releases.
-toolkit:EnableWorkingBuild()
-toolkit:Time(ns.logModule, "load files", ns.loadStarted)
+toolkit:Time(ns.module, "load files", ns.loadStarted)
 
 for name, label in pairs({ InitSettings = "settings", RefreshButton = "row refresh", UpdateSound = "sound",
 	FindFood = "food search", FishingEstimate = "zone estimate", WatchFights = "fight driver" }) do
@@ -106,7 +105,6 @@ table.insert(ns.commands, { action = "probe", description = L["List what the gam
 -- on|off and /boltgrip log [all|clear], for every toolkit addon at once. While watching, each fishing moment is written with what it was decided
 -- from: zone and subzone, effective skill, lure, pole, combat (owner 2026-11-25: "we have a lot of
 -- passive logging ... share calls"). Stripped from releases.
-local device = { addon = addonName, title = addonName, command = addonName:lower() }
 
 local function Place()
 	local zone = C_Map.GetBestMapForUnit("player")
@@ -118,7 +116,7 @@ local function Place()
 end
 
 local function Note(what)
-	toolkit:Log(device, what .. " | " .. Place())
+	toolkit:Log(ns.module, what .. " | " .. Place())
 end
 
 -- The controller facts that decide whether the pad's X can be borrowed, written to the log so they need
@@ -167,20 +165,20 @@ local handlers = {
 		if slot == INVSLOT_MAINHAND then
 			Note("main hand " .. tostring(GetInventoryItemID("player", INVSLOT_MAINHAND)))
 			-- A frame later, once Tackletron has set or removed its own values for the new hand.
-			RunNextFrame(function() toolkit:Log(device, PadState()) end)
+			RunNextFrame(function() toolkit:Log(ns.module, PadState()) end)
 		end
 	end,
 	INPUT_DEVICE_INTERFACE_TRANSITION = function()
-		RunNextFrame(function() toolkit:Log(device, PadState()) end)
+		RunNextFrame(function() toolkit:Log(ns.module, PadState()) end)
 	end,
 	PLAYER_ENTERING_WORLD = function()
-		toolkit:Log(device, PadState())
+		toolkit:Log(ns.module, PadState())
 	end,
 }
 
 -- Started by Settings.lua once the saved data is ready.
 function ns.StartWorkingLog()
-	toolkit:StartLog(device, ns.db, handlers)
+	toolkit:StartLog(ns.module, ns.db, handlers)
 end
 ns.StartWorkingLog = ns.Timed("working log start", ns.StartWorkingLog)
 
@@ -216,7 +214,7 @@ local function Taint()
 		lines[1] = "nothing written by an addon in those tables"
 	end
 	for _, line in ipairs(lines) do
-		toolkit:Log(device, "taint " .. line)
+		toolkit:Log(ns.module, "taint " .. line)
 	end
 	toolkit:Print(("Taint scan: %d finding(s), in the log."):format(found))
 end

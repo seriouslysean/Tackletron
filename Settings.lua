@@ -4,10 +4,6 @@ local L = ns.L
 -- Player commands; Troubleshooting.lua adds diagnostics. One table drives the chat help and the
 -- Commands rows.
 ns.commands = ns.commands or {}
-function ns.OpenOptions()
-	ns.toolkit:OpenOptions(ns.module)
-end
-table.insert(ns.commands, 1, { action = "", description = L["Open the options"], run = ns.OpenOptions })
 
 -- Saved options, ready before PLAYER_LOGIN.
 -- When the key puts a lure on the pole. Right-clicking the lure's square steps through these too.
@@ -19,10 +15,6 @@ ns.LURE_MODE_TEXT = {
 	L["Your fishing key never puts a lure on."],
 }
 ns.LURE_MODE_LABEL = L["Lures: %s"]
-
--- Tackletron's color in the toolkit family, a RAID_CLASS_COLORS key: the library tints the addon's
--- name with it in chat (toolkit docs/standards.md, "Delivery").
-local DEVICE_CLASS = "SHAMAN"
 
 local DEFAULTS = { quietWhileFishing = true, lureMode = ns.LURE_NEEDED, swapInCombat = true,
 	autoSwapInCombat = true, fishingLevels = ns.LEVELS_OWN }
@@ -52,24 +44,11 @@ local MIGRATIONS = {
 	end,
 }
 
-local function Migrate(db, charDB)
-	for step = (db.schema or 0) + 1, SCHEMA do
-		MIGRATIONS[step](db, charDB)
-	end
-	db.schema = SCHEMA
-end
-
 local function LoadSaved()
-	TackletronDB = TackletronDB or {}
-	TackletronCharDB = TackletronCharDB or {}
-	Migrate(TackletronDB, TackletronCharDB)
-	for key, value in pairs(DEFAULTS) do
-		if TackletronDB[key] == nil then
-			TackletronDB[key] = value
-		end
-	end
-	ns.db = TackletronDB
-	ns.charDB = TackletronCharDB
+	ns.db, ns.charDB = ns.toolkit:LoadSaved(ns.module, addonName .. "DB", { schema = SCHEMA, migrations = MIGRATIONS,
+		defaults = DEFAULTS, character = addonName .. "CharDB",
+		-- A save with no schema number predates the list, so every step runs.
+		legacy = function() return 0 end })
 end
 --@debug@
 LoadSaved = ns.Timed("saved load", LoadSaved)
@@ -79,10 +58,9 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function() LoadSaved() end)
 -- Called at login, once the client has read Bindings.xml.
 function ns.InitSettings()
 	local toolkit = ns.toolkit
-	local module = toolkit:RegisterModule(addonName, DEVICE_CLASS)
+	local module = toolkit:RegisterModule(addonName)
 	-- Names Tackletron in a working build's build line; its capitals alone give one letter.
 	module.short = "tt"
-	ns.module = module
 
 	-- The kit builds the page, in its order: sources, features, then Blizzard-named sections.
 	local lureModes = {}
@@ -122,7 +100,7 @@ function ns.InitSettings()
 				onChange = ns.UpdateSound },
 		} },
 	})
-	toolkit:RegisterCommands(module, addonName:lower(), ns.commands)
+	toolkit:RegisterCommands(module, ns.commands)
 	toolkit:FinishModule(module)
 end
 --@debug@

@@ -4,13 +4,14 @@
 local addonName, ns = ...
 -- The libraries, looked up once: LibStub names each by its major version.
 ns.toolkit = LibStub("JigBoltgripToolkit-1.0")
--- What the working log is filed under; the kit keys logs by the addon's name.
-ns.logModule = { addon = addonName }
+-- Tackletron's record with the kit from file load. SHAMAN is its color in the toolkit family, a
+-- RAID_CLASS_COLORS key that tints its name in chat.
+ns.module = ns.toolkit:NewModule(addonName, "SHAMAN")
 --@debug@
 -- Working builds time Tackletron's work for the log's PERF lines, from the first file loading.
 ns.loadStarted = debugprofilestop()
 local function Finish(name, started, ...)
-	ns.toolkit:Time(ns.logModule, name, started)
+	ns.toolkit:Time(ns.module, name, started)
 	return ...
 end
 function ns.Timed(name, fn)
@@ -21,18 +22,14 @@ end
 -- Each file's load time, from the end of the one before.
 local lastMark = ns.loadStarted
 function ns.MarkLoaded(file)
-	ns.toolkit:Time(ns.logModule, "load " .. file, lastMark)
+	ns.toolkit:Time(ns.module, "load " .. file, lastMark)
 	lastMark = debugprofilestop()
 end
--- Times a frame's event handler, one PERF line per event. Set before the kit's event count, which
--- hooks the handler and would be lost if the handler were set after it.
-function ns.TimeEvents(frame)
-	local handler = frame:GetScript("OnEvent")
-	frame:SetScript("OnEvent", function(self, event, ...)
-		local started = debugprofilestop()
-		handler(self, event, ...)
-		ns.toolkit:Time(ns.logModule, "event " .. event, started)
-	end)
+-- Times each event handler, one PERF line per event.
+function ns.TimeHandlers(handlers)
+	for event, handler in pairs(handlers) do
+		handlers[event] = ns.Timed("event " .. event, handler)
+	end
 end
 --@end-debug@
 ns.L = LibStub("AceLocale-3.0"):GetLocale(addonName)
@@ -76,13 +73,13 @@ button:SetScript("PreClick", function(self, mouseButton)
 	if mouseButton == "RightButton" then
 		self:SetAttribute("macrotext", "")
 		ns.db.keyTipDone = true
-		ns.OpenOptions()
+		ns.toolkit:OpenOptions(ns.module)
 		ns.RefreshButton()
 		return
 	end
 	ns.AcknowledgeKeyTip()
 	local macro, step, item = ns.NextStep()
-	ns.Trace(("press: %s %s"):format(tostring(step), tostring(item)))
+	ns.toolkit:Trace(ns.module, ("press: %s %s"):format(tostring(step), tostring(item)))
 	self:SetAttribute("macrotext", macro or "")
 end)
 
@@ -147,7 +144,7 @@ local function IsFishingChannel()
 	local _, _, _, _, _, _, _, spellID = UnitChannelInfo("player")
 	-- The channel can be secret where spell casts are restricted (UnitChannelInfo,
 	-- SecretWhenUnitSpellCastRestricted); then it can't be read, and is taken as not fishing.
-	if spellID == nil or (issecretvalue and issecretvalue(spellID)) then
+	if not ns.toolkit.Readable(spellID) then
 		return false
 	end
 	return C_Spell.GetSpellName(spellID) == fishingName
@@ -156,22 +153,17 @@ end
 -- The bobber is a game object. Its GUID can be secret in restricted areas; then we can't tell, so
 -- the key stays inert.
 function ns.BobberTargeted()
-	local guid = UnitGUID("softinteract")
-	return guid ~= nil and not (issecretvalue and issecretvalue(guid)) and guid:find("^GameObject") ~= nil
+	return ns.toolkit.GUID(UnitGUID("softinteract")) == "GameObject"
 end
 
--- In controller mode Blizzard's gamepad code owns the soft-target CVars and rewrites them as targets
--- change, so Tackletron leaves them to it.
-local function GamepadStyle()
-	return InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled() or false
-end
-ns.GamepadStyle = GamepadStyle
+local IsGamepadUI = ns.toolkit.IsGamepadUI
 
 -- Temporary CVars are never saved, so no setting of the player's is changed: soft interact while a
 -- pole is on, so the Interact Key reaches the bobber, and the game object icon while the line is out.
+-- In controller mode Blizzard's gamepad code owns them and rewrites them as targets change.
 local function WantedCVars()
 	local wanted = {}
-	if GamepadStyle() then
+	if IsGamepadUI() then
 		return wanted
 	end
 	if ns.PoleEquipped() then
@@ -228,7 +220,7 @@ end
 -- (Blizzard_GamepadActionBars MainActionBarFrame.lua); fishing comes after all of them. The pad also
 -- attacks reticle enemies and confirms pet orders.
 local function InteractBusy()
-	local pad = GamepadStyle()
+	local pad = IsGamepadUI()
 	if pad and C_PetInfo.IsPetOrderMoveToPending() then
 		return true
 	end
@@ -252,14 +244,14 @@ end
 local DEFAULT_KEY = "F"
 local function InteractKeys()
 	local keys = {}
-	local found = GamepadStyle() and { GetBindingKey("GAMEPADACTIONBUTTON5", false, GAMEPAD_BINDINGS) }
+	local found = IsGamepadUI() and { GetBindingKey("GAMEPADACTIONBUTTON5", false, GAMEPAD_BINDINGS) }
 		or { GetBindingKey("INTERACTTARGET") }
 	for _, key in ipairs(found) do
 		if not key:find("-", 1, true) then
 			table.insert(keys, key)
 		end
 	end
-	if #keys == 0 and not GamepadStyle() then
+	if #keys == 0 and not IsGamepadUI() then
 		return { DEFAULT_KEY }, false
 	end
 	return keys, true
@@ -279,14 +271,14 @@ end
 local function FishingKeys()
 	local own = { GetBindingKey(ns.BINDING) }
 	if #own > 0 then
-		return own, {}, GamepadStyle() and own or {}
+		return own, {}, IsGamepadUI() and own or {}
 	end
-	if not ns.PoleEquipped() or (GamepadStyle() and C_AddOns.IsAddOnLoaded("ConsolePort")) then
+	if not ns.PoleEquipped() or (IsGamepadUI() and C_AddOns.IsAddOnLoaded("ConsolePort")) then
 		return own, {}, {}
 	end
 	local keys, isInteract = InteractKeys()
 	interactBusy = InteractBusy()
-	local taken = (isInteract and interactBusy) or (GamepadStyle() and (GamepadMenuOpen() or BarTriggerHeld()))
+	local taken = (isInteract and interactBusy) or (IsGamepadUI() and (GamepadMenuOpen() or BarTriggerHeld()))
 	return own, taken and {} or keys, keys
 end
 
@@ -305,7 +297,7 @@ local function ApplyBindings()
 		tostring(BarTriggerHeld()), tostring(GamepadMenuOpen()))
 	if state ~= lastKeys then
 		lastKeys = state
-		ns.Trace(state)
+		ns.toolkit:Trace(ns.module, state)
 	end
 	-- Kept ready even without a pole on, since one can be put on mid-fight.
 	local swap = ns.db.swapInCombat and ns.WeaponsMacro() or nil
@@ -318,7 +310,7 @@ local function ApplyBindings()
 	if ns.hooking then
 		local onBobber = ns.BobberTargeted()
 		-- On a pad the borrowed button is Blizzard's Interact, which hooks a soft-targeted bobber itself.
-		for _, keys in ipairs({ own, GamepadStyle() and {} or borrowed }) do
+		for _, keys in ipairs({ own, IsGamepadUI() and {} or borrowed }) do
 			for _, key in ipairs(keys) do
 				if onBobber then
 					SetOverrideBinding(owner, true, key, "INTERACTTARGET")
@@ -329,7 +321,7 @@ local function ApplyBindings()
 		end
 	else
 		-- In controller mode the gamepad bars' bindings outrank the player's own, so those are raised too.
-		for _, keys in ipairs({ borrowed, GamepadStyle() and own or {} }) do
+		for _, keys in ipairs({ borrowed, IsGamepadUI() and own or {} }) do
 			for _, key in ipairs(keys) do
 				SetOverrideBindingClick(owner, true, key, ns.BUTTON_NAME)
 			end
@@ -391,21 +383,7 @@ local function Refresh()
 	end
 end
 
-local events = CreateFrame("Frame")
-events:RegisterEvent("PLAYER_LOGIN")
-events:RegisterEvent("PLAYER_REGEN_ENABLED")
-for _, event in ipairs({ "PLAYER_SOFT_INTERACT_CHANGED", "PLAYER_SOFT_ENEMY_CHANGED", "PLAYER_TARGET_CHANGED",
-	"UPDATE_MOUSEOVER_UNIT", "PET_ORDER_MOVE_TO_PENDING_CHANGED" }) do
-	events:RegisterEvent(event)
-end
-events:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
-events:RegisterEvent("UPDATE_BINDINGS")
-events:RegisterEvent("PLAYER_LOGOUT")
-events:RegisterEvent("INPUT_DEVICE_INTERFACE_TRANSITION")
-events:RegisterEvent("CVAR_UPDATE")
-events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_START", "player")
-events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_STOP", "player")
-events:SetScript("OnEvent", function(_, event, arg1)
+local function OnCoreEvent(event, arg1)
 	if event == "PLAYER_SOFT_INTERACT_CHANGED" and ns.hooking then
 		bobberSeen = bobberSeen or ns.BobberTargeted()
 		ApplyBindings()
@@ -467,11 +445,15 @@ events:SetScript("OnEvent", function(_, event, arg1)
 	end
 	-- After combat, the secure frame has dropped the overrides; put them back.
 	Refresh()
-end)
+end
+local OnCoreEventHandlers = {}
+for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_REGEN_ENABLED", "PLAYER_SOFT_INTERACT_CHANGED", "PLAYER_SOFT_ENEMY_CHANGED", "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "PET_ORDER_MOVE_TO_PENDING_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "UPDATE_BINDINGS", "PLAYER_LOGOUT", "INPUT_DEVICE_INTERFACE_TRANSITION", "CVAR_UPDATE", "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_STOP" }) do
+	OnCoreEventHandlers[event] = function(...) OnCoreEvent(event, ...) end
+end
 --@debug@
-ns.TimeEvents(events)
-ns.toolkit:WatchEvents(ns.logModule, events)
+ns.TimeHandlers(OnCoreEventHandlers)
 --@end-debug@
+ns.toolkit:EventFrame(ns.module, OnCoreEventHandlers, { unit = { UNIT_SPELLCAST_CHANNEL_START = "player", UNIT_SPELLCAST_CHANNEL_STOP = "player" } })
 --@debug@
 ns.MarkLoaded("Core")
 --@end-debug@

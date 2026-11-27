@@ -162,6 +162,12 @@ GamepadSharedUtility = { InputBindingManager = {
 } }
 GetPhysicalScreenSize = function() return 1280, 800 end
 debugprofilestop = function() return 0 end
+C_Timer = { After = function() end }
+strsplit = function(sep, text)
+	local parts = {}
+	for part in (text .. sep):gmatch("(.-)" .. sep:gsub("%p", "%%%0")) do parts[#parts + 1] = part end
+	return unpack(parts)
+end
 C_GamePad = { IsEnabled = function() return state.gamepad or false end, GetActiveDeviceID = function() return 1 end }
 InputUtil = { IsGamepadUIEnabled = function() return state.gamepad or false end }
 GetLocale = function() return "enUS" end

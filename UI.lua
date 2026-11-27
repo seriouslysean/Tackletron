@@ -18,7 +18,7 @@ button:SetAllPoints(holder)
 local function Place()
 	local spot = ns.charDB and ns.charDB.castBarSpot
 	local bar = PlayerCastingBarFrame
-	local pad = ns.GamepadStyle() and GamepadMainActionBarFrame
+	local pad = ns.toolkit.IsGamepadUI() and GamepadMainActionBarFrame
 	if InCombatLockdown() then
 		return
 	end
@@ -197,7 +197,7 @@ lureSquare:SetScript("PostClick", function(self, mouseButton)
 	if mouseButton == "RightButton" then
 		ns.db.lureMode = ns.db.lureMode % #ns.LURE_MODES + 1
 		ns.RefreshButton()
-		ns.Say(ns.voice.lureMode[ns.db.lureMode])
+		ns.toolkit:Say(ns.module, ns.voice.lureMode[ns.db.lureMode])
 		if GameTooltip:IsOwned(self) then
 			self:GetScript("OnEnter")(self)
 		end
@@ -282,7 +282,7 @@ local function UpdateActive()
 	end
 	local fed = C_UnitAuras.GetPlayerAuraBySpellID(ns.WELL_FED)
 	-- Aura numbers can be secret in restricted areas; then the time isn't shown.
-	if fed and fed.duration and not (issecretvalue and issecretvalue(fed.duration)) and fed.duration > 0 then
+	if fed and ns.toolkit.Readable(fed.duration) and fed.duration > 0 then
 		CooldownFrame_Set(foodSquare.cooldown, fed.expirationTime - fed.duration, fed.duration, true)
 	else
 		CooldownFrame_Clear(foodSquare.cooldown)
@@ -348,7 +348,7 @@ local function UpdateCombatTip()
 	-- Said once per fight; the tip may come back if the pole goes on again.
 	if poleInFight and not combatSaid then
 		combatSaid = true
-		ns.Say(ns.db.swapInCombat and ns.voice.combatSwap or ns.voice.combat)
+		ns.toolkit:Say(ns.module, ns.db.swapInCombat and ns.voice.combatSwap or ns.voice.combat)
 	end
 	-- No tip while the automatic swap is on its way; it shows if the pole is still on afterwards.
 	local want = poleInFight and not ns.db.combatTipDone and not autoSwapped
@@ -399,16 +399,9 @@ function ns.RefreshButton()
 	UpdateKeyTip()
 end
 
-local events = CreateFrame("Frame")
 -- Core.lua refreshes after equipment changes, once the fishing key is known.
-for _, event in ipairs({ "PLAYER_LOGIN", "BAG_UPDATE_DELAYED", "UPDATE_BINDINGS",
-	"ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "SKILL_LINES_CHANGED", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED", "INPUT_DEVICE_INTERFACE_TRANSITION",
-	"PLAYER_MOUNT_DISPLAY_CHANGED" }) do
-	events:RegisterEvent(event)
-end
 -- A lure applied or worn off shows as the pole changing.
-events:RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player")
-events:SetScript("OnEvent", function(_, event)
+local function OnRowEvent(event)
 	if event == "PLAYER_LOGIN" or event == "INPUT_DEVICE_INTERFACE_TRANSITION" then
 		Place()
 	elseif event == "PLAYER_MOUNT_DISPLAY_CHANGED" then
@@ -428,20 +421,22 @@ events:SetScript("OnEvent", function(_, event)
 		combatSaid = false
 	end
 	ns.RefreshButton()
-end)
+end
+local OnRowEventHandlers = {}
+for _, event in ipairs({ "PLAYER_LOGIN", "BAG_UPDATE_DELAYED", "UPDATE_BINDINGS", "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "SKILL_LINES_CHANGED", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED", "INPUT_DEVICE_INTERFACE_TRANSITION", "PLAYER_MOUNT_DISPLAY_CHANGED", "UNIT_INVENTORY_CHANGED" }) do
+	OnRowEventHandlers[event] = function(...) OnRowEvent(event, ...) end
+end
 --@debug@
-ns.TimeEvents(events)
-ns.toolkit:WatchEvents(ns.logModule, events)
+ns.TimeHandlers(OnRowEventHandlers)
 --@end-debug@
+ns.toolkit:EventFrame(ns.module, OnRowEventHandlers, { unit = { UNIT_INVENTORY_CHANGED = "player" } })
 
 -- Well Fed coming or going. Auras change constantly in combat, so only the sweeps are updated.
-local auras = CreateFrame("Frame")
-auras:RegisterUnitEvent("UNIT_AURA", "player")
-auras:SetScript("OnEvent", UpdateActive)
+local auraHandlers = { UNIT_AURA = function() UpdateActive() end }
 --@debug@
-ns.TimeEvents(auras)
-ns.toolkit:WatchEvents(ns.logModule, auras)
+ns.TimeHandlers(auraHandlers)
 --@end-debug@
+ns.toolkit:EventFrame(ns.module, auraHandlers, { unit = { UNIT_AURA = "player" } })
 --@debug@
 ns.MarkLoaded("UI")
 --@end-debug@

@@ -20,18 +20,6 @@ ns.voice = {
 	soundLowered = { noise = L["whirs softly"],
 		report = L["Splash amplifier enabled! Dampening world audio!"] },
 }
-
-function ns.Say(line)
-	ns.toolkit:Say(ns.module, line.noise, line.report)
-end
-
--- A line in the working build's log while it is logging, nothing in a release (toolkit lib:Trace):
--- what Tackletron decided and why, for reading back after a test.
-function ns.Trace(line)
-	if ns.module then
-		ns.toolkit:Trace(ns.module, line)
-	end
-end
 --@debug@
 ns.MarkLoaded("Voice")
 --@end-debug@

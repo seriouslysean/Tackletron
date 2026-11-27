@@ -57,7 +57,7 @@ function ns.RecordRefusal()
 	if not (zone and skill) then
 		return
 	end
-	ns.Trace(("refused at %d in map %d"):format(skill, zone))
+	ns.toolkit:Trace(ns.module, ("refused at %d in map %d"):format(skill, zone))
 	Refused("zoneFishing", zone, skill)
 	local area = ns.AreaID(zone)
 	if area then
@@ -70,7 +70,7 @@ local function Record(caught)
 	if not (zone and skill) then
 		return
 	end
-	ns.Trace(("%s at %d in map %d"):format(caught and "catch" or "escape", skill, zone))
+	ns.toolkit:Trace(ns.module, ("%s at %d in map %d"):format(caught and "catch" or "escape", skill, zone))
 	Note("zoneFishing", zone, skill, caught)
 	local area = ns.AreaID(zone)
 	if area then
@@ -89,10 +89,7 @@ function ns.ZoneFishing()
 end
 
 local lineInAt
-local events = CreateFrame("Frame")
-events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_STOP", "player")
-events:RegisterEvent("LOOT_OPENED")
-events:SetScript("OnEvent", function(_, event)
+local function OnCatchEvent(event)
 	if event == "UNIT_SPELLCAST_CHANNEL_STOP" then
 		lineInAt = GetTime()
 		return
@@ -109,11 +106,15 @@ events:SetScript("OnEvent", function(_, event)
 		lineInAt = nil
 		Record(true)
 	end
-end)
+end
+local OnCatchEventHandlers = {}
+for _, event in ipairs({ "UNIT_SPELLCAST_CHANNEL_STOP", "LOOT_OPENED" }) do
+	OnCatchEventHandlers[event] = function(...) OnCatchEvent(event, ...) end
+end
 --@debug@
-ns.TimeEvents(events)
-ns.toolkit:WatchEvents(ns.logModule, events)
+ns.TimeHandlers(OnCatchEventHandlers)
 --@end-debug@
+ns.toolkit:EventFrame(ns.module, OnCatchEventHandlers, { unit = { UNIT_SPELLCAST_CHANNEL_STOP = "player" } })
 
 -- Which fishing levels the player sees, on the kit's source choices: their own only, or with each zone's
 -- known level as an expectation that their own fishing replaces.

@@ -31,10 +31,7 @@ local function Lower()
 			ns.db.soundLowered = true
 		end
 	end
-	if not ns.db.soundTold and ns.module then
-		ns.db.soundTold = true
-		ns.Say(ns.voice.soundLowered)
-	end
+	ns.toolkit:SayOnce(ns.module, ns.db, "soundTold", ns.voice.soundLowered)
 end
 
 local function Restore()
@@ -58,12 +55,7 @@ function ns.UpdateSound()
 end
 
 -- Not during combat lockdown: CVar changes from addon code then can taint Blizzard's action bars.
-local events = CreateFrame("Frame")
-events:RegisterEvent("PLAYER_LOGIN")
-events:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
-events:RegisterEvent("PLAYER_REGEN_ENABLED")
-events:RegisterEvent("PLAYER_LOGOUT")
-events:SetScript("OnEvent", function(_, event, slot)
+local function OnSoundEvent(event, slot)
 	if event == "PLAYER_REGEN_ENABLED" then
 		ns.UpdateSound()
 	elseif event == "PLAYER_LOGOUT" then
@@ -74,11 +66,15 @@ events:SetScript("OnEvent", function(_, event, slot)
 	elseif slot == INVSLOT_MAINHAND and not InCombatLockdown() then
 		ns.UpdateSound()
 	end
-end)
+end
+local OnSoundEventHandlers = {}
+for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_REGEN_ENABLED", "PLAYER_LOGOUT" }) do
+	OnSoundEventHandlers[event] = function(...) OnSoundEvent(event, ...) end
+end
 --@debug@
-ns.TimeEvents(events)
-ns.toolkit:WatchEvents(ns.logModule, events)
+ns.TimeHandlers(OnSoundEventHandlers)
 --@end-debug@
+ns.toolkit:EventFrame(ns.module, OnSoundEventHandlers)
 --@debug@
 ns.MarkLoaded("Sound")
 --@end-debug@

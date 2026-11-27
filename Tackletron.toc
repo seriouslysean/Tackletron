@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Tackletron
-## Notes: One key to fish: press it to cast, press it again to hook the bobber.
+## Notes: One key to fish. Press it to cast, then press it again to hook the bobber.
 ## Category: Jig Boltgrip's Toolkit
 ## Author: Jig Boltgrip
 ## Version: @project-version@

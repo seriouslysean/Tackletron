@@ -1038,7 +1038,7 @@ do
 	TackletronDB.soundTold = true
 	state.chat = nil
 	EquipPole()
-	local said = state.chat and state.chat:find("Interact button linked!", 1, true) ~= nil
+	local said = state.chat and state.chat:find("Interact circuit rerouted!", 1, true) ~= nil
 	state.chat = nil
 	ns.ApplyBindings()
 	check("the pad's Interact button borrowed: said once, ever", said and state.chat == nil)

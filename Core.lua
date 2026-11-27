@@ -18,6 +18,22 @@ function ns.Timed(name, fn)
 		return Finish(name, debugprofilestop(), fn(...))
 	end
 end
+-- Each file's load time, from the end of the one before.
+local lastMark = ns.loadStarted
+function ns.MarkLoaded(file)
+	ns.toolkit:Time(ns.logModule, "load " .. file, lastMark)
+	lastMark = debugprofilestop()
+end
+-- Times a frame's event handler, one PERF line per event. Set before the kit's event count, which
+-- hooks the handler and would be lost if the handler were set after it.
+function ns.TimeEvents(frame)
+	local handler = frame:GetScript("OnEvent")
+	frame:SetScript("OnEvent", function(self, event, ...)
+		local started = debugprofilestop()
+		handler(self, event, ...)
+		ns.toolkit:Time(ns.logModule, "event " .. event, started)
+	end)
+end
 --@end-debug@
 ns.L = LibStub("AceLocale-3.0"):GetLocale(addonName)
 local L = ns.L
@@ -376,9 +392,6 @@ local function Refresh()
 end
 
 local events = CreateFrame("Frame")
---@debug@
-ns.toolkit:WatchEvents(ns.logModule, events)
---@end-debug@
 events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
 for _, event in ipairs({ "PLAYER_SOFT_INTERACT_CHANGED", "PLAYER_SOFT_ENEMY_CHANGED", "PLAYER_TARGET_CHANGED",
@@ -455,3 +468,10 @@ events:SetScript("OnEvent", function(_, event, arg1)
 	-- After combat, the secure frame has dropped the overrides; put them back.
 	Refresh()
 end)
+--@debug@
+ns.TimeEvents(events)
+ns.toolkit:WatchEvents(ns.logModule, events)
+--@end-debug@
+--@debug@
+ns.MarkLoaded("Core")
+--@end-debug@

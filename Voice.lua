@@ -32,3 +32,6 @@ function ns.Trace(line)
 		ns.toolkit:Trace(ns.module, line)
 	end
 end
+--@debug@
+ns.MarkLoaded("Voice")
+--@end-debug@

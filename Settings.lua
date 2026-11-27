@@ -59,7 +59,7 @@ local function Migrate(db, charDB)
 	db.schema = SCHEMA
 end
 
-EventUtil.ContinueOnAddOnLoaded(addonName, function()
+local function LoadSaved()
 	TackletronDB = TackletronDB or {}
 	TackletronCharDB = TackletronCharDB or {}
 	Migrate(TackletronDB, TackletronCharDB)
@@ -70,7 +70,11 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	end
 	ns.db = TackletronDB
 	ns.charDB = TackletronCharDB
-end)
+end
+--@debug@
+LoadSaved = ns.Timed("saved load", LoadSaved)
+--@end-debug@
+EventUtil.ContinueOnAddOnLoaded(addonName, function() LoadSaved() end)
 
 -- Called at login, once the client has read Bindings.xml.
 function ns.InitSettings()
@@ -121,3 +125,6 @@ function ns.InitSettings()
 	toolkit:RegisterCommands(module, addonName:lower(), ns.commands)
 	toolkit:FinishModule(module)
 end
+--@debug@
+ns.MarkLoaded("Settings")
+--@end-debug@

@@ -59,9 +59,6 @@ end
 
 -- Not during combat lockdown: CVar changes from addon code then can taint Blizzard's action bars.
 local events = CreateFrame("Frame")
---@debug@
-ns.toolkit:WatchEvents(ns.logModule, events)
---@end-debug@
 events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -78,3 +75,10 @@ events:SetScript("OnEvent", function(_, event, slot)
 		ns.UpdateSound()
 	end
 end)
+--@debug@
+ns.TimeEvents(events)
+ns.toolkit:WatchEvents(ns.logModule, events)
+--@end-debug@
+--@debug@
+ns.MarkLoaded("Sound")
+--@end-debug@

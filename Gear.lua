@@ -152,9 +152,6 @@ local function RememberWeapons()
 end
 
 local equipment = CreateFrame("Frame")
---@debug@
-ns.toolkit:WatchEvents(ns.logModule, equipment)
---@end-debug@
 equipment:RegisterEvent("PLAYER_LOGIN")
 equipment:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 equipment:SetScript("OnEvent", function(_, event, slot)
@@ -164,6 +161,10 @@ equipment:SetScript("OnEvent", function(_, event, slot)
 		RunNextFrame(RememberWeapons)
 	end
 end)
+--@debug@
+ns.TimeEvents(equipment)
+ns.toolkit:WatchEvents(ns.logModule, equipment)
+--@end-debug@
 
 -- Outside lockdown addon code may still equip, so the weapons go back with no press. Not while the
 -- line is out, where it would cut the cast. Returns true when it asked for the swap.
@@ -212,9 +213,6 @@ end
 -- Which message event carries "Your fish got away!" (ERR_FISH_ESCAPED) isn't confirmed on Forever,
 -- so both are watched.
 local events = CreateFrame("Frame")
---@debug@
-ns.toolkit:WatchEvents(ns.logModule, events)
---@end-debug@
 events:RegisterEvent("UI_ERROR_MESSAGE")
 events:RegisterEvent("UI_INFO_MESSAGE")
 -- A lure applied or worn off shows as the pole changing.
@@ -268,3 +266,10 @@ events:SetScript("OnEvent", function(_, event, _, message)
 		end
 	end
 end)
+--@debug@
+ns.TimeEvents(events)
+ns.toolkit:WatchEvents(ns.logModule, events)
+--@end-debug@
+--@debug@
+ns.MarkLoaded("Gear")
+--@end-debug@

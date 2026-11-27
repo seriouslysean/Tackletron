@@ -90,9 +90,6 @@ end
 
 local lineInAt
 local events = CreateFrame("Frame")
---@debug@
-ns.toolkit:WatchEvents(ns.logModule, events)
---@end-debug@
 events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_STOP", "player")
 events:RegisterEvent("LOOT_OPENED")
 events:SetScript("OnEvent", function(_, event)
@@ -113,6 +110,10 @@ events:SetScript("OnEvent", function(_, event)
 		Record(true)
 	end
 end)
+--@debug@
+ns.TimeEvents(events)
+ns.toolkit:WatchEvents(ns.logModule, events)
+--@end-debug@
 
 -- Which fishing levels the player sees, on the kit's source choices: their own only, or with each zone's
 -- known level as an expectation that their own fishing replaces.
@@ -218,3 +219,6 @@ function ns.FishingEstimate()
 	local confirmed = seen and (seen.maxRefused or seen.minLanded or seen.maxEscape) ~= nil
 	return { minimum = CastFrom(pick), noEscape = pick + NO_ESCAPE_GAP, seen = confirmed }
 end
+--@debug@
+ns.MarkLoaded("Zones")
+--@end-debug@

@@ -10,6 +10,7 @@ local toolkit = ns.toolkit
 -- action the game blocks (toolkit docs/standards.md, "Working build helpers"). Stripped from releases.
 toolkit:EnableWorkingBuild()
 toolkit:Time(ns.logModule, "load files", ns.loadStarted)
+
 for name, label in pairs({ InitSettings = "settings", RefreshButton = "row refresh", UpdateSound = "sound",
 	FindFood = "food search", FishingEstimate = "zone estimate", WatchFights = "fight driver" }) do
 	ns[name] = ns.Timed(label, ns[name])
@@ -181,6 +182,7 @@ local handlers = {
 function ns.StartWorkingLog()
 	toolkit:StartLog(device, ns.db, handlers)
 end
+ns.StartWorkingLog = ns.Timed("working log start", ns.StartWorkingLog)
 
 -- Chasing a blocked action in Blizzard's action bar code blamed on Tackletron (2026-11-25:
 -- "ADDON_ACTION_BLOCKED Tackletron, OverrideActionBarButton3:SetAttribute()", from

@@ -17,6 +17,16 @@ function client.Stub(name)
 	return setmetatable({ stubName = name }, stubMeta)
 end
 
+-- Blizzard's enUS global strings (tests/globalstrings.lua, from tools/global-strings.lua), read once: an upper-case name the
+-- client defines as text reads as that text, so text built from it is the real one.
+function client.GlobalStrings()
+	if not client.strings then
+		local here = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$") or "."
+		client.strings = dofile(here .. "/globalstrings.lua")
+	end
+	return client.strings
+end
+
 -- Unknown globals become stubs; a name read and never set still reads the same stub each time. Names in
 -- client.unset stay nil: LibStub before it loads, and an addon's saved variables before the client reads them.
 client.unset = { LibStub = true }
@@ -26,6 +36,11 @@ setmetatable(_G, { __index = function(globals, name)
 	local emote, command = name:match("^EMOTE(%d+)_CMD(%d+)$")
 	if emote then
 		local text = ("/emote%s%s"):format(emote, command == "1" and "" or "_" .. command)
+		rawset(globals, name, text)
+		return text
+	end
+	local text = client.GlobalStrings()[name]
+	if text then
 		rawset(globals, name, text)
 		return text
 	end
@@ -72,6 +87,15 @@ UISpecialFrames = {}
 NORMAL_FONT_COLOR = { WrapTextInColorCode = function(_, text) return text end }
 HIGHLIGHT_FONT_COLOR = NORMAL_FONT_COLOR
 -- Class colors are color objects in the client, so addon code may call their methods.
+-- Enum fields whose values code computes with (bit.band fails on a stub); every other field stays a stub. Values:
+-- Blizzard_APIDocumentationGenerated/SoftTargetConstantsDocumentation.lua.
+Enum = setmetatable({ SoftTargetEnableFlags = { None = 0, Gamepad = 1, Kbm = 2, Any = 3 } }, {
+	__index = function(enum, name)
+		local stub = client.Stub("Enum." .. name)
+		rawset(enum, name, stub)
+		return stub
+	end })
+
 RAID_CLASS_COLORS = setmetatable({}, { __index = function()
 	return { r = 1, g = 1, b = 1, colorStr = "ffffffff", WrapTextInColorCode = function(_, text) return text end,
 		GenerateHexColor = function() return "ffffffff" end, GetRGB = function() return 1, 1, 1 end }

@@ -86,35 +86,37 @@ button:SetScript("OnEnter", function(self)
 	GameTooltip:SetSpellByID(ns.FISHING_SPELL_ID)
 	local skill, seen = ns.EffectiveSkill(), ns.ZoneFishing()
 	if skill then
-		GameTooltip:AddLine(" ")
-		GameTooltip:AddLine(ZONE_SKILL:format(skill), HIGHLIGHT_FONT_COLOR:GetRGB())
+		GameTooltip_AddBlankLineToTooltip(GameTooltip)
+		GameTooltip_AddHighlightLine(GameTooltip, ZONE_SKILL:format(skill))
 		local estimate = ns.FishingEstimate()
 		if estimate then
 			local color = skill < estimate.minimum and RED_FONT_COLOR or skill < estimate.noEscape and NORMAL_FONT_COLOR
 				or GREEN_FONT_COLOR
-			GameTooltip:AddLine((estimate.seen and ZONE_LEARNED or ZONE_EXPECTED):format(estimate.minimum,
-				estimate.noEscape), color:GetRGB())
+			GameTooltip_AddColoredLine(GameTooltip, (estimate.seen and ZONE_LEARNED or ZONE_EXPECTED):format(estimate.minimum,
+				estimate.noEscape), color)
 		end
 		if seen and seen.minCatch then
-			GameTooltip:AddLine(ZONE_CAUGHT:format(seen.minCatch), NORMAL_FONT_COLOR:GetRGB())
+			GameTooltip_AddNormalLine(GameTooltip, ZONE_CAUGHT:format(seen.minCatch))
 		end
 		if seen and seen.maxEscape then
-			GameTooltip:AddLine(ZONE_ESCAPED:format(seen.maxEscape), NORMAL_FONT_COLOR:GetRGB())
+			GameTooltip_AddNormalLine(GameTooltip, ZONE_ESCAPED:format(seen.maxEscape))
 		end
 		if seen and seen.maxRefused then
-			GameTooltip:AddLine(ZONE_REFUSED:format(seen.maxRefused), RED_FONT_COLOR:GetRGB())
+			GameTooltip_AddErrorLine(GameTooltip, ZONE_REFUSED:format(seen.maxRefused))
 		end
 	end
 	GameTooltip:Show()
 end)
 button:SetScript("OnLeave", GameTooltip_Hide)
 
--- Blizzard's leave-vehicle arrow, secure so its click can equip.
+-- Blizzard's leave-vehicle arrow, secure so its click can equip: its texture's inset and the size and
+-- gap it is drawn at.
 local TEX = { 0.140625, 0.859375, 0.140625, 0.859375 }
+local ARROW_SIZE, ARROW_GAP = 32, 6
 local close = CreateFrame("Button", addonName .. "PutBackButton", holder, "SecureActionButtonTemplate")
 -- Centered on the button, anchored to the frame: a protected frame can't anchor to a texture.
-close:SetPoint("LEFT", button, "RIGHT", 6, 0)
-close:SetSize(32, 32)
+close:SetPoint("LEFT", button, "RIGHT", ARROW_GAP, 0)
+close:SetSize(ARROW_SIZE, ARROW_SIZE)
 close:SetNormalTexture("Interface\\Vehicles\\UI-Vehicles-Button-Exit-Up")
 close:GetNormalTexture():SetTexCoord(unpack(TEX))
 close:SetPushedTexture("Interface\\Vehicles\\UI-Vehicles-Button-Exit-Down")
@@ -155,6 +157,9 @@ close:SetScript("PostClick", function()
 		ns.RefreshButton()
 	end
 end)
+
+-- Dimmed as an action button shows what can't be used (ActionButton.lua, 0.4).
+local UNUSABLE_SHADE = 0.4
 
 -- Squares for the best lure and Fishing food in the bags, with their counts. A click uses the item;
 -- the key never eats, since eating means sitting.
@@ -210,16 +215,15 @@ lureSquare:HookScript("OnEnter", function(self)
 		GameTooltip:SetText(LURE_ON_POLE, HIGHLIGHT_FONT_COLOR:GetRGB())
 	end
 	do
-		GameTooltip:AddLine(" ")
-		GameTooltip:AddLine(ns.LURE_MODE_LABEL:format(ns.LURE_MODES[ns.db.lureMode]), HIGHLIGHT_FONT_COLOR:GetRGB())
-		GameTooltip:AddLine(LURE_CHANGE_HINT, GREEN_FONT_COLOR:GetRGB())
+		GameTooltip_AddBlankLineToTooltip(GameTooltip)
+		GameTooltip_AddHighlightLine(GameTooltip, ns.LURE_MODE_LABEL:format(ns.LURE_MODES[ns.db.lureMode]))
+		GameTooltip_AddInstructionLine(GameTooltip, LURE_CHANGE_HINT)
 		GameTooltip:Show()
 	end
 end)
 
 -- Out of combat only, since the squares are secure. The lure square also stays while a lure is on the
 -- pole and none is in the bags, dimmed at 0 like an action button out of items, with the buff's icon.
-local UNUSABLE_SHADE = 0.4
 local PLACEHOLDER_LURE = 6529 -- Shiny Bauble: its icon only
 
 local function LureForSquare()
@@ -289,16 +293,45 @@ local function UpdateActive()
 	end
 end
 
+-- Tips from HelpTipTemplate frames of our own: HelpTip:Show lends a frame from Blizzard's pool, which the
+-- action bars walk in combat, and our write there blocks them (docs/client-notes.md). Controller mode
+-- shows no tips at all, as Blizzard's own (HelpTip:AreHelpTipsEnabled).
+local function NewTip()
+	return CreateFrame("Frame", nil, nil, "HelpTipTemplate")
+end
+
+local function TipShowing(tip)
+	return tip.info ~= nil and tip:IsShown()
+end
+
+local function ShowTip(tip, parent, info)
+	if not HelpTip:AreHelpTipsEnabled() or TipShowing(tip) then
+		return
+	end
+	-- What HelpTip:Show and the pool's reset do for a lent frame.
+	tip:Reset()
+	tip.width = HelpTip.width
+	tip:SetWidth(tip.width)
+	tip:Init(parent, info, parent)
+	tip:Show()
+end
+
+local function HideTip(tip)
+	if TipShowing(tip) then
+		tip:Close()
+	end
+end
+
 -- The first time a pole is in hand, one tutorial tip names the key that fishes, so F is never taken
 -- over unannounced.
 local KEY_TIP = L["Press %s to fish. Right-click this icon to change the key."]
+local keyTip = NewTip()
 local shownTip
 
 -- Fishing with the key is what the tip asks, so the first press ends it, as Blizzard's tutorials end.
--- Controller mode shows no tips at all (HelpTip:AreHelpTipsEnabled).
 function ns.AcknowledgeKeyTip()
-	if shownTip and HelpTip:IsShowing(button, shownTip) then
-		HelpTip:Acknowledge(button, shownTip)
+	if TipShowing(keyTip) then
+		keyTip:Acknowledge()
 	end
 end
 
@@ -306,7 +339,7 @@ local function UpdateKeyTip()
 	local text = holder:IsShown() and not ns.db.keyTipDone and ns.fishingKey
 		and KEY_TIP:format(GetBindingText(ns.fishingKey))
 	if shownTip and shownTip ~= text then
-		HelpTip:Hide(button, shownTip)
+		HideTip(keyTip)
 		shownTip = nil
 	end
 	if text and not shownTip then
@@ -314,7 +347,7 @@ local function UpdateKeyTip()
 		-- A frame later, so the tip measures its text after the font is ready.
 		RunNextFrame(function()
 			if shownTip == text then
-				HelpTip:Show(button, {
+				ShowTip(keyTip, button, {
 					text = text,
 					buttonStyle = HelpTip.ButtonStyle.Close,
 					targetPoint = HelpTip.Point.TopEdgeCenter,
@@ -327,12 +360,12 @@ local function UpdateKeyTip()
 	end
 end
 
--- In a fight with the pole on, a tip on the leave arrow, which works in combat. HelpTip frames aren't
+-- In a fight with the pole on, a tip on the leave arrow, which works in combat. Tip frames aren't
 -- protected, so it may show and hide in combat.
 local COMBAT_TIP = L["Your fishing pole is equipped. Click here to put your weapons back."]
 local COMBAT_TIP_KEY = L["Your fishing pole is equipped. Press %s or click here to put your weapons back."]
 local inCombat, combatTipShown, combatSaid, autoSwapped = false, false, false, false
-local combatTipText
+local combatTip = NewTip()
 
 -- The key that swaps back in combat, as the button shows it; nil when the setting is off or no key is set.
 local function CombatKeyText()
@@ -354,26 +387,32 @@ local function UpdateCombatTip()
 	local want = poleInFight and not ns.db.combatTipDone and not autoSwapped
 	if want and not combatTipShown then
 		local key = CombatKeyText()
-		combatTipText = key and COMBAT_TIP_KEY:format(key) or COMBAT_TIP
-		HelpTip:Show(close, {
-			text = combatTipText,
+		ShowTip(combatTip, close, {
+			text = key and COMBAT_TIP_KEY:format(key) or COMBAT_TIP,
 			buttonStyle = HelpTip.ButtonStyle.None,
 			targetPoint = HelpTip.Point.TopEdgeCenter,
 		})
 	elseif combatTipShown and not want then
-		HelpTip:Hide(close, combatTipText)
+		HideTip(combatTip)
 	end
 	combatTipShown = want
 end
 
 function ns.RefreshButton()
+	-- No pole and nothing of the row showing: nothing to update, so ordinary play costs next to nothing.
+	if not ns.PoleEquipped() and not holder:IsShown() and not combatTipShown and not shownTip then
+		if not InCombatLockdown() then
+			ns.dismissed = nil
+		end
+		return
+	end
 	-- Always Fishing's icon; the cast bar shows the line is out.
 	button.icon:SetTexture(C_Spell.GetSpellTexture(ns.FISHING_SPELL_ID))
-	-- Dimmed as an action button shows what can't be used (ActionButton.lua, 0.4), when the player's
-	-- skill is below this zone's fishing level, or no higher than a skill the game refused here.
+	-- Dimmed when the player's skill is below this zone's fishing level, or no higher than a skill the
+	-- game refused here.
 	local estimate, skill, seen = ns.FishingEstimate(), ns.EffectiveSkill(), ns.ZoneFishing()
 	local below = skill and (estimate and skill < estimate.minimum or seen and seen.maxRefused and skill <= seen.maxRefused)
-	local shade = below and 0.4 or 1
+	local shade = below and UNUSABLE_SHADE or 1
 	button.icon:SetVertexColor(shade, shade, shade)
 	-- A needed lure gets the template's steady "new" frame, not the animated alert. Marked whether or not
 	-- the key applies lures; the setting only decides that.
@@ -399,44 +438,63 @@ function ns.RefreshButton()
 	UpdateKeyTip()
 end
 
--- Core.lua refreshes after equipment changes, once the fishing key is known.
+-- Core.lua refreshes after equipment changes and key changes, once the fishing key is known.
 -- A lure applied or worn off shows as the pole changing.
-local function OnRowEvent(event)
-	if event == "PLAYER_LOGIN" or event == "INPUT_DEVICE_INTERFACE_TRANSITION" then
+local function Refresh()
+	ns.RefreshButton()
+end
+
+local handlers = {
+	PLAYER_LOGIN = function()
 		Place()
-	elseif event == "PLAYER_MOUNT_DISPLAY_CHANGED" then
-		-- Mounting up ends the fishing, and a pad has no press for the leave arrow.
+		ns.RefreshButton()
+	end,
+	BAG_UPDATE_DELAYED = Refresh,
+	ZONE_CHANGED_NEW_AREA = Refresh,
+	ZONE_CHANGED = Refresh,
+	SKILL_LINES_CHANGED = Refresh,
+	UNIT_INVENTORY_CHANGED = Refresh,
+	-- Mounting up ends the fishing, and a pad has no press for the leave arrow.
+	PLAYER_MOUNT_DISPLAY_CHANGED = function()
 		if IsMounted() and not InCombatLockdown() then
 			ns.EquipWeapons("mount")
 		end
-	elseif event == "PLAYER_REGEN_DISABLED" then
+		ns.RefreshButton()
+	end,
+	PLAYER_REGEN_DISABLED = function()
 		-- Lockdown starts after this event, so InCombatLockdown can't be asked yet.
 		inCombat = true
 		autoSwapped = ns.AutoSwapWeapons()
-	elseif event == "PLAYER_REGEN_ENABLED" then
-		-- A switch between controller and keyboard during the fight moves the row now.
+		-- The pole is on its way off, and sound can still change before lockdown (Sound.lua).
+		if autoSwapped then
+			ns.RestoreSound()
+		end
+		ns.RefreshButton()
+	end,
+	-- The interface style switches without a reload; the row moves with it, after combat if in one.
+	INPUT_DEVICE_INTERFACE_TRANSITION = function()
+		Place()
+		ns.RefreshButton()
+	end,
+	PLAYER_REGEN_ENABLED = function()
 		Place()
 		inCombat = false
 		autoSwapped = false
 		combatSaid = false
-	end
-	ns.RefreshButton()
-end
-local OnRowEventHandlers = {}
-for _, event in ipairs({ "PLAYER_LOGIN", "BAG_UPDATE_DELAYED", "UPDATE_BINDINGS", "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "SKILL_LINES_CHANGED", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED", "INPUT_DEVICE_INTERFACE_TRANSITION", "PLAYER_MOUNT_DISPLAY_CHANGED", "UNIT_INVENTORY_CHANGED" }) do
-	OnRowEventHandlers[event] = function(...) OnRowEvent(event, ...) end
-end
+		ns.RefreshButton()
+	end,
+	-- Well Fed coming or going. Auras change constantly in combat, so only the sweeps are updated, and
+	-- only while the row shows them.
+	UNIT_AURA = function()
+		if holder:IsShown() then
+			UpdateActive()
+		end
+	end,
+}
 --@debug@
-ns.TimeHandlers(OnRowEventHandlers)
+ns.TimeHandlers(handlers)
 --@end-debug@
-ns.toolkit:EventFrame(ns.module, OnRowEventHandlers, { unit = { UNIT_INVENTORY_CHANGED = "player" } })
-
--- Well Fed coming or going. Auras change constantly in combat, so only the sweeps are updated.
-local auraHandlers = { UNIT_AURA = function() UpdateActive() end }
---@debug@
-ns.TimeHandlers(auraHandlers)
---@end-debug@
-ns.toolkit:EventFrame(ns.module, auraHandlers, { unit = { UNIT_AURA = "player" } })
+ns.toolkit:EventFrame(ns.module, handlers, { unit = { UNIT_INVENTORY_CHANGED = "player", UNIT_AURA = "player" } })
 --@debug@
 ns.MarkLoaded("UI")
 --@end-debug@

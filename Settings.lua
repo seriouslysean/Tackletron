@@ -76,7 +76,6 @@ function ns.InitSettings()
 		{ heading = L["Lures"], place = "features", rows = {
 			{ kind = "choice", key = "lureMode", label = L["Use Lures"], default = DEFAULTS.lureMode, values = lureModes,
 				tooltip = L["Choose when your fishing key puts a lure on your fishing pole."],
-				note = L["Right-click the lure next to the fishing button to change this."],
 				onChange = ns.RefreshButton },
 		} },
 		{ heading = SETTINGS_KEYBINDINGS_LABEL, place = "blizzard", rows = {

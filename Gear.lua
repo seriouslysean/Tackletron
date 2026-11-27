@@ -151,34 +151,50 @@ local function RememberWeapons()
 	end
 end
 
-local function OnEquipmentEvent(event, slot)
-	-- A two-handed pole changes both hands, one event each; read once both have landed, so a half-swapped
-	-- moment (off hand gone, weapon still in the main hand) is never remembered.
-	if event == "PLAYER_LOGIN" or slot == INVSLOT_MAINHAND or slot == INVSLOT_OFFHAND then
-		RunNextFrame(RememberWeapons)
-	end
+-- A two-handed pole changes both hands, one event each; read once both have landed, so a half-swapped
+-- moment (off hand gone, weapon still in the main hand) is never remembered. The hands are logged too,
+-- so a log shows whether each swap landed.
+local function HandsLanded()
+	ns.toolkit:Trace(ns.module, "hands: main %s, off %s", tostring(GetInventoryItemID("player", INVSLOT_MAINHAND)),
+		tostring(GetInventoryItemID("player", INVSLOT_OFFHAND)))
+	RememberWeapons()
 end
-local OnEquipmentEventHandlers = {}
-for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_EQUIPMENT_CHANGED" }) do
-	OnEquipmentEventHandlers[event] = function(...) OnEquipmentEvent(event, ...) end
-end
+
+local equipmentHandlers = {
+	PLAYER_LOGIN = function() RunNextFrame(RememberWeapons) end,
+	PLAYER_EQUIPMENT_CHANGED = function(slot)
+		if slot == INVSLOT_MAINHAND or slot == INVSLOT_OFFHAND then
+			RunNextFrame(HandsLanded)
+		end
+	end,
+}
 --@debug@
-ns.TimeHandlers(OnEquipmentEventHandlers)
+ns.TimeHandlers(equipmentHandlers)
 --@end-debug@
-ns.toolkit:EventFrame(ns.module, OnEquipmentEventHandlers)
+ns.toolkit:EventFrame(ns.module, equipmentHandlers)
+
+-- The remembered weapons while they can still go back: with the pole on, the main hand's weapon must be
+-- in the bags, or the leave arrow and the fight's key would do nothing (sold, banked or destroyed).
+local function Weapons()
+	local weapons = ns.charDB.weapons
+	if not (weapons and weapons.main) or ns.PoleEquipped() and C_Item.GetItemCount(weapons.main) == 0 then
+		return nil
+	end
+	return weapons
+end
 
 -- Outside lockdown addon code may still equip, so the weapons go back with no press. Not while the
 -- line is out, where it would cut the cast. Returns true when it asked for the swap.
 function ns.EquipWeapons(why)
-	local weapons = ns.charDB.weapons
-	if not (ns.PoleEquipped() and not ns.IsHooking() and weapons and weapons.main and C_Item.EquipItemByName) then
+	local weapons = Weapons()
+	if not (ns.PoleEquipped() and not ns.IsHooking() and weapons and C_Item.EquipItemByName) then
 		if ns.PoleEquipped() then
-			ns.toolkit:Trace(ns.module, ("%s: no automatic swap (line out %s, weapons %s)"):format(
-				why, tostring(ns.IsHooking()), tostring(weapons and weapons.main)))
+			ns.toolkit:Trace(ns.module, "%s: no automatic swap (line out %s, weapons %s)", why, tostring(ns.IsHooking()),
+				tostring(weapons and weapons.main))
 		end
 		return false
 	end
-	ns.toolkit:Trace(ns.module, ("%s: automatic swap to %s %s"):format(why, tostring(weapons.main), tostring(weapons.off)))
+	ns.toolkit:Trace(ns.module, "%s: automatic swap to %s %s", why, tostring(weapons.main), tostring(weapons.off))
 	C_Item.EquipItemByName("item:" .. weapons.main, INVSLOT_MAINHAND)
 	if weapons.off then
 		C_Item.EquipItemByName("item:" .. weapons.off, INVSLOT_OFFHAND)
@@ -195,8 +211,8 @@ end
 -- before the off hand goes on.
 -- With the line out, the cast stops first, so the swap doesn't land mid-channel.
 function ns.WeaponsMacro()
-	local weapons = ns.charDB.weapons
-	if not (weapons and weapons.main) then
+	local weapons = Weapons()
+	if not weapons then
 		return nil
 	end
 	local equip = SLASH_EQUIP_TO_SLOT1 or "/equipslot"
@@ -211,8 +227,6 @@ function ns.WeaponsMacro()
 	return table.concat(lines, "\n")
 end
 
--- Which message event carries "Your fish got away!" (ERR_FISH_ESCAPED) isn't confirmed on Forever,
--- so both are watched.
 -- A lure applied or worn off shows as the pole changing.
 local lureWasOn = false
 
@@ -230,25 +244,38 @@ function ns.LureIcon()
 	end
 end
 
-local function OnMessageEvent(event, _, message)
-	if event == "UNIT_INVENTORY_CHANGED" then
+-- The game's message type for "Your fish got away!" (ERR_FISH_ESCAPED), a UI_INFO_MESSAGE on Forever
+-- (docs/data.md).
+local FISH_ESCAPED_MESSAGE = 418
+-- "Skill not high enough" (SPELL_FAILED_LOW_CASTLEVEL) comes with the game's one type for every failed
+-- cast, so it counts only right after a Fishing cast was sent.
+local REFUSAL_WINDOW = 1
+local fishingSentAt
+
+local messageHandlers = {
+	UNIT_INVENTORY_CHANGED = function()
 		local lureOn = ns.LureOn()
 		if lureOn and not lureWasOn then
 			needsLure = {}
 		end
 		lureWasOn = lureOn
-		return
-	end
-	if not ns.toolkit.Readable(message) then
-		return
-	end
-	-- Below a zone's minimum the game refuses the cast with "Skill not high enough"; with the pole on,
-	-- that is the fishing cast.
-	if SPELL_FAILED_LOW_CASTLEVEL and message == SPELL_FAILED_LOW_CASTLEVEL and ns.PoleEquipped() then
-		ns.RecordRefusal()
-		return
-	end
-	if ERR_FISH_ESCAPED and message == ERR_FISH_ESCAPED then
+	end,
+	UNIT_SPELLCAST_SENT = function(_, _, _, spellID)
+		if ns.toolkit.Readable(spellID) and C_Spell.GetSpellName(spellID) == ns.FishingName() then
+			fishingSentAt = GetTime()
+		end
+	end,
+	UI_ERROR_MESSAGE = function(_, message)
+		if fishingSentAt and GetTime() - fishingSentAt <= REFUSAL_WINDOW and ns.toolkit.Readable(message)
+			and message == SPELL_FAILED_LOW_CASTLEVEL then
+			fishingSentAt = nil
+			ns.RecordRefusal()
+		end
+	end,
+	UI_INFO_MESSAGE = function(messageType)
+		if messageType ~= FISH_ESCAPED_MESSAGE then
+			return
+		end
 		ns.RecordHook(false)
 		local zone = ZoneID()
 		if zone then
@@ -261,16 +288,12 @@ local function OnMessageEvent(event, _, message)
 				ns.toolkit:Say(ns.module, ns.voice.lureNeeded)
 			end
 		end
-	end
-end
-local OnMessageEventHandlers = {}
-for _, event in ipairs({ "UI_ERROR_MESSAGE", "UI_INFO_MESSAGE", "UNIT_INVENTORY_CHANGED" }) do
-	OnMessageEventHandlers[event] = function(...) OnMessageEvent(event, ...) end
-end
+	end,
+}
 --@debug@
-ns.TimeHandlers(OnMessageEventHandlers)
+ns.TimeHandlers(messageHandlers)
 --@end-debug@
-ns.toolkit:EventFrame(ns.module, OnMessageEventHandlers, { unit = { UNIT_INVENTORY_CHANGED = "player" } })
+ns.toolkit:EventFrame(ns.module, messageHandlers, { unit = { UNIT_INVENTORY_CHANGED = "player", UNIT_SPELLCAST_SENT = "player" } })
 --@debug@
 ns.MarkLoaded("Gear")
 --@end-debug@

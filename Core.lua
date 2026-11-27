@@ -63,23 +63,34 @@ function ns.CastMacro()
 end
 
 -- Insecure code may change a secure button's attributes out of combat, so PreClick picks the step.
--- In combat the last macro stands.
-button:SetScript("PreClick", function(self, mouseButton)
+-- In combat the last macro stands. The button takes both phases; only the one that acts (Cast on Key
+-- Down, mirrored on useOnKeyDown) picks a step, so a press is traced and scanned once.
+local function ActsOn(self, down)
+	return (down and true or false) == (self:GetAttribute("useOnKeyDown") and true or false)
+end
+
+button:SetScript("PreClick", function(self, mouseButton, down)
 	if InCombatLockdown() then
 		return
 	end
-	-- Right-click opens the options, where Blizzard's key binding row changes the key. Key bindings
-	-- always arrive as LeftButton (CLICK TackletronButton:LeftButton), so a key press never lands here.
+	-- Right-click opens the options, where Blizzard's key binding row changes the key, once, on release.
+	-- Key bindings always arrive as LeftButton (CLICK TackletronButton:LeftButton), so a key press never
+	-- lands here.
 	if mouseButton == "RightButton" then
 		self:SetAttribute("macrotext", "")
-		ns.db.keyTipDone = true
-		ns.toolkit:OpenOptions(ns.module)
-		ns.RefreshButton()
+		if not down then
+			ns.db.keyTipDone = true
+			ns.toolkit:OpenOptions(ns.module)
+			ns.RefreshButton()
+		end
+		return
+	end
+	if not ActsOn(self, down) then
 		return
 	end
 	ns.AcknowledgeKeyTip()
 	local macro, step, item = ns.NextStep()
-	ns.toolkit:Trace(ns.module, ("press: %s %s"):format(tostring(step), tostring(item)))
+	ns.toolkit:Trace(ns.module, "press: %s %s", tostring(step), tostring(item))
 	self:SetAttribute("macrotext", macro or "")
 end)
 
@@ -123,9 +134,11 @@ function ns.WatchFights()
 	local armed = pole and ("[combat,equipped:%s]armed;"):format(pole) or ""
 	RegisterStateDriver(owner, "fight", armed .. "[combat]combat;peace")
 end
--- The swap press done, the default key goes back to its job for the rest of the fight.
+-- The swap press done, the default key goes back to its job for the rest of the fight. Only the phase
+-- that acts swaps: with Cast on Key Down off the press would disarm the key and the release find nothing.
 SecureHandlerWrapScript(button, "OnClick", owner, [[
-	if self:GetAttribute("combatswap") then
+	if self:GetAttribute("combatswap")
+		and (down and true or false) == (self:GetAttribute("useOnKeyDown") and true or false) then
 		return nil, "swap"
 	end
 ]], [[
@@ -285,14 +298,19 @@ local function ApplyBindings()
 	ClearOverrideBindings(owner)
 	UpdateCVars()
 	local own, borrowed, combat = FishingKeys()
-	-- Which keys fish and why, written when that changes.
-	local state = ("keys: own %s, fishing %s, fight %s, interact busy %s, trigger %s, menu %s"):format(
-		table.concat(own, " "), table.concat(borrowed, " "), table.concat(combat, " "), tostring(interactBusy),
-		tostring(BarTriggerHeld()), tostring(GamepadMenuOpen()))
-	if state ~= lastKeys then
-		lastKeys = state
-		ns.toolkit:Trace(ns.module, state)
+	-- Which keys fish and why, written when that changes; built only while the log is taking lines.
+	if ns.toolkit:IsLogging(ns.module) then
+		local state = ("keys: own %s, fishing %s, fight %s, interact busy %s, trigger %s, menu %s"):format(
+			table.concat(own, " "), table.concat(borrowed, " "), table.concat(combat, " "), tostring(interactBusy),
+			tostring(BarTriggerHeld()), tostring(GamepadMenuOpen()))
+		if state ~= lastKeys then
+			lastKeys = state
+			ns.toolkit:Trace(ns.module, state)
+		end
 	end
+	-- The phase a press acts on follows the player's Cast on Key Down, read where the fight's swap
+	-- snippet can see it (SecureTemplates.lua SecureActionButton_ShouldUseOnKeyDown reads it first).
+	button:SetAttribute("useOnKeyDown", GetCVarBool("ActionButtonUseKeyDown"))
 	-- Kept ready even without a pole on, since one can be put on mid-fight.
 	local swap = ns.db.swapInCombat and ns.WeaponsMacro() or nil
 	owner:SetAttribute("combatmacro", swap)
@@ -315,6 +333,10 @@ local function ApplyBindings()
 			end
 		end
 	else
+		-- A pad shows no tutorial tips, so the first time its Interact button is borrowed one line says so.
+		if IsGamepadUI() and #borrowed > 0 then
+			ns.toolkit:SayOnce(ns.module, ns.db, "padKeyTold", ns.voice.padKey)
+		end
 		-- In controller mode the gamepad bars' bindings outrank the player's own, so those are raised too.
 		for _, keys in ipairs({ borrowed, IsGamepadUI() and own or {} }) do
 			for _, key in ipairs(keys) do
@@ -365,9 +387,14 @@ local function StopHook()
 			ns.casts.outOfRange = ns.casts.outOfRange + 1
 		end
 	end
+	local wasHooking = ns.hooking
 	ns.hooking = false
 	ApplyBindings()
 	ns.RefreshButton()
+	-- Mounting ends the cast, and the swap waited for the line to come in (Gear.lua EquipWeapons).
+	if wasHooking and IsMounted() and not InCombatLockdown() then
+		ns.EquipWeapons("mount")
+	end
 end
 
 local function Refresh()
@@ -378,77 +405,84 @@ local function Refresh()
 	end
 end
 
-local function OnCoreEvent(event, arg1)
-	if event == "PLAYER_SOFT_INTERACT_CHANGED" and ns.hooking then
-		bobberSeen = bobberSeen or ns.BobberTargeted()
+-- Targets change constantly while moving, so the pad's button is reapplied only when its answer changes.
+local function TargetsChanged()
+	if not ns.hooking and ns.ownKeys == "" and ns.PoleEquipped() and InteractBusy() ~= interactBusy then
 		ApplyBindings()
-		return
 	end
-	-- Targets change constantly while moving, so the pad's button is reapplied only when its
-	-- answer changes.
-	if event:find("^PLAYER_SOFT_") or event == "PLAYER_TARGET_CHANGED" or event == "UPDATE_MOUSEOVER_UNIT"
-		or event == "PET_ORDER_MOVE_TO_PENDING_CHANGED" then
-		if not ns.hooking and ns.ownKeys == "" and ns.PoleEquipped() and InteractBusy() ~= interactBusy then
-			ApplyBindings()
-		end
-		return
-	end
-	if event == "CVAR_UPDATE" then
-		if raised[arg1] and not InCombatLockdown() then
-			UpdateCVars()
-		end
-		return
-	end
-	if event == "PLAYER_LOGOUT" then
-		ns.RemoveTempCVars()
-		return
-	end
-	-- A key bound in Keybindings: reapply when Tackletron's own keys changed. Overrides may fire this
-	-- event too, so it is acted on only when the own keys differ (and never while the line is out, when
-	-- the overrides hide them).
-	if event == "UPDATE_BINDINGS" then
-		local own = table.concat({ GetBindingKey(ns.BINDING) }, " ")
-		if not ns.hooking and own ~= ns.ownKeys then
-			ApplyBindings()
-			ns.RefreshButton()
-		end
-		return
-	end
-	if event == "PLAYER_EQUIPMENT_CHANGED" then
-		if arg1 == INVSLOT_MAINHAND then
-			ApplyBindings()
-			ns.RefreshButton()
-		end
-		return
-	end
-	-- Blizzard has just set or removed its own temporary values for the new style; forget Tackletron's
-	-- claim on them and apply again, after combat if in one.
-	if event == "INPUT_DEVICE_INTERFACE_TRANSITION" then
-		for name in pairs(raised) do
-			raised[name] = nil
-		end
-		ApplyBindings()
-		ns.RefreshButton()
-		return
-	end
-	if event == "PLAYER_LOGIN" then
+end
+
+local handlers = {
+	PLAYER_LOGIN = function()
 		fishingName = C_Spell.GetSpellName(ns.FISHING_SPELL_ID)
 		ns.InitSettings()
 		-- Working builds only: Troubleshooting.lua defines it inside its debug markers.
 		if ns.StartWorkingLog then ns.StartWorkingLog() end
 		ns.WatchFights()
-	end
+		Refresh()
+	end,
 	-- After combat, the secure frame has dropped the overrides; put them back.
-	Refresh()
-end
-local OnCoreEventHandlers = {}
-for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_REGEN_ENABLED", "PLAYER_SOFT_INTERACT_CHANGED", "PLAYER_SOFT_ENEMY_CHANGED", "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "PET_ORDER_MOVE_TO_PENDING_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "UPDATE_BINDINGS", "PLAYER_LOGOUT", "INPUT_DEVICE_INTERFACE_TRANSITION", "CVAR_UPDATE", "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_STOP" }) do
-	OnCoreEventHandlers[event] = function(...) OnCoreEvent(event, ...) end
-end
+	PLAYER_REGEN_ENABLED = Refresh,
+	UNIT_SPELLCAST_CHANNEL_START = Refresh,
+	UNIT_SPELLCAST_CHANNEL_STOP = Refresh,
+	PLAYER_SOFT_INTERACT_CHANGED = function()
+		if not ns.hooking then
+			TargetsChanged()
+			return
+		end
+		-- What the soft target is while the line is out, so a log can name the bobber's object ID.
+		local kind, id = ns.toolkit.GUID(UnitGUID("softinteract"))
+		ns.toolkit:Trace(ns.module, "soft target, line out: %s %s", tostring(kind), tostring(id))
+		bobberSeen = bobberSeen or ns.BobberTargeted()
+		ApplyBindings()
+	end,
+	PLAYER_SOFT_ENEMY_CHANGED = TargetsChanged,
+	PLAYER_TARGET_CHANGED = TargetsChanged,
+	UPDATE_MOUSEOVER_UNIT = TargetsChanged,
+	PET_ORDER_MOVE_TO_PENDING_CHANGED = TargetsChanged,
+	CVAR_UPDATE = function(name)
+		if InCombatLockdown() then
+			return
+		end
+		if raised[name] then
+			UpdateCVars()
+		elseif name == "ActionButtonUseKeyDown" then
+			button:SetAttribute("useOnKeyDown", GetCVarBool(name))
+		end
+	end,
+	PLAYER_LOGOUT = function()
+		ns.RemoveTempCVars()
+	end,
+	-- A key bound in Keybindings: reapply when Tackletron's own keys changed. Overrides may fire this
+	-- event too, so it is acted on only when the own keys differ (and never while the line is out, when
+	-- the overrides hide them).
+	UPDATE_BINDINGS = function()
+		local own = table.concat({ GetBindingKey(ns.BINDING) }, " ")
+		if not ns.hooking and own ~= ns.ownKeys then
+			ApplyBindings()
+			ns.RefreshButton()
+		end
+	end,
+	PLAYER_EQUIPMENT_CHANGED = function(slot)
+		if slot == INVSLOT_MAINHAND then
+			ApplyBindings()
+			ns.RefreshButton()
+		end
+	end,	-- The interface style switches without a reload (Blizzard_SharedXML InputUtil.lua), and Blizzard has
+	-- just set or removed its own temporary values for it: forget Tackletron's claim and apply again,
+	-- after combat if in one.
+	INPUT_DEVICE_INTERFACE_TRANSITION = function()
+		for name in pairs(raised) do
+			raised[name] = nil
+		end
+		ApplyBindings()
+		ns.RefreshButton()
+	end,
+}
 --@debug@
-ns.TimeHandlers(OnCoreEventHandlers)
+ns.TimeHandlers(handlers)
 --@end-debug@
-ns.toolkit:EventFrame(ns.module, OnCoreEventHandlers, { unit = { UNIT_SPELLCAST_CHANNEL_START = "player", UNIT_SPELLCAST_CHANNEL_STOP = "player" } })
+ns.toolkit:EventFrame(ns.module, handlers, { unit = { UNIT_SPELLCAST_CHANNEL_START = "player", UNIT_SPELLCAST_CHANNEL_STOP = "player" } })
 --@debug@
 ns.MarkLoaded("Core")
 --@end-debug@

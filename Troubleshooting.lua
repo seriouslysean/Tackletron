@@ -126,13 +126,17 @@ local function PadState()
 	local function Keys(action, context)
 		return table.concat({ tostringall(GetBindingKey(action, false, context)) }, " ")
 	end
+	-- Interact's keys with Tackletron's overrides on, asked each way: whether GetBindingKey can skip
+	-- overrides decides if the keys can be read without clearing them first.
 	return ("pad: style %s, ConsolePort %s, X %s / %s, left mod %s, right mod %s, emulate shift %s ctrl %s, "
-		.. "soft interact %s, object icon %s"):format(tostring(C_InputInterfaceStyle and
+		.. "soft interact %s, object icon %s, interact keys %s / checkOverride true %s / false %s"):format(tostring(C_InputInterfaceStyle and
 		C_InputInterfaceStyle.GetCurrentStyle()), tostring(C_AddOns.IsAddOnLoaded("ConsolePort")),
 		Keys("GAMEPADACTIONBUTTON5"), Keys("GAMEPADACTIONBUTTON5", GAMEPAD_CONTEXT),
 		Keys("GAMEPADLEFTMOD", GAMEPAD_CONTEXT), Keys("GAMEPADRIGHTMOD", GAMEPAD_CONTEXT),
 		tostring(GetCVar("GamePadEmulateShift")), tostring(GetCVar("GamePadEmulateCtrl")),
-		tostring(GetCVar("SoftTargetInteract")), tostring(GetCVar("SoftTargetIconGameObject")))
+		tostring(GetCVar("SoftTargetInteract")), tostring(GetCVar("SoftTargetIconGameObject")),
+		table.concat({ tostringall(GetBindingKey("INTERACTTARGET")) }, " "),
+		table.concat({ tostringall(GetBindingKey("INTERACTTARGET", true)) }, " "), Keys("INTERACTTARGET"))
 end
 
 local handlers = {

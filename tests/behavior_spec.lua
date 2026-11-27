@@ -23,7 +23,7 @@ local function reset()
 		bindings = {}, -- key -> action, as saved in Keybindings (Forever binds nothing to F or Interact)
 		overrides = {}, -- key -> action while an addon overrides it
 		cvars = { SoftTargetInteract = "1", SoftTargetIconGameObject = "0", Sound_MusicVolume = "0.5",
-			Sound_AmbienceVolume = "0.5", Sound_DialogVolume = "1", Sound_SFXVolume = "1" },
+			Sound_AmbienceVolume = "0.5", Sound_DialogVolume = "1", Sound_SFXVolume = "1", ActionButtonUseKeyDown = "1" },
 		equipped = { [16] = 1001, [17] = 1002 }, -- sword and shield
 		bags = { [0] = { [1] = 6256, [2] = 6529 } }, -- Fishing Pole, Shiny Bauble
 		temp = {}, -- temporary CVar values
@@ -101,8 +101,27 @@ local function KeyAction(key)
 	return state.overrides[key] or state.bindings[key]
 end
 
--- Client API used by the addon.
-CreateFrame = NewFrame
+-- Client API used by the addon. A tip frame keeps its text in HelpTip.shown while it shows, so a check
+-- reads every tip the same way.
+CreateFrame = function(kind, name, parent, template)
+	local f = NewFrame(kind, name, parent)
+	if template == "HelpTipTemplate" then
+		f.shown = false
+		f.Reset = function(self) self.acknowledged = false end
+		f.Init = function(self, _, info) self.info = info end
+		f.Show = function(self) self.shown = true; HelpTip.shown[self.info.text] = true; HelpTip.fromOwnFrame = true end
+		f.Close = function(self)
+			local info = self.info
+			self.info, self.shown = nil, false
+			if info then
+				HelpTip.shown[info.text] = nil
+				if self.acknowledged and info.onAcknowledgeCallback then info.onAcknowledgeCallback() end
+			end
+		end
+		f.Acknowledge = function(self) self.acknowledged = true; self:Close() end
+	end
+	return f
+end
 GameTooltip = inert
 Settings = setmetatable({ OpenToCategory = function() state.optionsOpened = true end }, { __index = inert })
 UIParent = setmetatable({ GetEffectiveScale = function() return 1 end }, { __index = inert })
@@ -116,16 +135,10 @@ PlayerCastingBarFrame = setmetatable({
 	GetNumPoints = function() return rawget(castBar, "shown") and 1 or 0 end,
 	layoutParent = "container",
 }, { __index = function(_, k) return castBar[k] or inert end, __newindex = castBar })
-HelpTip = setmetatable({ ButtonStyle = {}, Point = {}, shown = {} }, { __index = function() return function() return false end end })
-HelpTip.infos = {}
-function HelpTip:Show(_, info) self.shown[info.text] = true; self.infos[info.text] = info end
-function HelpTip:Acknowledge(_, text)
-	local info = self.infos[text]
-	self.shown[text] = nil
-	if info and info.onAcknowledgeCallback then info.onAcknowledgeCallback() end
-end
-function HelpTip:Hide(_, text) self.shown[text] = nil end
-function HelpTip:IsShowing(_, text) return self.shown[text] or false end
+-- Blizzard's shared tips: a call to Show from addon code is the bug the addon's own tip frames avoid.
+HelpTip = setmetatable({ ButtonStyle = {}, Point = {}, shown = {}, width = 226 }, { __index = function() return function() return false end end })
+function HelpTip:AreHelpTipsEnabled() return not state.gamepad end
+function HelpTip:Show() self.sharedPoolUsed = true end
 CreateSettingsListSectionHeaderInitializer, CreateSettingsButtonInitializer = inert, inert
 CreateKeybindingEntryInitializer = inert
 -- The client runs ADDON_LOADED callbacks once every file has loaded, in no promised order: run them
@@ -183,6 +196,8 @@ C_AddOns = { IsAddOnLoaded = function(name) return name == state.otherAddon end,
 C_KeyBindings = { GetBindingIndex = function() return 1 end }
 GetBindingName = function(a) return a end
 GameTooltip_Hide, GameTooltip_SetTitle = inert, inert
+GameTooltip_AddBlankLineToTooltip, GameTooltip_AddHighlightLine, GameTooltip_AddNormalLine = inert, inert, inert
+GameTooltip_AddErrorLine, GameTooltip_AddColoredLine, GameTooltip_AddInstructionLine = inert, inert, inert
 UISpecialFrames = {}
 SlashCmdList = {}
 CreateColor = function(r, g, b) return { r = r, g = g, b = b } end
@@ -208,6 +223,7 @@ RunNextFrame = function(fn) table.insert(state.nextFrame, fn) end
 -- CVars: saved values plus temporary ones on top, which a reload keeps and RemoveTempCVar drops.
 GetCVar = function(n) local t = state.temp[n] if t ~= nil then return t end return state.cvars[n] end
 GetCVarDefault = function(n) return state.cvars[n] end
+GetCVarBool = function(n) return GetCVar(n) == "1" end
 C_CVar = {
 	GetCVar = GetCVar,
 	SetTempCVar = function(n, v) state.temp[n] = tostring(v) end,
@@ -269,6 +285,7 @@ C_PaperDollInfo = { GetTemporaryEnchantmentInfo = function()
 	return state.lureOn and { remainingTimeMs = state.lureMs or 600000 } or nil
 end }
 UnitLevel = function() return state.level or 20 end
+IsMounted = function() return state.mounted or false end
 GetTime = function() return state.now or 1000 end
 C_UnitAuras = { GetPlayerAuraBySpellID = function(id) return id == 1249521 and state.fed or nil end }
 CooldownFrame_Set = function(cooldown, start, duration) cooldown.start, cooldown.duration = start, duration end
@@ -297,7 +314,8 @@ local function Press(key)
 	local action = KeyAction(key)
 	if action == "CLICK TackletronButton:LeftButton" or action == "CLICK TackletronButton" then
 		local button = TackletronButton
-		button.scripts.PreClick(button)
+		-- Cast on Key Down is on: the press acts, the release only clears.
+		button.scripts.PreClick(button, "LeftButton", true)
 		return "macro", button.attributes.macrotext
 	end
 	return action
@@ -314,6 +332,8 @@ local function StopChannel()
 end
 
 local function EquipPole()
+	-- What was in hand goes to the bags, as in the client.
+	state.bags[1] = { [1] = state.equipped[16] ~= 6256 and state.equipped[16] or nil, [2] = state.equipped[17] }
 	state.equipped[16], state.equipped[17] = 6256, nil
 	Fire("PLAYER_EQUIPMENT_CHANGED", 17)
 	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
@@ -352,11 +372,11 @@ do
 	_, macro = Press("G")
 	check("pole in hand: the key casts", macro == "/cast Fishing")
 	state.chat = nil
-	Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
+	Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
 	check("a fish got away: chat says a lure goes on next",
 		state.chat and state.chat:find("clicks rapidly. Escape detected! Lure application imminent!", 1, true) ~= nil)
 	state.chat = nil
-	Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
+	Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
 	check("a second escape before the lure goes on says nothing more", state.chat == nil)
 	_, macro = Press("G")
 	check("after a fish got away: the lure's square is highlighted and the key applies the lure, then the pole",
@@ -387,7 +407,7 @@ do
 	check("lures set to always: the key applies one with no fish lost, and the square is highlighted",
 		macro == "/use item:6529\n/use 16" and ns.lureSquare.highlighted)
 	ns.db.lureMode = ns.LURE_NEEDED
-	Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
+	Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
 	_, macro = Press("G")
 	check("a fish got away again: the key applies a lure again", macro == "/use item:6529\n/use 16")
 end
@@ -489,7 +509,9 @@ do
 	EquipPole()
 	local lowered = tonumber(GetCVar("Sound_MusicVolume")) == 0.1 and GetCVar("Sound_SFXVolume") == "1"
 	check("pole on: music, ambience, dialog at 20%, effects untouched", lowered)
-	ns = {}; Load() -- /reload with the pole on: temporary values survive
+	Fire("PLAYER_LOGOUT") -- a reload logs out first (PLAYER_LOGOUT fires on /reload), then drops every frame
+	state.frames = {}
+	ns = {}; Load()
 	check("reload with the pole on: still 20% of the saved volume, not 20% of 20%",
 		tonumber(GetCVar("Sound_MusicVolume")) == 0.1)
 	state.cvars.Sound_AmbienceVolume = "0.3" -- player moves a slider while fishing (saved value)
@@ -536,7 +558,8 @@ do
 	local tip = next(HelpTip.shown)
 	check("first pole: the tip names F", tip ~= nil and tip:find("Press F to fish") ~= nil)
 	check("tip showing: F still fishes", Press("F") == "macro")
-	TackletronButton.scripts.PreClick(TackletronButton, "RightButton")
+	TackletronButton.scripts.PreClick(TackletronButton, "RightButton", true)
+	TackletronButton.scripts.PreClick(TackletronButton, "RightButton", false)
 	check("right-click: the options open, nothing is cast, the tip is gone for good",
 		state.optionsOpened and TackletronButton.attributes.macrotext == "" and next(HelpTip.shown) == nil
 		and ns.db.keyTipDone)
@@ -660,8 +683,8 @@ do
 	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
 	check("combat starts: the button's macro puts the weapons back, and F presses it",
 		fishing.attributes.macrotext == ns.WeaponsMacro() and owner.bindings.F == fishing)
-	local _, message = RunSnippet(state.wrap.pre, { self = fishing, owner = owner })
-	RunSnippet(state.wrap.post, { self = fishing, owner = owner, message = message })
+	local _, message = RunSnippet(state.wrap.pre, { self = fishing, owner = owner, down = true })
+	RunSnippet(state.wrap.post, { self = fishing, owner = owner, message = message, down = true })
 	check("after the swap press: the button empties, F has its usual job, and the row hides", message == "swap"
 		and fishing.attributes.macrotext == "" and next(owner.bindings) == nil and ns.holder.shown == false)
 	ns.holder:Show()
@@ -674,7 +697,7 @@ do
 	TackletronDB.swapInCombat = false
 	ns.ApplyBindings()
 	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
-	local _, quiet = RunSnippet(state.wrap.pre, { self = fishing, owner = owner })
+	local _, quiet = RunSnippet(state.wrap.pre, { self = fishing, owner = owner, down = true })
 	check("setting off: a press in combat is not a swap", quiet == nil)
 	TackletronDB.swapInCombat = true
 	ns.ApplyBindings()
@@ -732,7 +755,7 @@ end
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	state.rank, state.modifier = 60, 8
-	Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
+	Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
 	local seen = TackletronDB.zoneFishing and TackletronDB.zoneFishing[1429]
 	check("an escape at skill 68 (60 plus 8 from food) is kept for the zone", seen and seen.maxEscape == 68
 		and seen.hooks[65][2] == 1)
@@ -747,12 +770,13 @@ do
 	Fire("LOOT_OPENED")
 	state.area = 87
 	state.rank = 50
-	Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
+	Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
 	local area = TackletronDB.areaFishing and TackletronDB.areaFishing[87]
 	state.area = nil
 	SPELL_FAILED_LOW_CASTLEVEL = "Skill not high enough"
 	state.equipped[16] = 6256
 	state.rank, state.modifier = 28, 25
+	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
 	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
 	check("a cast refused for low skill is kept: the zone's minimum is above 53", seen.maxRefused == 53)
 	state.area = 87
@@ -781,6 +805,7 @@ do
 	state.map, state.area = 1445, nil
 	state.equipped[16] = 6256
 	state.rank, state.modifier = 28, 25
+	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
 	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
 	estimate = ns.FishingEstimate()
 	check("refused at 53 there: still from 126, now backed by what was seen", estimate.minimum == 126 and estimate.seen)
@@ -790,17 +815,18 @@ do
 	TackletronDB.fishingLevels = ns.LEVELS_COMMUNITY
 	state.map = 1437
 	state.rank, state.modifier = 28, 25
-	Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
+	Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
 	estimate = ns.FishingEstimate()
 	check("Wetlands where a cast landed at 53: the 55 tier still fits, as casts land from 51",
 		estimate.minimum == 51 and estimate.noEscape == 150 and estimate.seen)
 	for _ = 1, 12 do
-		Fire("UI_ERROR_MESSAGE", 0, ERR_FISH_ESCAPED)
+		Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
 	end
 	TackletronDB.fishingLevels = ns.LEVELS_OWN
 	check("Self Found with 13 escapes at 53: no range, since it rests on the public tiers",
 		ns.FishingEstimate() == nil)
 	state.equipped[16] = 6256
+	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
 	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
 	ns.RefreshButton()
 	check("Self Found, refused at this skill: the fishing button is dimmed", ns.button.icon.shade == 0.4)
@@ -924,3 +950,97 @@ do
 	check("a fight starts with an own pad key: that key puts the weapons back", owner.bindings.PAD4 == state.wrap.frame)
 end
 
+
+-- Bugs found in review, 2026-11-27, each with the breakage it guards.
+do
+	-- A tip lent from Blizzard's shared pool taints its action bars in combat.
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; HelpTip.shown = {}; Load()
+	TackletronDB.autoSwapInCombat = false
+	EquipPole()
+	FlushFrame()
+	Fire("PLAYER_REGEN_DISABLED")
+	check("tips come from Tackletron's own frames, never Blizzard's shared pool",
+		next(HelpTip.shown) ~= nil and HelpTip.fromOwnFrame and not rawget(HelpTip, "sharedPoolUsed"))
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+
+	-- With Cast on Key Down off, the swap press disarmed itself and the release found nothing.
+	state.cvars.ActionButtonUseKeyDown = "0"
+	ns.ApplyBindings()
+	local owner, fishing = state.wrap.header, state.wrap.frame
+	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
+	local _, onPress = RunSnippet(state.wrap.pre, { self = fishing, owner = owner, down = true })
+	local _, onRelease = RunSnippet(state.wrap.pre, { self = fishing, owner = owner, down = false })
+	check("Cast on Key Down off: the press leaves the swap armed and the release swaps",
+		onPress == nil and onRelease == "swap" and fishing.attributes.macrotext == ns.WeaponsMacro())
+	state.cvars.ActionButtonUseKeyDown = "1"
+
+	-- A right-click ran on press and release, opening the options twice.
+	local opened = 0
+	ns.toolkit.OpenOptions = function() opened = opened + 1 end
+	TackletronButton.scripts.PreClick(TackletronButton, "RightButton", true)
+	TackletronButton.scripts.PreClick(TackletronButton, "RightButton", false)
+	check("a right-click on the fishing button opens the options once", opened == 1)
+
+	-- Weapons sold or banked left the leave arrow dead and the row stuck.
+	state.bags[1] = {}
+	check("remembered weapons gone from the bags: no swap, so the leave arrow dismisses the row",
+		ns.WeaponsMacro() == nil)
+end
+
+do
+	-- Ten catches and no escape gave a point (skill minus 95) that overrode the zone's known level.
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	TackletronDB.fishingLevels = ns.LEVELS_COMMUNITY
+	state.map, state.rank, state.modifier, state.fishingLoot = 1411, 300, 0, true
+	for _ = 1, 10 do
+		Fire("LOOT_OPENED")
+	end
+	local estimate = ns.FishingEstimate()
+	check("ten catches at 300 in Durotar, no escape: still its known level, from 1",
+		estimate and estimate.minimum == 1 and estimate.noEscape == 25)
+
+	-- A refusal was kept for good, and any spell's "Skill not high enough" counted.
+	SPELL_FAILED_LOW_CASTLEVEL = "Skill not high enough"
+	state.rank = 40
+	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
+	local seen = TackletronDB.zoneFishing[1411]
+	check("Skill not high enough with no Fishing cast sent: not a refusal", seen.maxRefused == nil)
+	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
+	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
+	state.rank = 35
+	Fire("LOOT_OPENED")
+	check("a catch below a refused skill: the refusal is dropped as wrong", seen.maxRefused == nil)
+	state.fishingLoot = nil
+end
+
+do
+	-- Another addon's RemoveTempCVar cleared the lowered music, and it was never asked for again.
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	EquipPole()
+	C_CVar.RemoveTempCVar("Sound_MusicVolume")
+	Fire("CVAR_UPDATE", "Sound_MusicVolume", "0.5")
+	check("another addon clears the lowered music: it is lowered again while the pole is on",
+		tonumber(GetCVar("Sound_MusicVolume")) == 0.1)
+
+	-- After the automatic swap at a fight's start, sound stayed lowered for the whole fight.
+	state.combat = false
+	Fire("PLAYER_REGEN_DISABLED")
+	check("the automatic swap at a fight's start: sound comes back before lockdown",
+		state.temp.Sound_MusicVolume == nil)
+end
+
+do
+	-- A pad shows no tips, so its borrowed Interact button was never announced.
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}
+	state.gamepad = true
+	state.padBindings = { PAD3 = "GAMEPADACTIONBUTTON5" }
+	Load()
+	TackletronDB.soundTold = true
+	state.chat = nil
+	EquipPole()
+	local said = state.chat and state.chat:find("Interact button linked!", 1, true) ~= nil
+	state.chat = nil
+	ns.ApplyBindings()
+	check("the pad's Interact button borrowed: said once, ever", said and state.chat == nil)
+end

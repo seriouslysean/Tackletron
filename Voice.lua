@@ -16,6 +16,8 @@ ns.voice = {
 	-- Combat started with the fishing pole in hand: with the swap on, the next press puts the weapons back.
 	combatSwap = { noise = L["starts whirring and beeping"], report = L["Hostile contact detected! Pole retraction engaged!"] },
 	combat = { noise = L["starts whirring and beeping"], report = L["Hostile contact detected! Fishing pole still deployed!"] },
+	-- The first time the pad's Interact button fishes, said once: a pad shows no tutorial tips.
+	padKey = { noise = L["beeps twice"], report = L["Interact button linked! Fishing when nothing else is near!"] },
 	-- The first time other sounds are lowered, said once.
 	soundLowered = { noise = L["whirs softly"],
 		report = L["Splash amplifier enabled! Dampening world audio!"] },

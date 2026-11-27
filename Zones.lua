@@ -35,6 +35,10 @@ local function Note(store, id, skill, caught)
 	-- On Forever a cast below the minimum is refused, so any hook, catch or escape, means the minimum is
 	-- at or below this skill.
 	seen.minLanded = math.min(seen.minLanded or skill, skill)
+	-- A landed cast at or below a refused skill proves that refusal wrong, and the newer fact stands.
+	if seen.maxRefused and skill <= seen.maxRefused then
+		seen.maxRefused = nil
+	end
 	if caught then
 		counts[1] = counts[1] + 1
 		seen.minCatch = math.min(seen.minCatch or skill, skill)
@@ -57,7 +61,7 @@ function ns.RecordRefusal()
 	if not (zone and skill) then
 		return
 	end
-	ns.toolkit:Trace(ns.module, ("refused at %d in map %d"):format(skill, zone))
+	ns.toolkit:Trace(ns.module, "refused at %d in map %d", skill, zone)
 	Refused("zoneFishing", zone, skill)
 	local area = ns.AreaID(zone)
 	if area then
@@ -70,7 +74,7 @@ local function Record(caught)
 	if not (zone and skill) then
 		return
 	end
-	ns.toolkit:Trace(ns.module, ("%s at %d in map %d"):format(caught and "catch" or "escape", skill, zone))
+	ns.toolkit:Trace(ns.module, "%s at %d in map %d", caught and "catch" or "escape", skill, zone)
 	Note("zoneFishing", zone, skill, caught)
 	local area = ns.AreaID(zone)
 	if area then
@@ -89,32 +93,29 @@ function ns.ZoneFishing()
 end
 
 local lineInAt
-local function OnCatchEvent(event)
-	if event == "UNIT_SPELLCAST_CHANNEL_STOP" then
+local catchHandlers = {
+	UNIT_SPELLCAST_CHANNEL_STOP = function()
 		lineInAt = GetTime()
-		return
-	end
-	-- LOOT_OPENED: a catch when the client says this is fishing loot (IsFishingLoot, as Blizzard's
-	-- LootFrame.lua asks), or, without that call, when it follows the line coming in.
-	local fishing
-	if IsFishingLoot then
-		fishing = IsFishingLoot()
-	else
-		fishing = ns.IsHooking() or (lineInAt and GetTime() - lineInAt <= CATCH_WINDOW)
-	end
-	if fishing then
-		lineInAt = nil
-		Record(true)
-	end
-end
-local OnCatchEventHandlers = {}
-for _, event in ipairs({ "UNIT_SPELLCAST_CHANNEL_STOP", "LOOT_OPENED" }) do
-	OnCatchEventHandlers[event] = function(...) OnCatchEvent(event, ...) end
-end
+	end,
+	-- A catch when the client says this is fishing loot (IsFishingLoot, as Blizzard's LootFrame.lua asks),
+	-- or, without that call, when it follows the line coming in.
+	LOOT_OPENED = function()
+		local fishing
+		if IsFishingLoot then
+			fishing = IsFishingLoot()
+		else
+			fishing = ns.IsHooking() or (lineInAt and GetTime() - lineInAt <= CATCH_WINDOW)
+		end
+		if fishing then
+			lineInAt = nil
+			Record(true)
+		end
+	end,
+}
 --@debug@
-ns.TimeHandlers(OnCatchEventHandlers)
+ns.TimeHandlers(catchHandlers)
 --@end-debug@
-ns.toolkit:EventFrame(ns.module, OnCatchEventHandlers, { unit = { UNIT_SPELLCAST_CHANNEL_STOP = "player" } })
+ns.toolkit:EventFrame(ns.module, catchHandlers, { unit = { UNIT_SPELLCAST_CHANNEL_STOP = "player" } })
 
 -- Which fishing levels the player sees, on the kit's source choices: their own only, or with each zone's
 -- known level as an expectation that their own fishing replaces.
@@ -148,12 +149,14 @@ local function Fits(base, seen)
 		and (not seen.maxEscape or base + NO_ESCAPE_GAP > seen.maxEscape)
 end
 
--- Catch chance is skill - base + 5 percent, so many escapes put the skill near the minimum.
+-- Catch chance is skill - base + 5 percent, so many escapes put the skill near the minimum. Only a
+-- bucket with both catches and escapes gives a rate inside that line; all catches or all escapes only
+-- bound the base, which Fits already uses.
 local function BaseFromRate(seen)
 	local hooks, sum = 0, 0
 	for bucket, counts in pairs(seen and seen.hooks or {}) do
 		local n = counts[1] + counts[2]
-		if n > 0 then
+		if counts[1] > 0 and counts[2] > 0 then
 			local skill = bucket + 2.5
 			sum = sum + n * (skill + 5 - 100 * counts[1] / n)
 			hooks = hooks + n

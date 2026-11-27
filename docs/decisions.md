@@ -103,7 +103,7 @@ the zone's uiMapID and under the subzone's area ID, read by position as Recipe V
 (C_MapExplorationInfo.GetExploredAreaIDsAtPosition), in TackletronDB.areaFishing.
 ## Zones.lua:122-130
 The fishing levels the player sees, by the "Fishing Sources" cards (owner 2026-11-25: "One setting,
-like Recipe Vacuum", default "Include Community Data"): only what this player has seen, or that plus
+like Recipe Vacuum"; default Self Found, owner 2026-11-26: "Self found and friends as default. I'm using public to gather data myself"): only what this player has seen, or that plus
 the community's table (Data/FishingLevels.lua, generated), always marked as expected and replaced by
 what is seen. Shared data from other players is the next step and will sit between the two.
 The toolkit's source levels and cards (lib.SOURCE_LEVEL, lib:SourceCards), shared with Recipe Vacuum's
@@ -192,8 +192,8 @@ cut off the last line (owner's screenshot).
 ## UI.lua:338-341
 Combat with the pole still in hand: one tip on the leave arrow, which still works in combat (owner
 2026-11-23, in game: "Swapping in combat works, we need to notify though, maybe with the tip on
-exit?"). Shown while combat lasts and the pole is on; gone when either ends. HelpTip frames are not
-protected, so they may show and hide in combat.
+exit?"). Shown while combat lasts and the pole is on; gone when either ends. Tip frames are not
+protected, so they may show and hide in combat; they are Tackletron's own (client-notes.md, "Tutorial tips").
 ## UI.lua:354-355
 Once the weapons have gone back mid-fight, by key or arrow, the player knows how; the tip stops
 for good, as the game's tutorial tips do (owner 2026-11-25: "Until you've used it").

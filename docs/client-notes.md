@@ -30,16 +30,22 @@ What WoW Forever 1.60.1 (build 71037) does, as seen in the client or read in Bli
 ## Temporary CVars
 
 - `C_CVar.SetTempCVar` values are never saved. Undo with `C_CVar.RemoveTempCVar`, which brings back the saved value (`Blizzard_Gamepad/Core.lua`).
-- A reload keeps temporary values, so they are removed at login before being set again. Sound across a reload: seen in game.
+- A reload keeps temporary values. `PLAYER_LOGOUT` fires on a reload too, and Tackletron removes its values there, so nothing is left to drop at login. Sound across a reload: to be seen again in game after this change.
+- Another addon's `RemoveTempCVar` clears the shared value, so each lowered volume and soft-target value is set again on `CVAR_UPDATE` while still wanted (toolkit standards, "Game settings").
 - No setting singles out the splash; it is a sound effect. Music, ambience and dialog are lowered instead.
 
 ## Skills, lures and food
 
 - `GetProfessions` returns a different order on Forever (`Camelot/Blizzard_ProfessionsFrame.lua`). Fishing is read with `C_SkillInfo.GetSkillLineInfoByID(356)`.
 - That table's `modifier` is the live bonus Forever's Skills frame prints as "(+N)". It rose from 55 to 63 on eating Bristle Whisker Catfish. Seen in game.
-- "Your fish got away!" (`ERR_FISH_ESCAPED`) arrives on Forever and marks a lure as needed. Seen in game.
+- "Your fish got away!" (`ERR_FISH_ESCAPED`) arrives on Forever as `UI_INFO_MESSAGE` type 418 and marks a lure as needed. Seen in the working-build log, 2026-11-25 ("info 418").
+- "Skill not high enough" (`SPELL_FAILED_LOW_CASTLEVEL`) arrives as `UI_ERROR_MESSAGE` type 57, the game's one type for every failed cast: the same log shows 57 for "There are no nearby corpses to eat", "Can't do that while moving" and "You can't do that yet". So a refusal counts only within a second of a Fishing `UNIT_SPELLCAST_SENT`.
 - `SPELL_FAILED_FISHING_TOO_LOW` ("Requires Fishing %d") is in Forever's strings ([Ketho/BlizzardInterfaceResources, `forever`](https://github.com/Ketho/BlizzardInterfaceResources/tree/forever)). Whether the game ever shows it is not yet seen.
 - A lure on the pole: `C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND)`; time left from `GetWeaponEnchantInfo()`, which gives no total length.
 - Every Fishing food gives the same buff, Well Fed 1249521; while it is on, `C_UnitAuras.GetPlayerAuraBySpellID(1249521).points` holds the amount ({8} for the catfish). Seen in game.
 - `C_Item.GetFirstTriggeredSpellForItem(4593, 1)` returns 1249508, the food's use spell, not the buff. Seen in game.
 - No API maps an item or spell to its effects. See [data.md](data.md).
+
+## Tutorial tips
+
+- `HelpTip:Show` lends a frame from Blizzard's pool and writes the tip's `info` on it from the caller's code (`Blizzard_SharedXML/HelpTip.lua`, `Show`, `HelpTipTemplateMixin:Init`). The override bar's buttons walk every active tip on each slot change (`OverrideActionBar.lua`, `EvaluateTutorials`, `HelpTip:HideAll`), and the next button in that loop sets a protected attribute (`ActionButton.lua`, `pressAndHoldAction`). With an addon's tip showing in combat, that read taints the walk and the set is blocked: the likely cause of "ADDON_ACTION_BLOCKED Tackletron, OverrideActionBarButton3:SetAttribute()" (2026-11-25). Read in source; the Mac's `taint.log` would confirm it. Tackletron's tips are its own `HelpTipTemplate` frames, which Blizzard never walks.

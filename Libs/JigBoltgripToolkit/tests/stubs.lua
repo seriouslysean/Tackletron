@@ -84,7 +84,7 @@ C_Map = { GetBestMapForUnit = function() return nil end, GetMapInfo = function()
 EventUtil = { ContinueOnAddOnLoaded = function(name, callback)
 	client.loaded = client.loaded or {}
 	table.insert(client.loaded, { name = name, callback = callback })
-end }
+end, ContinueOnPlayerLogin = function(callback) callback() end }
 hooksecurefunc = function() end
 
 -- Frames record their event handlers, so a test can fire the client's events (client.Fire). Any other
@@ -131,7 +131,7 @@ end
 -- Settings: every row the kit adds is recorded in order.
 client.rows = {}
 local function Category()
-	return { GetID = function() return 1 end }, { AddInitializer = function(_, row) table.insert(client.rows, row) end }
+	return { GetID = function() return 1 end, SetExpanded = function() end }, { AddInitializer = function(_, row) table.insert(client.rows, row) end }
 end
 Settings = setmetatable({
 	RegisterVerticalLayoutCategory = Category,

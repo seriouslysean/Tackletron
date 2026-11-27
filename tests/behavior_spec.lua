@@ -130,11 +130,14 @@ CreateSettingsListSectionHeaderInitializer, CreateSettingsButtonInitializer = in
 CreateKeybindingEntryInitializer = inert
 -- The client runs ADDON_LOADED callbacks once every file has loaded, in no promised order: run them
 -- last, newest first, so no callback can lean on another's having run.
-EventUtil = { ContinueOnAddOnLoaded = function(addon, fn)
-	if addon == "Tackletron" or addon == "Blizzard_Gamepad" or addon == "Blizzard_GamepadSharedUtility" then
-		table.insert(state.loaded, 1, fn)
-	end
-end }
+EventUtil = {
+	ContinueOnAddOnLoaded = function(addon, fn)
+		if addon == "Tackletron" or addon == "Blizzard_Gamepad" or addon == "Blizzard_GamepadSharedUtility" then
+			table.insert(state.loaded, 1, fn)
+		end
+	end,
+	ContinueOnPlayerLogin = function(fn) table.insert(state.loaded, 1, fn) end,
+}
 MinimalSliderWithSteppersMixin = { Label = { Right = 1 } }
 -- Runs the hook after the original, as the client does. The originals are kept across reloads so
 -- hooks from earlier loads don't pile up.

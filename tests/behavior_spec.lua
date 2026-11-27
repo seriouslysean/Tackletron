@@ -489,6 +489,14 @@ do
 		GetCVar("Sound_MusicVolume") == "0.5" and GetCVar("Sound_AmbienceVolume") == "0.3")
 end
 
+-- Another addon's temporary volume is not Tackletron's to drop at login.
+do
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}
+	state.temp.Sound_MusicVolume = "0.25"
+	Load()
+	check("another addon's temporary music volume survives Tackletron's login", GetCVar("Sound_MusicVolume") == "0.25")
+end
+
 -- First time with a pole: the tip names F; right-click opens the options and retires the tip.
 do
 	reset(); state.bindings = {}; TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()

@@ -11,13 +11,24 @@ local QUIET_CVARS = { "Sound_MusicVolume", "Sound_AmbienceVolume", "Sound_Dialog
 -- CVars the same way).
 local lowered = {}
 
+-- A reload keeps temporary values. Tackletron's own from before it are dropped, so the share is
+-- taken of the saved volume; another addon's are left alone, so it knows to drop only its own.
+local function DropLeftover()
+	if ns.db.soundLowered then
+		for _, name in ipairs(QUIET_CVARS) do
+			C_CVar.RemoveTempCVar(name)
+		end
+		ns.db.soundLowered = nil
+	end
+end
+
 local function Lower()
+	DropLeftover()
 	for _, name in ipairs(QUIET_CVARS) do
 		if not lowered[name] then
-			-- Drop any temporary value left from before a reload, so the share is taken of the saved volume.
-			C_CVar.RemoveTempCVar(name)
 			C_CVar.SetTempCVar(name, tostring((tonumber(GetCVar(name)) or 0) * QUIET_SHARE))
 			lowered[name] = true
+			ns.db.soundLowered = true
 		end
 	end
 end
@@ -27,6 +38,7 @@ local function Restore()
 		C_CVar.RemoveTempCVar(name)
 		lowered[name] = nil
 	end
+	ns.db.soundLowered = nil
 end
 
 function ns.SoundLowered()
@@ -56,10 +68,7 @@ events:SetScript("OnEvent", function(_, event, slot)
 	elseif event == "PLAYER_LOGOUT" then
 		Restore()
 	elseif event == "PLAYER_LOGIN" then
-		-- A reload keeps temporary values; start from the saved volumes.
-		for _, name in ipairs(QUIET_CVARS) do
-			C_CVar.RemoveTempCVar(name)
-		end
+		DropLeftover()
 		ns.UpdateSound()
 	elseif slot == INVSLOT_MAINHAND and not InCombatLockdown() then
 		ns.UpdateSound()

@@ -158,6 +158,7 @@ GamepadSharedUtility = { InputBindingManager = {
 	AddBindingSet = function() end, RemoveSet = function() end, ClearBindings = function() end,
 } }
 GetPhysicalScreenSize = function() return 1280, 800 end
+debugprofilestop = function() return 0 end
 C_GamePad = { IsEnabled = function() return state.gamepad or false end, GetActiveDeviceID = function() return 1 end }
 InputUtil = { IsGamepadUIEnabled = function() return state.gamepad or false end }
 GetLocale = function() return "enUS" end

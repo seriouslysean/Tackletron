@@ -1,5 +1,5 @@
--- Troubleshooting commands. Shipped in every build and listed in the chat help, not on the settings page
--- (as other addons list theirs). Nothing runs until a command does.
+-- Troubleshooting commands. Shipped in every build and listed in the chat help, not on the settings page.
+-- Nothing runs until a command does.
 local addonName, ns = ...
 local L = ns.L
 
@@ -9,6 +9,11 @@ local toolkit = ns.toolkit
 -- A checkout turns on the toolkit's working-build helpers: Lua error popups and a line naming any
 -- action the game blocks (toolkit docs/standards.md, "Working build helpers"). Stripped from releases.
 toolkit:EnableWorkingBuild()
+toolkit:Time(ns.logModule, "load files", ns.loadStarted)
+for name, label in pairs({ InitSettings = "settings", RefreshButton = "row refresh", UpdateSound = "sound",
+	FindFood = "food search", FishingEstimate = "zone estimate", WatchFights = "fight driver" }) do
+	ns[name] = ns.Timed(label, ns[name])
+end
 --@end-debug@
 
 -- The values that decide whether one key can cast and hook, in a copyable window.

@@ -6,6 +6,19 @@ local addonName, ns = ...
 ns.toolkit = LibStub("JigBoltgripToolkit-1.0")
 -- What the working log is filed under; the kit keys logs by the addon's name.
 ns.logModule = { addon = addonName }
+--@debug@
+-- Working builds time Tackletron's work for the log's PERF lines, from the first file loading.
+ns.loadStarted = debugprofilestop()
+local function Finish(name, started, ...)
+	ns.toolkit:Time(ns.logModule, name, started)
+	return ...
+end
+function ns.Timed(name, fn)
+	return function(...)
+		return Finish(name, debugprofilestop(), fn(...))
+	end
+end
+--@end-debug@
 ns.L = LibStub("AceLocale-3.0"):GetLocale(addonName)
 local L = ns.L
 
@@ -307,6 +320,9 @@ local function ApplyBindings()
 		end
 	end
 end
+--@debug@
+ApplyBindings = ns.Timed("bindings", ApplyBindings)
+--@end-debug@
 ns.ApplyBindings = ApplyBindings
 
 -- A bar trigger pressed or released: let go of the pad's button at once, or take it back.

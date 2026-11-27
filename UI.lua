@@ -33,6 +33,9 @@ local function Place()
 		holder:SetPoint("BOTTOM", bar.layoutParent or BottomManagedFrameContainer, "TOP", 0, CAST_BAR_GAP)
 	end
 end
+--@debug@
+Place = ns.Timed("row place", Place)
+--@end-debug@
 
 PlayerCastingBarFrame:HookScript("OnShow", function(bar)
 	local x, top = bar:GetCenter(), bar:GetTop()
@@ -253,6 +256,9 @@ local function UpdateSquares()
 		square:SetShown(item ~= nil)
 	end
 end
+--@debug@
+UpdateSquares = ns.Timed("row squares", UpdateSquares)
+--@end-debug@
 
 -- Time left on a lure or Well Fed, as the action button's own sweep. The client gives a lure's time
 -- left but not its length, so the sweep starts when the lure is first seen.

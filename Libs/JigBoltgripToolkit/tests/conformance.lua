@@ -78,9 +78,8 @@ end
 local FORBIDDEN = {
 	{ "DEFAULT_CHAT_FRAME", "chat goes through the kit (Say, Print)" },
 	{ "%f[%w_]print%s*%(", "chat goes through the kit (Say, Print)" },
-	-- A working-build block may call Blizzard's Settings builders. Control Test measures those rows and releases strip the block.
-	{ "Settings%.Create", "options rows are built by the kit (BuildOptions)", inDebug = true },
-	{ "CreateSettingsListSectionHeaderInitializer", "options headings are built by the kit (BuildOptions)", inDebug = true },
+	{ "Settings%.Create", "options rows are built by the kit (BuildOptions)" },
+	{ "CreateSettingsListSectionHeaderInitializer", "options headings are built by the kit (BuildOptions)" },
 	{ "SetCVar%(%s*\"scriptErrors\"", "working builds start with the kit's EnableWorkingBuild" },
 }
 -- Addon code that adds to Blizzard's lists, menus or panels is tainted, and the Gamepad UI then refuses
@@ -88,17 +87,14 @@ local FORBIDDEN = {
 for _, name in ipairs({ "Settings%.CreateDropdown", "Settings%.CreateElementInitializer", "Menu%.ModifyMenu",
 	"MenuUtil%.CreateContextMenu", "SetupMenu", "ShowUIPanel", "HideUIPanel", "OpenWorldMap",
 	"Settings%.OpenToCategory" }) do
-	-- Same allowance as above, only for the Settings calls Control Test makes; CreateElementInitializer, the row that broke
-	-- d-pad navigation of a list (docs/standards.md, "Gamepad UI"), is never allowed.
-	local inDebug = name == "Settings%.CreateDropdown" or name == "Settings%.OpenToCategory"
-	table.insert(FORBIDDEN, { "%f[%w_]" .. name .. "%f[^%w_]", "taints the Gamepad UI (docs/standards.md, \"Gamepad UI\")", inDebug = inDebug })
+	table.insert(FORBIDDEN, { "%f[%w_]" .. name .. "%f[^%w_]", "taints the Gamepad UI (docs/standards.md, \"Gamepad UI\")" })
 end
 -- The rest of docs/options.md, "Banned controls": each is measured on the Steam Deck or has no module that needs it.
 for _, name in ipairs({ "AddShownPredicate", "Settings%.RegisterInitializer", "Settings%.RegisterCanvasLayoutCategory",
 	"Settings%.RegisterCanvasLayoutSubcategory", "CreateSettingsCheckboxSliderInitializer",
 	"CreateSettingsCheckboxDropdownInitializer", "CreateSettingsExpandableSectionInitializer",
 	"CreateSettingsButtonInitializer", "CreateKeybindingEntryInitializer", "SetParentInitializer" }) do
-	table.insert(FORBIDDEN, { "%f[%w_]" .. name .. "%f[^%w_]", "a banned control (docs/options.md, \"Banned controls\")", inDebug = true })
+	table.insert(FORBIDDEN, { "%f[%w_]" .. name .. "%f[^%w_]", "a banned control (docs/options.md, \"Banned controls\")" })
 end
 -- Library names and the addon's own name are written once: Core.lua looks the libraries up and keeps
 -- them on the namespace, and the locale files take the addon's name from the TOC.
@@ -421,6 +417,12 @@ end
 local function Str(value) return type(value) == "string" and value or nil end
 local function Words(text) return select(2, text:gsub("%S+", "")) end
 local function Flag(list, row, why) list[#list + 1] = ("%q %s"):format(row, why) end
+-- A section whose heading is not in the locale file is a working-build test page (its text is written in place inside
+-- --@debug@ blocks, which releases drop), so the release rules skip it.
+local function Released(section)
+	local heading = Str(section.heading)
+	return not heading or english[heading] == true
+end
 local OPENINGS = { "Check this", "If enabled", "When checked", "Enable this option" }
 -- Each test gets (row, section, index of the row, list of problems, row name) and adds to the list.
 local OPTION_RULES = {
@@ -474,8 +476,8 @@ local OPTION_RULES = {
 		if row.kind == "choice" and tooltip and not tooltip:find("^Choose%f[%A]") then Flag(found, name, "does not start with \"Choose\"") end
 	end },
 	{ "Tooltips 7: a tooltip does not open with \"Check this\", \"If enabled\", \"When checked\" or \"Enable this option\"", function(row, _, _, found, name)
-		for _, opening in ipairs(OPENINGS) do
-			if Str(row.tooltip) and row.tooltip:find("^" .. opening) then Flag(found, name, "opens with " .. opening) end
+		for _, phrase in ipairs(OPENINGS) do
+			if Str(row.tooltip) and row.tooltip:find("^" .. phrase) then Flag(found, name, "opens with " .. phrase) end
 		end
 	end },
 	{ "Tooltips 9: a tooltip and a note never state the default", function(row, _, _, found, name)
@@ -526,7 +528,7 @@ for _, rule in ipairs(OPTION_RULES) do
 	local found = {}
 	for addon, sections in pairs(pages) do
 		for _, section in ipairs(sections) do
-			for index, row in ipairs(section.rows) do
+			for index, row in ipairs(Released(section) and section.rows or {}) do
 				local before = #found
 				rule[2](row, section, index, found, tostring(Str(row.label) or row.key or row.binding))
 				for at = before + 1, #found do found[at] = addon .. " " .. found[at] end
@@ -540,7 +542,7 @@ do
 	for addon, sections in pairs(pages) do
 		local seen = {}
 		for _, section in ipairs(sections) do
-			for _, row in ipairs(section.rows) do
+			for _, row in ipairs(Released(section) and section.rows or {}) do
 				local label = Str(row.label)
 				if label and seen[label] then Flag(found, addon .. " " .. label, "is used twice on a page") end
 				if label then seen[label] = true end

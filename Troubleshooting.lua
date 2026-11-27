@@ -1,19 +1,10 @@
--- Troubleshooting for working builds only, stripped from releases: the log, timings and the commands
--- the options page shows as buttons. Nothing runs until a command does.
+-- Troubleshooting. The status command ships in every build, so a player's report carries the key, lure,
+-- sound and cast values (toolkit docs/standards.md, "Commands"); the log, timings, probe and taint are for
+-- working builds only. Nothing runs until a command does.
 local addonName, ns = ...
 local L = ns.L
 
 local toolkit = ns.toolkit
-
---@debug@
--- A checkout turns on the toolkit's working-build helpers: Lua error popups and a line naming any
--- action the game blocks (toolkit docs/standards.md, "Working build helpers"). Stripped from releases.
-toolkit:Time(ns.module, "load files", ns.loadStarted)
-
-for name, label in pairs({ InitSettings = "settings", RefreshButton = "row refresh", UpdateSound = "sound",
-	FindFood = "food search", FishingEstimate = "zone estimate", WatchFights = "fight driver" }) do
-	ns[name] = ns.Timed(label, ns[name])
-end
 
 -- The values that decide whether one key can cast and hook, in a copyable window.
 local function Status()
@@ -40,6 +31,20 @@ local function Status()
 			tostring(GetCVarDefault(cvar))))
 	end
 	toolkit:ShowText(addonName .. " status: select all, then copy", table.concat(lines, "\n"))
+end
+
+ns.commands = ns.commands or {}
+table.insert(ns.commands, { action = "status", description = L["Show your fishing key, cast and sound settings"],
+	troubleshooting = true, run = Status })
+
+--@debug@
+-- A checkout turns on the toolkit's working-build helpers: Lua error popups and a line naming any
+-- action the game blocks (toolkit docs/standards.md, "Working build helpers"). Stripped from releases.
+toolkit:Time(ns.module, "load files", ns.loadStarted)
+
+for name, label in pairs({ InitSettings = "settings", RefreshButton = "row refresh", UpdateSound = "sound",
+	FindFood = "food search", FishingEstimate = "zone estimate", WatchFights = "fight driver" }) do
+	ns[name] = ns.Timed(label, ns[name])
 end
 
 -- What the client reports for each usable consumable in the bags, to find game data that marks a lure
@@ -95,9 +100,6 @@ local function Probe()
 	toolkit:ShowText(addonName .. " probe: select all, then copy", table.concat(lines, "\n"))
 end
 
-ns.commands = ns.commands or {}
-table.insert(ns.commands, { action = "status", description = L["Show your fishing key, cast and sound settings"],
-	troubleshooting = true, run = Status })
 table.insert(ns.commands, { action = "probe", description = L["List what the game reports for your fishing food and lures"],
 	troubleshooting = true, run = Probe })
 

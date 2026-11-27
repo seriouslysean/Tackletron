@@ -1043,3 +1043,11 @@ do
 	ns.ApplyBindings()
 	check("the pad's Interact button borrowed: said once, ever", said and state.chat == nil)
 end
+
+do
+	-- A release had no status command, so a player's report carried no key, lure, sound or cast values.
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	local actions = {}
+	for _, command in ipairs(ns.commands) do actions[command.action] = true end
+	check("status ships in every build", actions.status == true)
+end

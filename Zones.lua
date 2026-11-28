@@ -1,3 +1,5 @@
+-- GPL-3.0 with additional terms under section 7: README.md, "License".
+
 local _, ns = ...
 
 -- What Tackletron has seen of each zone's fishing level; the client has no table of them (docs/data.md).

@@ -1,3 +1,5 @@
+-- GPL-3.0 with additional terms under section 7: README.md, "License".
+
 -- Troubleshooting. The status command ships in every build, so a player's report carries the key, lure,
 -- sound and cast values (toolkit docs/standards.md, "Commands"); the log, timings, probe and taint are for
 -- working builds only. Nothing runs until a command does.

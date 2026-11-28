@@ -1,3 +1,5 @@
+-- GPL-3.0 with additional terms under section 7: README.md, "License".
+
 -- The step the key takes next: equip a pole, apply a lure where fish get away, or cast.
 local _, ns = ...
 

@@ -1,3 +1,5 @@
+-- GPL-3.0 with additional terms under section 7: README.md, "License".
+
 -- One key to fish, bound to a secure button that picks the next step before each press: equip a
 -- pole, apply a lure, or cast. While the line is out, the key is the Interact Key, which hooks the
 -- soft-targeted bobber. Every step is a key press.

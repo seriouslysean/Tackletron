@@ -1,3 +1,5 @@
+-- GPL-3.0 with additional terms under section 7: README.md, "License".
+
 -- While a pole is equipped, the key's button shows above the player's cast bar, with Fishing's
 -- icon and its key, as action buttons show theirs. It sits where the cast bar appears; the leave arrow
 -- beside it puts the weapons back. Secure frames, so showing and hiding waits for combat to end.

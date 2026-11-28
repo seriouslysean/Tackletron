@@ -1,3 +1,5 @@
+-- GPL-3.0 with additional terms under section 7: README.md, "License".
+
 -- While a pole is on, music, ambience and dialog play lower so the splash stands out; no setting can
 -- single out the splash. Temporary CVars are never saved, so a crash can't leave volumes lowered, and
 -- logging out or reloading drops them first.

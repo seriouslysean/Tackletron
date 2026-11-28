@@ -293,11 +293,6 @@ local function Announce()
 		ns.toolkit:Say(ns.module, voice.unknown, name)
 		return
 	end
-	-- Whether Forever counts the rank spells as known is not proven in game; without one the line has no
-	-- rank to name, and the trace above shows rank=-.
-	if not rank then
-		return
-	end
 	-- A spell's subtext can still be loading, so the line waits for it, as Blizzard's spellbook does
 	-- (Blizzard_SpellBookItem.lua); already loaded, it runs at once.
 	local spell = Spell:CreateFromSpellID(rank)

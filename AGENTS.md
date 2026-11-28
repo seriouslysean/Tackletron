@@ -21,7 +21,7 @@ A module of Jig Boltgrip's Toolkit. Every module follows the toolkit's shared [s
 - Blizzard's own pieces: Keybindings, the Interact Key action, Settings initializers, global strings, enums. Copy a Blizzard value only when no API exposes it, and mark the copy.
 - Identify things by ID or game data (item, spell, aura and skill line IDs, enums, global strings compared whole), never by matching words inside localized text (2026-11-23). Data no API gives is seeded as an ID table from Blizzard's data tables for the build, with the query in a comment.
 - Every cast and every hook is a player key press (protected actions). Never automate either.
-- Patterns established addons use, cited in a short comment. DRY, KISS. Comments say why; what the client does goes in `docs/`; working notes and decision history stay out of the repository.
+- Patterns follow Blizzard's own code, cited by file in a short comment; nothing names another addon as a source (toolkit decision 0086). DRY, KISS. Comments say why; what the client does goes in `docs/`; working notes and decision history stay out of the repository.
 - Write docs and comments imperatively in one voice: no third person, no attributions or quotes of who decided (toolkit decision 0081).
 - Globals: only `TackletronDB`, `TackletronCharDB`, the buttons `TackletronButton`, `TackletronGuardButton` and `TackletronPutBackButton`, the `BINDING_NAME_*` string, and the toolkit's header and slash commands (see `.luacheckrc`).
 
@@ -54,7 +54,7 @@ A module of Jig Boltgrip's Toolkit. Every module follows the toolkit's shared [s
 | `docs/client-notes.md` | What the client does, as seen in game or read in Blizzard's source |
 | [Toolkit decisions](https://github.com/seriouslysean/JigBoltgripToolkit/blob/main/docs/decisions/README.md) | Why the code is the way it is: one file per decision, Tackletron's are 0048 to 0064 |
 | `docs/data.md` | The lure and food tables, the queries behind them, and the open work to drop them |
-| `docs/development.md` | Install, commands, temporary code, prior art |
+| `docs/development.md` | Install, checks, commands, working build, temporary code |
 
 ## Checks
 

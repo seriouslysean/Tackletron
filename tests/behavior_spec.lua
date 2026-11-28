@@ -1099,7 +1099,7 @@ do
 	state.chat = nil
 	state.channel = 7620
 	Fire("UNIT_SPELLCAST_CHANNEL_START", "player")
-	local said = state.chat and state.chat:find("Angling protocol active! Line out! Monitoring bobber for the splash!", 1, true) ~= nil
+	local said = state.chat and state.chat:find("Angling protocol active! Line extended, sensors monitoring bobber for splash coherence!", 1, true) ~= nil
 	state.channel = nil
 	Fire("UNIT_SPELLCAST_CHANNEL_STOP", "player")
 	state.chat = nil

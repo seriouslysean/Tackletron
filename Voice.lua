@@ -19,7 +19,7 @@ ns.voice = {
 	combatSwap = { noise = L["starts whirring and beeping"], report = L["Hostile contact detected! Pole retraction engaged!"] },
 	combat = { noise = L["starts whirring and beeping"], report = L["Hostile contact detected! Fishing pole still deployed!"] },
 	-- The first line out ever, on any input: neither shows tutorial tips.
-	firstCast = { noise = L["clicks into place"], report = L["Angling protocol active! Line out! Monitoring bobber for the splash!"] },
+	firstCast = { noise = L["clicks into place"], report = L["Angling protocol active! Line extended, sensors monitoring bobber for splash coherence!"] },
 	-- The pole on in a new zone: its fish against the player's skill, and the best lure in the bags when it
 	-- would help. The zone's name, the player's own Fishing rank name, then the lure's.
 	zone = {

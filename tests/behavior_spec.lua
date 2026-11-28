@@ -204,7 +204,19 @@ DEFAULT_CHAT_FRAME = { AddMessage = function(_, text, r) state.chat, state.chatR
 ChatTypeInfo = { SYSTEM = {}, MONSTER_SAY = { r = 0.9, g = 0.8, b = 0.7 } }
 RAID_CLASS_COLORS = { SHAMAN = { r = 0, g = 0.44, b = 0.87 } }
 strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
-bit = require("bit")
+-- The client gives bit as a global and PUC Lua 5.1 has none; Core only needs bor on small flag sets.
+bit = {
+	bor = function(a, b)
+		local out, place = 0, 1
+		while a > 0 or b > 0 do
+			if a % 2 == 1 or b % 2 == 1 then
+				out = out + place
+			end
+			a, b, place = math.floor(a / 2), math.floor(b / 2), place * 2
+		end
+		return out
+	end,
+}
 Enum = { BindingContext = { GamepadModeInGameCore = 9 }, WeaponSlot = { MainHand = 0 }, SoftTargetEnableFlags = { Kbm = 2 }, ItemClass = { Weapon = 2, Consumable = 0 }, ItemWeaponSubclass = { Fishingpole = 20 }, UIMapType = { Continent = 2, Zone = 3 } }
 INVSLOT_MAINHAND, INVSLOT_OFFHAND, BACKPACK_CONTAINER, NUM_BAG_SLOTS = 16, 17, 0, 4
 ERR_FISH_ESCAPED = "Your fish got away!"

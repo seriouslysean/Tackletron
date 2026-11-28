@@ -206,6 +206,13 @@ ChatTypeInfo = { SYSTEM = {}, MONSTER_SAY = { r = 0.9, g = 0.8, b = 0.7 } }
 RAID_CLASS_COLORS = { SHAMAN = { r = 0, g = 0.44, b = 0.87 } }
 strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
 -- An Expert angler: the first three Fishing rank spells are known.
+-- Runs at once when the data is loaded; state.spellLoad holds what waits for it.
+Spell = { CreateFromSpellID = function(_, id)
+	return {
+		GetSpellSubtext = function() return not state.spellLoading and C_Spell.GetSpellSubtext(id) or "" end,
+		ContinueOnSpellLoad = function(_, fn) if state.spellLoading then state.spellLoad = fn else fn() end end,
+	}
+end }
 C_SpellBook = { IsSpellKnown = function(id, bank) return bank == 0 and (id == 7620 or id == 7731 or id == 7732) end }
 -- The client gives bit as a global and PUC Lua 5.1 has none; Core only needs bor on small flag sets.
 bit = {
@@ -863,11 +870,11 @@ do
 	state.map = 1415
 	state.chat = nil
 	EquipPole()
-	check("the continent's map just after login: no alert yet", not Said():find("Sensors online!", 1, true))
+	check("the continent's map just after login: no alert yet", not Said():find("Sensors", 1, true))
 	state.map = 1434 -- Stranglethorn Vale, base 130: casts land from 126, none get away from 225
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
 	check("possible: sensors report evasive fish in the zone",
-		Said():find("pings twice. Sensors online! Aquatic anomaly detected in Map 1434! Expert angling skill insufficient! Some fish will snap the line and escape!", 1, true) ~= nil)
+		Said():find("pings twice. Sensors detect aquatic anomaly in Map 1434, Expert angling skill insufficient, some fish will snap the line and escape!", 1, true) ~= nil)
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
 	check("the same zone again this login: nothing more", Said() == "")
 	state.map = 1411 -- Durotar: no fish get away at 140
@@ -878,25 +885,35 @@ do
 	state.map = 1445 -- Dustwallow Marsh, base 130: a Shiny Bauble lifts 100 to 125, still short of 126
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
 	check("impossible, and the best lure would not help: no lure named",
-		Said():find("Crafty fish detected in Map 1445! Expert angling skill insufficient!", 1, true) ~= nil)
+		Said():find("Sensors detect crafty fish in Map 1445, Expert angling skill insufficient!", 1, true) ~= nil)
 	state.rank = 105
 	state.map = 1437 -- Wetlands, base 55: 105 is possible, a Shiny Bauble makes 130, still short of 150
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
 	check("possible, and the lure would not make it easy: no lure named",
-		Said():find("Aquatic anomaly detected in Map 1437!", 1, true) ~= nil)
+		Said():find("Sensors detect aquatic anomaly in Map 1437, Expert", 1, true) ~= nil)
 	state.rank = 130
 	state.map = 1442 -- a base 55 zone: 130 is possible, a Shiny Bauble makes 155, so none get away
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
 	local lureLine = Said()
 	state.map = 99999
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
-	check("no readings for a zone with no data", Said():find("No readings for Map 99999!", 1, true) ~= nil)
+	check("no readings for a zone with no data", Said():find("Sensors online, no readings for Map 99999!", 1, true) ~= nil)
+	-- A rank name still loading at the first alert left the line without it.
+	state.spellLoading = true
+	state.map = 1443
+	state.rank = 100
+	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
+	local early = Said()
+	state.spellLoading = nil
+	if state.spellLoad then state.spellLoad() end
+	check("the rank name still loading: the line waits for it, then names it",
+		early == "" and Said():find("Expert angling skill insufficient", 1, true) ~= nil)
 	TackletronCharDB.chatAlerts = false
 	state.map = 1440
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
 	check("Chat Alerts off: nothing said", Said() == "")
 	check("possible, and the best lure would make it easy: the lure is named with what it does",
-		lureLine:find("Aquatic anomaly detected in Map 1442! Expert angling skill insufficient! Some fish will snap the line and escape! Countermeasure available, recommending |cffffffff|Hitem:6529|h[Shiny Bauble]|h|r!", 1, true) ~= nil)
+		lureLine:find("Sensors detect aquatic anomaly in Map 1442, Expert angling skill insufficient, some fish will snap the line and escape! Countermeasure available, recommending |cffffffff|Hitem:6529|h[Shiny Bauble]|h|r!", 1, true) ~= nil)
 	state.map = 1429
 end
 

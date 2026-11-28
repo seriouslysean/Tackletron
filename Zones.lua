@@ -252,10 +252,10 @@ end
 -- Fishing's rank spells, steps 1 to 4: SpellEffect rows with Effect 118 (SKILL_STEP) and skill line 356
 -- (wago.tools, build 71091). The rank's name (Journeyman) is the spell's subtext, in the player's language.
 local RANK_SPELLS = { 7620, 7731, 7732, 18248 }
-local function RankName()
+local function RankSpell()
 	for step = #RANK_SPELLS, 1, -1 do
 		if C_SpellBook.IsSpellKnown(RANK_SPELLS[step], Enum.SpellBookSpellBank.Player) then
-			return C_Spell.GetSpellSubtext(RANK_SPELLS[step])
+			return RANK_SPELLS[step]
 		end
 	end
 end
@@ -282,18 +282,27 @@ local function Announce()
 	local lure = not ns.LureOn() and ns.FindLure()
 	local better = lure and ns.FishingState(skill + ns.LureBonus(lure))
 	local helps = better and state and RANK[better] > RANK[state]
-	ns.toolkit:Trace(ns.module, "zone alert", "map", zone, "skill", skill, "state", state, "lure", helps and lure or nil)
+	local rank = RankSpell()
+	ns.toolkit:Trace(ns.module, "zone alert", "map", zone, "skill", skill, "state", state, "rank", rank,
+		"lure", helps and lure or nil)
 	if state == "easy" or not ns.charDB.chatAlerts then
 		return
 	end
 	local voice = ns.voice.zone
 	if not state then
 		ns.toolkit:Say(ns.module, voice.unknown, name)
-	elseif helps then
-		ns.toolkit:Say(ns.module, voice[state .. "Lure"], name, RankName(), ns.toolkit.ItemText(lure))
-	else
-		ns.toolkit:Say(ns.module, voice[state], name, RankName())
+		return
 	end
+	-- A spell's subtext can still be loading, so the line waits for it, as Blizzard's spellbook does
+	-- (Blizzard_SpellBookItem.lua); already loaded, it runs at once.
+	local spell = Spell:CreateFromSpellID(rank)
+	spell:ContinueOnSpellLoad(function()
+		if helps then
+			ns.toolkit:Say(ns.module, voice[state .. "Lure"], name, spell:GetSpellSubtext(), ns.toolkit.ItemText(lure))
+		else
+			ns.toolkit:Say(ns.module, voice[state], name, spell:GetSpellSubtext())
+		end
+	end)
 end
 ns.AnnounceZone = Announce
 

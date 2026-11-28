@@ -23,13 +23,13 @@ ns.voice = {
 	-- The pole on in a new zone: its fish against the player's skill, and the best lure in the bags when it
 	-- would help. The zone's name, the player's own Fishing rank name, then the lure's.
 	zone = {
-		possible = { noise = L["pings twice"], report = L["Sensors online! Aquatic anomaly detected in %s! %s angling skill insufficient! Some fish will snap the line and escape!"] },
+		possible = { noise = L["pings twice"], report = L["Sensors detect aquatic anomaly in %s, %s angling skill insufficient, some fish will snap the line and escape!"] },
 		possibleLure = { noise = L["pings twice"],
-			report = L["Sensors online! Aquatic anomaly detected in %s! %s angling skill insufficient! Some fish will snap the line and escape! Countermeasure available, recommending %s!"] },
-		impossible = { noise = L["pings twice"], report = L["Sensors online! Crafty fish detected in %s! %s angling skill insufficient!"] },
+			report = L["Sensors detect aquatic anomaly in %s, %s angling skill insufficient, some fish will snap the line and escape! Countermeasure available, recommending %s!"] },
+		impossible = { noise = L["pings twice"], report = L["Sensors detect crafty fish in %s, %s angling skill insufficient!"] },
 		impossibleLure = { noise = L["pings twice"],
-			report = L["Sensors online! Crafty fish detected in %s! %s angling skill insufficient! Countermeasure available, recommending %s!"] },
-		unknown = { noise = L["pings twice"], report = L["Sensors online! No readings for %s!"] },
+			report = L["Sensors detect crafty fish in %s, %s angling skill insufficient! Countermeasure available, recommending %s!"] },
+		unknown = { noise = L["pings twice"], report = L["Sensors online, no readings for %s!"] },
 	},
 	-- The first time other sounds are lowered, said once.
 	soundLowered = { noise = L["whirs softly"],

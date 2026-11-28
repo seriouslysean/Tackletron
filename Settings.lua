@@ -68,7 +68,7 @@ function ns.InitSettings()
 	-- Names Tackletron in a working build's build line; its capitals alone give one letter.
 	module.short = "tt"
 	-- The toolkit page's Once-Only Lines reset clears these too, including flags set before it listed them.
-	for _, key in ipairs({ "padKeyTold", "soundTold" }) do
+	for _, key in ipairs({ "firstCastTold", "soundTold" }) do
 		toolkit:RememberOnce(module, ns.db, key)
 	end
 

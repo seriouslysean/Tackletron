@@ -174,7 +174,8 @@ GamepadSharedUtility = { InputBindingManager = {
 } }
 GetPhysicalScreenSize = function() return 1280, 800 end
 debugprofilestop = function() return 0 end
-C_Timer = { After = function() end }
+-- A zero delay runs on the next frame, as in the client; longer timers never come due in a spec.
+C_Timer = { After = function(delay, fn) if delay == 0 then table.insert(state.nextFrame, fn) end end }
 strsplit = function(sep, text)
 	local parts = {}
 	for part in (text .. sep):gmatch("(.-)" .. sep:gsub("%p", "%%%0")) do parts[#parts + 1] = part end
@@ -1080,18 +1081,20 @@ do
 end
 
 do
-	-- A pad shows no tips, so its borrowed Interact button was never announced.
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}
-	state.gamepad = true
-	state.padBindings = { PAD3 = "GAMEPADACTIONBUTTON5" }
-	Load()
+	-- Neither input shows tutorial tips, so a first-time angler was never told what the key does next.
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	TackletronDB.soundTold = true
-	state.chat = nil
 	EquipPole()
-	local said = state.chat and state.chat:find("Interact linkage online!", 1, true) ~= nil
 	state.chat = nil
-	ns.ApplyBindings()
-	check("the pad's Interact button borrowed: said once, ever", said and state.chat == nil)
+	state.channel = 7620
+	Fire("UNIT_SPELLCAST_CHANNEL_START", "player")
+	local said = state.chat and state.chat:find("Angling protocol active! Line out! Monitoring bobber for the splash!", 1, true) ~= nil
+	state.channel = nil
+	Fire("UNIT_SPELLCAST_CHANNEL_STOP", "player")
+	state.chat = nil
+	state.channel = 7620
+	Fire("UNIT_SPELLCAST_CHANNEL_START", "player")
+	check("the first line out: said once, ever", said and state.chat == nil)
 end
 
 do

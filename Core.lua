@@ -335,10 +335,6 @@ local function ApplyBindings()
 			end
 		end
 	else
-		-- A pad shows no tutorial tips, so the first time its Interact button is borrowed one line says so.
-		if IsGamepadUI() and #borrowed > 0 then
-			ns.toolkit:SayOnce(ns.module, ns.db, "padKeyTold", ns.voice.padKey)
-		end
 		-- In controller mode the gamepad bars' bindings outrank the player's own, so those are raised too.
 		for _, keys in ipairs({ borrowed, IsGamepadUI() and own or {} }) do
 			for _, key in ipairs(keys) do
@@ -419,7 +415,13 @@ local handlers = {
 	end,
 	-- After combat, the secure frame has dropped the overrides; put them back.
 	PLAYER_REGEN_ENABLED = Refresh,
-	UNIT_SPELLCAST_CHANNEL_START = Refresh,
+	UNIT_SPELLCAST_CHANNEL_START = function()
+		Refresh()
+		-- Neither input shows tutorial tips, so the first line out ever says what happens next.
+		if IsFishingChannel() then
+			ns.toolkit:SayOnce(ns.module, ns.db, "firstCastTold", ns.voice.firstCast)
+		end
+	end,
 	UNIT_SPELLCAST_CHANNEL_STOP = Refresh,
 	PLAYER_SOFT_INTERACT_CHANGED = function()
 		if not ns.hooking then

@@ -368,18 +368,8 @@ end
 
 -- Core.lua refreshes after equipment changes and key changes, once the fishing key is known.
 -- A lure applied or worn off shows as the pole changing. Login sends a burst of these in one frame, so
--- they share one refresh on the next frame.
-local refreshQueued
-local function Refresh()
-	if refreshQueued then
-		return
-	end
-	refreshQueued = true
-	RunNextFrame(function()
-		refreshQueued = false
-		ns.RefreshButton()
-	end)
-end
+-- they share one refresh.
+local Refresh = ns.toolkit:Coalesce(ns.module, function() ns.RefreshButton() end, nil, "row refresh")
 
 local handlers = {
 	PLAYER_LOGIN = function()

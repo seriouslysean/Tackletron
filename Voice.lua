@@ -18,8 +18,8 @@ ns.voice = {
 	-- Combat started with the fishing pole in hand: with the swap on, the next press puts the weapons back.
 	combatSwap = { noise = L["starts whirring and beeping"], report = L["Hostile contact detected! Pole retraction engaged!"] },
 	combat = { noise = L["starts whirring and beeping"], report = L["Hostile contact detected! Fishing pole still deployed!"] },
-	-- The first time the pad's Interact button fishes, said once: a pad shows no tutorial tips.
-	padKey = { noise = L["clicks into place"], report = L["Interact linkage online! Engaging Fishing when nothing else is in reach!"] },
+	-- The first line out ever, on any input: neither shows tutorial tips.
+	firstCast = { noise = L["clicks into place"], report = L["Angling protocol active! Line out! Monitoring bobber for the splash!"] },
 	-- The pole on in a new zone: its fish against the player's skill, and the best lure in the bags when it
 	-- would help. The zone's name, the player's own Fishing rank name, then the lure's.
 	zone = {

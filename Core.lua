@@ -43,7 +43,7 @@ ns.FISHING_SKILL_LINE = 356
 
 _G["BINDING_NAME_" .. ns.BINDING] = L["Fish with %s"]:format(addonName)
 
--- Every step is a macro: the spell attribute may not cast Fishing here, and equipping takes /equipslot.
+-- Every step is a macro, so one action type serves the pole (/equipslot), a lure (/use) and the cast (/cast).
 -- SecureActionButtonTemplate comes last, or the flyout template's OnClick replaces the secure click.
 -- "AnyDown", "AnyUp" follows the player's Cast on Key Down setting.
 ns.holder = CreateFrame("Frame", nil, UIParent)

@@ -1,26 +1,13 @@
 # Tackletron
 
-One key to fish. Press it to cast. Press it again when the bobber splashes to hook your catch.
+A WoW Forever addon for fishing with one key.
 
-- No pole in hand? The first press equips the one in your bags.
-- A fish got away? Your best lure lights up beside the button, and the next press puts it on the pole. When it wears off, you get another only if a fish gets away again. Right-click the lure to choose always, when fish get away, or never.
-- Small squares beside the button show the best lure and the best Fishing food in your bags; click one to use it.
-- While your pole is equipped, music, ambience and dialog play quieter so you hear the splash. Turn off "Lower Other Sounds" in the options.
-- Pulled into a fight with your pole out? Your weapons go back on by themselves; if they can't, the next press puts them back. Both are options.
-- Pressing early does nothing, so you never talk to an NPC or pull a mob by accident.
+Part of [Jig Boltgrip's Toolkit](https://github.com/seriouslysean/JigBoltgripToolkit), the main repository: the shared library, the standards and the list of addons. What it does and how to use it: [docs/using.md](docs/using.md).
 
-For WoW Forever. Tackletron is part of Jig Boltgrip's Toolkit.
+## Install
 
-## Setup
-
-Nothing to set up: equip a fishing pole and press F. While the pole is equipped, F only fishes. Your usual F returns when the pole comes off.
-
-Prefer your own key? Bind one under Settings → AddOns → Jig Boltgrip's Toolkit → Tackletron (right-click Tackletron's button to get there), or under Keybindings → Jig Boltgrip's Toolkit. Your own key works any time, equips the pole for you, and leaves F alone.
-
-## Commands
-
-`/tackletron` (or `/boltgrip tackletron`) opens the options. `/tackletron help` lists every command.
+No release yet. A copy of this repository in the game's `Interface/AddOns` folder, named `Tackletron`, runs as a working build: it logs and shows Lua errors.
 
 ## License
 
-GPL-3.0. See `LICENSE`.
+GPL-3.0; the full text is in `LICENSE`. As section 7 of that license allows, three terms are added: a modified version must be marked as changed and must not be presented as the original (7c); the authors' names may not be used to publicize a modified version (7d); and no trademark right is granted to the name Jig Boltgrip's Toolkit or to the name of any of its addons (7e).

@@ -25,7 +25,7 @@ A module of Jig Boltgrip's Toolkit. Every module follows the toolkit's shared [s
 - Write docs and comments imperatively in one voice: no third person, no attributions or quotes of who decided (toolkit decision 0081).
 - Globals: only `TackletronDB`, `TackletronCharDB`, the buttons `TackletronButton`, `TackletronGuardButton` and `TackletronPutBackButton`, the `BINDING_NAME_*` string, and the toolkit's header and slash commands (see `.luacheckrc`).
 
-- Shared library (`Libs/JigBoltgripToolkit`): identical to Recipe Vacuum's copy. Change it only with a MINOR bump, in step with Recipe Vacuum, until `seriouslysean/JigBoltgripToolkit` holds it; then `.pkgmeta` externals pinned to a tag (2026-11-23). Ask for library changes in the toolkit instead of editing this copy alone.
+- Shared library (`Libs/JigBoltgripToolkit`): the toolkit's file, identical in every module. Change it in `seriouslysean/JigBoltgripToolkit` with a MINOR bump, then copy it here; never edit this copy.
 
 - One key setting: Tackletron's binding. Bound, it is always active and equips the pole; unbound, F fishes while a pole is equipped. No checkboxes for keys, no key capture of our own (2026-11-23).
 
@@ -53,6 +53,7 @@ A module of Jig Boltgrip's Toolkit. Every module follows the toolkit's shared [s
 |---|---|
 | `docs/client-notes.md` | What the client does, as seen in game or read in Blizzard's source |
 | [Toolkit decisions](https://github.com/seriouslysean/JigBoltgripToolkit/blob/main/docs/decisions/README.md) | Why the code is the way it is: one file per decision, Tackletron's are 0048 to 0064 |
+| `docs/using.md` | What a player does with it: the key, the lure and food squares, setup, commands |
 | `docs/data.md` | The lure and food tables, the queries behind them, and the open work to drop them |
 | `docs/development.md` | Install, checks, commands, working build, temporary code |
 

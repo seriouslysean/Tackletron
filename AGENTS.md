@@ -16,16 +16,17 @@ A module of Jig Boltgrip's Toolkit. Every module follows the toolkit's shared [s
 
 ## Rules
 
-- Extremely low friction. No journals, stats, HUDs or bars; sound only makes the splash easier to hear. The one frame is the key's own button above the cast bar, shown while a pole is equipped (owner 2026-11-23). Each addition answers one friction the owner found in game.
+- Extremely low friction. No journals, stats, HUDs or bars; sound only makes the splash easier to hear. The one frame is the key's own button above the cast bar, shown while a pole is equipped (2026-11-23). Each addition answers one friction found in game.
 - Blizzard's own pieces: Keybindings, the Interact Key action, Settings initializers, global strings, enums. Copy a Blizzard value only when no API exposes it, and mark the copy.
-- Identify things by ID or game data (item, spell, aura and skill line IDs, enums, global strings compared whole), never by matching words inside localized text (owner 2026-11-23). Data no API gives is seeded as an ID table from Blizzard's data tables for the build, with the query in a comment.
+- Identify things by ID or game data (item, spell, aura and skill line IDs, enums, global strings compared whole), never by matching words inside localized text (2026-11-23). Data no API gives is seeded as an ID table from Blizzard's data tables for the build, with the query in a comment.
 - Every cast and every hook is a player key press (protected actions). Never automate either.
 - Patterns established addons use, cited in a short comment. DRY, KISS. Comments say why; what the client does goes in `docs/`; working notes and decision history stay out of the repository.
+- Write docs and comments imperatively in one voice: no third person, no attributions or quotes of who decided (toolkit decision 0081).
 - Globals: only `TackletronDB`, `TackletronCharDB`, the buttons `TackletronButton`, `TackletronGuardButton` and `TackletronPutBackButton`, the `BINDING_NAME_*` string, and the toolkit's header and slash commands (see `.luacheckrc`).
 
-- Shared library (`Libs/JigBoltgripToolkit`): identical to Recipe Vacuum's copy. Change it only with a MINOR bump, in step with Recipe Vacuum, until `seriouslysean/JigBoltgripToolkit` holds it; then `.pkgmeta` externals pinned to a tag (owner 2026-11-23). Ask the owner or the Recipe Vacuum session for library changes instead of editing this copy alone.
+- Shared library (`Libs/JigBoltgripToolkit`): identical to Recipe Vacuum's copy. Change it only with a MINOR bump, in step with Recipe Vacuum, until `seriouslysean/JigBoltgripToolkit` holds it; then `.pkgmeta` externals pinned to a tag (2026-11-23). Ask for library changes in the toolkit instead of editing this copy alone.
 
-- One key setting: Tackletron's binding. Bound, it is always active and equips the pole; unbound, F fishes while a pole is equipped. No checkboxes for keys, no key capture of our own (owner delegated the call, 2026-11-23).
+- One key setting: Tackletron's binding. Bound, it is always active and equips the pole; unbound, F fishes while a pole is equipped. No checkboxes for keys, no key capture of our own (2026-11-23).
 
 ## Layout
 

@@ -1,6 +1,6 @@
 # Data
 
-Tackletron ships two small ID tables in `Gear.lua`, lures and Fishing food. Both are stopgaps: the aim is to recognize a lure or a Fishing food in the bags from what the client reports, with no list (owner 2026-11-23). Matching is by ID only, never by words in item text.
+Tackletron ships two small ID tables in `Gear.lua`, lures and Fishing food. Both are stopgaps: the aim is to recognize a lure or a Fishing food in the bags from what the client reports, with no list (2026-11-23). Matching is by ID only, never by words in item text.
 
 ## Source
 

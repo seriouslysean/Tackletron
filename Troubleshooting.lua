@@ -105,8 +105,7 @@ table.insert(ns.commands, { action = "probe", label = L["Fishing Food and Lure D
 
 -- The toolkit's working-build log (toolkit docs/standards.md, "Working build helpers"): /boltgrip watch
 -- on|off and /boltgrip log [all|clear], for every toolkit addon at once. While watching, each fishing moment is written with what it was decided
--- from: zone and subzone, effective skill, lure, pole, combat (owner 2026-11-25: "we have a lot of
--- passive logging ... share calls"). Stripped from releases.
+-- from: zone and subzone, effective skill, lure, pole, combat. Stripped from releases.
 
 -- Where each fishing moment happened, as the log's pairs.
 local function Place()

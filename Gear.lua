@@ -126,7 +126,7 @@ function ns.LureMacro(lure)
 end
 
 function ns.KeyAppliesLure()
-	local mode = ns.db.lureMode
+	local mode = ns.charDB.lureMode
 	return not ns.LureOn() and (mode == ns.LURE_ALWAYS or mode == ns.LURE_NEEDED and ns.ZoneNeedsLure())
 end
 
@@ -215,7 +215,7 @@ end
 
 -- Runs before combat lockdown starts; with the line out the fishing key swaps instead.
 function ns.AutoSwapWeapons()
-	return ns.db.swapInCombat and ns.db.autoSwapInCombat and ns.EquipWeapons("combat") or false
+	return ns.charDB.swapInCombat and ns.charDB.autoSwapInCombat and ns.EquipWeapons("combat") or false
 end
 
 -- Macro text that puts the remembered weapons back, main hand first so a two-handed pole comes off
@@ -291,11 +291,11 @@ local messageHandlers = {
 		local zone = ZoneID()
 		if zone then
 			-- Said once, and only where the next press changes: lures set to Auto, one in bags.
-			local announce = not needsLure[zone] and ns.db.lureMode == ns.LURE_NEEDED and not ns.LureOn()
+			local announce = not needsLure[zone] and ns.charDB.lureMode == ns.LURE_NEEDED and not ns.LureOn()
 				and ns.FindLure() ~= nil
 			needsLure[zone] = true
 			ns.RefreshButton()
-			if announce and ns.db.chatAlerts then
+			if announce and ns.charDB.chatAlerts then
 				ns.toolkit:Say(ns.module, ns.voice.lureNeeded)
 			end
 		end

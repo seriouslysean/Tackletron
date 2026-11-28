@@ -412,7 +412,7 @@ do
 	_, macro = Press("G")
 	check("after a fish got away: the lure's square is highlighted and the key applies the lure, then the pole",
 		macro == "/use item:6529\n/use 16" and ns.lureSquare.highlighted)
-	ns.db.lureMode = ns.LURE_NEVER
+	ns.charDB.lureMode = ns.LURE_NEVER
 	_, macro = Press("G")
 	ns.RefreshButton()
 	check("lures set to never: the key casts; the lure's square stays highlighted, with no corner marks",
@@ -421,10 +421,10 @@ do
 	state.chat = nil
 	ns.lureSquare.scripts.PostClick(ns.lureSquare, "RightButton")
 	check("right-click on the lure steps never to always, lights on, and says so in chat: the gear, the name in the shaman color, the action, in the family's teal",
-		ns.db.lureMode == ns.LURE_ALWAYS and ns.lureSquare.autoOn == true and state.chat == "|TInterface\\WorldMap\\GEAR_64GREY:0|t Boltgrip's |cff178adeTackletron|r hums. Lure feeder armed! A lure for every cast!" and math.abs(state.chatRed - 0x5B / 255) < 1e-9)
+		ns.charDB.lureMode == ns.LURE_ALWAYS and ns.lureSquare.autoOn == true and state.chat == "|TInterface\\WorldMap\\GEAR_64GREY:0|t Boltgrip's |cff178adeTackletron|r hums. Lure feeder armed! A lure for every cast!" and math.abs(state.chatRed - 0x5B / 255) < 1e-9)
 	ns.lureSquare.scripts.PostClick(ns.lureSquare, "RightButton")
 	check("right-click again: when fish get away, corner marks without lights",
-		ns.db.lureMode == ns.LURE_NEEDED and ns.lureSquare.autoMarks == true and ns.lureSquare.autoOn == false)
+		ns.charDB.lureMode == ns.LURE_NEEDED and ns.lureSquare.autoMarks == true and ns.lureSquare.autoOn == false)
 	-- Logging in with the row shown sent 134 of these in one frame, each a full refresh: a 42 ms frame (Deck, 2026-11-28).
 	local refreshes, refresh = 0, ns.RefreshButton
 	ns.RefreshButton = function() refreshes = refreshes + 1; refresh() end
@@ -439,12 +439,12 @@ do
 	_, macro = Press("G")
 	check("lure worn off, no fish got away since: the key casts and nothing is highlighted",
 		macro == "/cast Fishing" and not ns.lureSquare.highlighted)
-	ns.db.lureMode = ns.LURE_ALWAYS
+	ns.charDB.lureMode = ns.LURE_ALWAYS
 	_, macro = Press("G")
 	ns.RefreshButton()
 	check("lures set to always: the key applies one with no fish lost, and the square is highlighted",
 		macro == "/use item:6529\n/use 16" and ns.lureSquare.highlighted)
-	ns.db.lureMode = ns.LURE_NEEDED
+	ns.charDB.lureMode = ns.LURE_NEEDED
 	Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
 	_, macro = Press("G")
 	check("a fish got away again: the key applies a lure again", macro == "/use item:6529\n/use 16")
@@ -464,7 +464,7 @@ end
 -- Combat with the pole in hand: one chat line, and no tip on any input.
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
-	TackletronDB.autoSwapInCombat = false -- the fallback path: the key
+	TackletronCharDB.autoSwapInCombat = false -- the fallback path: the key
 	EquipPole()
 	HelpTip.shown = {}
 	state.chat = nil
@@ -719,12 +719,12 @@ do
 	check("the arrow clicked in combat: the row hides", hide == "hide" and ns.holder.shown == false)
 	ns.holder:Show()
 	local _, calm = RunSnippet(arrow.pre, { self = ns.closeButton, owner = owner, PlayerInCombat = function() return false end })
-	TackletronDB.swapInCombat = false
+	TackletronCharDB.swapInCombat = false
 	ns.ApplyBindings()
 	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
 	local _, quiet = RunSnippet(state.wrap.pre, { self = fishing, owner = owner, down = true })
 	check("setting off: a press in combat is not a swap", quiet == nil)
-	TackletronDB.swapInCombat = true
+	TackletronCharDB.swapInCombat = true
 	ns.ApplyBindings()
 	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "combat" })
 	ns.holder:Hide()
@@ -746,14 +746,14 @@ do
 		state.equips and state.equips[1] == "item:1001>16" and ns.holder.shown == false)
 	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
-	TackletronDB.autoSwapInCombat = false
+	TackletronCharDB.autoSwapInCombat = false
 	state.equips = nil
 	Fire("PLAYER_REGEN_DISABLED")
 	check("Swap Automatically off: nothing is equipped and the row shows", state.equips == nil
 		and ns.holder.shown == true)
 	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
-	TackletronDB.autoSwapInCombat = true
+	TackletronCharDB.autoSwapInCombat = true
 	ns.hooking = true
 	state.equips = nil
 	Fire("PLAYER_REGEN_DISABLED")
@@ -891,7 +891,7 @@ do
 	state.map = 99999
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
 	check("no readings for a zone with no data", Said():find("No readings for Map 99999!", 1, true) ~= nil)
-	TackletronDB.chatAlerts = false
+	TackletronCharDB.chatAlerts = false
 	state.map = 1440
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
 	check("Chat Alerts off: nothing said", Said() == "")
@@ -903,13 +903,24 @@ end
 -- Saved data upgrades in order; the cast bar's spot moves to the character's own save.
 do
 	reset(); TackletronDB, TackletronCharDB = { useLures = false, fishingLevels = 3, castBarSpot = { x = 1, y = 2 } }, nil; ns = {}; Load()
-	check("an old save upgrades in order: lures off, the spot moved to this character, schema 4",
-		TackletronDB.lureMode == ns.LURE_NEVER and TackletronDB.castBarSpot == nil
-			and TackletronCharDB.castBarSpot and TackletronCharDB.castBarSpot.x == 1 and TackletronDB.schema == 4
+	check("an old save upgrades in order: lures off on this character, the spot moved here too, schema 5",
+		TackletronCharDB.lureMode == ns.LURE_NEVER and TackletronDB.lureMode == nil and TackletronDB.castBarSpot == nil
+			and TackletronCharDB.castBarSpot and TackletronCharDB.castBarSpot.x == 1 and TackletronDB.schema == 5
 			and TackletronDB.fishingLevels == nil)
 	EventRegistry.callbacks["EditMode.Exit"]()
 	check("leaving Edit Mode drops the saved spot so the row follows the moved cast bar",
 		TackletronCharDB.castBarSpot == nil)
+end
+
+-- Options are per character: another character's older save, with gear but no options, starts from the account's.
+do
+	local account = TackletronDB
+	reset(); TackletronDB, TackletronCharDB = account, { castBarSpot = { x = 3, y = 4 } }; ns = {}; Load()
+	local started = TackletronCharDB.lureMode
+	TackletronCharDB.lureMode = ns.LURE_ALWAYS
+	check("a second character starts from the account's options and changes only its own",
+		started == ns.LURE_NEVER and TackletronDB.newCharacter.lureMode == ns.LURE_NEVER and TackletronCharDB.chatAlerts == true
+			and TackletronCharDB.castBarSpot.x == 3)
 end
 
 -- Weapons back mid-fight kept the music low until the fight ended (a lockdown guard, cleared on the Mac).
@@ -1006,7 +1017,7 @@ end
 do
 	-- A tip lent from Blizzard's shared pool taints its action bars in combat; no tip is shown at all now.
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; HelpTip.shown = {}; Load()
-	TackletronDB.autoSwapInCombat = false
+	TackletronCharDB.autoSwapInCombat = false
 	EquipPole()
 	FlushFrame()
 	Fire("PLAYER_REGEN_DISABLED")

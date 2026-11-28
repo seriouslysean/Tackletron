@@ -202,9 +202,9 @@ lureSquare:SetAttribute("type1", "macro")
 lureSquare:SetScript("PostClick", function(self, mouseButton)
 	self:SetChecked(false)
 	if mouseButton == "RightButton" then
-		ns.db.lureMode = ns.db.lureMode % #ns.LURE_MODES + 1
+		ns.charDB.lureMode = ns.charDB.lureMode % #ns.LURE_MODES + 1
 		ns.RefreshButton()
-		ns.toolkit:Say(ns.module, ns.voice.lureMode[ns.db.lureMode])
+		ns.toolkit:Say(ns.module, ns.voice.lureMode[ns.charDB.lureMode])
 		if GameTooltip:IsOwned(self) then
 			self:GetScript("OnEnter")(self)
 		end
@@ -218,7 +218,7 @@ lureSquare:HookScript("OnEnter", function(self)
 	end
 	do
 		GameTooltip_AddBlankLineToTooltip(GameTooltip)
-		GameTooltip_AddHighlightLine(GameTooltip, ns.LURE_MODE_LABEL:format(ns.LURE_MODES[ns.db.lureMode]))
+		GameTooltip_AddHighlightLine(GameTooltip, ns.LURE_MODE_LABEL:format(ns.LURE_MODES[ns.charDB.lureMode]))
 		GameTooltip_AddInstructionLine(GameTooltip, LURE_CHANGE_HINT)
 		GameTooltip:Show()
 	end
@@ -302,8 +302,8 @@ local function UpdateCombatLine()
 	local poleInFight = inCombat and not ns.dismissed and ns.PoleEquipped() and ns.WeaponsMacro() ~= nil
 	if poleInFight and not combatSaid then
 		combatSaid = true
-		if ns.db.chatAlerts then
-			ns.toolkit:Say(ns.module, ns.db.swapInCombat and ns.voice.combatSwap or ns.voice.combat)
+		if ns.charDB.chatAlerts then
+			ns.toolkit:Say(ns.module, ns.charDB.swapInCombat and ns.voice.combatSwap or ns.voice.combat)
 		end
 	end
 end
@@ -339,9 +339,9 @@ function ns.RefreshButton()
 	button.icon:SetVertexColor(shade, shade, shade)
 	-- A needed lure gets the template's steady "new" frame, not the animated alert. Marked whether or not
 	-- the key applies lures; the setting only decides that.
-	lureSquare.NewActionTexture:SetShown(not ns.LureOn() and (ns.ZoneNeedsLure() or ns.db.lureMode == ns.LURE_ALWAYS))
-	lureSquare.AutoCastOverlay:SetShown(ns.db.lureMode ~= ns.LURE_NEVER)
-	lureSquare.AutoCastOverlay:ShowAutoCastEnabled(ns.db.lureMode == ns.LURE_ALWAYS)
+	lureSquare.NewActionTexture:SetShown(not ns.LureOn() and (ns.ZoneNeedsLure() or ns.charDB.lureMode == ns.LURE_ALWAYS))
+	lureSquare.AutoCastOverlay:SetShown(ns.charDB.lureMode ~= ns.LURE_NEVER)
+	lureSquare.AutoCastOverlay:ShowAutoCastEnabled(ns.charDB.lureMode == ns.LURE_ALWAYS)
 	button.HotKey:SetText(KeyText(ns.fishingKey))
 	UpdateActive()
 	UpdateCombatLine()

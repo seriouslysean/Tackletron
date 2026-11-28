@@ -42,7 +42,7 @@ function ns.SoundLowered()
 end
 
 function ns.UpdateSound()
-	if ns.db.quietWhileFishing and ns.PoleEquipped() then
+	if ns.charDB.quietWhileFishing and ns.PoleEquipped() then
 		Lower()
 	else
 		Restore()

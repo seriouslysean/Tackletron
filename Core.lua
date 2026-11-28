@@ -314,7 +314,7 @@ local function ApplyBindings()
 	-- snippet can see it (SecureTemplates.lua SecureActionButton_ShouldUseOnKeyDown reads it first).
 	button:SetAttribute("useOnKeyDown", GetCVarBool("ActionButtonUseKeyDown"))
 	-- Kept ready even without a pole on, since one can be put on mid-fight.
-	local swap = ns.db.swapInCombat and ns.WeaponsMacro() or nil
+	local swap = ns.charDB.swapInCombat and ns.WeaponsMacro() or nil
 	owner:SetAttribute("combatmacro", swap)
 	owner:SetAttribute("combatkeys", swap and table.concat(combat, " ") or nil)
 	button:SetAttribute("combatswap", nil)

@@ -22,7 +22,7 @@ local DEFAULTS = { quietWhileFishing = true, lureMode = ns.LURE_NEEDED, swapInCo
 	autoSwapInCombat = true, chatAlerts = true }
 -- Saved data upgrades, one function per step, in order (toolkit docs/standards.md, "Data"). A save
 -- with no schema number is from before this list: every step runs, each safe on data it doesn't touch.
-local SCHEMA = 4
+local SCHEMA = 5
 local MIGRATIONS = {
 	-- 1: one lure switch became three lure settings.
 	function(db)
@@ -48,13 +48,37 @@ local MIGRATIONS = {
 	function(db)
 		db.fishingLevels = nil
 	end,
+	-- 5: options moved to each character, as characters fish differently; the account's options become
+	-- the start for each character's first load with them.
+	function(db)
+		db.newCharacter = db.newCharacter or {}
+		for key in pairs(DEFAULTS) do
+			if db[key] ~= nil then
+				db.newCharacter[key] = db[key]
+			end
+			db[key] = nil
+		end
+	end,
 }
 
 local function LoadSaved()
+	-- ns.db keeps what the account learns (zone records, lines said once, the working log); ns.charDB is this
+	-- character's options and gear.
 	ns.db, ns.charDB = ns.toolkit:LoadSaved(ns.module, addonName .. "DB", { schema = SCHEMA, migrations = MIGRATIONS,
-		defaults = DEFAULTS, character = addonName .. "CharDB",
+		defaults = {}, character = addonName .. "CharDB",
 		-- A save with no schema number predates the list, so every step runs.
 		legacy = function() return 0 end })
+	-- A character's save can predate its options (the cast bar's spot, the weapons), so each option is
+	-- seeded on its own, from the account's options, else the default.
+	for key, value in pairs(DEFAULTS) do
+		if ns.charDB[key] == nil then
+			local start = ns.db.newCharacter and ns.db.newCharacter[key]
+			if start == nil then
+				start = value
+			end
+			ns.charDB[key] = start
+		end
+	end
 end
 --@debug@
 LoadSaved = ns.Timed("saved load", LoadSaved)
@@ -78,7 +102,7 @@ function ns.InitSettings()
 	for _, mode in ipairs({ ns.LURE_NEVER, ns.LURE_NEEDED, ns.LURE_ALWAYS }) do
 		table.insert(lureModes, { value = mode, label = ns.LURE_MODES[mode], description = ns.LURE_MODE_TEXT[mode] })
 	end
-	toolkit:BuildOptions(module, ns.db, {
+	toolkit:BuildOptions(module, ns.charDB, {
 		{ heading = FISHING, place = "features", rows = {
 			{ kind = "choice", key = "lureMode", label = L["Use Lures"], default = DEFAULTS.lureMode, values = lureModes,
 				tooltip = L["Choose when your fishing key puts a lure on your fishing pole."],

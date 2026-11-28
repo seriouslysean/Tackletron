@@ -283,7 +283,7 @@ local function Announce()
 	local better = lure and ns.FishingState(skill + ns.LureBonus(lure))
 	local helps = better and state and RANK[better] > RANK[state]
 	ns.toolkit:Trace(ns.module, "zone alert", "map", zone, "skill", skill, "state", state, "lure", helps and lure or nil)
-	if state == "easy" or not ns.db.chatAlerts then
+	if state == "easy" or not ns.charDB.chatAlerts then
 		return
 	end
 	local voice = ns.voice.zone

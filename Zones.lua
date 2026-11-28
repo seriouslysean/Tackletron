@@ -249,6 +249,17 @@ function ns.FishingState(skill)
 	return state
 end
 
+-- Fishing's rank spells, steps 1 to 4: SpellEffect rows with Effect 118 (SKILL_STEP) and skill line 356
+-- (wago.tools, build 71091). The rank's name (Journeyman) is the spell's subtext, in the player's language.
+local RANK_SPELLS = { 7620, 7731, 7732, 18248 }
+local function RankName()
+	for step = #RANK_SPELLS, 1, -1 do
+		if C_SpellBook.IsSpellKnown(RANK_SPELLS[step], Enum.SpellBookSpellBank.Player) then
+			return C_Spell.GetSpellSubtext(RANK_SPELLS[step])
+		end
+	end
+end
+
 -- With the pole on in a zone, once per zone each login, one line says how its fish fare, and whether the
 -- best lure in the bags would help. Easy water is not worth a line.
 local told = {}
@@ -279,9 +290,9 @@ local function Announce()
 	if not state then
 		ns.toolkit:Say(ns.module, voice.unknown, name)
 	elseif helps then
-		ns.toolkit:Say(ns.module, voice[state .. "Lure"], name, ns.toolkit.ItemText(lure))
+		ns.toolkit:Say(ns.module, voice[state .. "Lure"], name, RankName(), ns.toolkit.ItemText(lure))
 	else
-		ns.toolkit:Say(ns.module, voice[state], name)
+		ns.toolkit:Say(ns.module, voice[state], name, RankName())
 	end
 end
 ns.AnnounceZone = Announce

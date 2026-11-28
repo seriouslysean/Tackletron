@@ -21,13 +21,14 @@ ns.voice = {
 	-- The first time the pad's Interact button fishes, said once: a pad shows no tutorial tips.
 	padKey = { noise = L["clicks into place"], report = L["Interact linkage online! Engaging Fishing when nothing else is in reach!"] },
 	-- The pole on in a new zone: its fish against the player's skill, and the best lure in the bags when it
-	-- would help. The zone's name, then the lure's.
+	-- would help. The zone's name, the player's own Fishing rank name, then the lure's.
 	zone = {
-		possible = { noise = L["pings twice"], report = L["Sensors online! Aquatic anomaly detected in %s!"] },
-		possibleLure = { noise = L["pings twice"], report = L["Sensors online! Aquatic anomaly detected in %s! Countermeasure available, recommending %s!"] },
-		impossible = { noise = L["pings twice"], report = L["Sensors online! Crafty fish detected in %s!"] },
+		possible = { noise = L["pings twice"], report = L["Sensors online! Aquatic anomaly detected in %s! %s angling skill insufficient! Some fish will snap the line and escape!"] },
+		possibleLure = { noise = L["pings twice"],
+			report = L["Sensors online! Aquatic anomaly detected in %s! %s angling skill insufficient! Some fish will snap the line and escape! Countermeasure available, recommending %s!"] },
+		impossible = { noise = L["pings twice"], report = L["Sensors online! Crafty fish detected in %s! %s angling skill insufficient!"] },
 		impossibleLure = { noise = L["pings twice"],
-			report = L["Sensors online! Crafty fish detected in %s! Countermeasure available, recommending %s!"] },
+			report = L["Sensors online! Crafty fish detected in %s! %s angling skill insufficient! Countermeasure available, recommending %s!"] },
 		unknown = { noise = L["pings twice"], report = L["Sensors online! No readings for %s!"] },
 	},
 	-- The first time other sounds are lowered, said once.

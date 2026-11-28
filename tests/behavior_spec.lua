@@ -424,10 +424,17 @@ do
 	ns.lureSquare.scripts.PostClick(ns.lureSquare, "RightButton")
 	check("right-click again: when fish get away, corner marks without lights",
 		ns.db.lureMode == ns.LURE_NEEDED and ns.lureSquare.autoMarks == true and ns.lureSquare.autoOn == false)
+	-- Logging in with the row shown sent 134 of these in one frame, each a full refresh: a 42 ms frame (Deck, 2026-11-28).
+	local refreshes, refresh = 0, ns.RefreshButton
+	ns.RefreshButton = function() refreshes = refreshes + 1; refresh() end
+	for _ = 1, 134 do Fire("UNIT_INVENTORY_CHANGED", "player") end
+	FlushFrame()
+	ns.RefreshButton = refresh
+	check("a burst of inventory changes in one frame: one refresh", refreshes == 1)
 	state.lureOn = true
-	Fire("UNIT_INVENTORY_CHANGED", "player")
+	Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
 	state.lureOn = false
-	Fire("UNIT_INVENTORY_CHANGED", "player")
+	Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
 	_, macro = Press("G")
 	check("lure worn off, no fish got away since: the key casts and nothing is highlighted",
 		macro == "/cast Fishing" and not ns.lureSquare.highlighted)
@@ -599,17 +606,17 @@ do
 	check("a lure in the bags: its square shows, and a click puts it on the pole",
 		ns.lureSquare.shown and ns.lureSquare.item == 6529 and ns.lureSquare.attributes.macrotext == "/use item:6529\n/use 16")
 	state.bags[0][2] = nil
-	Fire("BAG_UPDATE_DELAYED")
+	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
 	state.lureOn = true
-	Fire("UNIT_INVENTORY_CHANGED", "player")
-	Fire("BAG_UPDATE_DELAYED")
+	Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
+	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
 	check("the last lure went on the pole: a square stays with the enchantment's own icon, dimmed at 0, using nothing, so the time left shows",
 		ns.lureSquare.shown and rawget(ns.lureSquare, "item") == nil and ns.lureSquare.Count.text == 0
 			and ns.lureSquare.icon.texture == 136243
 			and ns.lureSquare.icon.shade == 0.4 and ns.lureSquare.attributes.macrotext == "")
 	state.lureOn = false
-	Fire("UNIT_INVENTORY_CHANGED", "player")
-	Fire("BAG_UPDATE_DELAYED")
+	Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
+	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
 end
 
 -- The food square: the best Fishing food the character can eat; plain food doesn't count.
@@ -617,15 +624,15 @@ do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	EquipPole()
 	state.bags[0][3], state.bags[0][4] = 4540, 4594 -- Tough Hunk of Bread, Rockscale Cod (level 25)
-	Fire("BAG_UPDATE_DELAYED")
+	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
 	check("Fishing food above the character's level: no food square", not ns.foodSquare.shown)
 	state.bags[0][3] = 4593 -- Bristle Whisker Catfish (level 15)
-	Fire("BAG_UPDATE_DELAYED")
+	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
 	check("Fishing food in the bags: its square shows left of the lure's, and a click eats it",
 		ns.foodSquare.shown and ns.foodSquare.item == 4593 and ns.foodSquare.attributes.macrotext == "/use item:4593"
 			and ns.foodSquare.point[2] == ns.lureSquare)
 	state.bags[0][2] = nil
-	Fire("BAG_UPDATE_DELAYED")
+	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
 end
 
 -- A lure on the pole and Well Fed show as the time left on their squares.
@@ -633,10 +640,10 @@ do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	EquipPole()
 	state.lureOn = true
-	Fire("UNIT_INVENTORY_CHANGED", "player")
+	Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
 	check("lure on the pole: its square counts down ten minutes", ns.lureSquare.cooldown.duration == 600)
 	state.now, state.lureMs = 1300, 300000
-	Fire("UNIT_INVENTORY_CHANGED", "player")
+	Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
 	check("five minutes later: the same sweep, not a new one",
 		ns.lureSquare.cooldown.start == 1000 and ns.lureSquare.cooldown.duration == 600)
 	state.fed = { duration = 900, expirationTime = 2100 }
@@ -644,7 +651,7 @@ do
 	check("Well Fed: the food square counts down from when it began",
 		ns.foodSquare.cooldown.start == 1200 and ns.foodSquare.cooldown.duration == 900)
 	state.lureOn, state.fed = false, nil
-	Fire("UNIT_INVENTORY_CHANGED", "player")
+	Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
 	Fire("UNIT_AURA", "player")
 end
 

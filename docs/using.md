@@ -22,4 +22,7 @@ Prefer your own key? Bind one under Settings → AddOns → Jig Boltgrip's Toolk
 
 ## Reporting a problem
 
-Tackletron keeps a log while you play: what it did, your Fishing skill, the zones you fished and Lua errors, without your characters' names. It is in `WTF/Account/<account>/SavedVariables/Tackletron.lua` in the game's folder, written when you log out or reload. Attach it to an issue at https://github.com/seriouslysean/Tackletron/issues.
+Tackletron logs data while you play that can be sent with any bug reports to help fix any issues: what it did, your Fishing skill, the zones you fished and Lua errors. It is in `WTF\Account\<account>\SavedVariables\Tackletron.lua`, in the game's Forever folder, written when you log out or reload. It names no character.
+
+- A friend testing a beta: send the file to whoever gave you the addon, on Discord or by text.
+- Everyone else: attach it to an [issue](https://github.com/seriouslysean/Tackletron/issues).

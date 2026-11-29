@@ -7,6 +7,7 @@ One key to fish. Press it to cast. Press it again when the bobber splashes to ho
 - Small squares beside the button show the best lure and the best Fishing food in your bags; click one to use it.
 - While your pole is equipped, music, ambience and dialog play quieter so you hear the splash. Turn off "Lower Other Sounds" in the options.
 - Pulled into a fight with your pole out? Your weapons go back on by themselves; if they can't, the next press puts them back. Both are options.
+- Done fishing? Click the red arrow beside the button, or on a controller hold B (your Back button) for half a second, and your weapons go back on. Mounting up does it too.
 - Pressing early does nothing, so you never talk to an NPC or pull a mob by accident.
 
 ## Setup

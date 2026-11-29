@@ -153,12 +153,75 @@ close:SetScript("PreClick", function(self)
 end)
 -- With no weapons remembered (the pole was already on), the arrow just hides the button until the pole
 -- comes off.
+local function Dismiss()
+	ns.dismissed = true
+	ns.RefreshButton()
+end
 close:SetScript("PostClick", function()
 	if not ns.WeaponsMacro() then
-		ns.dismissed = true
-		ns.RefreshButton()
+		Dismiss()
 	end
 end)
+
+-- A pad can't reach the arrow, so holding Back does its work; Blizzard acts on the press itself, so a tap stays theirs and
+-- a hold has brought the line in. Read each frame, as ClassActionFlyout.lua does, since taking the button's events would
+-- block that press. Out of combat only, as the swap is no secure click. The time is Blizzard's own (PVPHelper.lua).
+local HOLD_TIME = 0.5
+local hold = CreateFrame("Frame", nil, close, "InputIconTextureFrameTemplate")
+hold:SetPoint("CENTER", close, "BOTTOM")
+hold:SetIsHoldAction(true)
+hold:Hide()
+ns.holdIcon = hold
+local holdKey, heldFor
+-- A press that closes a menu is the menu's, and the menu is already gone when this reads it, so a press counts only
+-- when no menu was open the frame before.
+local wasDown, wasMenu = true, true
+
+local function EndHold()
+	if heldFor then
+		heldFor = nil
+		hold:EndHold()
+	end
+end
+
+local function WatchHold(_, elapsed)
+	local down, menu = IsKeyDown(holdKey), ns.GamepadMenuOpen()
+	local pressed = down and not wasDown and not wasMenu
+	wasDown, wasMenu = down, menu
+	if not down or menu or InCombatLockdown() or ns.BarTriggerHeld() then
+		EndHold()
+	elseif pressed then
+		heldFor = 0
+		hold:BeginHold(HOLD_TIME)
+	elseif heldFor then
+		heldFor = heldFor + elapsed
+		if heldFor >= HOLD_TIME then
+			EndHold()
+			if ns.WeaponsMacro() then
+				ns.EquipWeapons("hold")
+			else
+				Dismiss()
+			end
+		end
+	end
+end
+--@debug@
+WatchHold = ns.Timed("hold", WatchHold)
+--@end-debug@
+hold:SetScript("OnUpdate", WatchHold)
+hold:SetScript("OnHide", function()
+	EndHold()
+	wasDown, wasMenu = true, true
+end)
+
+local function UpdateHold()
+	local key = ns.BackKey()
+	if key and key ~= holdKey then
+		hold:SetInputKey(key)
+	end
+	holdKey = key or holdKey
+	hold:SetShown(key ~= nil)
+end
 
 -- Dimmed as an action button shows what can't be used (ActionButton.lua, 0.4).
 local UNUSABLE_SHADE = 0.4
@@ -343,6 +406,7 @@ function ns.RefreshButton()
 	lureSquare.AutoCastOverlay:SetShown(ns.charDB.lureMode ~= ns.LURE_NEVER)
 	lureSquare.AutoCastOverlay:ShowAutoCastEnabled(ns.charDB.lureMode == ns.LURE_ALWAYS)
 	button.HotKey:SetText(KeyText(ns.fishingKey))
+	UpdateHold()
 	UpdateActive()
 	UpdateCombatLine()
 	if InCombatLockdown() then

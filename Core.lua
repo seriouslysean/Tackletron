@@ -221,13 +221,13 @@ end
 -- In controller mode the borrowed key is the pad's Interact button (gamepad bar slot 5), not its
 -- chords; not while a gamepad menu holds the face buttons, nor beside ConsolePort, which owns them.
 local GAMEPAD_BINDINGS = Enum.BindingContext and Enum.BindingContext.GamepadModeInGameCore
-local function GamepadMenuOpen()
+function ns.GamepadMenuOpen()
 	local stack = GamepadSharedUtility and GamepadSharedUtility.InputBindingManager
 	return stack ~= nil and not stack:IsOnlyCoreBindingSetActive()
 end
 
 -- A held bar trigger makes the same button that bar's slot 5, chosen in the gamepad bars' own code.
-local function BarTriggerHeld()
+function ns.BarTriggerHeld()
 	return GamepadMode ~= nil and (GamepadMode.IsLeftModifierDown() or GamepadMode.IsRightModifierDown())
 end
 
@@ -254,17 +254,33 @@ local function InteractBusy()
 	return false
 end
 
+local function Unchorded(...)
+	local keys = {}
+	for _, key in ipairs({ ... }) do
+		if not key:find("-", 1, true) then
+			table.insert(keys, key)
+		end
+	end
+	return keys
+end
+
+-- The pad's Back button (gamepad bar slot 7), nil off a pad and beside ConsolePort, which owns the buttons.
+function ns.BackKey()
+	if not IsGamepadUI() or C_AddOns.IsAddOnLoaded("ConsolePort") then
+		return nil
+	end
+	return Unchorded(GetBindingKey("GAMEPADACTIONBUTTON7", false, GAMEPAD_BINDINGS))[1]
+end
+
 -- The keys that press Interact, without their chords: the pad's Interact button in controller mode.
 -- Forever binds no key to Interact, so a keyboard without one fishes with F.
 local DEFAULT_KEY = "F"
 local function InteractKeys()
-	local keys = {}
-	local found = IsGamepadUI() and { GetBindingKey("GAMEPADACTIONBUTTON5", false, GAMEPAD_BINDINGS) }
-		or { GetBindingKey("INTERACTTARGET") }
-	for _, key in ipairs(found) do
-		if not key:find("-", 1, true) then
-			table.insert(keys, key)
-		end
+	local keys
+	if IsGamepadUI() then
+		keys = Unchorded(GetBindingKey("GAMEPADACTIONBUTTON5", false, GAMEPAD_BINDINGS))
+	else
+		keys = Unchorded(GetBindingKey("INTERACTTARGET"))
 	end
 	if #keys == 0 and not IsGamepadUI() then
 		return { DEFAULT_KEY }, false
@@ -287,7 +303,7 @@ local function FishingKeys()
 	end
 	local keys, isInteract = InteractKeys()
 	interactBusy = InteractBusy()
-	local taken = (isInteract and interactBusy) or (IsGamepadUI() and (GamepadMenuOpen() or BarTriggerHeld()))
+	local taken = (isInteract and interactBusy) or (IsGamepadUI() and (ns.GamepadMenuOpen() or ns.BarTriggerHeld()))
 	return own, taken and {} or keys, keys
 end
 
@@ -303,7 +319,7 @@ local function ApplyBindings()
 	-- Which keys fish and why, written when that changes; built only while the log is taking lines.
 	if ns.toolkit:IsLogging(ns.module) then
 		local facts = { "own", table.concat(own, ","), "fishing", table.concat(borrowed, ","), "fight",
-			table.concat(combat, ","), "interact_busy", interactBusy, "trigger", BarTriggerHeld(), "menu", GamepadMenuOpen() }
+			table.concat(combat, ","), "interact_busy", interactBusy, "trigger", ns.BarTriggerHeld(), "menu", ns.GamepadMenuOpen() }
 		local state = table.concat({ tostringall(unpack(facts, 1, 12)) }, " ")
 		if state ~= lastKeys then
 			lastKeys = state

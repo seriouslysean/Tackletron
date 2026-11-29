@@ -1152,6 +1152,34 @@ do
 end
 
 do
+	-- A tap of Back, or one that closed a menu, must never take the pole off; only a held press does.
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	state.gamepad = true
+	state.padBindings = { PAD2 = "GAMEPADACTIONBUTTON7" }
+	local down, swaps = false, 0
+	IsKeyDown = function(key) return key == "PAD2" and down end
+	EquipPole()
+	ns.RefreshButton()
+	ns.EquipWeapons = function() swaps = swaps + 1 end
+	local function Frames(seconds)
+		for _ = 1, seconds * 10 do ns.holdIcon.scripts.OnUpdate(ns.holdIcon, 0.1) end
+	end
+	Frames(0.2)
+	down = true; Frames(0.3); down = false; Frames(1)
+	check("a tap of Back keeps the pole on", swaps == 0)
+	state.padMenu = true; Frames(0.2)
+	down, state.padMenu = true, false; Frames(1); down = false; Frames(0.2)
+	check("the press that closed a menu keeps the pole on however long it is held", swaps == 0)
+	state.combat = true
+	down = true; Frames(1); down = false; Frames(0.2)
+	state.combat = false
+	check("holding Back in combat does nothing", swaps == 0)
+	down = true; Frames(1)
+	check("holding Back puts the weapons back once", swaps == 1)
+	state.gamepad, state.padBindings = nil, nil
+end
+
+do
 	-- On a pad the fishing button showed "3", the game's short name for PAD3, not the button's picture.
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	state.gamepad = true

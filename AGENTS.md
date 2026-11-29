@@ -44,7 +44,7 @@ A module of Jig Boltgrip's Toolkit. Every module follows the toolkit's shared [s
 | `UI.lua` | While a pole is equipped: the key's button above the cast bar (Fishing's icon, key text), squares for the best lure (highlighted when one is needed) and the best Fishing food in the bags, leave arrow beside it puts weapons back |
 | `Sound.lua` | Music, ambience and dialog lowered while a pole is equipped (temporary CVars) |
 | `Settings.lua` | Saved options; options page: Blizzard's key binding row (the one key setting), Quieter while fishing, commands |
-| `Troubleshooting.lua` | `/tackletron status` (every build); the working-build log, probe and taint |
+| `Troubleshooting.lua` | The log: the state line and the lines a tester build keeps; the working-build status, probe and taint commands |
 | `Libs/JigBoltgripToolkit` | Shared toolkit page, commands, help and copy window |
 
 ## Docs

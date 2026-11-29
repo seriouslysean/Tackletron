@@ -1,12 +1,27 @@
 -- GPL-3.0 with additional terms under section 7: README.md, "License".
 
--- Troubleshooting. The status command ships in every build, so a player's report carries the key, lure,
--- sound and cast values (toolkit docs/standards.md, "Commands"). The debug block also runs in every beta and
--- release, whose log keeps only listed lines (toolkit docs/standards.md, "Tester build").
+-- Troubleshooting: the log, timings and commands. The debug block is kept in every beta and release, whose log
+-- keeps only listed lines and which has none of these commands (toolkit docs/standards.md, "Tester build").
 local addonName, ns = ...
 local L = ns.L
 
 local toolkit = ns.toolkit
+
+--@debug@
+-- What a report needs of Tackletron: the kit writes it as one state line (toolkit docs/standards.md, "Tester build").
+ns.module.state = function()
+	local skill = ns.FishingSkillInfo()
+	local _, step = ns.NextStep()
+	return "key", table.concat({ GetBindingKey(ns.BINDING) }, ","), "fishing_key", ns.fishingKey, "pole", ns.PoleEquipped(),
+		"lure", ns.LureOn(), "lure_wanted", ns.ZoneNeedsLure(), "next", step, "line_out", ns.IsHooking(),
+		"bobber", ns.BobberTargeted(), "sound_lowered", ns.SoundLowered(), "casts", ns.casts.total,
+		"casts_far", ns.casts.outOfRange, "skill", skill and skill.rank, "mod", skill and skill.modifier
+end
+ns.module.stateCVars = { "SoftTargetInteract", "SoftTargetInteractRange", "SoftTargetInteractArc", "ActionButtonUseKeyDown",
+	"Sound_SFXVolume", "Sound_MusicVolume", "Sound_AmbienceVolume", "Sound_DialogVolume" }
+-- A wrong fishing level is found from these lines with the zone; a weapon left off, from the swap lines.
+ns.module.testerFacts = { place = true }
+ns.module.testerKeep = { catch = true, escape = true, refused = true, ["zone alert"] = true, swap = true, ["swap skipped"] = true }
 
 -- The values that decide whether one key can cast and hook, in a copyable window.
 local function Status()
@@ -26,9 +41,7 @@ local function Status()
 		("Casts this session: %d, bobber never in Interact Key range: %d"):format(ns.casts.total, ns.casts.outOfRange),
 		"Channel: " .. tostring((UnitChannelInfo("player"))),
 	}
-	for _, cvar in ipairs({ "SoftTargetInteract", "SoftTargetInteractRange", "SoftTargetInteractArc",
-		"ActionButtonUseKeyDown", "Sound_SFXVolume", "Sound_MusicVolume", "Sound_AmbienceVolume",
-		"Sound_DialogVolume" }) do
+	for _, cvar in ipairs(ns.module.stateCVars) do
 		table.insert(lines, ("%s: %s (default %s)"):format(cvar, tostring(GetCVar(cvar)),
 			tostring(GetCVarDefault(cvar))))
 	end
@@ -39,7 +52,6 @@ ns.commands = ns.commands or {}
 table.insert(ns.commands, { action = "status", label = L["Fishing Status"], button = L["Show"], description = L["Show your fishing key, cast and sound settings"],
 	troubleshooting = true, run = Status })
 
---@debug@
 -- A checkout also turns on the toolkit's working-build helpers: Lua error popups and a line naming any
 -- action the game blocks (toolkit docs/standards.md, "Working build helpers").
 toolkit:Time(ns.module, "load files", ns.loadStarted)
@@ -109,12 +121,11 @@ table.insert(ns.commands, { action = "probe", label = L["Fishing Food and Lure D
 -- on|off and /boltgrip log [all|clear], for every toolkit addon at once. While watching, each fishing moment is written with what it was decided
 -- from: zone and subzone, effective skill, lure, pole, combat.
 
--- Where each fishing moment happened, as the log's pairs.
-local function Place()
-	local zone = C_Map.GetBestMapForUnit("player")
+-- What each fishing moment was decided from, as the log's pairs.
+local function Facts()
 	local info = ns.FishingSkillInfo()
-	return { "map", zone, "area", ns.AreaID(zone), "skill", info and info.rank, "mod", info and info.modifier,
-		"temp", info and info.tempPoints, "lure", ns.LureOn(), "pole", ns.PoleEquipped(), "combat", InCombatLockdown() }
+	return "skill", info and info.rank, "mod", info and info.modifier, "temp", info and info.tempPoints, "lure", ns.LureOn(),
+		"pole", ns.PoleEquipped(), "combat", InCombatLockdown(), toolkit:Place(ns.module)
 end
 
 -- The controller facts that decide whether the pad's X can be borrowed, written to the log so they need
@@ -144,32 +155,32 @@ end
 local handlers = {
 	UNIT_SPELLCAST_CHANNEL_START = function(unit)
 		if unit == "player" then
-			toolkit:Trace(ns.module, "line out", unpack(Place(), 1, 16))
+			toolkit:Trace(ns.module, "line out", Facts())
 		end
 	end,
 	UNIT_SPELLCAST_CHANNEL_STOP = function(unit)
 		if unit == "player" then
-			toolkit:Trace(ns.module, "line in", unpack(Place(), 1, 16))
+			toolkit:Trace(ns.module, "line in", Facts())
 		end
 	end,
 	LOOT_OPENED = function()
-		toolkit:Trace(ns.module, "loot", "fishing", IsFishingLoot and IsFishingLoot(), unpack(Place(), 1, 16))
+		toolkit:Trace(ns.module, "loot", "fishing", IsFishingLoot and IsFishingLoot(), Facts())
 	end,
 	UI_ERROR_MESSAGE = function(id, message)
-		toolkit:Trace(ns.module, "ui error", "id", id, "message", message, unpack(Place(), 1, 16))
+		toolkit:Trace(ns.module, "ui error", "id", id, "message", message, Facts())
 	end,
 	UI_INFO_MESSAGE = function(id, message)
-		toolkit:Trace(ns.module, "ui info", "id", id, "message", message, unpack(Place(), 1, 16))
+		toolkit:Trace(ns.module, "ui info", "id", id, "message", message, Facts())
 	end,
 	PLAYER_REGEN_DISABLED = function()
-		toolkit:Trace(ns.module, "combat start", unpack(Place(), 1, 16))
+		toolkit:Trace(ns.module, "combat start", Facts())
 	end,
 	PLAYER_REGEN_ENABLED = function()
-		toolkit:Trace(ns.module, "combat end", unpack(Place(), 1, 16))
+		toolkit:Trace(ns.module, "combat end", Facts())
 	end,
 	PLAYER_EQUIPMENT_CHANGED = function(slot)
 		if slot == INVSLOT_MAINHAND then
-			toolkit:Trace(ns.module, "main hand", "id", (GetInventoryItemID("player", INVSLOT_MAINHAND)), unpack(Place(), 1, 16))
+			toolkit:Trace(ns.module, "main hand", "id", (GetInventoryItemID("player", INVSLOT_MAINHAND)), Facts())
 			-- A frame later, once Tackletron has set or removed its own values for the new hand.
 			RunNextFrame(LogPad)
 		end

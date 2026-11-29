@@ -321,12 +321,13 @@ end }
 UnitLevel = function() return state.level or 20 end
 UnitClass, UnitRace = function() return "Warrior", "WARRIOR", 1 end, function() return "Gnome", "Gnome", 7 end
 GetProfessions, GetProfessionInfo = function() end, function() end
+IsInInstance = function() return false end
 IsMounted = function() return state.mounted or false end
 GetTime = function() return state.now or 1000 end
 C_UnitAuras = { GetPlayerAuraBySpellID = function(id) return id == 1249521 and state.fed or nil end }
 CooldownFrame_Set = function(cooldown, start, duration) cooldown.start, cooldown.duration = start, duration end
 CooldownFrame_Clear = function(cooldown) cooldown.start, cooldown.duration = nil, nil end
-C_Map = { GetAreaInfo = function() return nil end, GetMapInfo = function(id) return { name = "Map " .. tostring(id), mapType = id == 1415 and 2 or 3 } end, GetPlayerMapPosition = function() return state.area and { x = 0.5, y = 0.5 } or nil end, GetBestMapForUnit = function() return state.map end }
+C_Map = { GetAreaInfo = function() return nil end, GetMapInfo = function(id) return { name = "Map " .. tostring(id), mapType = id == 1415 and 2 or 3 } end, GetPlayerMapPosition = function() return state.area and { GetXY = function() return 0.5, 0.5 end } or nil end, GetBestMapForUnit = function() return state.map end }
 
 -- Load the addon as the client does: TOC order, shared namespace.
 local ns = {}
@@ -1125,14 +1126,6 @@ do
 	state.channel = 7620
 	Fire("UNIT_SPELLCAST_CHANNEL_START", "player")
 	check("the first line out: said once, ever", said and state.chat == nil)
-end
-
-do
-	-- A release had no status command, so a player's report carried no key, lure, sound or cast values.
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
-	local actions = {}
-	for _, command in ipairs(ns.commands) do actions[command.action] = true end
-	check("status ships in every build", actions.status == true)
 end
 
 do

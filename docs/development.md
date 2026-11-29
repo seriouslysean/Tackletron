@@ -13,10 +13,10 @@ See `AGENTS.md`. The offline specs (`tests/behavior_spec.lua`, run by `scripts/c
 Each also works as `/boltgrip tackletron <command>`.
 
 - `/tackletron` opens the options.
-- `/tackletron status`, in every build, shows the key, pole, lure, next press, CVars and the cast counter in a window to copy from.
 
 Working builds only, also as buttons in the Working Build section at the end of Tackletron's options page:
 
+- `/tackletron status` shows the key, pole, lure, next press, CVars and the cast counter in a window to copy from. A beta or release writes the same facts in its log's state line instead.
 - `/tackletron probe` (temporary) lists what the client reports for each usable consumable in the bags. See [data.md](data.md).
 
 ## Working build

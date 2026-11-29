@@ -2,7 +2,7 @@
 
 -- Shared home for Jig Boltgrip's Toolkit modules. Each module embeds this file; LibStub keeps the newest.
 -- One Settings category for the toolkit, one subcategory per installed module.
-local MAJOR, MINOR = "JigBoltgripToolkit-1.0", 98
+local MAJOR, MINOR = "JigBoltgripToolkit-1.0", 105
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then
 	return
@@ -25,7 +25,7 @@ do
 		"Opens every module's working log in the copy window.", "Once-Only Lines", "Clears every module's once-only lines and tips, so each shows again.",
 		"Links", "Copy link", "Website", "CurseForge", "Find it in Options, then %s, %s, %s.",
 		"Open the options", "Saved data is from a newer version of %s; it was left unchanged.",
-		"Self Found", "Public", "Short range.", "Medium range.", "Long range.", "Solo Self Found", "Close range.",
+		"Self Found", "Public", "Short range.", "Medium range.", "Long range.", "Solo Self Found", "Close range.", "Share My Finds",
 		"Also tracks what your party, guild and friends find.", "Boltgrip's %s %s.",
 	}) do
 		english[text] = true
@@ -474,6 +474,7 @@ function lib:LogBlamed(line, stack, gameAddon, extra)
 			local folder = part:match("AddOns[/\\]([^/\\]+)")
 			if folder and self.logs[folder] then self:Log(log.module, lib.Scrub(part)) end
 		end
+		self:LogState(log.module)
 		return
 	end
 	self:Debug(("%s%s"):format(line, tag))
@@ -481,6 +482,7 @@ function lib:LogBlamed(line, stack, gameAddon, extra)
 	self:Log(log.module, line .. tag)
 	if stack then self:Log(log.module, stack) end
 	for _, more in ipairs(extra or {}) do self:Log(log.module, more) end
+	self:LogState(log.module)
 end
 
 -- Methods, so a newer copy's handler replaces an older copy's on the one listener.
@@ -590,7 +592,13 @@ lib.logOrder = lib.logOrder or {} -- addon names in the order their logs started
 -- A tester build, handed to players by hand, is stamped in the copy's TOC (docs/standards.md, "Tester build"). Its log keeps
 -- only what is listed here, by the share, and by the module (module.testerKeep), and is capped lower.
 local TESTER_LINES, TESTER_TRIM = 4000, 500
-local TESTER_KEEP = { input = true, ["handler error"] = true }
+local TESTER_KEEP = { input = true, ["handler error"] = true, state = true }
+
+-- A fact a tester build's log takes only when the module asks for it (module.testerFacts): "place", the map and area on the
+-- session and zone lines; "position", the spot on the module's own lines (docs/standards.md, "Tester build").
+local function Fact(module, name)
+	return module.testerFacts ~= nil and module.testerFacts[name] == true
+end
 
 function lib.IsTester(module)
 	return C_AddOns.GetAddOnMetadata(module.addon, "X-Toolkit-Build") == "tester"
@@ -598,7 +606,8 @@ end
 
 local function Kept(log, event)
 	if not log.tester then return true end
-	return TESTER_KEEP[event] or event:sub(1, 6) == "share " or (log.module.testerKeep and log.module.testerKeep[event]) or false
+	return TESTER_KEEP[event] or event:sub(1, 6) == "share " or (event == "zone" and Fact(log.module, "place"))
+		or (log.module.testerKeep and log.module.testerKeep[event]) or false
 end
 
 -- This character's number on the account. The number is kept in the character's own saved table and the account's keeps
@@ -702,6 +711,51 @@ local CONTEXT_EVENTS = {
 	SCREENSHOT_SUCCEEDED = function() return "screenshot", "file", "WoWScrnShot_" .. date("%m%d%y_%H%M%S") end,
 }
 
+-- The zone for a session or watch line: always in a working build, in a tester build only for a module that takes the place.
+local function LinePlace(log)
+	if log.tester and not Fact(log.module, "place") then return end
+	return ZoneLine()
+end
+
+-- Where the player stands, as pairs for a module's own line, so every module says it one way. A working build gives the
+-- map and the spot; a tester build gives each only to a module that takes it (module.testerFacts).
+function lib:Place(module)
+	local tester = lib.IsTester(module)
+	local pairsList = {}
+	local mapID = (not tester or Fact(module, "place")) and C_Map.GetBestMapForUnit("player") or nil
+	if mapID then
+		pairsList[#pairsList + 1], pairsList[#pairsList + 2] = "map", mapID
+		local position = (not tester or Fact(module, "position")) and C_Map.GetPlayerMapPosition(mapID, "player")
+		if position then pairsList[#pairsList + 1], pairsList[#pairsList + 2] = "pos", ("%.3f,%.3f"):format(position:GetXY()) end
+	end
+	pairsList[#pairsList + 1], pairsList[#pairsList + 2] = "instance", (IsInInstance()) and true or false
+	return unpack(pairsList)
+end
+
+-- The module's own state as one line: what module.state() returns as pairs, then each game setting named in
+-- module.stateCVars. Written when the world loads and after a fault, and only when it differs from the last one written.
+function lib:LogState(module)
+	local log = self.logs[module.addon]
+	if not (log and log.watching and (module.state or module.stateCVars)) then return end
+	-- Counted, not measured with #: a nil among the module's values would shift every pair after it.
+	local function Collect(...)
+		local count, pairsList = select("#", ...), { ... }
+		for _, cvar in ipairs(module.stateCVars or {}) do
+			pairsList[count + 1], pairsList[count + 2] = cvar:lower(), tostring(C_CVar.GetCVar(cvar))
+			count = count + 2
+		end
+		return lib.LogLine("state", unpack(pairsList, 1, count))
+	end
+	local ok, line = pcall(function()
+		if module.state then return Collect(module.state()) end
+		return Collect()
+	end)
+	if not ok then line = lib.LogLine("handler error", "event", "state", "message", line) end
+	if line == log.state then return end
+	log.state = line
+	self:Log(module, line)
+end
+
 local function UpdateWatchEvents()
 	local frame = lib.watchFrame
 	if not frame then
@@ -711,6 +765,9 @@ local function UpdateWatchEvents()
 			if CONTEXT_EVENTS[event] then
 				lib:LogAll(CONTEXT_EVENTS[event](...))
 			end
+			if event == "PLAYER_ENTERING_WORLD" then
+				for _, addon in ipairs(lib.logOrder) do lib:LogState(lib.logs[addon].module) end
+			end
 			for _, addon in ipairs(lib.logOrder) do
 				local log = lib.logs[addon]
 				local handler = log.watching and log.handlers[event]
@@ -719,6 +776,7 @@ local function UpdateWatchEvents()
 					if not ok then
 						local line = lib.LogLine("handler error", "event", event, "message", problem)
 						lib:Log(log.module, line)
+						lib:LogState(log.module)
 						lib:Debug(lib.LogLine("handler error", "event", event, "message", problem, "module", log.module.title))
 					end
 				end
@@ -736,6 +794,7 @@ local function UpdateWatchEvents()
 	end
 	if any then
 		for event in pairs(CONTEXT_EVENTS) do frame:RegisterEvent(event) end
+		frame:RegisterEvent("PLAYER_ENTERING_WORLD")
 	end
 end
 
@@ -858,7 +917,7 @@ function lib:StartLog(module, saved, handlers)
 	self:Log(module, date("%Y-%m-%d %H:%M:%S ") .. lib.LogLine("session", "client", version, "build", build,
 		"addon", C_AddOns.GetAddOnMetadata(module.addon, "Version") or "?", "character", self:CharacterLabel(log),
 		"level", level, "class", class, "race", race, "skills", skills ~= "" and skills or nil,
-		unpack(tester and { "build_kind", "tester" } or { ZoneLine() })), true)
+		"build_kind", tester and "tester" or "working", LinePlace(log)), true)
 	self:Log(module, DeviceLine())
 	-- Read before the login's work: after a reload it still holds the session before, logout included.
 	local cpu = ProfilerLine(module.addon)
@@ -1013,7 +1072,7 @@ function lib:SetWatch(module, on, quiet)
 	if not log then return end
 	if on and not log.saved.watch then
 		self:StartRun(module, true)
-		self:Log(module, date("%Y-%m-%d %H:%M:%S ") .. lib.LogLine("watch on", unpack(log.tester and {} or { ZoneLine() })), true)
+		self:Log(module, date("%Y-%m-%d %H:%M:%S ") .. lib.LogLine("watch on", LinePlace(log)), true)
 	end
 	log.watching = on or nil
 	log.saved.watch = on and true or false
@@ -1236,6 +1295,33 @@ function lib:SourceChoices(spec)
 		end
 	end
 	return choices
+end
+
+-- The two rows a module that keeps finds puts first in its sources section: whose finds show (sourceLevel) and whether its
+-- own are sent (shareFinds), under the same keys, defaults and label in every module (docs/standards.md, "Options").
+-- spec: SourceChoices' fields, label ("Track Recipes From"), shareTooltip, shareNote and onChange for the level.
+function lib:SourceRows(module, options, spec)
+	local choices = self:SourceChoices(spec)
+	-- A saved level the module does not offer (Public, while no data ships) becomes the nearest one below it that it does.
+	if type(options.sourceLevel) == "number" then
+		local nearest = choices[1].value
+		for _, choice in ipairs(choices) do
+			if choice.value <= options.sourceLevel then nearest = choice.value end
+		end
+		options.sourceLevel = nearest
+	end
+	local function UpdateShare()
+		local share = self.shares[module.addon]
+		if share then share:Update() end
+	end
+	return { kind = "choice", key = "sourceLevel", label = spec.label, values = choices,
+		default = spec.friends and lib.SOURCE_LEVEL.FRIENDS or lib.SOURCE_LEVEL.SELF,
+		onChange = function()
+			UpdateShare()
+			if spec.onChange then spec.onChange() end
+		end },
+		{ kind = "checkbox", key = "shareFinds", label = L["Share My Finds"], default = true, tooltip = spec.shareTooltip,
+			note = spec.shareNote, onChange = UpdateShare }
 end
 
 -- Greys a row while the checkbox it belongs to is off, the way Blizzard's child rows grey, without
@@ -1515,6 +1601,13 @@ function lib:RegisterCommands(module, name, entries)
 	end
 	name = (name or module.command or module.addon):lower()
 	module.command = name
+	if lib.IsTester(module) then
+		-- Development commands are the developer's own: a tester build has none. What a report needs of a module's
+		-- state is in its log (LogState; docs/standards.md, "Tester build").
+		for index = #entries, 1, -1 do
+			if entries[index].troubleshooting then table.remove(entries, index) end
+		end
+	end
 	local hasHelp, hasOptions = false, false
 	for _, entry in ipairs(entries) do
 		hasHelp = hasHelp or entry.action == "help"
@@ -1677,6 +1770,14 @@ end
 -- -> row, validate(row) -> ok[, reason], merge(rows) -> whether anything changed, sending(), receiving(), and
 -- optionally changed() after a request's rows were merged and prefix, a shorter name when the addon's is too long.
 function lib:NewShare(module, spec)
+	-- With options (a function returning the table SourceRows writes) the rules are the kit's: own finds are sent while
+	-- Share My Finds is on, and friends' are taken at Friends and above.
+	if spec.options then
+		spec.sending = spec.sending or function() return spec.options().shareFinds ~= false end
+		spec.receiving = spec.receiving or function()
+			return (spec.options().sourceLevel or lib.SOURCE_LEVEL.FRIENDS) >= lib.SOURCE_LEVEL.FRIENDS
+		end
+	end
 	assert(type(spec.protocol) == "number" and type(spec.kinds) == "table" and type(spec.wire) == "function"
 		and type(spec.validate) == "function" and type(spec.merge) == "function"
 		and type(spec.sending) == "function" and type(spec.receiving) == "function",

@@ -19,3 +19,7 @@ Prefer your own key? Bind one under Settings → AddOns → Jig Boltgrip's Toolk
 ## Commands
 
 `/tackletron` (or `/boltgrip tackletron`) opens the options. `/tackletron help` lists every command.
+
+## Reporting a problem
+
+Tackletron keeps a log while you play: what it did, your Fishing skill, the zones you fished and Lua errors, without your characters' names. It is in `WTF/Account/<account>/SavedVariables/Tackletron.lua` in the game's folder, written when you log out or reload. Attach it to an issue at https://github.com/seriouslysean/Tackletron/issues.

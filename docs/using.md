@@ -22,7 +22,8 @@ Prefer your own key? Bind one under Settings → AddOns → Jig Boltgrip's Toolk
 
 ## Reporting a problem
 
-Tackletron logs data while you play that can be sent with any bug reports to help fix any issues: what it did, your Fishing skill, the zones you fished and Lua errors. It is in `WTF\Account\<account>\SavedVariables\Tackletron.lua`, in the game's Forever folder, written when you log out or reload. Your characters are numbered in it, not named; the text of a game error can still hold another player's name.
+Tackletron logs data while you play that can be sent with any bug reports to help fix any issues.
 
-- A friend testing a beta: send the file to whoever gave you the addon, on Discord or by text.
-- Everyone else: attach it to an [issue](https://github.com/seriouslysean/Tackletron/issues).
+It's in the WoW folder at `_forever_\WTF\Account\<account>\SavedVariables\Tackletron.lua`.
+
+Attach it to an [issue](https://github.com/seriouslysean/Tackletron/issues).

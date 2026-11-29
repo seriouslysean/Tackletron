@@ -2,7 +2,7 @@
 
 -- Shared home for Jig Boltgrip's Toolkit modules. Each module embeds this file; LibStub keeps the newest.
 -- One Settings category for the toolkit, one subcategory per installed module.
-local MAJOR, MINOR = "JigBoltgripToolkit-1.0", 92
+local MAJOR, MINOR = "JigBoltgripToolkit-1.0", 96
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then
 	return
@@ -25,7 +25,7 @@ do
 		"Opens every module's working log in the copy window.", "Once-Only Lines", "Clears every module's once-only lines and tips, so each shows again.",
 		"Links", "Copy link", "Website", "CurseForge", "Find it in Options, then %s, %s, %s.",
 		"Open the options", "Saved data is from a newer version of %s; it was left unchanged.",
-		"Self Found", "Public", "Short range.", "Medium range.", "Long range.",
+		"Self Found", "Public", "Short range.", "Medium range.", "Long range.", "Solo Self Found", "Close range.",
 		"Also tracks what your party, guild and friends find.", "Boltgrip's %s %s.",
 	}) do
 		english[text] = true
@@ -340,8 +340,10 @@ function lib:LoadSaved(module, globalName, spec)
 			FillDefaults(characterDb, spec.characterDefaults)
 			characterDb.schema = spec.schema
 		end
+		module.saved, module.characterSaved = db, characterDb
 		return db, characterDb
 	end
+	module.saved, module.characterSaved = db, characterDb
 	_G[globalName] = db
 	if characterDb then _G[spec.character] = characterDb end
 	local version = type(db.schema) == "number" and db.schema or (spec.legacy and spec.legacy(db)) or spec.schema
@@ -464,6 +466,16 @@ end
 function lib:LogBlamed(line, stack, gameAddon, extra)
 	local owner, tag = self:BlameFromStack(stack, gameAddon)
 	local log = owner and self.logs[owner]
+	if log and log.tester then
+		-- A tester's log holds our own faults only: nothing from other addons, and only our lines of the stack.
+		if tag:find("owner=unknown", 1, true) or not log.watching then return end
+		self:Log(log.module, lib.Scrub(line) .. tag)
+		for part in tostring(stack or ""):gmatch("[^\n]+") do
+			local folder = part:match("AddOns[/\\]([^/\\]+)")
+			if folder and self.logs[folder] then self:Log(log.module, lib.Scrub(part)) end
+		end
+		return
+	end
 	self:Debug(("%s%s"):format(line, tag))
 	if not (log and log.watching) then return end
 	self:Log(log.module, line .. tag)
@@ -474,7 +486,7 @@ end
 -- Methods, so a newer copy's handler replaces an older copy's on the one listener.
 function lib:OnBlocked(event, addon, action)
 	local line = lib.LogLine("blocked", "event", event, "addon", addon, "call", action)
-	local fields = self:ScanTaint()
+	local fields = lib.fullBuild and self:ScanTaint() or {}
 	local extra = { lib.LogLine("tainted fields", "count", #fields, "capped", #fields >= TAINT_MAX) }
 	for _, field in ipairs(fields) do extra[#extra + 1] = field end
 	self:LogBlamed(line, debugstack(3, 12, 0), addon, extra)
@@ -488,8 +500,12 @@ function lib:OnLuaError(message, stack)
 	self:LogBlamed(lib.LogLine("lua error", "message", message), stack or tostring(message))
 end
 
-function lib:EnableWorkingBuild()
-	ApplyWorkingCVars()
+function lib:EnableWorkingBuild(tester)
+	-- A tester build changes none of the player's settings and watches no d-pad (docs/standards.md, "Tester build").
+	if not tester then
+		lib.fullBuild = true
+		ApplyWorkingCVars()
+	end
 	local first = not self.blockedListener
 	if first then
 		self.blockedListener = CreateFrame("Frame")
@@ -499,7 +515,7 @@ function lib:EnableWorkingBuild()
 	end
 	self.blockedListener:SetScript("OnEvent", function(_, event, addon, action)
 		if event == "CVAR_UPDATE" then
-			if WORKING_CVARS[addon] then ApplyWorkingCVars() end -- another addon reverted one
+			if lib.fullBuild and WORKING_CVARS[addon] then ApplyWorkingCVars() end -- another addon reverted one
 			return
 		end
 		lib:OnBlocked(event, addon, action)
@@ -532,7 +548,13 @@ function lib:EnableWorkingBuild()
 			end)
 		end)
 	end
-	if not first then return end
+	if tester then
+		if first then lib.padHooked = false end
+		return
+	end
+	-- An older copy that made the listener hooked the d-pad too; only a tester build leaves it for a full one.
+	if not (first or lib.padHooked == false) then return end
+	lib.padHooked = true
 	-- Gamepad navigation, one line per d-pad release: where the cursor landed, and whether its state is
 	-- tainted and by which addon (issecurevariable), since tainted state makes it drop the move
 	-- (SmartNavigation.lua, HandleNavigationInput calls EnsureIsSecure first).
@@ -565,12 +587,76 @@ lib.LOG_LINES, lib.LOG_TRIM = LOG_LINES, LOG_TRIM
 lib.logs = lib.logs or {}
 lib.logOrder = lib.logOrder or {} -- addon names in the order their logs started, for /boltgrip log
 
+-- A tester build, handed to players by hand, is stamped in the copy's TOC (docs/standards.md, "Tester build"). Its log keeps
+-- only what is listed here, by the share, and by the module (module.testerKeep), and is capped lower.
+local TESTER_LINES, TESTER_TRIM = 4000, 500
+local TESTER_KEEP = { input = true, ["handler error"] = true }
+
+function lib.IsTester(module)
+	return C_AddOns.GetAddOnMetadata(module.addon, "X-Toolkit-Build") == "tester"
+end
+
+local function Kept(log, event)
+	if not log.tester then return true end
+	return TESTER_KEEP[event] or event:sub(1, 6) == "share " or (log.module.testerKeep and log.module.testerKeep[event]) or false
+end
+
+-- This character's number on the account. The number is kept in the character's own saved table and the account's keeps
+-- only how many were given, so the account's file, the one a player sends, names no character (docs/standards.md, "Tester build").
+function lib:Character(module)
+	local own, account = module.characterSaved, module.saved
+	if not (own and account) then return nil end
+	if not own.character then
+		account.characters = (account.characters or 0) + 1
+		own.character = account.characters
+	end
+	return own.character
+end
+
+-- What a find or a session says of the character in place of who it is: class and race IDs, level, and each
+-- profession's skill line with its rank ("164:210,185:75"), sorted so equal skills read equal.
+function lib.CharacterFacts()
+	local _, _, class = UnitClass("player")
+	local _, _, race = UnitRace("player")
+	local skills = {}
+	for _, index in pairs({ GetProfessions() }) do
+		local _, _, rank, _, _, _, line = GetProfessionInfo(index)
+		if line then skills[#skills + 1] = ("%d:%d"):format(line, rank or 0) end
+	end
+	table.sort(skills)
+	return class, race, UnitLevel("player") or 0, table.concat(skills, ",")
+end
+
+-- The player's own characters as me-1, me-2; other players as peer-1, peer-2, this session only. Real names are not kept.
+function lib:CharacterLabel(log)
+	if not log.tester then return UnitName("player") or "?" end
+	local number = self:Character(log.module)
+	return number and "me-" .. number or "me"
+end
+
+lib.peerLabels = lib.peerLabels or {}
+local function PeerLabel(name)
+	if not lib.peerLabels[name] then
+		local count = 0
+		for _ in pairs(lib.peerLabels) do count = count + 1 end
+		lib.peerLabels[name] = "peer-" .. (count + 1)
+	end
+	return lib.peerLabels[name]
+end
+
+-- The player's own name out of free text, such as an error's message; other names in it cannot be known.
+function lib.Scrub(text)
+	local name = UnitName("player")
+	if not lib.Readable(name) or name == "" then return text end
+	return (text:gsub(name:gsub("%p", "%%%0"), "me"))
+end
+
 -- A paused log takes no shared context.
 function lib:LogAll(event, ...)
 	local line = (select("#", ...) > 0 or IsLogEvent(event)) and lib.LogLine(event, ...) or event
 	for _, addon in ipairs(self.logOrder) do
 		local log = self.logs[addon]
-		if log.watching then self:Log(log.module, line) end
+		if log.watching and Kept(log, event) then self:Log(log.module, line) end
 	end
 end
 
@@ -705,7 +791,7 @@ local function WriteTimings()
 			local version, build = GetBuildInfo()
 			lib:Log(log.module, "")
 			lib:Log(log.module, date("%Y-%m-%d %H:%M:%S ") .. lib.LogLine("perf session", "client", version, "build", build,
-				"character", UnitName("player") or UNKNOWN, "level", UnitLevel("player") or 0), true)
+				"character", lib:CharacterLabel(log), "level", UnitLevel("player") or 0), true)
 			if cpu then lib:Log(log.module, cpu) end
 			if memory then lib:Log(log.module, memory) end
 			for _, line in ipairs(lines) do
@@ -717,7 +803,8 @@ end
 
 -- Starts the module's log once its saved table is loaded; resumes a watch left on.
 function lib:StartLog(module, saved, handlers)
-	self:EnableWorkingBuild()
+	local tester = lib.IsTester(module)
+	self:EnableWorkingBuild(tester)
 	-- Without its saved table a module keeps no log; a working build must not break over it.
 	if type(saved) ~= "table" then
 		self:Debug(lib.LogLine("log off", "module", module.title, "reason", "no_saved_table"))
@@ -729,9 +816,11 @@ function lib:StartLog(module, saved, handlers)
 		self.logs[module.addon] = log
 		self.logOrder[#self.logOrder + 1] = module.addon
 	end
-	log.module, log.saved, log.handlers = module, saved, handlers or {}
-	self:AddWorkingSection(module)
-	if module.workingSection then self:ShowBuilds() end
+	log.module, log.saved, log.handlers, log.tester = module, saved, handlers or {}, tester or nil
+	if not tester then
+		self:AddWorkingSection(module)
+		if module.workingSection then self:ShowBuilds() end
+	end
 	saved.devLog = saved.devLog or {}
 	if not self.logWriter then
 		self.logWriter = CreateFrame("Frame")
@@ -742,10 +831,12 @@ function lib:StartLog(module, saved, handlers)
 	saved.watch = nil
 	-- Session header: one line per load, so each log reads on its own.
 	local version, build = GetBuildInfo()
+	local class, race, level, skills = lib.CharacterFacts()
 	self:Log(module, "")
 	self:Log(module, date("%Y-%m-%d %H:%M:%S ") .. lib.LogLine("session", "client", version, "build", build,
-		"addon", C_AddOns.GetAddOnMetadata(module.addon, "Version") or "?", "character", UnitName("player") or "?",
-		"level", UnitLevel("player") or 0, ZoneLine()), true)
+		"addon", C_AddOns.GetAddOnMetadata(module.addon, "Version") or "?", "character", self:CharacterLabel(log),
+		"level", level, "class", class, "race", race, "skills", skills ~= "" and skills or nil,
+		unpack(tester and { "build_kind", "tester" } or { ZoneLine() })), true)
 	self:Log(module, DeviceLine())
 	-- Read before the login's work: after a reload it still holds the session before, logout included.
 	local cpu = ProfilerLine(module.addon)
@@ -760,7 +851,7 @@ end
 -- arguments the line is built only while logging, so a call costs nothing otherwise.
 function lib:Trace(module, event, ...)
 	local log = self.logs[module.addon]
-	if not (log and log.watching) then return end
+	if not (log and log.watching and Kept(log, event)) then return end
 	if IsLogEvent(event) and select("#", ...) % 2 == 0 then
 		self:Log(module, lib.LogLine(event, ...))
 	else -- a copy older than MINOR 83 passes a format string; kept until every module calls the kit's form
@@ -774,7 +865,7 @@ end
 lib.eventCounts = lib.eventCounts or {}
 function lib:CountEvent(module, event)
 	local log = self.logs[module.addon]
-	if not (log and log.watching) then return end
+	if not (log and log.watching) or log.tester then return end
 	local state = self.eventCounts[module.addon]
 	if not state then
 		state = { counts = {} }
@@ -834,8 +925,10 @@ function lib:Log(module, line, dated)
 	if not log then return end
 	local lines = log.saved.devLog
 	lines[#lines + 1] = (dated or line == "") and line or date("%H:%M:%S ") .. line
-	if #lines > LOG_LINES then
-		local over = #lines - (LOG_LINES - LOG_TRIM)
+	local most, trim = LOG_LINES, LOG_TRIM
+	if log.tester then most, trim = TESTER_LINES, TESTER_TRIM end
+	if #lines > most then
+		local over = #lines - (most - trim)
 		-- Trimmed in one pass, not by removing the first line again and again.
 		local total = #lines
 		for index = 1, total - over do lines[index] = lines[index + over] end
@@ -897,7 +990,7 @@ function lib:SetWatch(module, on, quiet)
 	if not log then return end
 	if on and not log.saved.watch then
 		self:StartRun(module, true)
-		self:Log(module, date("%Y-%m-%d %H:%M:%S ") .. lib.LogLine("watch on", ZoneLine()), true)
+		self:Log(module, date("%Y-%m-%d %H:%M:%S ") .. lib.LogLine("watch on", unpack(log.tester and {} or { ZoneLine() })), true)
 	end
 	log.watching = on or nil
 	log.saved.watch = on and true or false
@@ -921,7 +1014,7 @@ function lib:LoggedCommand(module, action, run, details)
 		self:Log(module, date("%Y-%m-%d %H:%M:%S ") .. lib.LogLine("command", "name",
 			"/" .. (module.command or module.addon:lower()) .. " " .. action), true)
 		self:Log(module, lib.LogLine("context", "client", version, "build", build,
-			"addon", C_AddOns.GetAddOnMetadata(module.addon, "Version") or "?", "character", UnitName("player"),
+			"addon", C_AddOns.GetAddOnMetadata(module.addon, "Version") or "?", "character", self:CharacterLabel(log),
 			"faction", faction, "level", UnitLevel("player")))
 		for _, line in ipairs(details and details() or {}) do
 			self:Log(module, line)
@@ -1094,12 +1187,15 @@ end
 -- Source choices are the kit's: names, openings and the friends line, so every module reads the same.
 -- The module gives its own whole sentences, since a sentence built around a slotted word cannot be
 -- translated well; spec's fields are in docs/standards.md, "Options".
-lib.SOURCE_LEVEL = { SELF = 1, FRIENDS = 2, PUBLIC = 3 }
+
+-- Solo is below Self Found: this character alone, where Self Found is every character of the player's.
+lib.SOURCE_LEVEL = { SOLO = 0, SELF = 1, FRIENDS = 2, PUBLIC = 3 }
 local SOURCE_CHOICES = {
-	{ name = L["Self Found"], opening = L["Short range."], text = function(spec) return spec.self end },
-	{ name = FRIENDS, opening = L["Medium range."],
+	{ value = 0, name = L["Solo Self Found"], opening = L["Close range."], text = function(spec) return spec.solo end },
+	{ value = 1, name = L["Self Found"], opening = L["Short range."], text = function(spec) return spec.self end },
+	{ value = 2, name = FRIENDS, opening = L["Medium range."],
 		text = function(spec) return spec.friends and L["Also tracks what your party, guild and friends find."] end },
-	{ name = L["Public"], opening = L["Long range."], text = function(spec) return spec.public end },
+	{ value = 3, name = L["Public"], opening = L["Long range."], text = function(spec) return spec.public end },
 }
 
 -- Values from here are marked, so BuildOptions can refuse source choices built by hand.
@@ -1109,18 +1205,27 @@ function lib:SourceChoices(spec)
 	assert(type(spec.self) == "string", "SourceChoices needs spec.self, the module's sentence for what it tracks alone")
 	local choices = {}
 	self.sourceChoiceSets[choices] = true
-	for level, choice in ipairs(SOURCE_CHOICES) do
+	for _, choice in ipairs(SOURCE_CHOICES) do
 		local text = choice.text(spec)
 		if text then
-			choices[#choices + 1] = { value = level, label = choice.name,
+			choices[#choices + 1] = { value = choice.value, label = choice.name,
 				description = spec.openings == false and text or (choice.opening .. " " .. text) }
 		end
 	end
 	return choices
 end
 
+-- Greys a row while the checkbox it belongs to is off, the way Blizzard's child rows grey, without
+-- SetParentInitializer: that writes a field Options search reads unprotected, and the taint reaches what search shows
+-- (decision 0100). The change is heard by the parent setting's variable, the same event Blizzard's children listen for.
+local function PutUnder(initializer, variable, parent)
+	initializer:Indent()
+	initializer:AddModifyPredicate(function() return parent:GetValue() end)
+	initializer:AddEvaluateStateCVar(variable)
+end
+
 function lib:BuildOptions(module, db, sections)
-	local category, layout, settings, rows = module.category, module.layout, {}, {}
+	local category, layout, settings, checkboxes = module.category, module.layout, {}, {}
 	for _, section in ipairs(OrderedSections(sections)) do
 		layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(section.heading, section.tooltip))
 		for _, row in ipairs(section.rows) do
@@ -1134,12 +1239,6 @@ function lib:BuildOptions(module, db, sections)
 			end
 			if row.kind == "checkbox" then
 				initializer = Settings.CreateCheckbox(category, setting, RowTooltip(row))
-				if row.under then
-					-- A child built before its parent would silently stay a top-level, always-clickable row.
-					local parent = assert(rows[row.under], ("row %q: under %q must name a checkbox listed above it"):format(
-						tostring(row.key), tostring(row.under)))
-					initializer:SetParentInitializer(parent, function() return settings[row.under]:GetValue() end)
-				end
 			elseif row.kind == "choice" then
 				-- Blizzard's standard slider: addon-owned dropdowns and rows taint the Gamepad UI (docs/standards.md, "Gamepad UI").
 				local options = Settings.CreateSliderOptions(1, #row.values, 1)
@@ -1151,9 +1250,11 @@ function lib:BuildOptions(module, db, sections)
 				-- Blizzard's own key binding row, as the Controls page shows the Interact Key (Controls.lua).
 				local bindingIndex = C_KeyBindings.GetBindingIndex(row.binding)
 				if bindingIndex then
-					-- No search tag of ours: Blizzard reads a binding's name in secure code (Keybindings.lua, securecallfunction),
-					-- and the tag addon code wrote is the lead suspect for Options search blocking IsUserOAuthed (decision 0075).
-					initializer = CreateKeybindingEntryInitializer(bindingIndex, true)
+					-- No search tag of ours either: one written by addon code taints the search that reads it (decision 0075).
+					-- Not CreateKeybindingEntryInitializer: run by an addon, it leaves functions of ours on the row that
+					-- Options search calls unprotected (decision 0100). The template and data are the ones it passes.
+					initializer = Settings.CreateElementInitializer("KeyBindingFrameBindingTemplate",
+						{ bindingIndex = bindingIndex, search = true })
 					layout:AddInitializer(initializer)
 				else
 					-- A binding the game does not know leaves no row; say so rather than lose it unseen.
@@ -1165,7 +1266,13 @@ function lib:BuildOptions(module, db, sections)
 					row.onChange(row.kind == "choice" and row.values[value].value or value)
 				end)
 			end
-			if row.key then rows[row.key] = initializer end
+			if row.under then
+				-- A child built before its parent would silently stay a top-level, always-clickable row.
+				local parent = assert(checkboxes[row.under], ("row %q: under %q must name a checkbox listed above it"):format(
+					tostring(row.key), tostring(row.under)))
+				PutUnder(initializer, module.addon .. "_" .. row.under, parent)
+			end
+			if row.kind == "checkbox" then checkboxes[row.key] = setting end
 		end
 	end
 	return settings
@@ -1505,6 +1612,15 @@ function wire.Optional(check, value, ...)
 end
 
 local function Trace(share, event, ...)
+	local log = lib.logs[share.module.addon]
+	if log and log.tester then
+		local pairsList = { ... }
+		for index = 1, select("#", ...), 2 do
+			local key, value = pairsList[index], pairsList[index + 1]
+			if (key == "name" or key == "target") and type(value) == "string" and value ~= "-" then pairsList[index + 1] = PeerLabel(value) end
+		end
+		return lib:Trace(share.module, "share " .. event, unpack(pairsList, 1, select("#", ...)))
+	end
 	lib:Trace(share.module, "share " .. event, ...)
 end
 

@@ -319,6 +319,8 @@ C_PaperDollInfo = { GetTemporaryEnchantmentInfo = function()
 	return state.lureOn and { remainingTimeMs = state.lureMs or 600000 } or nil
 end }
 UnitLevel = function() return state.level or 20 end
+UnitClass, UnitRace = function() return "Warrior", "WARRIOR", 1 end, function() return "Gnome", "Gnome", 7 end
+GetProfessions, GetProfessionInfo = function() end, function() end
 IsMounted = function() return state.mounted or false end
 GetTime = function() return state.now or 1000 end
 C_UnitAuras = { GetPlayerAuraBySpellID = function(id) return id == 1249521 and state.fed or nil end }

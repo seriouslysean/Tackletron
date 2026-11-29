@@ -20,7 +20,7 @@ Prefer your own key? Bind one under Settings → AddOns → Jig Boltgrip's Toolk
 
 `/tackletron` (or `/boltgrip tackletron`) opens the options. `/tackletron help` lists every command.
 
-## Bugs, Suggestions
+## Bugs, Suggestions?
 
 Found a weird bug, or just want to contribute? A log is saved while you play that contains information on the zones that can help!
 

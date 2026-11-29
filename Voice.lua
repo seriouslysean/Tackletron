@@ -11,10 +11,10 @@ ns.voice = {
 	lureMode = {
 		{ noise = L["hums"], report = L["Lure feeder armed! A lure for every cast!"] },
 		{ noise = L["chirps"], report = L["Escape sensors armed! Lures on escape only!"] },
-		{ noise = L["clunks"], report = L["Lure feeder offline! Lures disabled!"] },
+		{ noise = L["clunks"], report = L["Lure feeder disabled! No lures on any cast!"] },
 	},
 	-- A fish got away and the next press will put a lure on.
-	lureNeeded = { noise = L["clicks rapidly"], report = L["Escape detected! Lure application imminent!"] },
+	lureNeeded = { noise = L["clicks rapidly"], report = L["Escape detected! Anti-escape countermeasures activated, lure application imminent!"] },
 	-- Combat started with the fishing pole in hand: with the swap on, the next press puts the weapons back.
 	combatSwap = { noise = L["starts whirring and beeping"], report = L["Hostile contact detected! Pole retraction engaged!"] },
 	combat = { noise = L["starts whirring and beeping"], report = L["Hostile contact detected! Fishing pole still deployed!"] },

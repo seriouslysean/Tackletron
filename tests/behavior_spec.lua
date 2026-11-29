@@ -414,7 +414,7 @@ do
 	state.chat = nil
 	Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
 	check("a fish got away: chat says a lure goes on next",
-		state.chat and state.chat:find("clicks rapidly. Escape detected! Lure application imminent!", 1, true) ~= nil)
+		state.chat and state.chat:find("clicks rapidly. Escape detected! Anti-escape countermeasures activated, lure application imminent!", 1, true) ~= nil)
 	state.chat = nil
 	Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
 	check("a second escape before the lure goes on says nothing more", state.chat == nil)

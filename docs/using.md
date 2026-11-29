@@ -20,10 +20,10 @@ Prefer your own key? Bind one under Settings → AddOns → Jig Boltgrip's Toolk
 
 `/tackletron` (or `/boltgrip tackletron`) opens the options. `/tackletron help` lists every command.
 
-## Reporting a problem
+## Bugs, Suggestions
 
-Tackletron logs data while you play that can be sent with any bug reports to help fix any issues.
+Found a weird bug, or just want to contribute? A log is saved while you play that contains information on the zones that can help!
 
-It's in the WoW folder at `_forever_\WTF\Account\<account>\SavedVariables\Tackletron.lua`.
+`_forever_\WTF\Account\<account>\SavedVariables\Tackletron.lua`
 
-Attach it to an [issue](https://github.com/seriouslysean/Tackletron/issues).
+Send it through GitHub by [opening an issue](https://github.com/seriouslysean/Tackletron/issues), thanks!

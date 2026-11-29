@@ -15,13 +15,13 @@ Each also works as `/boltgrip tackletron <command>`.
 - `/tackletron` opens the options.
 - `/tackletron status`, in every build, shows the key, pole, lure, next press, CVars and the cast counter in a window to copy from.
 
-Working builds only, also as buttons in the Working Build section at the end of Tackletron's options page (stripped from releases):
+Working builds only, also as buttons in the Working Build section at the end of Tackletron's options page:
 
 - `/tackletron probe` (temporary) lists what the client reports for each usable consumable in the bags. See [data.md](data.md).
 
 ## Working build
 
-Code between `--@debug@` and `--@end-debug@` runs in a checkout and is stripped from released builds by the packager. The one such block, at the top of `Troubleshooting.lua`, calls the toolkit's `lib:EnableWorkingBuild()`: the game's Lua error display (`scriptErrors`) and a chat line naming any action the game blocks, as every toolkit addon's working build does. It also starts the kit's log: the working build records from the start (`/boltgrip watch off` pauses it), including each line out, line in, loot, error and info message, combat start and end, and main-hand change, with zone, subzone area ID, skill rank and modifier, lure, pole and combat; `/boltgrip log` shows it, with every toolkit addon's log. The setting stays on in the client after the addon is removed; `/console scriptErrors 0` turns it off.
+Code between `--@debug@` and `--@end-debug@` runs in a checkout, and in every beta and release, which the toolkit's release workflow builds as a tester build (toolkit `docs/standards.md`, "Tester build"): its log keeps only the lines the kit and the module list, and no names. In a checkout, the block in `Troubleshooting.lua` calls the toolkit's `lib:EnableWorkingBuild()`: the game's Lua error display (`scriptErrors`) and a chat line naming any action the game blocks, as every toolkit addon's working build does. It also starts the kit's log: the working build records from the start (`/boltgrip watch off` pauses it), including each line out, line in, loot, error and info message, combat start and end, and main-hand change, with zone, subzone area ID, skill rank and modifier, lure, pole and combat; `/boltgrip log` shows it, with every toolkit addon's log. The setting stays on in the client after the addon is removed; `/console scriptErrors 0` turns it off.
 
 ## Temporary code
 

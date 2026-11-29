@@ -424,7 +424,7 @@ local handlers = {
 	PLAYER_LOGIN = function()
 		fishingName = C_Spell.GetSpellName(ns.FISHING_SPELL_ID)
 		ns.InitSettings()
-		-- Working builds only: Troubleshooting.lua defines it inside its debug markers.
+		-- Troubleshooting.lua defines it inside its debug markers, kept in every beta and release.
 		if ns.StartWorkingLog then ns.StartWorkingLog() end
 		ns.WatchFights()
 		Refresh()

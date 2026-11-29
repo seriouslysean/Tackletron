@@ -53,6 +53,15 @@ Zone levels are server-side; the client has no table of them. Tackletron keeps w
 - Escapes: Darkshore (1439) at 27, Wetlands (1437) at 28+25.
 - The area ID at the player's spot is often nil at the shore or on a dock (explored areas only), so many hooks are kept under the zone alone. Sharing between players is the planned second step.
 
+### What the saved files hold
+
+| File | Holds |
+|---|---|
+| `TackletronDB` (account) | Zone and subzone records by ID, the skills seen there, lines said once, how many characters were numbered (`characters`), and the log (`devLog`). A beta or release writes no character name or ID into it |
+| `TackletronCharDB` (character) | The character's number (`character`), options, remembered weapons and the cast bar's spot |
+
+A message or error's own text can still hold another player's name, so no line that carries the game's message text is listed for a tester build.
+
 ### The estimate on the tooltip
 
 `ns.FishingEstimate` (Zones.lua) picks one of the Classic tiers (base -70, -20, 55, 130, 205, 330). Casts land from base - 4: our own casts on 2026-11-25 fit it, every refusal below it and every landed cast at or above it, the Wetlands cast at 53 against base 55 among them; not yet cast at the edge itself (toolkit decision 0061). No escapes from base + 95. The expectation is always the base in `Data/FishingLevels.lua`, built in for everyone (toolkit decision 0063), the subzone's own for the five subzones that differ from their zone (found by area ID, or by matching the subzone's name against `C_Map.GetAreaInfo` where the spot is unexplored). Only tiers that fit what was seen are kept: a refused cast puts the minimum above that skill, any hook puts it at or below, an escape puts the no-escape level above. With 10 or more hooks in skill buckets that hold both catches and escapes, the escape rate places the base (catch chance = skill - base + 5 percent) and the nearest fitting tier wins. A bucket of only catches or only escapes gives a bound, not a rate: ten catches at 300 in a base -70 zone would otherwise read as base 207. A landed cast at or below a refused skill drops that refusal as wrong. `ns.FishingState` turns that into easy, possible or impossible for a skill; where no base is known, every tier that fits what was seen must agree, else the state is unknown. The zone alert (`Zones.lua`, `Announce`) uses it once per zone each login with the pole on, and asks again at the skill plus the best lure in the bags.

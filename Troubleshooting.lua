@@ -1,8 +1,8 @@
 -- GPL-3.0 with additional terms under section 7: README.md, "License".
 
 -- Troubleshooting. The status command ships in every build, so a player's report carries the key, lure,
--- sound and cast values (toolkit docs/standards.md, "Commands"); the log, timings, probe and taint are for
--- working builds only. Nothing runs until a command does.
+-- sound and cast values (toolkit docs/standards.md, "Commands"). The debug block also runs in every beta and
+-- release, whose log keeps only listed lines (toolkit docs/standards.md, "Tester build").
 local addonName, ns = ...
 local L = ns.L
 
@@ -40,8 +40,8 @@ table.insert(ns.commands, { action = "status", label = L["Fishing Status"], butt
 	troubleshooting = true, run = Status })
 
 --@debug@
--- A checkout turns on the toolkit's working-build helpers: Lua error popups and a line naming any
--- action the game blocks (toolkit docs/standards.md, "Working build helpers"). Stripped from releases.
+-- A checkout also turns on the toolkit's working-build helpers: Lua error popups and a line naming any
+-- action the game blocks (toolkit docs/standards.md, "Working build helpers").
 toolkit:Time(ns.module, "load files", ns.loadStarted)
 
 for name, label in pairs({ InitSettings = "settings", RefreshButton = "row refresh", UpdateSound = "sound",
@@ -107,7 +107,7 @@ table.insert(ns.commands, { action = "probe", label = L["Fishing Food and Lure D
 
 -- The toolkit's working-build log (toolkit docs/standards.md, "Working build helpers"): /boltgrip watch
 -- on|off and /boltgrip log [all|clear], for every toolkit addon at once. While watching, each fishing moment is written with what it was decided
--- from: zone and subzone, effective skill, lure, pole, combat. Stripped from releases.
+-- from: zone and subzone, effective skill, lure, pole, combat.
 
 -- Where each fishing moment happened, as the log's pairs.
 local function Place()

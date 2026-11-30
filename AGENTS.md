@@ -25,7 +25,7 @@ A module of Jig Boltgrip's Toolkit. Every module follows the toolkit's shared [s
 - Write docs and comments imperatively in one voice: no third person, no attributions or quotes of who decided (toolkit decision 0081).
 - Globals: only `TackletronDB`, `TackletronCharDB`, the buttons `TackletronButton`, `TackletronGuardButton` and `TackletronPutBackButton`, the `BINDING_NAME_*` string, and the toolkit's header and slash commands (see `.luacheckrc`).
 
-- Shared library (`Libs/JigBoltgripToolkit`): the toolkit's file, identical in every module. Change it in `seriouslysean/JigBoltgripToolkit` with a MINOR bump, then copy it here; never edit this copy.
+- Shared library (`Libs/JigBoltgripToolkit`): the toolkit's files, identical in every module. Change it in `seriouslysean/JigBoltgripToolkit` with a MINOR bump, then copy them here; never edit these copies.
 
 - One key setting: Tackletron's binding. Bound, it is always active and equips the pole; unbound, F fishes while a pole is equipped. No checkboxes for keys, no key capture of our own (2026-11-23).
 
@@ -45,7 +45,7 @@ A module of Jig Boltgrip's Toolkit. Every module follows the toolkit's shared [s
 | `Sound.lua` | Music, ambience and dialog lowered while a pole is equipped (temporary CVars) |
 | `Settings.lua` | Saved options; options page: Blizzard's key binding row (the one key setting), Quieter while fishing, commands |
 | `Troubleshooting.lua` | The log: the state line and the lines a tester build keeps; the working-build status, probe and taint commands |
-| `Libs/JigBoltgripToolkit` | Shared toolkit page, commands, help and copy window |
+| `Libs/JigBoltgripToolkit` | The toolkit's core (shared page, `/boltgrip`, copy window, log views) and `Work.lua`, which loads into this addon's namespace as `ns.toolkit` (commands, help, voice, options rows, the log's lines and the sharing transport) |
 
 ## Docs
 

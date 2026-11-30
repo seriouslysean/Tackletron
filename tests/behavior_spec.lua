@@ -332,6 +332,7 @@ C_Map = { GetAreaInfo = function() return nil end, GetMapInfo = function(id) ret
 -- Load the addon as the client does: TOC order, shared namespace.
 local ns = {}
 local function Load()
+	LibStub = nil -- a login starts with no libraries; kept ones would hold the last login's module record
 	for line in io.lines(repo .. "/Tackletron.toc") do
 		if line:match("%.lua$") then
 			assert(loadfile(repo .. "/" .. line:gsub("\\", "/")))("Tackletron", ns)

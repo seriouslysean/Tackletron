@@ -4,8 +4,6 @@
 -- pole, apply a lure, or cast. While the line is out, the key is the Interact Key, which hooks the
 -- soft-targeted bobber. Every step is a key press.
 local addonName, ns = ...
--- The libraries, looked up once: LibStub names each by its major version.
-ns.toolkit = LibStub("JigBoltgripToolkit-1.0")
 -- Tackletron's record with the kit from file load. SHAMAN is its color in the toolkit family, a
 -- RAID_CLASS_COLORS key that tints its name in chat.
 ns.module = ns.toolkit:NewModule(addonName, "SHAMAN")

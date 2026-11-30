@@ -371,10 +371,12 @@ EventUtil.ContinueOnAddOnLoaded("Blizzard_Gamepad", function()
 	end)
 end)
 
+local ApplyBindingsNextFrame = ns.toolkit:Coalesce(ns.module, ApplyBindings, nil, "bindings next frame")
+
 -- A gamepad menu opening or closing changes who may hold the pad's buttons; apply again after the gamepad
 -- bars announce it (MainActionBarFrame.lua, UpdateInteractIcons). Never hook the binding stack (client-notes.md).
 EventRegistry:RegisterCallback("Gamepad.PreferredGamepadInteractTargetChanged", function()
-	RunNextFrame(ApplyBindings)
+	ApplyBindingsNextFrame()
 end, ns)
 
 -- Casts whose bobber never became the soft target landed out of Interact Key range.

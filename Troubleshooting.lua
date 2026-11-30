@@ -151,6 +151,7 @@ end
 local function LogPad()
 	toolkit:Trace(ns.module, "pad", unpack(PadState(), 1, 26))
 end
+local LogPadNextFrame = toolkit:Coalesce(ns.module, LogPad, nil, "log pad")
 
 local handlers = {
 	UNIT_SPELLCAST_CHANNEL_START = function(unit)
@@ -182,11 +183,11 @@ local handlers = {
 		if slot == INVSLOT_MAINHAND then
 			toolkit:Trace(ns.module, "main hand", "id", (GetInventoryItemID("player", INVSLOT_MAINHAND)), Facts())
 			-- A frame later, once Tackletron has set or removed its own values for the new hand.
-			RunNextFrame(LogPad)
+			LogPadNextFrame()
 		end
 	end,
 	INPUT_DEVICE_INTERFACE_TRANSITION = function()
-		RunNextFrame(LogPad)
+		LogPadNextFrame()
 	end,
 	PLAYER_ENTERING_WORLD = function()
 		LogPad()

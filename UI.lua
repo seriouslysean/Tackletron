@@ -435,20 +435,20 @@ end
 -- they share one refresh.
 local Refresh = ns.toolkit:Coalesce(ns.module, function() ns.RefreshButton() end, nil, "row refresh")
 
+local Entered = ns.toolkit:Coalesce(ns.module, function()
+	Place()
+	ns.RefreshButton()
+	ns.toolkit:Trace(ns.module, "row entered", "shown", holder:IsShown(), "visible", holder:IsVisible(),
+		"bottom", holder:GetBottom())
+end, nil, "row entered")
+
 local handlers = {
 	PLAYER_LOGIN = function()
 		Place()
 		ns.RefreshButton()
 	end,
 	-- The gamepad bars lay themselves out on entering the world, after login; place the row again then.
-	PLAYER_ENTERING_WORLD = function()
-		RunNextFrame(function()
-			Place()
-			ns.RefreshButton()
-			ns.toolkit:Trace(ns.module, "row entered", "shown", holder:IsShown(), "visible", holder:IsVisible(),
-				"bottom", holder:GetBottom())
-		end)
-	end,
+	PLAYER_ENTERING_WORLD = Entered,
 	BAG_UPDATE_DELAYED = Refresh,
 	ZONE_CHANGED_NEW_AREA = Refresh,
 	ZONE_CHANGED = Refresh,

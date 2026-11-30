@@ -172,11 +172,13 @@ local function HandsLanded()
 	RememberWeapons()
 end
 
+local ReadHands = ns.toolkit:Coalesce(ns.module, HandsLanded, nil, "hands")
+
 local equipmentHandlers = {
-	PLAYER_LOGIN = function() RunNextFrame(RememberWeapons) end,
+	PLAYER_LOGIN = ns.toolkit:Coalesce(ns.module, RememberWeapons, nil, "remember weapons"),
 	PLAYER_EQUIPMENT_CHANGED = function(slot)
 		if slot == INVSLOT_MAINHAND or slot == INVSLOT_OFFHAND then
-			RunNextFrame(HandsLanded)
+			ReadHands()
 		end
 	end,
 }

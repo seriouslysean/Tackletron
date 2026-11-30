@@ -306,12 +306,14 @@ local function Announce()
 end
 ns.AnnounceZone = Announce
 
+local AnnounceNextFrame = ns.toolkit:Coalesce(ns.module, Announce, nil, "zone alert")
+
 local zoneHandlers = {
-	PLAYER_ENTERING_WORLD = function() RunNextFrame(Announce) end,
-	ZONE_CHANGED_NEW_AREA = function() RunNextFrame(Announce) end,
+	PLAYER_ENTERING_WORLD = AnnounceNextFrame,
+	ZONE_CHANGED_NEW_AREA = AnnounceNextFrame,
 	PLAYER_EQUIPMENT_CHANGED = function(slot)
 		if slot == INVSLOT_MAINHAND then
-			RunNextFrame(Announce)
+			AnnounceNextFrame()
 		end
 	end,
 }

@@ -1,0 +1,15 @@
+# A pushed version tag is packaged and published through the toolkit's shared workflow; a tag with "beta" in it is a beta.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    uses: seriouslysean/JigBoltgripToolkit/.github/workflows/module-release.yml@72c08106be2be8c0043fbcc1f02c6a3f3b8171bb
+    secrets:
+      CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}

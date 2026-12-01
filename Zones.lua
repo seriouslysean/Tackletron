@@ -255,8 +255,11 @@ local function Announce()
 	told[zone] = true
 	local name = info.name
 	local state = ns.FishingState(skill)
-	local lure = not ns.LureOn() and ns.FindLure()
-	local better = lure and ns.FishingState(skill + ns.LureBonus(lure))
+	local lure, bonus
+	if not ns.LureOn() then
+		lure, bonus = ns.FindLure()
+	end
+	local better = lure and ns.FishingState(skill + bonus)
 	local helps = better and state and RANK[better] > RANK[state]
 	local rank = RankSpell()
 	ns.toolkit:Trace(ns.module, "zone alert", "skill", skill, "state", state, "rank", rank,

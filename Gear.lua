@@ -62,18 +62,9 @@ function ns.FindLure()
 	local rank = FishingRank()
 	for _, lure in ipairs(LURES) do
 		if lure.req <= rank and C_Item.GetItemCount(lure.id) > 0 then
-			return lure.id
+			return lure.id, lure.bonus
 		end
 	end
-end
-
-function ns.LureBonus(itemID)
-	for _, lure in ipairs(LURES) do
-		if lure.id == itemID then
-			return lure.bonus
-		end
-	end
-	return 0
 end
 
 function ns.LureOn()

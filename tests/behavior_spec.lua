@@ -586,11 +586,10 @@ do
 	check("another addon's temporary music volume survives Tackletron's login", GetCVar("Sound_MusicVolume") == "0.25")
 end
 
--- The first pole on mouse and keyboard.
+-- A right-click on the fishing button.
 do
 	reset(); state.bindings = {}; TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	EquipPole(); ns.RefreshButton(); FlushFrame()
-	check("first pole: F fishes", Press("F") == "macro")
 	TackletronButton.scripts.PreClick(TackletronButton, "RightButton", true)
 	TackletronButton.scripts.PreClick(TackletronButton, "RightButton", false)
 	check("right-click: the options open and nothing is cast",

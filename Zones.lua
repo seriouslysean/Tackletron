@@ -228,7 +228,7 @@ end
 -- Steps 1 to 4 (docs/data.md, "Rank spells"). The rank's name (Journeyman) is the spell's subtext, in
 -- the player's language.
 local RANK_SPELLS = { 7620, 7731, 7732, 18248 }
-local function RankSpell()
+function ns.RankSpell()
 	for step = #RANK_SPELLS, 1, -1 do
 		if C_SpellBook.IsSpellKnown(RANK_SPELLS[step], Enum.SpellBookSpellBank.Player) then
 			return RANK_SPELLS[step]
@@ -242,7 +242,7 @@ local told = {}
 local RANK = { impossible = 1, possible = 2, easy = 3 }
 local function Announce()
 	local zone, skill = C_Map.GetBestMapForUnit("player"), ns.EffectiveSkill()
-	local rank = RankSpell()
+	local rank = ns.RankSpell()
 	-- A character can wear a pole before learning Fishing, and then has no rank.
 	if not (zone and skill and rank and ns.PoleEquipped()) or told[zone] then
 		return

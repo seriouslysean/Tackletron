@@ -91,7 +91,7 @@ end
 
 SetTooltip(button, function(self)
 	AnchorTooltip(self)
-	GameTooltip:SetSpellByID(ns.FISHING_SPELL_ID)
+	GameTooltip:SetSpellByID(ns.RankSpell() or ns.FISHING_SPELL_ID)
 	local skill, seen = ns.EffectiveSkill(), ns.ZoneFishing()
 	if skill then
 		GameTooltip_AddBlankLineToTooltip(GameTooltip)

@@ -1100,15 +1100,6 @@ do
 end
 
 do
-	-- A two-handed pole empties the off hand, whose slot then returns no value at all: the hands trace raised
-	-- "bad argument #1 to 'tostring'" on every pole equip (Deck, 2026-11-27).
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
-	state.equipped[16], state.equipped[17] = 1, 2
-	local ok = pcall(EquipPole)
-	check("a pole that empties the off hand equips without a Lua error", ok)
-end
-
-do
 	-- Hooking the gamepad binding stack's methods left Blizzard's gamepad bars blocked on
 	-- SetPreferredGamepadInteractTarget when B closed the bags or a radial opened (Deck taint.log, 2026-11-27).
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()

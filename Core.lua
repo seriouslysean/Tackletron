@@ -361,10 +361,16 @@ local function FishingKeys()
 	return own, taken and {} or keys, keys
 end
 
+local function ForgetPresses()
+	ns.ForgetPress(button)
+	ns.ForgetPress(food)
+end
+
 -- Line out: the Interact Key on the bobber, else the inert guard. Otherwise the default key presses
 -- Tackletron's button, so it only fishes. In combat the overrides are gone and keys work as usual.
 local function ApplyBindings()
 	if InCombatLockdown() then
+		ForgetPresses()
 		return
 	end
 	ClearOverrideBindings(owner)
@@ -505,6 +511,7 @@ local handlers = {
 		ns.WatchFights()
 		Refresh()
 	end,
+	PLAYER_REGEN_DISABLED = ForgetPresses,
 	-- After combat, the secure frame has dropped the overrides; put them back.
 	PLAYER_REGEN_ENABLED = Refresh,
 	UNIT_SPELLCAST_CHANNEL_START = function()

@@ -1292,3 +1292,27 @@ do
 	check("controller mode, Y: a tap eats nothing, a hold eats the square's food on release",
 		tap == "" and early == "" and held == "/use item:4593")
 end
+
+-- One phase of a press; the macro the button holds for it.
+local function PadPhase(name, down)
+	local pressed = _G[name]
+	pressed.scripts.PreClick(pressed, "LeftButton", down)
+	local macro = pressed.attributes.macrotext
+	if not state.combat then pressed.scripts.PostClick(pressed, "LeftButton", down) end
+	return macro
+end
+
+do
+	-- A press a fight cut off was still counted, so a later release used a lure or food by itself.
+	PadLogin()
+	state.bags[0][3] = 4593
+	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
+	PadPhase("TackletronButton", true); PadPhase("TackletronFoodButton", true)
+	Fire("PLAYER_REGEN_DISABLED")
+	state.combat = true
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	state.now = (state.now or 1000) + 20
+	check("a press cut off by a fight: a release after it uses nothing",
+		PadPhase("TackletronButton", false) == "" and PadPhase("TackletronFoodButton", false) == "")
+end

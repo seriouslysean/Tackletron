@@ -123,10 +123,8 @@ button:SetScript("OnLeave", GameTooltip_Hide)
 -- Blizzard's leave-vehicle arrow, secure so its click can equip. The textures and their inset are
 -- copied from VehicleLeaveButton.xml.
 local TEX = { 0.140625, 0.859375, 0.140625, 0.859375 }
-local ARROW_SIZE, ARROW_GAP = 32, 6
+local ARROW_SIZE = 32
 local close = CreateFrame("Button", addonName .. "PutBackButton", holder, "SecureActionButtonTemplate")
--- Centered on the button, anchored to the frame: a protected frame can't anchor to a texture.
-close:SetPoint("LEFT", button, "RIGHT", ARROW_GAP, 0)
 close:SetSize(ARROW_SIZE, ARROW_SIZE)
 close:SetNormalTexture("Interface\\Vehicles\\UI-Vehicles-Button-Exit-Up")
 close:GetNormalTexture():SetTexCoord(unpack(TEX))
@@ -261,7 +259,7 @@ local UNUSABLE_SHADE = 0.4
 
 -- Squares for the best lure and Fishing food in the bags. The key never eats, since eating means
 -- sitting.
-local SQUARE_GAP = 6
+local SQUARE_GAP, EXIT_GAP = 6, 24
 
 local function ItemSquare(name)
 	local square = CreateFrame("CheckButton", addonName .. name, holder, "SmallActionButtonTemplate, SecureActionButtonTemplate")
@@ -294,6 +292,11 @@ end
 
 local lureSquare, foodSquare = ItemSquare("LureSquare"), ItemSquare("FoodSquare")
 ns.lureSquare, ns.foodSquare = lureSquare, foodSquare
+-- The fishing button in the middle, the lure left and the food right as the D-pad has them, then the arrow
+-- apart. Frame to frame, since a protected frame can't anchor to a texture; an absent item keeps its place.
+lureSquare:SetPoint("RIGHT", button, "LEFT", -SQUARE_GAP, 0)
+foodSquare:SetPoint("LEFT", button, "RIGHT", SQUARE_GAP, 0)
+close:SetPoint("LEFT", foodSquare, "RIGHT", EXIT_GAP, 0)
 
 -- What a click on the square does, or nil while it shows nothing usable.
 function ns.SquareMacro(square)
@@ -320,11 +323,7 @@ function ns.UpdatePictures()
 	UpdateBackHold()
 	local lure, food = ns.SquareMacro(lureSquare), ns.SquareMacro(foodSquare)
 	choicePicture:ClearAllPoints()
-	if lure and food then
-		choicePicture:SetPoint("CENTER", lureSquare, "TOPRIGHT", SQUARE_GAP / 2, 0)
-	else
-		choicePicture:SetPoint("CENTER", food and foodSquare or lureSquare, "TOP")
-	end
+	choicePicture:SetPoint("CENTER", lure and lureSquare or foodSquare, "TOP")
 	ShowPicture(choicePicture, (lure or food) and not ns.choosing and ns.choiceKey or nil)
 	ShowPicture(lurePicture, ns.lureKey)
 	ShowPicture(foodPicture, ns.foodKey)
@@ -376,13 +375,11 @@ local function LureForSquare()
 end
 
 local function UpdateSquares()
-	local anchor = button
 	local lure, lureInBags = LureForSquare()
 	local food = ns.FindFood()
-	-- From the fishing button outward, so the lure is on the left and the food on the right.
 	for _, entry in ipairs({
-		{ foodSquare, food, food ~= nil, ns.FoodMacro },
 		{ lureSquare, lure, lureInBags, ns.LureMacro },
+		{ foodSquare, food, food ~= nil, ns.FoodMacro },
 	}) do
 		local square, item, inBags, macro = unpack(entry)
 		-- A stand-in has no item of its own: no item tooltip, and a click uses nothing.
@@ -393,9 +390,6 @@ local function UpdateSquares()
 			square.icon:SetVertexColor(shade, shade, shade)
 			square.Count:SetText(inBags and C_Item.GetItemCount(item) or 0)
 			square:SetAttribute("macrotext", inBags and macro(item) or "")
-			square:ClearAllPoints()
-			square:SetPoint("RIGHT", anchor, "LEFT", -SQUARE_GAP, 0)
-			anchor = square
 		end
 		square:SetShown(item ~= nil)
 	end

@@ -654,9 +654,8 @@ do
 	check("Fishing food above the character's level: no food square", not ns.foodSquare.shown)
 	state.bags[0][3] = 4593 -- Bristle Whisker Catfish (level 15)
 	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
-	check("Fishing food in the bags: its square shows right of the lure's, as the D-pad has them, and a click eats it",
-		ns.foodSquare.shown and ns.foodSquare.item == 4593 and ns.foodSquare.attributes.macrotext == "/use item:4593"
-			and ns.foodSquare.point[2] == ns.button and ns.lureSquare.point[2] == ns.foodSquare)
+	check("Fishing food in the bags: its square shows, and a click eats it",
+		ns.foodSquare.shown and ns.foodSquare.item == 4593 and ns.foodSquare.attributes.macrotext == "/use item:4593")
 	state.bags[0][2] = nil
 	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
 end
@@ -1439,4 +1438,20 @@ do
 	Fire("PLAYER_REGEN_DISABLED"); Fire("PLAYER_REGEN_ENABLED")
 	check("a press whose key goes elsewhere, or into a fight, leaves the button drawn released; one that keeps its key is left pressed",
 		lineOut == "NORMAL" and kept == "PUSHED" and TackletronButton.buttonState == "NORMAL")
+end
+
+do
+	-- The squares closed up when one was absent, so left and right on the D-pad named the wrong one.
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	EquipPole()
+	local function Row()
+		return table.concat({ ns.lureSquare.point[1], ns.lureSquare.point[3], ns.foodSquare.point[1], ns.foodSquare.point[3] }, " "),
+			ns.lureSquare.point[2] == ns.button and ns.foodSquare.point[2] == ns.button and ns.closeButton.point[2] == ns.foodSquare
+	end
+	local lureOnly, anchored = Row()
+	state.bags[0][2], state.bags[0][3] = nil, 4593
+	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
+	local foodOnly, still = Row()
+	check("the row: lure left of the fishing button, food right, then the arrow, whichever items are there",
+		lureOnly == "RIGHT LEFT LEFT RIGHT" and foodOnly == lureOnly and anchored and still)
 end

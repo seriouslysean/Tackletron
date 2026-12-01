@@ -77,7 +77,9 @@ def main(argv):
         "local zones, areas = ns.FISHING_LEVELS.zones, ns.FISHING_LEVELS.areas",
     ]
     for (kind, key), base in sorted(entries.items()):
-        comment = f" -- {names[(kind, key)]}" if (kind, key) in names else ""
+        # A newline in a name would end the comment.
+        name = " ".join(names.get((kind, key), "").split())
+        comment = f" -- {name}" if name else ""
         lines.append(f"{kind}[{key}] = {base}{comment}")
     open(OUT, "w", encoding="utf-8").write("\n".join(lines) + "\n")
     print(f"wrote {len(entries)} entries; skipped {len(skipped)}: {', '.join(skipped)}")

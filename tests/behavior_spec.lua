@@ -1403,3 +1403,27 @@ do
 	check("controller mode, a shoulder held: the Interact button is the game's, and fishes again on release",
 		held == nil and KeyAction("PAD3") == "CLICK TackletronButton")
 end
+
+do
+	-- A key lost to the game mid-press came back with the old press still counted, and used a lure or food by itself.
+	PadLogin()
+	state.bags[0][3] = 4593
+	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
+	local alone = PadPhase("TackletronButton", false)
+	PadPhase("TackletronButton", true); PadPhase("TackletronFoodButton", true)
+	state.units = { target = "enemy" }
+	Fire("PLAYER_TARGET_CHANGED")
+	state.units = nil
+	Fire("PLAYER_TARGET_CHANGED")
+	state.now = (state.now or 1000) + 20
+	check("a release with no press of its own, and one whose key was the game's in between, use nothing",
+		alone == "" and PadPhase("TackletronButton", false) == "" and PadPhase("TackletronFoodButton", false) == "")
+end
+
+do
+	-- The player's own setting moved the pad's press back to key down.
+	PadLogin()
+	Fire("CVAR_UPDATE", "ActionButtonUseKeyDown", "1")
+	local press, release = Click("TackletronButton", 0.2)
+	check("controller mode, Cast on Key Down set: the button still acts on release", press == "" and release == "/cast Fishing")
+end

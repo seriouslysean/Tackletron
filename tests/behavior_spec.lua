@@ -250,10 +250,6 @@ SecureHandlerWrapScript = function(frame, _, header, pre, post)
 		state.wrap = state.wraps[frame]
 	end
 end
-tContains = function(list, value)
-	for _, item in ipairs(list) do if item == value then return true end end
-	return false
-end
 RunNextFrame = function(fn) table.insert(state.nextFrame, fn) end
 tostringall = function(...)
 	local out = {}
@@ -285,9 +281,21 @@ GetBindingText = function(k) return k end
 IsBindingForGamePad = function(k) return k:find("PAD", 1, true) ~= nil end
 InputIconTextureSetUtility = { GetActiveInputIconButtonTextures = function(key)
 	return key == "PAD3" and { "gamepad-xbox1-buttonx-normal" } or nil end }
-SetOverrideBinding = function(_, _, key, action) state.overrides[key] = action end
-SetOverrideBindingClick = function(_, _, key, name) state.overrides[key] = "CLICK " .. name end
+-- rebound counts every write of a key, as a write under a held key may lose its release.
+local function Override(key, action)
+	state.rebound = state.rebound or {}
+	state.rebound[key] = (state.rebound[key] or 0) + 1
+	state.overrides[key] = action
+end
+SetOverrideBinding = function(_, _, key, action) Override(key, action) end
+SetOverrideBindingClick = function(_, _, key, name) Override(key, "CLICK " .. name) end
 ClearOverrideBindings = function() state.overrides = {} end
+IsKeyDown = function(key) return state.keyDown == key end
+tCompare = function(a, b)
+	for key, value in pairs(a) do if b[key] ~= value then return false end end
+	for key in pairs(b) do if a[key] == nil then return false end end
+	return true
+end
 UnitExists = function(unit) return state.units and state.units[unit] ~= nil end
 UnitIsGameObject = function() return false end
 UnitIsInInteractRange = function() return true end
@@ -1162,6 +1170,7 @@ do
 	state.gamepad = true
 	state.padBindings = { PAD2 = "GAMEPADACTIONBUTTON7" }
 	local down, swaps = false, 0
+	local keyDown = IsKeyDown
 	IsKeyDown = function(key) return key == "PAD2" and down end
 	EquipPole()
 	ns.RefreshButton()
@@ -1182,6 +1191,7 @@ do
 	down = true; Frames(1)
 	check("holding Back puts the weapons back once", swaps == 1)
 	state.gamepad, state.padBindings = nil, nil
+	IsKeyDown = keyDown
 end
 
 do
@@ -1315,4 +1325,23 @@ do
 	state.now = (state.now or 1000) + 20
 	check("a press cut off by a fight: a release after it uses nothing",
 		PadPhase("TackletronButton", false) == "" and PadPhase("TackletronFoodButton", false) == "")
+end
+
+do
+	-- Every target change took the key away and gave it back, under a press still held.
+	PadLogin()
+	state.keyDown = "PAD3"
+	local before = state.rebound.PAD3
+	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
+	ns.ApplyBindings()
+	local kept = state.rebound.PAD3 == before and KeyAction("PAD3") == "CLICK TackletronButton"
+	state.units = { target = "enemy" }
+	Fire("PLAYER_TARGET_CHANGED")
+	local letGo = KeyAction("PAD3") == nil
+	state.keyDown, state.units = nil, nil
+	Fire("PLAYER_TARGET_CHANGED")
+	state.overrides = {} -- a fight's restricted code drops them
+	Fire("PLAYER_REGEN_ENABLED")
+	check("a key held through changes that leave it Tackletron's is never rebound; one that takes it away, and the end of a fight, are applied",
+		kept and letGo and KeyAction("PAD3") == "CLICK TackletronButton")
 end

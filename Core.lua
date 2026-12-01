@@ -328,12 +328,13 @@ end
 -- Gamepad bar slot 5 in controller mode. Forever binds no key to Interact, so a keyboard without one
 -- fishes with F.
 local DEFAULT_KEY = "F"
+local INTERACT = "INTERACTTARGET"
 local function InteractKeys()
 	local keys
 	if IsGamepadUI() then
 		keys = Unchorded(GetBindingKey("GAMEPADACTIONBUTTON5", false, GAMEPAD_BINDINGS))
 	else
-		keys = Unchorded(GetBindingKey("INTERACTTARGET"))
+		keys = Unchorded(GetBindingKey(INTERACT))
 	end
 	if #keys == 0 and not IsGamepadUI() then
 		return { DEFAULT_KEY }, false
@@ -343,21 +344,43 @@ end
 
 local interactBusy, lastKeys, foodFree
 
+-- What each key of ours is bound to now, and the player's own bindings as last read.
+local applied, bound = {}, nil
+
+local function ReadBound()
+	local interact, isInteract = InteractKeys()
+	return { own = { GetBindingKey(ns.BINDING) }, interact = interact, isInteract = isInteract, food = PadKey(6) }
+end
+
+-- A chord is not one key, so it is never read as held.
+local function PadKeyDown(key)
+	return IsGamepadUI() and not key:find("-", 1, true) and IsKeyDown(key)
+end
+
+local function HeldOnPad()
+	for key in pairs(applied) do
+		if PadKeyDown(key) then
+			return true
+		end
+	end
+	return false
+end
+
 -- Tackletron's own binding is always active; with none, Interact while a pole is on and it is free.
 -- The pad's button is not free while a gamepad menu holds the face buttons, nor beside ConsolePort.
 -- The fight's swap press is armed on these keys whatever Interact holds at the time, and on a pad on
--- the player's own keys too. Read with the overrides cleared, which hide keys from GetBindingKey.
+-- the player's own keys too.
 local function FishingKeys()
-	local own = { GetBindingKey(ns.BINDING) }
+	local own = bound.own
 	if #own > 0 then
 		return own, {}, IsGamepadUI() and own or {}
 	end
 	if not ns.PoleEquipped() or (IsGamepadUI() and C_AddOns.IsAddOnLoaded("ConsolePort")) then
 		return own, {}, {}
 	end
-	local keys, isInteract = InteractKeys()
+	local keys = bound.interact
 	interactBusy = InteractBusy()
-	local taken = (isInteract and interactBusy) or (IsGamepadUI() and (ns.GamepadMenuOpen() or ns.BarTriggerHeld()))
+	local taken = (bound.isInteract and interactBusy) or (IsGamepadUI() and (ns.GamepadMenuOpen() or ns.BarTriggerHeld()))
 	return own, taken and {} or keys, keys
 end
 
@@ -373,7 +396,13 @@ local function ApplyBindings()
 		ForgetPresses()
 		return
 	end
-	ClearOverrideBindings(owner)
+	-- Overrides hide keys from GetBindingKey, so they are cleared to read it; not under a held pad key,
+	-- whose release may be lost with its binding, where the last reading stands.
+	if not (bound and HeldOnPad()) then
+		ClearOverrideBindings(owner)
+		applied = {}
+		bound = ReadBound()
+	end
 	UpdateCVars()
 	local own, borrowed, combat = FishingKeys()
 	-- Written when it changes; built only while the log is taking lines.
@@ -396,16 +425,17 @@ local function ApplyBindings()
 	button:SetAttribute("combatswap", nil)
 	ns.ownKeys = table.concat(own, " ")
 	-- The key shown on the button, kept while overrides hide it.
-	ns.fishingKey = own[1] or borrowed[1] or InteractKeys()[1]
+	ns.fishingKey = own[1] or borrowed[1] or bound.interact[1]
+	local wanted = {}
 	if ns.hooking then
 		local onBobber = ns.BobberTargeted()
 		-- On a pad, Blizzard's own Interact hooks the bobber itself.
 		for _, keys in ipairs({ own, #own == 0 and combat or {} }) do
 			for _, key in ipairs(keys) do
 				if not onBobber then
-					SetOverrideBindingClick(owner, true, key, guard:GetName())
+					wanted[key] = guard:GetName()
 				elseif keys == own or not IsGamepadUI() then
-					SetOverrideBinding(owner, true, key, "INTERACTTARGET")
+					wanted[key] = INTERACT
 				end
 			end
 		end
@@ -413,7 +443,7 @@ local function ApplyBindings()
 		-- In controller mode the gamepad bars' bindings outrank the player's own, so those are raised too.
 		for _, keys in ipairs({ borrowed, IsGamepadUI() and own or {} }) do
 			for _, key in ipairs(keys) do
-				SetOverrideBindingClick(owner, true, key, ns.BUTTON_NAME)
+				wanted[key] = ns.BUTTON_NAME
 			end
 		end
 	end
@@ -422,14 +452,24 @@ local function ApplyBindings()
 	if not ns.lureKey then
 		ns.ForgetPress(button)
 	end
-	-- Read with the overrides cleared, like the fishing keys; a player's own key on that button wins.
+	-- A player's own key on that button wins.
 	foodFree = FoodKeyFree()
-	ns.foodKey = foodFree and PadKey(6) or nil
-	if ns.foodKey and not tContains(own, ns.foodKey) then
-		SetOverrideBindingClick(owner, true, ns.foodKey, food:GetName())
+	ns.foodKey = foodFree and bound.food and not wanted[bound.food] and bound.food or nil
+	if ns.foodKey then
+		wanted[ns.foodKey] = food:GetName()
 	else
-		ns.foodKey = nil
 		ns.ForgetPress(food)
+	end
+	if not tCompare(applied, wanted) then
+		ClearOverrideBindings(owner)
+		applied = wanted
+		for key, target in pairs(wanted) do
+			if target == INTERACT then
+				SetOverrideBinding(owner, true, key, target)
+			else
+				SetOverrideBindingClick(owner, true, key, target)
+			end
+		end
 	end
 	ns.UpdateHolds()
 end
@@ -513,7 +553,10 @@ local handlers = {
 	end,
 	PLAYER_REGEN_DISABLED = ForgetPresses,
 	-- After combat, the secure frame has dropped the overrides; put them back.
-	PLAYER_REGEN_ENABLED = Refresh,
+	PLAYER_REGEN_ENABLED = function()
+		bound = nil
+		Refresh()
+	end,
 	UNIT_SPELLCAST_CHANNEL_START = function()
 		Refresh()
 		-- Neither input shows tutorial tips, so the first line out ever says what happens next.
@@ -569,6 +612,7 @@ local handlers = {
 		for name in pairs(raised) do
 			raised[name] = nil
 		end
+		bound = nil
 		ApplyBindings()
 		ns.RefreshButton()
 	end,

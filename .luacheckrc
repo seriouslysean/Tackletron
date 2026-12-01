@@ -23,7 +23,7 @@ read_globals = {
 	"PlayerCastingBarFrame", "RED_FONT_COLOR", "RegisterStateDriver", "SecureHandlerWrapScript",
 	"SetOverrideBinding", "SetOverrideBindingClick", "SETTINGS_KEYBINDINGS_LABEL", "SHOW", "SLASH_CAST1",
 	"SLASH_EQUIP_TO_SLOT1", "SLASH_STOPCASTING1", "SLASH_USE1", "Spell", "SPELL_FAILED_LOW_CASTLEVEL",
-	"tContains", "tostringall", "UIParent", "UnitCanAttack", "UnitChannelInfo", "UnitExists", "UnitGUID",
+	"tCompare", "tostringall", "UIParent", "UnitCanAttack", "UnitChannelInfo", "UnitExists", "UnitGUID",
 	"UnitHasLootInteraction", "UnitIsGameObject", "UnitIsInInteractRange", "UnitIsInteractable",
 	"UnitLevel",
 }

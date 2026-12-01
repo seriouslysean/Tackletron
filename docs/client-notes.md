@@ -66,15 +66,23 @@ What WoW Forever 1.60.1 does, as seen in the client or read in Blizzard's UI sou
 
 - Changing the lowered volumes during combat lockdown blocks nothing. Mac, 2026-11-27: the pole on, a fight, F put the weapons back mid-fight (14:58:51), the music came back at once, and `taint.log` held no blocked action. The earlier lockdown guard rested on a suspicion that the shared-tips taint (now gone) explained.
 
+## Controller holds
+
+- Blizzard's Interact button (gamepad bar slot 5) acts on release for a tap, and at 0.5 s for a hold (`Blizzard_GamepadActionBars/MainActionBarFrame.lua`, `SetupNonBindableInteractFunction`; `Blizzard_GamepadSharedUtility/InputHandlers/InputButtonUtility.lua`, `CreateHoldClickHandler`).
+- Its Inspect button (slot 6) acts on release and opens the target's menu; with no target it does nothing (`SetupNonBindableInspect`). With a targeting modifier it shows the next raid marker.
+- `GamepadMode.IsTargetingModifierDown()` is false while both shoulders are held, when `IsHUDBindingModifierDown()` is true (`Blizzard_Gamepad/Utility/Bindings/HoldBindings.lua`, `SetTargetModifier`). Both only read, and their changes are announced through its registration calls.
+- A secure button with `useOnKeyDown` false acts on the release, pad press included (`SecureTemplates.lua`, `SecureActionButton_OnClick`).
+- Not yet seen in game: that an override click binding on a pad button delivers the release as well as the press, and where a release goes when the binding changes between the two. A release with no press of its own is ignored.
+
 ## Departs from Blizzard
 
 Read in source unless a measurement is named. Approval names the dated toolkit decision that holds the choice, else "not yet approved".
 
 | Blizzard | Tackletron | Measured | Approval | Returns when |
 |---|---|---|---|---|
-| A mouse click on an action button acts on release; only keys follow Cast on Key Down (`SecureTemplates.lua`, `isSecureMousePress`) | The fishing button takes both phases, so with Cast on Key Down on a mouse click acts on press; the squares and the arrow act on release | Not measured. An addon cannot pass `isSecureAction` (same file) | Both phases: decision 0048, 2026-11-23. Mouse press: not yet approved | Blizzard lets an addon's button mark a mouse click as secure |
+| A mouse click on an action button acts on release; only keys follow Cast on Key Down (`SecureTemplates.lua`, `isSecureMousePress`) | The fishing button takes both phases, so on mouse and keyboard with Cast on Key Down on a mouse click acts on press; the squares and the arrow act on release | Not measured. An addon cannot pass `isSecureAction` (same file) | Both phases: decision 0048, 2026-11-23. Mouse press: approved 2026-12-01 | Blizzard lets an addon's button mark a mouse click as secure |
 | `NewActionTexture` marks a newly placed action and clears on hover (`ActionButton.lua`, `UpdateHighlightMark`); hover draws the same atlas | It marks a needed lure and stays on hover, so hovered and needed look alike | Not measured | Decision 0054, 2026-11-23 | Blizzard has a steady mark for a suggested action |
 | A current action is checked, and a channel fills its button (`ActionButton.lua`) | The fishing button stays unmarked while the line is out; the cast bar shows it | Not measured | Decision 0054, 2026-11-23 | The decision is reopened |
-| A hold is timed from button events (`InputButtonUtility.lua`; `PVPHelper.lua`) | The B hold reads `IsKeyDown` each frame, as `ClassActionFlyout.lua` does, since taking the button's events would block Blizzard's own press; the 0.5 s is Blizzard's | Not measured; the reason is read in source | Not yet approved | A hold can be watched without taking the press |
-| The pad bars draw a button's picture only with Edit Mode's button prompts on, off in the preset (`MainActionBarFrame.lua`, `SetShowButtonPrompts`) | The fishing button always draws its pad button's picture | Not measured | Not yet approved | The button follows that setting |
-| A pad bar's buttons are pressed with the pad's own buttons (`Blizzard_GamepadActionBars`) | On a pad the lure and food squares only show: no press, no tooltip. The fishing key still puts the lure on | Not measured | Not yet approved | A pad route to the squares is decided |
+| A hold is timed from button events (`InputButtonUtility.lua`; `PVPHelper.lua`) | The B hold reads `IsKeyDown` each frame, as `ClassActionFlyout.lua` does, since taking the button's events would block Blizzard's own press; the 0.5 s is Blizzard's | Not measured; the reason is read in source | Approved 2026-12-01 | A hold can be watched without taking the press |
+| Interact's default reach on mouse and keyboard is `SoftTargetInteractRange` 10 and `SoftTargetInteractArc` 0; 20 and 1 are the controller's (`Blizzard_Gamepad/Core.lua`) | 20 and 1 on mouse and keyboard while the line is out; they stay until the fight ends if one starts with the line out | Not measured | Approved 2026-12-01 | Blizzard's mouse and keyboard reach covers a cast |
+| A hold acts at the half second (`InputButtonUtility.lua`, `CreateHoldClickHandler`) | The lure and food holds act when let go after the half second, because an addon can use an item only from the player's press or release | Not measured; the reason is read in source | Not yet approved | An addon can use an item when a hold completes |

@@ -241,12 +241,10 @@ local UNUSABLE_SHADE = 0.4
 
 -- Squares for the best lure and Fishing food in the bags. The key never eats, since eating means
 -- sitting.
-local SQUARE_SCALE = 0.7
-local SQUARE_GAP = 8
+local SQUARE_GAP = 6
 
 local function ItemSquare()
-	local square = CreateFrame("CheckButton", nil, holder, "ActionButtonTemplate, SecureActionButtonTemplate")
-	square:SetScale(SQUARE_SCALE)
+	local square = CreateFrame("CheckButton", nil, holder, "SmallActionButtonTemplate, SecureActionButtonTemplate")
 	square:RegisterForClicks("AnyUp")
 	square:SetAttribute("useOnKeyDown", false)
 	square:SetAttribute("type", "macro")

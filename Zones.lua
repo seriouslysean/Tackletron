@@ -304,7 +304,6 @@ local function Announce()
 		end
 	end)
 end
-ns.AnnounceZone = Announce
 
 local AnnounceNextFrame = ns.toolkit:Coalesce(ns.module, Announce, nil, "zone alert")
 

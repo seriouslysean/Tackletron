@@ -439,7 +439,7 @@ local Entered = ns.toolkit:Coalesce(ns.module, function()
 	Place()
 	ns.RefreshButton()
 	ns.toolkit:Trace(ns.module, "row entered", "shown", holder:IsShown(), "visible", holder:IsVisible(),
-		"bottom", holder:GetBottom())
+		"bottom", (holder:GetBottom()))
 end, nil, "row entered")
 
 local handlers = {

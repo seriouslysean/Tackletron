@@ -21,7 +21,7 @@ _G["BINDING_NAME_" .. ns.BINDING] = L["Fish with %s"]:format(addonName)
 
 -- Every step is a macro, so one action type serves the pole, a lure and the cast.
 -- SecureActionButtonTemplate comes last, or the flyout template's OnClick replaces the secure click.
--- "AnyDown", "AnyUp" follows the player's Cast on Key Down setting.
+-- "AnyDown", "AnyUp" follows the player's Cast on Key Down setting; a pad always acts on release.
 ns.holder = CreateFrame("Frame", nil, UIParent)
 local button = CreateFrame("CheckButton", ns.BUTTON_NAME, ns.holder, "ActionButtonTemplate, SecureActionButtonTemplate")
 button:RegisterForClicks("AnyDown", "AnyUp")
@@ -39,14 +39,44 @@ function ns.CastMacro()
 end
 
 -- Insecure code may change a secure button's attributes out of combat, so PreClick picks the step.
--- In combat the last macro stands. The button takes both phases; only the one that acts (Cast on Key
--- Down, mirrored on useOnKeyDown) picks a step, so a press is traced and scanned once.
+-- In combat the last macro stands. The button takes both phases; only the one that acts (useOnKeyDown)
+-- picks a step, so a press is traced and scanned once.
 local function ActsOn(self, down)
 	return (down and true or false) == (self:GetAttribute("useOnKeyDown") and true or false)
 end
 
+-- On a pad the button acts on release, as Blizzard's own Interact button does, so a hold can be told
+-- from a tap. Blizzard's hold acts at this time (MainActionBarFrame.lua); an addon can use an item only
+-- from the player's press or release, so this one acts when let go.
+ns.HOLD_TIME = 0.5
+local function ActsOnKeyDown()
+	return not ns.toolkit.IsGamepadUI() and GetCVarBool("ActionButtonUseKeyDown")
+end
+
+-- When each button's press began. A release with no press of its own does nothing: the key can come
+-- back to a button while it is still down from a press that was the game's.
+local pressedAt = {}
+
+function ns.ForgetPress(pressed)
+	pressedAt[pressed] = nil
+	ns.EndRing(pressed)
+end
+
+-- Nil on the press, else "tap" or "hold" for the press that ends.
+function ns.EndOfPress(pressed, down)
+	local began = pressedAt[pressed]
+	ns.ForgetPress(pressed)
+	if down then
+		pressedAt[pressed] = GetTime()
+		ns.BeginRing(pressed)
+	elseif began then
+		return GetTime() - began >= ns.HOLD_TIME and "hold" or "tap"
+	end
+end
+
 button:SetScript("PreClick", function(self, mouseButton, down)
 	if InCombatLockdown() then
+		ns.ForgetPress(self)
 		return
 	end
 	-- Key bindings always arrive as LeftButton, so a key press never lands here. The options open once,
@@ -58,10 +88,17 @@ button:SetScript("PreClick", function(self, mouseButton, down)
 		end
 		return
 	end
+	local pad = ns.toolkit.IsGamepadUI()
+	local press = pad and ns.EndOfPress(self, down)
 	if not ActsOn(self, down) then
 		return
 	end
-	local macro, step, item = ns.NextStep()
+	local macro, step, item
+	if press == "hold" then
+		macro, step, item = not ns.IsHooking() and ns.SquareMacro(ns.lureSquare) or nil, "hold", ns.lureSquare.item
+	elseif press == "tap" or not pad then
+		macro, step, item = ns.NextStep()
+	end
 	ns.toolkit:Trace(ns.module, "press", "step", step, "item", item)
 	self:SetAttribute("macrotext", macro or "")
 end)
@@ -303,9 +340,9 @@ local function ApplyBindings()
 			ns.toolkit:Trace(ns.module, "keys", unpack(facts, 1, 12))
 		end
 	end
-	-- The player's Cast on Key Down, where the fight's swap snippet can see it. The secure click reads the
+	-- The phase that acts, where the fight's swap snippet can see it. The secure click reads the
 	-- attribute before the setting (SecureTemplates.lua).
-	button:SetAttribute("useOnKeyDown", GetCVarBool("ActionButtonUseKeyDown"))
+	button:SetAttribute("useOnKeyDown", ActsOnKeyDown())
 	-- Kept ready even without a pole on, since one can be put on mid-fight.
 	local swap = ns.charDB.swapInCombat and ns.WeaponsMacro() or nil
 	owner:SetAttribute("combatmacro", swap)
@@ -334,6 +371,12 @@ local function ApplyBindings()
 			end
 		end
 	end
+	-- The key whose hold uses the lure, shown on its square.
+	ns.lureKey = IsGamepadUI() and not ns.hooking and (own[1] or borrowed[1]) or nil
+	if not ns.lureKey then
+		ns.ForgetPress(button)
+	end
+	ns.UpdateHolds()
 end
 ns.ApplyBindings = ApplyBindings
 
@@ -433,7 +476,7 @@ local handlers = {
 		if raised[name] then
 			UpdateCVars()
 		elseif name == "ActionButtonUseKeyDown" then
-			button:SetAttribute("useOnKeyDown", GetCVarBool(name))
+			button:SetAttribute("useOnKeyDown", ActsOnKeyDown())
 		end
 	end,
 	PLAYER_LOGOUT = RemoveTempCVars,

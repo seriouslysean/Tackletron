@@ -1187,3 +1187,56 @@ do
 		ns.keyPicture.shown == true and ns.button.HotKey.shown == false)
 	state.gamepad = nil
 end
+
+-- On a pad a tap and a hold of the fishing button are told apart on release.
+local function Click(name, seconds)
+	local pressed = _G[name]
+	local function Phase(down)
+		pressed.scripts.PreClick(pressed, "LeftButton", down)
+		local acts = (down and true or false) == (pressed.attributes.useOnKeyDown and true or false)
+		local macro = pressed.attributes.macrotext
+		pressed.scripts.PostClick(pressed, "LeftButton", down)
+		return acts and macro or ""
+	end
+	local onPress = Phase(true)
+	state.now = (state.now or 1000) + seconds
+	return onPress, Phase(false)
+end
+local function PadLogin()
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}
+	state.gamepad = true
+	state.padBindings = { PAD3 = "GAMEPADACTIONBUTTON5", PAD4 = "GAMEPADACTIONBUTTON6" }
+	Load()
+	EquipPole()
+	ns.RefreshButton()
+end
+
+do
+	-- A hold that cast, or a release left over from the press that hooked, would throw the line unasked.
+	PadLogin()
+	local early, lure = Click("TackletronButton", 0.6)
+	state.bags[0][2] = nil
+	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
+	local _, none = Click("TackletronButton", 0.6)
+	TackletronButton.scripts.PreClick(TackletronButton, "LeftButton", false)
+	check("controller mode, the button held: nothing on the press, the lure on release, nothing with no lure, and never a cast",
+		early == "" and lure == "/use item:6529\n/use 16" and none == "" and TackletronButton.attributes.macrotext == "")
+end
+
+do
+	-- A lure spent by a tap would be one nobody asked for.
+	PadLogin()
+	TackletronCharDB.lureMode = ns.LURE_NEVER
+	local _, macro = Click("TackletronButton", 0.2)
+	check("controller mode, the button tapped: casts on release and uses no item", macro == "/cast Fishing")
+end
+
+do
+	-- Casting on release is the pad's only; the keyboard's press must not move to the release.
+	PadLogin()
+	state.gamepad = false
+	Fire("INPUT_DEVICE_INTERFACE_TRANSITION")
+	local press, release = Click("TackletronButton", 0.6)
+	check("mouse and keyboard: the key still acts on the press, however long it is held",
+		press == "/cast Fishing" and release == "")
+end

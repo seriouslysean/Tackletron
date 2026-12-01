@@ -170,15 +170,33 @@ close:SetScript("PostClick", function()
 	end
 end)
 
+-- A pad button's picture with Blizzard's hold ring, hung on what the hold does.
+local function HoldPicture(parent, point)
+	local picture = CreateFrame("Frame", nil, parent, "InputIconTextureFrameTemplate")
+	picture:SetPoint("CENTER", parent, point)
+	picture:SetIsHoldAction(true)
+	picture:Hide()
+	return picture
+end
+
+-- The template fails on a key its controller has no picture for, such as a keyboard's.
+local function HasPicture(key)
+	return key ~= nil and ns.toolkit.IsGamepadUI()
+		and InputIconTextureSetUtility.GetActiveInputIconButtonTextures(key) ~= nil
+end
+
+local pictureKeys = {}
+local function SetPictureKey(picture, key)
+	if key ~= pictureKeys[picture] then
+		pictureKeys[picture] = key
+		picture:SetInputKey(key)
+	end
+end
+
 -- A pad can't reach the arrow, so holding Back does its work; Blizzard acts on the press itself, so a
 -- tap stays theirs and a hold has brought the line in. Read each frame, since taking the button's
--- events would block that press. Out of combat only, as the swap is no secure click. The time is
--- PVPHelper.lua's.
-local HOLD_TIME = 0.5
-local hold = CreateFrame("Frame", nil, close, "InputIconTextureFrameTemplate")
-hold:SetPoint("CENTER", close, "BOTTOM")
-hold:SetIsHoldAction(true)
-hold:Hide()
+-- events would block that press. Out of combat only, as the swap is no secure click.
+local hold = HoldPicture(close, "BOTTOM")
 ns.holdIcon = hold
 local holdKey, heldFor
 -- A press that closes a menu is the menu's, and the menu is already gone when this reads it, so a press
@@ -205,10 +223,10 @@ local function WatchHold(_, elapsed)
 		EndHold()
 	elseif pressed then
 		heldFor = 0
-		hold:BeginHold(HOLD_TIME)
+		hold:BeginHold(ns.HOLD_TIME)
 	elseif heldFor then
 		heldFor = heldFor + elapsed
-		if heldFor >= HOLD_TIME then
+		if heldFor >= ns.HOLD_TIME then
 			EndHold()
 			if ns.WeaponsMacro() then
 				ns.EquipWeapons("hold")
@@ -227,10 +245,10 @@ hold:SetScript("OnHide", function()
 	wasDown, wasMenu = true, true
 end)
 
-local function UpdateHold()
+local function UpdateBackHold()
 	local key = ns.BackKey()
-	if key and key ~= holdKey then
-		hold:SetInputKey(key)
+	if key then
+		SetPictureKey(hold, key)
 	end
 	holdKey = key or holdKey
 	hold:SetShown(key ~= nil)
@@ -267,6 +285,41 @@ end
 
 local lureSquare, foodSquare = ItemSquare(), ItemSquare()
 ns.lureSquare, ns.foodSquare = lureSquare, foodSquare
+
+-- What a click on the square does, or nil while it shows nothing usable.
+function ns.SquareMacro(square)
+	return holder:IsShown() and square:IsShown() and square.item and square:GetAttribute("macrotext") or nil
+end
+
+-- The holds' pictures by the button each key presses.
+local holdPictures = { [button] = HoldPicture(lureSquare, "TOP") }
+
+function ns.BeginRing(pressed)
+	if holdPictures[pressed]:IsShown() then
+		holdPictures[pressed]:BeginHold(ns.HOLD_TIME)
+	end
+end
+
+function ns.EndRing(pressed)
+	holdPictures[pressed]:EndHold()
+end
+
+local inCombat = false
+
+-- Shown while the hold would work, as Blizzard shows a hold's picture while its binding is active
+-- (PVPHelper.lua).
+local function UpdateHoldPicture(pressed, key, square)
+	local shown = HasPicture(key) and not inCombat and not InCombatLockdown() and ns.SquareMacro(square) ~= nil
+	if shown then
+		SetPictureKey(holdPictures[pressed], key)
+	end
+	holdPictures[pressed]:SetShown(shown)
+end
+
+function ns.UpdateHolds()
+	UpdateBackHold()
+	UpdateHoldPicture(button, ns.lureKey, lureSquare)
+end
 
 -- Right-click steps through when the key uses the lure, shown as the pet bar shows autocast: corner
 -- marks while it may, circling lights for always. Left-click uses the lure.
@@ -374,7 +427,7 @@ local function UpdateActive()
 	end
 end
 
-local inCombat, combatSaid, autoSwapped = false, false, false
+local combatSaid, autoSwapped = false, false
 
 local function UpdateCombatLine()
 	local poleInFight = inCombat and not ns.dismissed and ns.PoleEquipped() and ns.WeaponsMacro() ~= nil
@@ -394,15 +447,12 @@ local keyPicture = CreateFrame("Frame", nil, button, "InputIconTextureFrameTempl
 keyPicture:SetSize(KEY_PICTURE_SIZE, KEY_PICTURE_SIZE)
 keyPicture:SetPoint("TOPRIGHT")
 ns.keyPicture = keyPicture
-local pictureKey
 
 -- The text's size and place are copied from ActionButton.lua, UpdateHotkeys.
 local function ShowKey(key)
-	local picture = key ~= nil and ns.toolkit.IsGamepadUI()
-		and InputIconTextureSetUtility.GetActiveInputIconButtonTextures(key) ~= nil
-	if picture and key ~= pictureKey then
-		pictureKey = key
-		keyPicture:SetInputKey(key)
+	local picture = HasPicture(key)
+	if picture then
+		SetPictureKey(keyPicture, key)
 	end
 	keyPicture:SetShown(picture)
 	local hotkey = button.HotKey
@@ -440,11 +490,11 @@ function ns.RefreshButton()
 	lureSquare.AutoCastOverlay:SetShown(ns.charDB.lureMode ~= ns.LURE_NEVER)
 	lureSquare.AutoCastOverlay:ShowAutoCastEnabled(ns.charDB.lureMode == ns.LURE_ALWAYS)
 	ShowKey(ns.fishingKey)
-	UpdateHold()
 	UpdateNumbers()
 	UpdateActive()
 	UpdateCombatLine()
 	if InCombatLockdown() then
+		ns.UpdateHolds()
 		return
 	end
 	-- Kept filled in, so the leave arrow still works once combat has started, when PreClick can no
@@ -463,6 +513,7 @@ function ns.RefreshButton()
 			"swapped", autoSwapped, "point", point, "anchor", anchor and anchor:GetDebugName())
 	end
 	holder:SetShown(show)
+	ns.UpdateHolds()
 end
 
 -- Core.lua refreshes after equipment and key changes, once the fishing key is known. Login sends a

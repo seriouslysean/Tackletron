@@ -688,9 +688,10 @@ do
 	local arrow = state.wraps[ns.closeButton]
 	local _, hide = RunSnippet(arrow.pre, { self = ns.closeButton, owner = owner, PlayerInCombat = function() return true end })
 	RunSnippet(arrow.post, { self = ns.closeButton, owner = owner, message = hide })
-	check("the arrow clicked in combat: the row hides", hide == "hide" and ns.holder.shown == false)
+	local inCombat = hide == "hide" and ns.holder.shown == false
 	ns.holder:Show()
 	local _, calm = RunSnippet(arrow.pre, { self = ns.closeButton, owner = owner, PlayerInCombat = function() return false end })
+	check("the arrow clicked in combat hides the row; out of combat it does not", inCombat and calm == nil)
 	TackletronCharDB.swapInCombat = false
 	ns.ApplyBindings()
 	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })

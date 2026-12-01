@@ -56,7 +56,6 @@ button:SetScript("PreClick", function(self, mouseButton, down)
 		self:SetAttribute("macrotext", "")
 		if not down then
 			ns.toolkit:OpenOptions(ns.module)
-			ns.RefreshButton()
 		end
 		return
 	end

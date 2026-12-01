@@ -429,10 +429,7 @@ local Entered = ns.toolkit:Coalesce(ns.module, function()
 end, nil, "row entered")
 
 local handlers = {
-	PLAYER_LOGIN = function()
-		Place()
-		ns.RefreshButton()
-	end,
+	PLAYER_LOGIN = Place,
 	-- The gamepad bars lay themselves out on entering the world, after login; place the row again then.
 	PLAYER_ENTERING_WORLD = Entered,
 	BAG_UPDATE_DELAYED = Refresh,
@@ -454,10 +451,7 @@ local handlers = {
 		ns.RefreshButton()
 	end,
 	-- The interface style switches without a reload; the row moves with it, after combat if in one.
-	INPUT_DEVICE_INTERFACE_TRANSITION = function()
-		Place()
-		ns.RefreshButton()
-	end,
+	INPUT_DEVICE_INTERFACE_TRANSITION = Place,
 	PLAYER_REGEN_ENABLED = function()
 		Place()
 		inCombat = false

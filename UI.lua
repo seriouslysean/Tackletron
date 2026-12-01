@@ -248,6 +248,8 @@ local function ItemSquare()
 	square:RegisterForClicks("AnyUp")
 	square:SetAttribute("useOnKeyDown", false)
 	square:SetAttribute("type", "macro")
+	-- As Blizzard sweeps a buff (TargetFrameAuraButton.xml); the plain sweep means not ready.
+	square.cooldown:SetReverse(true)
 	square:SetScript("PostClick", function(self)
 		self:SetChecked(false)
 	end)
@@ -336,7 +338,7 @@ local function UpdateSquares()
 	end
 end
 
--- Time left on a lure or Well Fed, as the action button's own sweep. The client gives a lure's time
+-- Time left on a lure or Well Fed, as a buff's sweep. The client gives a lure's time
 -- left but not its length, so the sweep starts when the lure is first seen.
 local lureStart, lureLength, lureEnd
 

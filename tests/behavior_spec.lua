@@ -50,7 +50,7 @@ local function NewFrame(_, name)
 	f.HotKey = { SetText = function(self, text) self.text = text end, SetSize = function() end, SetPoint = function() end,
 		SetShown = function(self, v) self.shown = v end }
 	f.Count = { SetText = function(self, text) self.text = text end }
-	f.cooldown = {}
+	f.cooldown = { SetReverse = function() end }
 	f.NewActionTexture = { SetShown = function(_, v) f.highlighted = v and true or false end }
 	f.AutoCastOverlay = { SetShown = function(_, v) f.autoMarks = v end, ShowAutoCastEnabled = function(_, v) f.autoOn = v end }
 	function f:SetChecked(v) self.checked = v and true or false end

@@ -734,16 +734,21 @@ do
 	ns.hooking = false
 end
 
--- A pole put on mid-fight: once the fight ends, the row shows.
+-- A pole put back on after the fight's automatic swap: once the fight ends, the row shows.
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	EquipPole()
 	Fire("PLAYER_REGEN_DISABLED")
 	state.combat = true
+	state.equipped[16], state.equipped[17] = 1001, 1002
+	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
+	local swapped = ns.holder.shown == false
 	EquipPole()
 	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
 	FlushFrame()
-	check("a pole put on mid-fight: the row shows once the fight ends", ns.holder.shown == true)
+	check("a pole put back on after the fight's automatic swap: the row shows once the fight ends",
+		swapped and ns.holder.shown == true)
 end
 
 -- Zone fishing levels, learned from hooks: facts only.

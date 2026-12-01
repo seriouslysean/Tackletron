@@ -542,8 +542,9 @@ end
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	EquipPole()
-	local lowered = tonumber(GetCVar("Sound_MusicVolume")) == 0.1 and GetCVar("Sound_SFXVolume") == "1"
-	check("pole on: music, ambience, dialog at 20%, effects untouched", lowered)
+	check("pole on: music, ambience, dialog at 20%, effects untouched",
+		tonumber(GetCVar("Sound_MusicVolume")) == 0.1 and tonumber(GetCVar("Sound_AmbienceVolume")) == 0.1
+			and tonumber(GetCVar("Sound_DialogVolume")) == 0.2 and GetCVar("Sound_SFXVolume") == "1")
 	Fire("PLAYER_LOGOUT") -- a reload logs out first (PLAYER_LOGOUT fires on /reload), then drops every frame
 	state.frames = {}
 	ns = {}; Load()

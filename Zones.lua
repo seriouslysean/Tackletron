@@ -2,15 +2,14 @@
 
 local _, ns = ...
 
--- What Tackletron has seen of each zone's fishing level; the client has no table of them (docs/data.md).
--- A catch or escape bounds the level, and is kept under the zone's uiMapID and the subzone's area ID,
--- since the game checks a subzone's own level first.
+-- What Tackletron has seen of each zone's fishing level; the client has no table of them (docs/data.md,
+-- "Zone fishing levels"). A catch or escape bounds the level, and is kept under the zone's uiMapID and
+-- the subzone's area ID, since the game checks a subzone's own level first.
 local BUCKET = 5
--- Loot that opens this soon after the line comes in counts as a catch when the client can't say so itself.
+-- Seconds after the line comes in.
 local CATCH_WINDOW = 1
 
--- Rank plus the client's own bonus figure (food shows there; whether the pole and lure do is still to
--- be measured in game).
+-- The modifier holds what food and a lure add; a pole with a bonus of its own is unmeasured.
 function ns.EffectiveSkill()
 	local info = ns.FishingSkillInfo()
 	if not info then
@@ -88,8 +87,7 @@ local function Record(caught)
 end
 ns.RecordHook = Record
 
--- What is known where the player stands, for the fishing button's tooltip: the subzone's own record
--- when there is one, else the zone's.
+-- The subzone's own record when there is one, else the zone's.
 function ns.ZoneFishing()
 	local zone = C_Map.GetBestMapForUnit("player")
 	local area = ns.AreaID(zone)
@@ -102,8 +100,8 @@ local catchHandlers = {
 	UNIT_SPELLCAST_CHANNEL_STOP = function()
 		lineInAt = GetTime()
 	end,
-	-- A catch when the client says this is fishing loot (IsFishingLoot, as Blizzard's LootFrame.lua asks),
-	-- or, without that call, when it follows the line coming in.
+	-- A catch when the client says this is fishing loot, or, on a client without that call, when it
+	-- follows the line coming in.
 	LOOT_OPENED = function()
 		local fishing
 		if IsFishingLoot then
@@ -122,10 +120,10 @@ ns.TimeHandlers(catchHandlers)
 --@end-debug@
 ns.toolkit:EventFrame(ns.module, catchHandlers, { unit = { UNIT_SPELLCAST_CHANNEL_STOP = "player" } })
 
--- The Classic tiers, sourced in docs/data.md; every zone's base is one of these.
+-- The Classic tiers: every zone's base is one of these (docs/data.md, "The estimate on the tooltip").
 local TIERS = { -70, -20, 55, 130, 205, 330 }
 local NO_ESCAPE_GAP = 95
--- Casts land from base - 4, the first skill with any catch chance (docs/data.md).
+-- Casts land from base - 4, the first skill with any catch chance.
 local CAST_MARGIN = 4
 -- Hooks needed before the escape rate is trusted to place the base.
 local RATE_HOOKS = 10
@@ -160,8 +158,7 @@ local function BaseFromRate(seen)
 	return hooks >= RATE_HOOKS and sum / hooks or nil
 end
 
--- The community's base where the player stands: the subzone's own value for the five subzones that
--- differ from their zone, else the zone's.
+-- The subzone's own value where it differs from its zone, else the zone's.
 local function CommunityBase(zone)
 	local levels = ns.FISHING_LEVELS
 	if not levels then
@@ -182,8 +179,7 @@ local function CommunityBase(zone)
 	return levels.zones[zone]
 end
 
--- The fishing level where the player stands: { minimum, noEscape, seen } where seen is true when the
--- player's own hooks confirm or placed it, or nil when nothing is known.
+-- Nil when nothing is known; seen is true when the player's own hooks confirm or placed the level.
 function ns.FishingEstimate()
 	local zone = C_Map.GetBestMapForUnit("player")
 	if not zone then
@@ -217,6 +213,7 @@ function ns.FishingEstimate()
 	local confirmed = seen and (seen.maxRefused or seen.minLanded or seen.maxEscape) ~= nil
 	return { base = pick, minimum = CastFrom(pick), noEscape = pick + NO_ESCAPE_GAP, seen = confirmed }
 end
+
 -- How the zone's fish fare against a skill: "impossible" below the cast minimum, "easy" when none get
 -- away, else "possible"; nil while nothing known settles it. With no level to pick, every tier that fits
 -- what was seen must agree.
@@ -249,8 +246,8 @@ function ns.FishingState(skill)
 	return state
 end
 
--- Fishing's rank spells, steps 1 to 4: SpellEffect rows with Effect 118 (SKILL_STEP) and skill line 356
--- (wago.tools, build 71091). The rank's name (Journeyman) is the spell's subtext, in the player's language.
+-- Steps 1 to 4 (docs/data.md, "Rank spells"). The rank's name (Journeyman) is the spell's subtext, in
+-- the player's language.
 local RANK_SPELLS = { 7620, 7731, 7732, 18248 }
 local function RankSpell()
 	for step = #RANK_SPELLS, 1, -1 do
@@ -293,8 +290,7 @@ local function Announce()
 		ns.toolkit:Say(ns.module, voice.unknown, name)
 		return
 	end
-	-- A spell's subtext can still be loading, so the line waits for it, as Blizzard's spellbook does
-	-- (Blizzard_SpellBookItem.lua); already loaded, it runs at once.
+	-- A spell's subtext can still be loading, so the line waits for it; already loaded, it runs at once.
 	local spell = Spell:CreateFromSpellID(rank)
 	spell:ContinueOnSpellLoad(function()
 		if helps then

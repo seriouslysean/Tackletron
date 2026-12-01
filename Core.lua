@@ -345,7 +345,7 @@ local function InteractKeys()
 	return keys, true
 end
 
-local interactBusy, lastKeys, foodFree
+local interactBusy, modifierHeld, lastKeys, foodFree
 
 -- What each key of ours is bound to now, and the player's own bindings as last read.
 local applied, bound = {}, nil
@@ -382,8 +382,9 @@ local function FishingKeys()
 		return own, {}, {}
 	end
 	local keys = bound.interact
-	interactBusy = InteractBusy()
-	local taken = (bound.isInteract and interactBusy) or (IsGamepadUI() and (ns.GamepadMenuOpen() or ns.BarTriggerHeld()))
+	interactBusy, modifierHeld = InteractBusy(), PadModifierHeld()
+	local taken = (bound.isInteract and interactBusy)
+		or (IsGamepadUI() and (ns.GamepadMenuOpen() or ns.BarTriggerHeld() or modifierHeld))
 	return own, taken and {} or keys, keys
 end
 
@@ -555,7 +556,8 @@ local function TargetsChanged()
 	if ns.hooking or not ns.ownKeys or not ns.PoleEquipped() then
 		return
 	end
-	if ns.ownKeys == "" and InteractBusy() ~= interactBusy or FoodKeyFree() ~= foodFree then
+	if ns.ownKeys == "" and (InteractBusy() ~= interactBusy or PadModifierHeld() ~= modifierHeld)
+		or FoodKeyFree() ~= foodFree then
 		ApplyBindings()
 	end
 end

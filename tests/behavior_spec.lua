@@ -168,9 +168,10 @@ GamepadMode = {
 	IsLeftModifierDown = function() return false end,
 	IsRightModifierDown = function() return state.rightTrigger or false end,
 	IsTargetingModifierDown = function() return state.targetModifier or false end,
-	IsHUDBindingModifierDown = function() return false end,
-	RegisterTargetModifierStateChanged = function() end, RegisterTargetModifierStateCancelled = function() end,
-	RegisterInputModifierStateChangeCallback = function() end,
+	IsHUDBindingModifierDown = function() return state.hudModifier or false end,
+	RegisterTargetModifierStateChanged = function(fn, owner) state.onModifier = function() fn(owner) end end,
+	RegisterTargetModifierStateCancelled = function() end,
+	RegisterInputModifierStateChangeCallback = function(fn, owner) state.onHudModifier = function() fn(owner) end end,
 	OnCrossBarModifierChanged = function() end,
 }
 GamepadSharedUtility = { InputBindingManager = {
@@ -1279,17 +1280,36 @@ do
 	local out = KeyAction("PAD4")
 	StopChannel()
 	state.padMenu = true
-	ns.ApplyBindings()
+	EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"](); FlushFrame()
 	local menu = KeyAction("PAD4")
 	state.padMenu = false
+	EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"](); FlushFrame()
 	state.targetModifier = true
-	ns.ApplyBindings()
+	state.onModifier()
 	local modifier = KeyAction("PAD4")
 	state.targetModifier = false
+	state.onModifier()
+	local back = KeyAction("PAD4") == "CLICK TackletronFoodButton"
+	state.hudModifier = true
+	state.onHudModifier()
+	local hud = KeyAction("PAD4")
+	state.hudModifier = false
+	state.onHudModifier()
+	state.rightTrigger = true
+	GamepadMode.OnCrossBarModifierChanged("right", true)
+	local trigger = KeyAction("PAD4")
+	state.rightTrigger = false
+	GamepadMode.OnCrossBarModifierChanged("right", false)
+	TackletronCharDB.weapons = nil
+	TackletronPutBackButton.scripts.PostClick(TackletronPutBackButton)
+	local dismissed = KeyAction("PAD4")
+	ns.dismissed = nil
+	ns.ApplyBindings()
 	state.bags[0][3] = nil
 	Fire("BAG_UPDATE_DELAYED")
-	check("controller mode: Y is the game's with the line out, a menu open, a targeting modifier held or no food",
-		out == nil and menu == nil and modifier == nil and KeyAction("PAD4") == nil)
+	check("controller mode: Y is the game's with the line out, a menu open, a shoulder or trigger held, the row dismissed or no food",
+		out == nil and menu == nil and modifier == nil and back and hud == nil and trigger == nil and dismissed == nil
+			and KeyAction("PAD4") == nil)
 end
 
 do
@@ -1370,4 +1390,16 @@ do
 	local _, macro = Click("TackletronButton", 0.6)
 	check("controller mode, own key and no pole on: equips the pole however long the press", macro == "/equipslot 16 0 1")
 	state.bindings.PAD6 = nil
+end
+
+do
+	-- The button kept X while a shoulder was held, where the game uses it to target.
+	PadLogin()
+	state.targetModifier = true
+	state.onModifier()
+	local held = KeyAction("PAD3")
+	state.targetModifier = false
+	state.onModifier()
+	check("controller mode, a shoulder held: the Interact button is the game's, and fishes again on release",
+		held == nil and KeyAction("PAD3") == "CLICK TackletronButton")
 end

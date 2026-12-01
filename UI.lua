@@ -392,11 +392,12 @@ SetTooltip(lureSquare, function(self)
 	AnchorTooltip(self)
 	if self.item then
 		GameTooltip:SetItemByID(self.item)
-	else
+		GameTooltip_AddBlankLineToTooltip(GameTooltip)
+	elseif ns.LureOn() then
 		-- A stand-in: the lure on the pole, none left in the bags.
 		GameTooltip:SetInventoryItem("player", INVSLOT_MAINHAND)
+		GameTooltip_AddBlankLineToTooltip(GameTooltip)
 	end
-	GameTooltip_AddBlankLineToTooltip(GameTooltip)
 	GameTooltip_AddHighlightLine(GameTooltip, ns.LURE_MODE_LABEL:format(ns.LURE_MODES[ns.charDB.lureMode]))
 	GameTooltip_AddInstructionLine(GameTooltip, LURE_CHANGE_HINT)
 	GameTooltip:Show()

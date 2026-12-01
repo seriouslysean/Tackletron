@@ -384,6 +384,17 @@ local function FishingKeys()
 	return own, taken and {} or keys, keys
 end
 
+-- A pad key to take once the game's own press of it ends.
+local waitingFor
+local WaitForRelease
+WaitForRelease = ns.toolkit:Coalesce(ns.module, function()
+	if PadKeyDown(waitingFor) then
+		WaitForRelease()
+	else
+		ns.ApplyBindings()
+	end
+end, nil, "key release")
+
 local function ForgetPresses()
 	ns.ForgetPress(button)
 	ns.ForgetPress(food)
@@ -447,17 +458,27 @@ local function ApplyBindings()
 			end
 		end
 	end
-	-- The key whose hold uses the lure, shown on its square.
-	ns.lureKey = IsGamepadUI() and not ns.hooking and (own[1] or borrowed[1]) or nil
+	-- A player's own key on that button wins.
+	foodFree = FoodKeyFree()
+	local foodKey = foodFree and bound.food
+	if foodKey and not wanted[foodKey] then
+		wanted[foodKey] = food:GetName()
+	end
+	for key in pairs(wanted) do
+		if not applied[key] and PadKeyDown(key) then
+			wanted[key] = nil
+			waitingFor = key
+			WaitForRelease()
+		end
+	end
+	-- The keys whose holds use the lure and the food, shown on their squares.
+	local lureKey = IsGamepadUI() and not ns.hooking and (own[1] or borrowed[1])
+	ns.lureKey = lureKey and wanted[lureKey] and lureKey or nil
+	ns.foodKey = foodKey and wanted[foodKey] == food:GetName() and foodKey or nil
 	if not ns.lureKey then
 		ns.ForgetPress(button)
 	end
-	-- A player's own key on that button wins.
-	foodFree = FoodKeyFree()
-	ns.foodKey = foodFree and bound.food and not wanted[bound.food] and bound.food or nil
-	if ns.foodKey then
-		wanted[ns.foodKey] = food:GetName()
-	else
+	if not ns.foodKey then
 		ns.ForgetPress(food)
 	end
 	if not tCompare(applied, wanted) then

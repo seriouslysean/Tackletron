@@ -1345,3 +1345,17 @@ do
 	check("a key held through changes that leave it Tackletron's is never rebound; one that takes it away, and the end of a fight, are applied",
 		kept and letGo and KeyAction("PAD3") == "CLICK TackletronButton")
 end
+
+do
+	-- A key taken in the middle of the game's own press left that press unfinished.
+	PadLogin()
+	state.units = { target = "enemy" }
+	Fire("PLAYER_TARGET_CHANGED")
+	state.keyDown, state.units = "PAD3", nil
+	Fire("PLAYER_TARGET_CHANGED"); FlushFrame()
+	local held = KeyAction("PAD3") == nil
+	state.keyDown = nil
+	FlushFrame()
+	check("a pad key held from the game's own press is taken only once it is let go",
+		held and KeyAction("PAD3") == "CLICK TackletronButton")
+end

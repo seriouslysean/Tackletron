@@ -115,7 +115,7 @@ local function KeyAppliesLure()
 end
 
 -- The next press: macro text, plus what it does ("equip", "lure", "cast" or "hook") and the item or
--- spell for its icon. No macro while the line is out: the key hooks then, and a click must not recast.
+-- spell, for the log. No macro while the line is out: the key hooks then, and a click must not recast.
 function ns.NextStep()
 	if ns.IsHooking() then
 		return nil, "hook"

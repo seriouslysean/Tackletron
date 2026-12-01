@@ -193,9 +193,6 @@ function ns.FishingEstimate()
 	return { base = pick, minimum = CastFrom(pick), noEscape = pick + NO_ESCAPE_GAP, seen = confirmed }
 end
 
--- How the zone's fish fare against a skill: "impossible" below the cast minimum, "easy" when none get
--- away, else "possible"; nil while nothing known settles it. With no level to pick, every tier that fits
--- what was seen must agree.
 local function StateAt(skill, base)
 	if skill < CastFrom(base) then
 		return "impossible"
@@ -203,6 +200,9 @@ local function StateAt(skill, base)
 	return skill >= base + NO_ESCAPE_GAP and "easy" or "possible"
 end
 
+-- How the zone's fish fare against a skill: "impossible" below the cast minimum, "easy" when none get
+-- away, else "possible"; nil while nothing known settles it. With no level to pick, every tier that fits
+-- what was seen must agree.
 function ns.FishingState(skill)
 	local estimate = ns.FishingEstimate()
 	if estimate then

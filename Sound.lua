@@ -1,8 +1,7 @@
 -- GPL-3.0 with additional terms under section 7: README.md, "License".
 
 -- While a pole is on, music, ambience and dialog play lower so the splash stands out; no setting can
--- single out the splash. Temporary CVars are never saved, so a crash can't leave volumes lowered, and
--- logging out or reloading drops them first.
+-- single out the splash. Temporary CVars are never saved, so a crash can't leave volumes lowered.
 local _, ns = ...
 
 -- Share of each volume kept while fishing: lower, not muted.
@@ -11,13 +10,12 @@ local QUIET_CVARS = { "Sound_MusicVolume", "Sound_AmbienceVolume", "Sound_Dialog
 -- Volumes are read back as text, so a value counts as ours within this much.
 local SAME = 0.0001
 
--- The temporary volume Tackletron set for each name. Undone with RemoveTempCVar, which brings back the
--- saved value, including a slider the player moved meanwhile (Blizzard_Gamepad/Core.lua undoes its temp
--- CVars the same way).
+-- The temporary volume Tackletron set for each name. RemoveTempCVar brings back the saved value,
+-- including a slider the player moved meanwhile.
 local lowered = {}
 
 -- Another addon removing its temporary value clears this one too, so a volume seen reverted is lowered
--- again while it is still wanted (toolkit docs/standards.md, "Game settings").
+-- again while it is still wanted.
 local function Lower()
 	for _, name in ipairs(QUIET_CVARS) do
 		local current = tonumber(GetCVar(name)) or 0

@@ -15,10 +15,10 @@ ns.voice = {
 	},
 	-- A fish got away and the next press will put a lure on.
 	lureNeeded = { noise = L["clicks rapidly"], report = L["Escape detected! Anti-escape countermeasures activated, lure application imminent!"] },
-	-- Combat started with the fishing pole in hand: with the swap on, the next press puts the weapons back.
+	-- Combat started with the fishing pole in hand. combatSwap: the next press puts the weapons back.
 	combatSwap = { noise = L["starts whirring and beeping"], report = L["Hostile contact detected! Pole retraction engaged!"] },
 	combat = { noise = L["starts whirring and beeping"], report = L["Hostile contact detected! Fishing pole still deployed!"] },
-	-- The first line out ever, on any input: neither shows tutorial tips.
+	-- The first line out ever, on either input: neither shows tutorial tips.
 	firstCast = { noise = L["clicks into place"], report = L["Angling protocol active! Line extended, sensors monitoring bobber for splash coherence!"] },
 	-- The pole on in a new zone: its fish against the player's skill, and the best lure in the bags when it
 	-- would help. The zone's name, the player's own Fishing rank name, then the lure's.
@@ -31,7 +31,7 @@ ns.voice = {
 			report = L["Sensors detect crafty fish in %s, %s angling skill insufficient! Countermeasure available, recommending %s!"] },
 		unknown = { noise = L["pings twice"], report = L["Sensors online, no readings for %s!"] },
 	},
-	-- The first time other sounds are lowered, said once.
+	-- Said once, the first time.
 	soundLowered = { noise = L["whirs softly"],
 		report = L["Splash amplifier enabled! Dampening world audio!"] },
 }

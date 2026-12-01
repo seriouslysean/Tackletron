@@ -3,11 +3,9 @@
 local addonName, ns = ...
 local L = ns.L
 
--- Player commands; Troubleshooting.lua adds diagnostics. One table drives the chat help and the
--- Commands rows.
+-- One table drives the chat help and the Commands rows; Troubleshooting.lua adds its own to it.
 ns.commands = ns.commands or {}
 
--- Saved options, ready before PLAYER_LOGIN.
 -- When the key puts a lure on the pole. Right-clicking the lure's square steps through these too.
 ns.LURE_ALWAYS, ns.LURE_NEEDED, ns.LURE_NEVER = 1, 2, 3
 ns.LURE_MODES = { L["Always"], L["Auto"], L["Never"] }
@@ -20,8 +18,8 @@ ns.LURE_MODE_LABEL = L["Lures: %s"]
 
 local DEFAULTS = { quietWhileFishing = true, lureMode = ns.LURE_NEEDED, swapInCombat = true,
 	autoSwapInCombat = true, chatAlerts = true }
--- Saved data upgrades, one function per step, in order (toolkit docs/standards.md, "Data"). A save
--- with no schema number is from before this list: every step runs, each safe on data it doesn't touch.
+-- A save with no schema number is from before this list: every step runs, each safe on data it doesn't
+-- touch.
 local SCHEMA = 5
 local MIGRATIONS = {
 	-- 1: one lure switch became three lure settings.
@@ -49,7 +47,7 @@ local MIGRATIONS = {
 		db.fishingLevels = nil
 	end,
 	-- 5: options moved to each character, as characters fish differently; the account's options become
-	-- the start for each character's first load with them.
+	-- each character's start.
 	function(db)
 		db.newCharacter = db.newCharacter or {}
 		for key in pairs(DEFAULTS) do
@@ -62,11 +60,10 @@ local MIGRATIONS = {
 }
 
 local function LoadSaved()
-	-- ns.db keeps what the account learns (zone records, lines said once, the working log); ns.charDB is this
+	-- ns.db keeps what the account learns (zone records, lines said once, the log); ns.charDB is this
 	-- character's options and gear.
 	ns.db, ns.charDB = ns.toolkit:LoadSaved(ns.module, addonName .. "DB", { schema = SCHEMA, migrations = MIGRATIONS,
 		defaults = {}, character = addonName .. "CharDB",
-		-- A save with no schema number predates the list, so every step runs.
 		legacy = function() return 0 end })
 	-- A character's save can predate its options (the cast bar's spot, the weapons), so each option is
 	-- seeded on its own, from the account's options, else the default.
@@ -91,12 +88,11 @@ function ns.InitSettings()
 	local module = toolkit:RegisterModule(addonName)
 	-- Names Tackletron in a working build's build line; its capitals alone give one letter.
 	module.short = "tt"
-	-- The toolkit page's Once-Only Lines reset clears these too, including flags set before it listed them.
+	-- The toolkit page's Once-Only Lines reset clears these too, flags the kit has not listed included.
 	for _, key in ipairs({ "firstCastTold", "soundTold" }) do
 		toolkit:RememberOnce(module, ns.db, key)
 	end
 
-	-- The kit builds the page, in its order: sources, features, then Blizzard-named sections.
 	local lureModes = {}
 	-- Stops run least to most, as Blizzard's sliders do.
 	for _, mode in ipairs({ ns.LURE_NEVER, ns.LURE_NEEDED, ns.LURE_ALWAYS }) do

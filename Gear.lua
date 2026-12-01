@@ -236,9 +236,8 @@ function ns.LureIcon()
 	end
 end
 
--- The UI_INFO_MESSAGE type of ERR_FISH_ESCAPED, seen in the log (docs/client-notes.md, "Skills, lures
--- and food").
-local FISH_ESCAPED_MESSAGE = 418
+-- The message's own string ID, since its type is an index a new build can move.
+local FISH_ESCAPED_MESSAGE = "ERR_FISH_ESCAPED"
 -- "Skill not high enough" (SPELL_FAILED_LOW_CASTLEVEL) comes with the game's one type for every failed
 -- cast, so it counts only right after a Fishing cast was sent.
 local REFUSAL_WINDOW = 1
@@ -266,7 +265,7 @@ local messageHandlers = {
 		end
 	end,
 	UI_INFO_MESSAGE = function(messageType)
-		if messageType ~= FISH_ESCAPED_MESSAGE then
+		if GetGameMessageInfo(messageType) ~= FISH_ESCAPED_MESSAGE then
 			return
 		end
 		ns.RecordHook(false)

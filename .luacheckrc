@@ -16,7 +16,7 @@ read_globals = {
 	"GameTooltip_AddColoredLine", "GameTooltip_AddErrorLine", "GameTooltip_AddHighlightLine",
 	"GameTooltip_AddInstructionLine", "GameTooltip_AddNormalLine", "GameTooltip_Hide",
 	"GameTooltip_SetTitle", "GetBindingKey", "GetBindingText", "GetBuildInfo", "GetCVar", "GetCVarBool",
-	"GetCVarDefault", "GetInventoryItemID", "GetSubZoneText", "GetTime", "GREEN_FONT_COLOR",
+	"GetCVarDefault", "GetGameMessageInfo", "GetInventoryItemID", "GetSubZoneText", "GetTime", "GREEN_FONT_COLOR",
 	"HIGHLIGHT_FONT_COLOR", "hooksecurefunc", "InCombatLockdown", "InputIconTextureSetUtility",
 	"INVSLOT_MAINHAND", "INVSLOT_OFFHAND", "IsFishingLoot", "IsKeyDown", "IsMounted",
 	"issecurevariable", "ItemLocation", "LibStub", "NORMAL_FONT_COLOR", "NUM_BAG_SLOTS",

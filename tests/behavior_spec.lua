@@ -101,8 +101,7 @@ local function KeyAction(key)
 	return state.overrides[key] or state.bindings[key]
 end
 
--- Client API used by the addon. A tip frame keeps its text in HelpTip.shown while it shows, so a check
--- reads every tip the same way.
+-- A tip frame keeps its text in HelpTip.shown while it shows, so a check reads every tip the same way.
 CreateFrame = function(kind, name, parent, template)
 	local f = NewFrame(kind, name, parent)
 	if template == "HelpTipTemplate" then
@@ -135,7 +134,7 @@ PlayerCastingBarFrame = setmetatable({
 	GetNumPoints = function() return rawget(castBar, "shown") and 1 or 0 end,
 	layoutParent = "container",
 }, { __index = function(_, k) return castBar[k] or inert end, __newindex = castBar })
--- Blizzard's shared tips: a call to Show from addon code is the bug the addon's own tip frames avoid.
+-- Blizzard's shared tips: a call to Show from addon code taints its action bars in combat.
 HelpTip = setmetatable({ ButtonStyle = {}, Point = {}, shown = {}, width = 226 }, { __index = function() return function() return false end end })
 function HelpTip:Show() self.sharedPoolUsed = true end
 CreateSettingsListSectionHeaderInitializer, CreateSettingsButtonInitializer = inert, inert
@@ -205,7 +204,6 @@ DEFAULT_CHAT_FRAME = { AddMessage = function(_, text, r) state.chat, state.chatR
 ChatTypeInfo = { SYSTEM = {}, MONSTER_SAY = { r = 0.9, g = 0.8, b = 0.7 } }
 RAID_CLASS_COLORS = { SHAMAN = { r = 0, g = 0.44, b = 0.87 } }
 strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
--- An Expert angler: the first three Fishing rank spells are known.
 -- Runs at once when the data is loaded; state.spellLoad holds what waits for it.
 Spell = { CreateFromSpellID = function(_, id)
 	return {
@@ -213,6 +211,7 @@ Spell = { CreateFromSpellID = function(_, id)
 		ContinueOnSpellLoad = function(_, fn) if state.spellLoading then state.spellLoad = fn else fn() end end,
 	}
 end }
+-- An Expert angler: the first three Fishing rank spells are known.
 C_SpellBook = { IsSpellKnown = function(id, bank) return bank == 0 and (id == 7620 or id == 7731 or id == 7732) end }
 -- The client gives bit as a global and PUC Lua 5.1 has none; Core only needs bor on small flag sets.
 bit = {
@@ -560,7 +559,7 @@ do
 		GetCVar("Sound_MusicVolume") == "0.5" and GetCVar("Sound_AmbienceVolume") == "0.3")
 end
 
--- The first lowering says so once, with where to turn it off; never again.
+-- The first lowering says so once, never again.
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	state.chat = nil
@@ -589,7 +588,7 @@ do
 	check("another addon's temporary music volume survives Tackletron's login", GetCVar("Sound_MusicVolume") == "0.25")
 end
 
--- First time with a pole on mouse and keyboard: no tip; right-click opens the options.
+-- The first pole on mouse and keyboard.
 do
 	reset(); state.bindings = {}; TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	HelpTip.shown = {}
@@ -667,7 +666,6 @@ do
 	Fire("UNIT_AURA", "player")
 end
 
--- The button keeps Fishing's icon, unmarked, while the line is out; the cast bar shows it.
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	EquipPole()
@@ -1033,10 +1031,8 @@ do
 	check("a fight starts with an own pad key: that key puts the weapons back", owner.bindings.PAD4 == state.wrap.frame)
 end
 
-
--- Bugs found in review, 2026-11-27, each with the breakage it guards.
 do
-	-- A tip lent from Blizzard's shared pool taints its action bars in combat; no tip is shown at all now.
+	-- A tip lent from Blizzard's shared pool taints its action bars in combat.
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; HelpTip.shown = {}; Load()
 	TackletronCharDB.autoSwapInCombat = false
 	EquipPole()

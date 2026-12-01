@@ -73,8 +73,17 @@ local ZONE_CAUGHT = L["You caught a fish here at %d."]
 local ZONE_ESCAPED = L["A fish got away from you here at %d."]
 local ZONE_REFUSED = L["Skill not high enough here at %d."]
 
+-- The game's own place for an action button's tooltip (ActionButton.lua, SetTooltip).
+local function AnchorTooltip(frame)
+	if GetCVar("UberTooltips") == "1" then
+		GameTooltip_SetDefaultAnchor(GameTooltip, frame)
+	else
+		GameTooltip:SetOwner(frame, "ANCHOR_RIGHT")
+	end
+end
+
 button:SetScript("OnEnter", function(self)
-	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+	AnchorTooltip(self)
 	GameTooltip:SetSpellByID(ns.FISHING_SPELL_ID)
 	local skill, seen = ns.EffectiveSkill(), ns.ZoneFishing()
 	if skill then
@@ -234,7 +243,7 @@ local function ItemSquare()
 	end)
 	square:SetScript("OnEnter", function(self)
 		if self.item then
-			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			AnchorTooltip(self)
 			GameTooltip:SetItemByID(self.item)
 			GameTooltip:Show()
 		end
@@ -268,7 +277,7 @@ end)
 lureSquare:HookScript("OnEnter", function(self)
 	if not self.item then
 		-- A stand-in: the lure on the pole, none left in the bags.
-		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		AnchorTooltip(self)
 		GameTooltip:SetText(LURE_ON_POLE, HIGHLIGHT_FONT_COLOR:GetRGB())
 	end
 	GameTooltip_AddBlankLineToTooltip(GameTooltip)

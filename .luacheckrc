@@ -15,7 +15,7 @@ read_globals = {
 	"GamepadSharedUtility", "GameTooltip", "GameTooltip_AddBlankLineToTooltip",
 	"GameTooltip_AddColoredLine", "GameTooltip_AddErrorLine", "GameTooltip_AddHighlightLine",
 	"GameTooltip_AddInstructionLine", "GameTooltip_AddNormalLine", "GameTooltip_Hide",
-	"GameTooltip_SetTitle", "GetBindingKey", "GetBindingText", "GetBuildInfo", "GetCVar", "GetCVarBool",
+	"GameTooltip_SetDefaultAnchor", "GameTooltip_SetTitle", "GetBindingKey", "GetBindingText", "GetBuildInfo", "GetCVar", "GetCVarBool",
 	"GetCVarDefault", "GetGameMessageInfo", "GetInventoryItemID", "GetSubZoneText", "GetTime", "GREEN_FONT_COLOR",
 	"HIGHLIGHT_FONT_COLOR", "hooksecurefunc", "InCombatLockdown", "InputIconTextureSetUtility",
 	"INVSLOT_MAINHAND", "INVSLOT_OFFHAND", "IsFishingLoot", "IsKeyDown", "IsMounted",

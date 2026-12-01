@@ -268,7 +268,7 @@ ns.lureSquare, ns.foodSquare = lureSquare, foodSquare
 
 -- Right-click steps through when the key uses the lure, shown as the pet bar shows autocast: corner
 -- marks while it may, circling lights for always. Left-click uses the lure.
-local LURE_CHANGE_HINT = L["Right-click to change."]
+local LURE_CHANGE_HINT = L["<Right-click to change>"]
 
 lureSquare:SetAttribute("type", nil)
 lureSquare:SetAttribute("type1", "macro")

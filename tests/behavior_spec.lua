@@ -1359,3 +1359,15 @@ do
 	check("a pad key held from the game's own press is taken only once it is let go",
 		held and KeyAction("PAD3") == "CLICK TackletronButton")
 end
+
+do
+	-- A long press of an own key with no pole on did nothing instead of equipping it.
+	PadLogin()
+	state.bindings.PAD6 = "CLICK TackletronButton:LeftButton"
+	state.bags[0][1] = 6256
+	state.equipped[16] = 1001
+	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
+	local _, macro = Click("TackletronButton", 0.6)
+	check("controller mode, own key and no pole on: equips the pole however long the press", macro == "/equipslot 16 0 1")
+	state.bindings.PAD6 = nil
+end

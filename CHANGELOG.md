@@ -5,7 +5,7 @@
 ### Added
 
 - Cast and hook with one key
-- Equip your pole with the first press
+- Equip your pole with your own key when you bind one
 - Put a lure on when fish get away
 - Show your best lure and Fishing food beside the button
 - Put your weapons back on when a fight starts or you mount up

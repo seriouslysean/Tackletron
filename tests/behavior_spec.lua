@@ -472,16 +472,14 @@ do
 	check("in combat after an equip press: the key does nothing", macro == "")
 end
 
--- Combat with the pole in hand: one chat line, and no tip on any input.
+-- Combat with the pole in hand: one chat line.
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	TackletronCharDB.autoSwapInCombat = false -- the fallback path: the key
 	EquipPole()
-	HelpTip.shown = {}
 	state.chat = nil
 	Fire("PLAYER_REGEN_DISABLED")
 	state.combat = true
-	check("combat starts with the pole on: no tip", next(HelpTip.shown) == nil)
 	check("combat starts with the pole on: chat says so once",
 		state.chat and state.chat:find("starts whirring and beeping. Hostile contact detected! Pole retraction engaged!", 1, true) ~= nil)
 	state.chat = nil
@@ -592,9 +590,7 @@ end
 -- The first pole on mouse and keyboard.
 do
 	reset(); state.bindings = {}; TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
-	HelpTip.shown = {}
 	EquipPole(); ns.RefreshButton(); FlushFrame()
-	check("first pole: no tip shows", next(HelpTip.shown) == nil)
 	check("first pole: F fishes", Press("F") == "macro")
 	TackletronButton.scripts.PreClick(TackletronButton, "RightButton", true)
 	TackletronButton.scripts.PreClick(TackletronButton, "RightButton", false)

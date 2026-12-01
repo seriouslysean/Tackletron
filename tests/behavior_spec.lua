@@ -637,11 +637,11 @@ do
 	EquipPole()
 	state.lureOn = true
 	Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
-	check("lure on the pole: its square counts down ten minutes", ns.lureSquare.cooldown.duration == 600)
+	local first = ns.lureSquare.cooldown.duration
 	state.now, state.lureMs = 1300, 300000
 	Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
-	check("five minutes later: the same sweep, not a new one",
-		ns.lureSquare.cooldown.start == 1000 and ns.lureSquare.cooldown.duration == 600)
+	check("lure on the pole: its square counts down ten minutes, and five minutes later it is the same sweep, not a new one",
+		first == 600 and ns.lureSquare.cooldown.start == 1000 and ns.lureSquare.cooldown.duration == 600)
 	state.fed = { duration = 900, expirationTime = 2100 }
 	Fire("UNIT_AURA", "player")
 	check("Well Fed: the food square counts down from when it began",

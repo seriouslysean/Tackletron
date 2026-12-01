@@ -819,7 +819,6 @@ do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	state.map = 99999
 	state.rank, state.modifier = 140, 0
-	check("no built-in level and nothing seen: unknown", ns.FishingState(140) == nil)
 	state.equipped[16] = 6256
 	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
 	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)

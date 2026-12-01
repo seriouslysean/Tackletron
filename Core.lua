@@ -144,9 +144,13 @@ end
 
 local IsGamepadUI = ns.toolkit.IsGamepadUI
 
+-- Blizzard's own values for a controller (Blizzard_Gamepad/Core.lua), which no API exposes.
+local INTERACT_RANGE, INTERACT_ARC = 20, 1
+
 -- Temporary CVars are never saved, so no setting of the player's is changed: soft interact while a
--- pole is on, so the Interact Key reaches the bobber, and the game object icon while the line is out.
--- In controller mode Blizzard's gamepad code owns them and rewrites them as targets change.
+-- pole is on, so the Interact Key reaches the bobber, and the game object icon and the longer reach
+-- while the line is out, since a cast can land past the default reach. In controller mode Blizzard's
+-- gamepad code owns them and rewrites them as targets change.
 local function WantedCVars()
 	local wanted = {}
 	if IsGamepadUI() then
@@ -158,6 +162,8 @@ local function WantedCVars()
 	end
 	if ns.hooking then
 		wanted.SoftTargetIconGameObject = 1
+		wanted.SoftTargetInteractRange = INTERACT_RANGE
+		wanted.SoftTargetInteractArc = INTERACT_ARC
 	end
 	return wanted
 end

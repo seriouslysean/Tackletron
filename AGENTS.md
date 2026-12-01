@@ -35,7 +35,7 @@ A module of Jig Boltgrip's Toolkit. Every module follows the toolkit's shared [s
 | File | What it does |
 |---|---|
 | `Bindings.xml` | The key binding, under the toolkit's Keybindings header |
-| `Core.lua` | Secure button; while the line is out, the key hooks only when the bobber is soft-targeted (inert before), with a temporary soft-interact CVar |
+| `Core.lua` | Secure button; while the line is out, the key hooks only when the bobber is soft-targeted (inert before), with temporary soft-interact CVars |
 | `Voice.lua` | Every chat line; the library prints them (`lib:Say`) |
 | `Locales/enUS.lua` | Every player-facing string, English, through AceLocale-3.0 (toolkit standards, "Translations"); code looks text up as `L["English text"]` |
 | `Gear.lua` | The next step: equip a pole, apply a lure where a fish got away, or cast; lure table from the client's tables; Fishing food table from Blizzard's data tables |

@@ -26,7 +26,7 @@ Code between `--@debug@` and `--@end-debug@` runs in a checkout, and in every be
 
 ## Temporary code
 
-- The cast counter (`ns.casts` in `Core.lua`): casts this session and casts whose bobber never became the soft target, to decide whether interact range needs raising. Remove once measured.
+- The cast counter (`ns.casts` in `Core.lua`): casts this session and casts whose bobber never became the soft target, to see whether Interact's raised reach covers every cast. Remove once measured.
 - The probe command. Remove once lures and food are recognized without a list.
 - The taint command. Remove with the question entries it answers.
 - The log lines `Troubleshooting.lua` names as `-- question <event>:`. Remove each once its question is answered.

@@ -518,6 +518,17 @@ do
 		during and afterCast and poleOff)
 end
 
+-- A bobber past the default 10 yards, or off to one side, was never soft-targeted, so the key could not hook it.
+do
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	state.cvars.SoftTargetInteractRange, state.cvars.SoftTargetInteractArc = "10.000000", "0"
+	EquipPole(); StartChannel()
+	local during = tonumber(GetCVar("SoftTargetInteractRange")) == 20 and tonumber(GetCVar("SoftTargetInteractArc")) == 1
+	StopChannel()
+	check("line out: interact reaches 20 yards and the whole front; line in: the player's own reach again", during
+		and state.temp.SoftTargetInteractRange == nil and state.temp.SoftTargetInteractArc == nil)
+end
+
 -- Another addon setting the same temporary value replaces Tackletron's; it is asked for again.
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()

@@ -4,7 +4,7 @@ Tackletron ships two small ID tables in `Gear.lua`, lures and Fishing food. Both
 
 ## Source
 
-Blizzard's data tables for build 1.60.1.71037, as CSV from wago.tools (product `wowf`): `https://wago.tools/db2/<Table>/csv?build=1.60.1.71037`.
+Blizzard's data tables for build 1.60.1.71037, as CSV from wago.tools (product `wowf`): `https://wago.tools/db2/<Table>/csv?build=1.60.1.71037`. The food and zone-level tables were compared with build 1.60.1.71139 and are unchanged.
 
 ## Fishing food
 

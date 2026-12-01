@@ -47,7 +47,7 @@ local function FindPole()
 end
 
 -- GetProfessions returns its professions in a different order on Forever, so read the skill line.
-local FISHING_SKILL_LINE = ns.FISHING_SKILL_LINE
+local FISHING_SKILL_LINE = 356
 
 function ns.FishingSkillInfo()
 	return C_SkillInfo.GetSkillLineInfoByID(FISHING_SKILL_LINE)
@@ -71,12 +71,8 @@ function ns.LureOn()
 	return C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND) ~= nil
 end
 
-local function ZoneID()
-	return C_Map.GetBestMapForUnit("player")
-end
-
 function ns.ZoneNeedsLure()
-	local zone = ZoneID()
+	local zone = C_Map.GetBestMapForUnit("player")
 	return zone ~= nil and needsLure[zone] or false
 end
 
@@ -113,7 +109,7 @@ function ns.LureMacro(lure)
 	return ("%s item:%d\n%s %d"):format(use, lure, use, INVSLOT_MAINHAND)
 end
 
-function ns.KeyAppliesLure()
+local function KeyAppliesLure()
 	local mode = ns.charDB.lureMode
 	return not ns.LureOn() and (mode == ns.LURE_ALWAYS or mode == ns.LURE_NEEDED and ns.ZoneNeedsLure())
 end
@@ -130,7 +126,7 @@ function ns.NextStep()
 			local macro = ("%s %d %d %d"):format(SLASH_EQUIP_TO_SLOT1 or "/equipslot", INVSLOT_MAINHAND, bag, slot)
 			return macro, "equip", C_Container.GetContainerItemID(bag, slot)
 		end
-	elseif ns.KeyAppliesLure() then
+	elseif KeyAppliesLure() then
 		local lure = ns.FindLure()
 		if lure then
 			return ns.LureMacro(lure), "lure", lure
@@ -272,7 +268,7 @@ local messageHandlers = {
 			return
 		end
 		ns.RecordHook(false)
-		local zone = ZoneID()
+		local zone = C_Map.GetBestMapForUnit("player")
 		if zone then
 			-- Said once, and only where the next press changes: lures set to Auto, one in bags.
 			local announce = not needsLure[zone] and ns.charDB.lureMode == ns.LURE_NEEDED and not ns.LureOn()

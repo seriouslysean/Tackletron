@@ -16,7 +16,6 @@ ns.BUTTON_NAME = addonName .. "Button"
 ns.BINDING = "CLICK " .. ns.BUTTON_NAME .. ":LeftButton"
 -- The first rank's spell; cast by its name, the game uses the highest rank known.
 ns.FISHING_SPELL_ID = 7620
-ns.FISHING_SKILL_LINE = 356
 
 _G["BINDING_NAME_" .. ns.BINDING] = L["Fish with %s"]:format(addonName)
 
@@ -183,7 +182,7 @@ local function UpdateCVars()
 	end
 end
 
-function ns.RemoveTempCVars()
+local function RemoveTempCVars()
 	for name in pairs(raised) do
 		C_CVar.RemoveTempCVar(name)
 		raised[name] = nil
@@ -430,9 +429,7 @@ local handlers = {
 			button:SetAttribute("useOnKeyDown", GetCVarBool(name))
 		end
 	end,
-	PLAYER_LOGOUT = function()
-		ns.RemoveTempCVars()
-	end,
+	PLAYER_LOGOUT = RemoveTempCVars,
 	-- A key bound in Keybindings: reapply when Tackletron's own keys changed. Overrides may fire this
 	-- event too, so it is acted on only when the own keys differ (and never while the line is out, when
 	-- the overrides hide them).

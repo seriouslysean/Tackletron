@@ -9,11 +9,6 @@ ns.commands = {}
 -- When the key puts a lure on the pole. Right-clicking the lure's square steps through these too.
 ns.LURE_ALWAYS, ns.LURE_NEEDED, ns.LURE_NEVER = 1, 2, 3
 ns.LURE_MODES = { L["Always"], L["Auto"], L["Never"] }
-ns.LURE_MODE_TEXT = {
-	L["Your fishing key puts a lure on every cast without one."],
-	L["Your fishing key puts a lure on after a fish gets away."],
-	L["Your fishing key never puts a lure on."],
-}
 ns.LURE_MODE_LABEL = L["Lures: %s"]
 
 local DEFAULTS = { quietWhileFishing = true, lureMode = ns.LURE_NEEDED, swapInCombat = true,
@@ -96,11 +91,14 @@ function ns.InitSettings()
 		toolkit:RememberOnce(module, ns.db, key)
 	end
 
-	local lureModes = {}
 	-- Stops run least to most, as Blizzard's sliders do.
-	for _, mode in ipairs({ ns.LURE_NEVER, ns.LURE_NEEDED, ns.LURE_ALWAYS }) do
-		table.insert(lureModes, { value = mode, label = ns.LURE_MODES[mode], description = ns.LURE_MODE_TEXT[mode] })
-	end
+	local lureModes = {
+		{ value = ns.LURE_NEVER, label = ns.LURE_MODES[ns.LURE_NEVER], description = L["Your fishing key never puts a lure on."] },
+		{ value = ns.LURE_NEEDED, label = ns.LURE_MODES[ns.LURE_NEEDED],
+			description = L["Your fishing key puts a lure on after a fish gets away."] },
+		{ value = ns.LURE_ALWAYS, label = ns.LURE_MODES[ns.LURE_ALWAYS],
+			description = L["Your fishing key puts a lure on every cast without one."] },
+	}
 	toolkit:BuildOptions(module, ns.charDB, {
 		{ heading = FISHING, place = "features", rows = {
 			{ kind = "choice", key = "lureMode", label = L["Use Lures"], default = DEFAULTS.lureMode, values = lureModes,

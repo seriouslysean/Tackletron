@@ -115,7 +115,7 @@ local function Facts()
 		"pole", ns.PoleEquipped(), "combat", InCombatLockdown(), toolkit:Place(ns.module)
 end
 
--- question pad press: does a pad button's override binding deliver its release, and how long are taps and holds?
+-- question pad choice: does a direction pressed while the choice key is held use its square, and is either release lost?
 -- question pad bind: is a key rebound while it is held, or left to the game when it should be ours?
 -- question bobber reach: is the bobber the soft target on every cast with the controller's reach on mouse and keyboard?
 -- question pad: can GetBindingKey skip Tackletron's own overrides, so Interact's keys are read without clearing them?

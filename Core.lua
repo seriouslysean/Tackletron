@@ -39,39 +39,10 @@ function ns.CastMacro()
 end
 
 -- Insecure code may change a secure button's attributes out of combat, so PreClick picks the step.
--- In combat the last macro stands. The button takes both phases; only the one that acts (useOnKeyDown)
--- picks a step, so a press is traced and scanned once.
+-- In combat the last macro stands. The button takes both phases; only the one that acts (Cast on Key
+-- Down, mirrored on useOnKeyDown) picks a step, so a press is traced and scanned once.
 local function ActsOn(self, down)
 	return (down and true or false) == (self:GetAttribute("useOnKeyDown") and true or false)
-end
-
--- Blizzard's hold acts at this time (MainActionBarFrame.lua); an addon can use an item only from the
--- player's press or release, so this one acts when let go.
-ns.HOLD_TIME = 0.5
-
--- When each button's press began. A release with no press of its own does nothing: the key can come
--- back to a button while it is still down from a press that was the game's.
-local pressedAt = {}
-
-function ns.ForgetPress(pressed)
-	pressedAt[pressed] = nil
-	ns.EndRing(pressed)
-end
-
--- Nil on the press, else "tap" or "hold" for the press that ends.
-function ns.EndOfPress(pressed, down)
-	local began = pressedAt[pressed]
-	ns.ForgetPress(pressed)
-	--@debug@
-	ns.toolkit:Trace(ns.module, "pad press", "button", pressed:GetName(), "down", down and true or false,
-		"began", began ~= nil, "held_ms", began and math.floor((GetTime() - began) * 1000))
-	--@end-debug@
-	if down then
-		pressedAt[pressed] = GetTime()
-		ns.BeginRing(pressed)
-	elseif began then
-		return GetTime() - began >= ns.HOLD_TIME and "hold" or "tap"
-	end
 end
 
 button:SetScript("PreClick", function(self, mouseButton, down)
@@ -100,28 +71,9 @@ end)
 -- talk to an NPC or attack a mob.
 local guard = CreateFrame("Button", addonName .. "GuardButton", UIParent)
 
--- The pad's hold to eat: a secure press whose macro is empty except on the release of a hold.
-local food = CreateFrame("Button", addonName .. "FoodButton", UIParent, "SecureActionButtonTemplate")
-food:RegisterForClicks("AnyDown", "AnyUp")
-food:SetAttribute("useOnKeyDown", false)
-food:SetAttribute("type", "macro")
-food:SetScript("PreClick", function(self, _, down)
-	if InCombatLockdown() then
-		ns.ForgetPress(self)
-		return
-	end
-	local macro = ns.EndOfPress(self, down) == "hold" and ns.SquareMacro(ns.foodSquare) or ""
-	self:SetAttribute("macrotext", macro)
-	if macro ~= "" then
-		ns.toolkit:Trace(ns.module, "press", "step", "food", "item", ns.foodSquare.item)
-	end
-end)
-food:SetScript("PostClick", function(self)
-	if not InCombatLockdown() then
-		self:SetAttribute("macrotext", "")
-	end
-end)
-ns.foodButton = food
+-- Held on a pad, it puts the lure and food squares on the D-pad; alone it does nothing.
+local choice = CreateFrame("Button", addonName .. "ChoiceButton", UIParent)
+choice:RegisterForClicks("AnyDown", "AnyUp")
 
 -- Holds the hook override; combat clears it in restricted code, where insecure code can't.
 local owner = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
@@ -311,10 +263,11 @@ local function PadModifierHeld()
 end
 
 -- Blizzard's Inspect button, slot 6, opens the target's menu on release and does nothing without a
--- target (MainActionBarFrame.lua, SetupNonBindableInspect), so it is free to eat with only then.
-local function FoodKeyFree()
+-- target (MainActionBarFrame.lua, SetupNonBindableInspect), so it is free only then.
+local function ChoiceFree()
 	return IsGamepadUI() and ns.PoleEquipped() and not ns.IsHooking() and not ns.dismissed and not UnitExists("target")
-		and not ns.GamepadMenuOpen() and not ns.BarTriggerHeld() and not PadModifierHeld() and ns.FindFood() ~= nil
+		and not ns.GamepadMenuOpen() and not ns.BarTriggerHeld() and not PadModifierHeld()
+		and (ns.FindLure() or ns.FindFood()) ~= nil
 end
 
 -- Gamepad bar slot 5 in controller mode. Forever binds no key to Interact, so a keyboard without one
@@ -334,14 +287,15 @@ local function InteractKeys()
 	return keys, true
 end
 
-local interactBusy, modifierHeld, lastKeys, foodFree
+local interactBusy, modifierHeld, lastKeys, choiceFree
 
 -- What each key of ours is bound to now, and the player's own bindings as last read.
 local applied, bound = {}, nil
 
 local function ReadBound()
 	local interact, isInteract = InteractKeys()
-	return { own = { GetBindingKey(ns.BINDING) }, interact = interact, isInteract = isInteract, food = PadKey(6) }
+	return { own = { GetBindingKey(ns.BINDING) }, interact = interact, isInteract = isInteract, choice = PadKey(6),
+		left = PadKey(1), right = PadKey(3) }
 end
 
 -- A chord is not one key, so it is never read as held.
@@ -377,16 +331,33 @@ local function FishingKeys()
 	return own, taken and {} or keys, keys
 end
 
--- A pad key to take once the game's own press of it ends.
-local waitingFor
+-- Pad keys to look at again once they are let go: one to take once the game's own press of it ends, and
+-- the held choice key, whose release may never arrive.
+local waitingFor = {}
 local WaitForRelease
 WaitForRelease = ns.toolkit:Coalesce(ns.module, function()
-	if PadKeyDown(waitingFor) then
+	local released = false
+	for key in pairs(waitingFor) do
+		if not PadKeyDown(key) then
+			waitingFor[key] = nil
+			released = true
+			if key == ns.choiceKey then
+				ns.choosing = false
+			end
+		end
+	end
+	if next(waitingFor) then
 		WaitForRelease()
-	else
+	end
+	if released then
 		ns.ApplyBindings()
 	end
 end, nil, "key release")
+
+local function WaitFor(key)
+	waitingFor[key] = true
+	WaitForRelease()
+end
 
 -- Line out: the Interact Key on the bobber, else the inert guard. Otherwise the default key presses
 -- Tackletron's button, so it only fishes. In combat the overrides are gone and keys work as usual.
@@ -396,7 +367,7 @@ local function ApplyBindings()
 	end
 	-- Overrides hide keys from GetBindingKey, so they are cleared to read it; not under a held pad key,
 	-- whose release may be lost with its binding, where the last reading stands.
-	if not (bound and HeldOnPad()) then
+	if not (bound and (ns.choosing or HeldOnPad())) then
 		ClearOverrideBindings(owner)
 		applied = {}
 		bound = ReadBound()
@@ -424,16 +395,16 @@ local function ApplyBindings()
 	ns.ownKeys = table.concat(own, " ")
 	-- The key shown on the button, kept while overrides hide it.
 	ns.fishingKey = own[1] or borrowed[1] or bound.interact[1]
-	local wanted = {}
+	local fishing, wanted = {}, {}
 	if ns.hooking then
 		local onBobber = ns.BobberTargeted()
 		-- On a pad, Blizzard's own Interact hooks the bobber itself.
 		for _, keys in ipairs({ own, #own == 0 and combat or {} }) do
 			for _, key in ipairs(keys) do
 				if not onBobber then
-					wanted[key] = guard:GetName()
+					fishing[key] = guard:GetName()
 				elseif keys == own or not IsGamepadUI() then
-					wanted[key] = INTERACT
+					fishing[key] = INTERACT
 				end
 			end
 		end
@@ -441,28 +412,29 @@ local function ApplyBindings()
 		-- In controller mode the gamepad bars' bindings outrank the player's own, so those are raised too.
 		for _, keys in ipairs({ borrowed, IsGamepadUI() and own or {} }) do
 			for _, key in ipairs(keys) do
-				wanted[key] = ns.BUTTON_NAME
+				fishing[key] = ns.BUTTON_NAME
 			end
 		end
 	end
-	-- A player's own key on that button wins.
-	foodFree = FoodKeyFree()
-	local foodKey = foodFree and bound.food
-	if foodKey and not wanted[foodKey] then
-		wanted[foodKey] = food:GetName()
-	end
-	for key in pairs(wanted) do
-		if not applied[key] and PadKeyDown(key) then
-			wanted[key] = nil
-			waitingFor = key
-			WaitForRelease()
+	-- The game's own press of a key ends before it is taken, and a player's own key wins.
+	local function Take(key, target)
+		if not key or wanted[key] then
+			return nil
+		elseif not applied[key] and PadKeyDown(key) then
+			WaitFor(key)
+			return nil
 		end
+		wanted[key] = target
+		return key
 	end
-	-- The key whose hold eats, shown on the food square.
-	ns.foodKey = foodKey and wanted[foodKey] == food:GetName() and foodKey or nil
-	if not ns.foodKey then
-		ns.ForgetPress(food)
+	for key, target in pairs(fishing) do
+		Take(key, target)
 	end
+	choiceFree = ChoiceFree()
+	ns.choiceKey = choiceFree and Take(bound.choice, choice:GetName()) or nil
+	ns.choosing = ns.choosing and ns.choiceKey ~= nil
+	ns.lureKey = ns.choosing and ns.SquareMacro(ns.lureSquare) and Take(bound.left, ns.lureSquare:GetName()) or nil
+	ns.foodKey = ns.choosing and ns.SquareMacro(ns.foodSquare) and Take(bound.right, ns.foodSquare:GetName()) or nil
 	if not tCompare(applied, wanted) then
 		--@debug@
 		local binds = {}
@@ -476,19 +448,39 @@ local function ApplyBindings()
 			ns.toolkit:Trace(ns.module, "pad bind", "to", bindsText)
 		end
 		--@end-debug@
-		ClearOverrideBindings(owner)
+		-- Key by key, so the choice key stays bound under its own press.
+		local before = applied
 		applied = wanted
+		for key in pairs(before) do
+			if not wanted[key] then
+				SetOverrideBinding(owner, true, key, nil)
+			end
+		end
 		for key, target in pairs(wanted) do
-			if target == INTERACT then
+			if target == INTERACT and before[key] ~= target then
 				SetOverrideBinding(owner, true, key, target)
-			else
+			elseif before[key] ~= target then
 				SetOverrideBindingClick(owner, true, key, target)
 			end
 		end
 	end
-	ns.UpdateHolds()
+	ns.UpdatePictures()
 end
 ns.ApplyBindings = ApplyBindings
+
+choice:SetScript("OnClick", function(_, _, down)
+	if InCombatLockdown() then
+		return
+	end
+	--@debug@
+	ns.toolkit:Trace(ns.module, "pad choice", "held", down and true or false)
+	--@end-debug@
+	ns.choosing = down and ns.choiceKey ~= nil
+	if ns.choosing then
+		WaitFor(ns.choiceKey)
+	end
+	ApplyBindings()
+end)
 
 -- A bar trigger pressed or released: let go of the pad's button at once, or take it back.
 EventUtil.ContinueOnAddOnLoaded("Blizzard_Gamepad", function()
@@ -547,7 +539,7 @@ local function TargetsChanged()
 		return
 	end
 	if ns.ownKeys == "" and (InteractBusy() ~= interactBusy or PadModifierHeld() ~= modifierHeld)
-		or FoodKeyFree() ~= foodFree then
+		or ChoiceFree() ~= choiceFree then
 		ApplyBindings()
 	end
 end
@@ -568,7 +560,7 @@ local handlers = {
 		Refresh()
 	end,
 	PLAYER_REGEN_DISABLED = function()
-		ns.ForgetPress(food)
+		ns.choosing = false
 	end,
 	-- After combat, the secure frame has dropped the overrides; put them back.
 	PLAYER_REGEN_ENABLED = function()
@@ -595,7 +587,7 @@ local handlers = {
 	PLAYER_TARGET_CHANGED = TargetsChanged,
 	UPDATE_MOUSEOVER_UNIT = TargetsChanged,
 	PET_ORDER_MOVE_TO_PENDING_CHANGED = TargetsChanged,
-	-- The last Fishing food eaten, or the first one picked up.
+	-- The last lure or Fishing food used, or the first one picked up.
 	BAG_UPDATE_DELAYED = TargetsChanged,
 	CVAR_UPDATE = function(name)
 		if InCombatLockdown() then

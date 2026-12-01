@@ -288,10 +288,10 @@ local function Override(key, action)
 	state.rebound[key] = (state.rebound[key] or 0) + 1
 	state.overrides[key] = action
 end
-SetOverrideBinding = function(_, _, key, action) Override(key, action) end
+SetOverrideBinding = function(_, _, key, action) Override(key, action) end -- no action clears the key
 SetOverrideBindingClick = function(_, _, key, name) Override(key, "CLICK " .. name) end
 ClearOverrideBindings = function() state.overrides = {} end
-IsKeyDown = function(key) return state.keyDown == key end
+IsKeyDown = function(key) return state.down ~= nil and state.down[key] or false end
 tCompare = function(a, b)
 	for key, value in pairs(a) do if b[key] ~= value then return false end end
 	for key in pairs(b) do if a[key] == nil then return false end end
@@ -1207,7 +1207,7 @@ do
 	state.gamepad = nil
 end
 
--- On a pad a tap and a hold of the fishing button are told apart on release.
+-- What the fishing button does on the press and on the release.
 local function Click(name, seconds)
 	local pressed = _G[name]
 	local function Phase(down)
@@ -1224,7 +1224,8 @@ end
 local function PadLogin()
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}
 	state.gamepad = true
-	state.padBindings = { PAD3 = "GAMEPADACTIONBUTTON5", PAD4 = "GAMEPADACTIONBUTTON6" }
+	state.padBindings = { PAD3 = "GAMEPADACTIONBUTTON5", PAD4 = "GAMEPADACTIONBUTTON6",
+		PADDLEFT = "GAMEPADACTIONBUTTON1", PADDRIGHT = "GAMEPADACTIONBUTTON3" }
 	Load()
 	EquipPole()
 	ns.RefreshButton()
@@ -1245,16 +1246,16 @@ do
 	PadLogin()
 	state.bags[0][3] = 4593 -- Bristle Whisker Catfish
 	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
-	local free = KeyAction("PAD4") == "CLICK TackletronFoodButton"
+	local free = KeyAction("PAD4") == "CLICK TackletronChoiceButton"
 	state.units = { target = "friend" }
 	Fire("PLAYER_TARGET_CHANGED")
 	local targeted = KeyAction("PAD4") == nil
 	state.units = nil
 	Fire("PLAYER_TARGET_CHANGED")
-	local again = KeyAction("PAD4") == "CLICK TackletronFoodButton"
+	local again = KeyAction("PAD4") == "CLICK TackletronChoiceButton"
 	local owner = state.wrap.header
 	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
-	check("controller mode, Fishing food in the bags: Y is Tackletron's with no target, the game's with one and in a fight",
+	check("controller mode, a lure or Fishing food in the bags: Y is Tackletron's with no target, the game's with one and in a fight",
 		free and targeted and again and owner.bindings.PAD4 == nil)
 	StartChannel()
 	local out = KeyAction("PAD4")
@@ -1269,7 +1270,7 @@ do
 	local modifier = KeyAction("PAD4")
 	state.targetModifier = false
 	state.onModifier()
-	local back = KeyAction("PAD4") == "CLICK TackletronFoodButton"
+	local back = KeyAction("PAD4") == "CLICK TackletronChoiceButton"
 	state.hudModifier = true
 	state.onHudModifier()
 	local hud = KeyAction("PAD4")
@@ -1285,52 +1286,17 @@ do
 	local dismissed = KeyAction("PAD4")
 	ns.dismissed = nil
 	ns.ApplyBindings()
-	state.bags[0][3] = nil
+	state.bags[0][2], state.bags[0][3] = nil, nil
 	Fire("BAG_UPDATE_DELAYED")
-	check("controller mode: Y is the game's with the line out, a menu open, a shoulder or trigger held, the row dismissed or no food",
+	check("controller mode: Y is the game's with the line out, a menu open, a shoulder or trigger held, the row dismissed or nothing to use",
 		out == nil and menu == nil and modifier == nil and back and hud == nil and trigger == nil and dismissed == nil
 			and KeyAction("PAD4") == nil)
 end
 
 do
-	-- Food eaten by a tap would be food nobody asked for.
-	PadLogin()
-	state.bags[0][3] = 4593
-	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
-	local _, tap = Click("TackletronFoodButton", 0.2)
-	local early, held = Click("TackletronFoodButton", 0.6)
-	check("controller mode, Y: a tap eats nothing, a hold eats the square's food on release",
-		tap == "" and early == "" and held == "/use item:4593")
-end
-
--- One phase of a press; the macro the button holds for it.
-local function PadPhase(name, down)
-	local pressed = _G[name]
-	pressed.scripts.PreClick(pressed, "LeftButton", down)
-	local macro = pressed.attributes.macrotext
-	if not state.combat then pressed.scripts.PostClick(pressed, "LeftButton", down) end
-	return macro
-end
-
-do
-	-- A press a fight cut off was still counted, so a later release used a lure or food by itself.
-	PadLogin()
-	state.bags[0][3] = 4593
-	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
-	PadPhase("TackletronFoodButton", true)
-	Fire("PLAYER_REGEN_DISABLED")
-	state.combat = true
-	state.combat = false
-	Fire("PLAYER_REGEN_ENABLED")
-	state.now = (state.now or 1000) + 20
-	check("a press cut off by a fight: a release after it uses nothing",
-		PadPhase("TackletronFoodButton", false) == "")
-end
-
-do
 	-- Every target change took the key away and gave it back, under a press still held.
 	PadLogin()
-	state.keyDown = "PAD3"
+	state.down = { PAD3 = true }
 	local before = state.rebound.PAD3
 	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
 	ns.ApplyBindings()
@@ -1338,7 +1304,7 @@ do
 	state.units = { target = "enemy" }
 	Fire("PLAYER_TARGET_CHANGED")
 	local letGo = KeyAction("PAD3") == nil
-	state.keyDown, state.units = nil, nil
+	state.down, state.units = nil, nil
 	Fire("PLAYER_TARGET_CHANGED")
 	state.overrides = {} -- a fight's restricted code drops them
 	Fire("PLAYER_REGEN_ENABLED")
@@ -1351,10 +1317,10 @@ do
 	PadLogin()
 	state.units = { target = "enemy" }
 	Fire("PLAYER_TARGET_CHANGED")
-	state.keyDown, state.units = "PAD3", nil
+	state.down, state.units = { PAD3 = true }, nil
 	Fire("PLAYER_TARGET_CHANGED"); FlushFrame()
 	local held = KeyAction("PAD3") == nil
-	state.keyDown = nil
+	state.down = nil
 	FlushFrame()
 	check("a pad key held from the game's own press is taken only once it is let go",
 		held and KeyAction("PAD3") == "CLICK TackletronButton")
@@ -1372,18 +1338,89 @@ do
 		held == nil and KeyAction("PAD3") == "CLICK TackletronButton")
 end
 
-do
-	-- A key lost to the game mid-press came back with the old press still counted, and used a lure or food by itself.
+-- Holding Y, with the lure left and the food right.
+local function Y(down)
+	state.down = down and { PAD4 = true } or nil
+	TackletronChoiceButton.scripts.OnClick(TackletronChoiceButton, "LeftButton", down)
+end
+local function Picks()
+	return KeyAction("PADDLEFT") == "CLICK TackletronLureSquare", KeyAction("PADDRIGHT") == "CLICK TackletronFoodSquare"
+end
+local function GameHasDpad()
+	return KeyAction("PADDLEFT") == nil and KeyAction("PADDRIGHT") == nil
+end
+local function HoldY()
 	PadLogin()
 	state.bags[0][3] = 4593
 	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
-	local alone = PadPhase("TackletronFoodButton", false)
-	PadPhase("TackletronFoodButton", true)
-	state.units = { target = "enemy" }
-	Fire("PLAYER_TARGET_CHANGED")
-	state.units = nil
-	Fire("PLAYER_TARGET_CHANGED")
-	state.now = (state.now or 1000) + 20
-	check("a release with no press of its own, and one whose key was the game's in between, use nothing",
-		alone == "" and PadPhase("TackletronFoodButton", false) == "")
+	Y(true); FlushFrame()
+end
+
+do
+	-- The D-pad is the action bars', so it must be theirs but for a held Y.
+	PadLogin()
+	state.bags[0][3] = 4593
+	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
+	local before, rebound = GameHasDpad(), state.rebound.PAD4
+	Y(true); FlushFrame()
+	local lure, food = Picks()
+	local steady = state.rebound.PAD4 == rebound
+	Y(false); FlushFrame()
+	check("controller mode, Y held: left is the lure square's and right the food square's; Y alone uses nothing and letting go gives the D-pad back",
+		before and lure and food and GameHasDpad() and TackletronChoiceButton.attributes.macrotext == nil)
+	check("controller mode: Y itself is never rebound while it is held", steady)
+	check("controller mode: the D-pad's press uses each square's own item",
+		TackletronLureSquare.attributes.macrotext == "/use item:6529\n/use 16" and TackletronFoodSquare.attributes.macrotext == "/use item:4593")
+end
+
+do
+	-- A direction with nothing to use took the action bar's button for nothing.
+	PadLogin()
+	Y(true); FlushFrame()
+	local lure = Picks()
+	check("controller mode, Y held with a lure and no food: right stays the game's", lure and KeyAction("PADDRIGHT") == nil)
+end
+
+do
+	-- A D-pad button held from before Y went on to use an item when let go.
+	PadLogin()
+	state.down = { PADDLEFT = true }
+	TackletronChoiceButton.scripts.OnClick(TackletronChoiceButton, "LeftButton", true)
+	check("controller mode: a D-pad button already down is not taken", KeyAction("PADDLEFT") == nil)
+end
+
+do
+	-- What gives Y back gives the D-pad back, and a release that never arrives does too.
+	local ways = {
+		{ "a target", function() state.units = { target = "friend" }; Fire("PLAYER_TARGET_CHANGED") end },
+		{ "a menu", function() state.padMenu = true
+			EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"](); FlushFrame() end },
+		{ "a shoulder", function() state.targetModifier = true; state.onModifier() end },
+		{ "the line out", function() StartChannel() end },
+		{ "mouse and keyboard", function() state.gamepad = false; Fire("INPUT_DEVICE_INTERFACE_TRANSITION") end },
+	}
+	for _, way in ipairs(ways) do
+		HoldY()
+		way[2]()
+		check("controller mode, Y held, then " .. way[1] .. ": Y and the D-pad are the game's",
+			KeyAction("PAD4") == nil and GameHasDpad())
+	end
+	HoldY()
+	state.units = { target = "friend" }; Fire("PLAYER_TARGET_CHANGED")
+	state.units = nil; Fire("PLAYER_TARGET_CHANGED"); FlushFrame()
+	state.down = nil; FlushFrame(); FlushFrame()
+	check("controller mode, Y lost and back: the D-pad waits for a new press of Y",
+		KeyAction("PAD4") == "CLICK TackletronChoiceButton" and GameHasDpad())
+	HoldY()
+	state.down = nil; FlushFrame(); FlushFrame()
+	check("controller mode, Y let go with no release arriving: the D-pad is the game's", GameHasDpad())
+	HoldY()
+	local owner = state.wrap.header
+	Fire("PLAYER_REGEN_DISABLED")
+	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
+	local inFight = owner.bindings.PAD4 == nil and owner.bindings.PADDLEFT == nil and owner.bindings.PADDRIGHT == nil
+	state.overrides = {} -- the snippet's ClearBindings
+	state.down = nil
+	Fire("PLAYER_REGEN_ENABLED")
+	check("controller mode, Y held into a fight: Y and the D-pad are the game's in it, and the D-pad after it", inFight and GameHasDpad())
 end

@@ -82,7 +82,14 @@ local function AnchorTooltip(frame)
 	end
 end
 
-button:SetScript("OnEnter", function(self)
+-- The game rebuilds a tooltip from its own data and drops added lines, unless the frame's UpdateTooltip
+-- builds it again (GameTooltip.lua, TooltipDataHandler.lua).
+local function SetTooltip(frame, show)
+	frame:SetScript("OnEnter", show)
+	frame.UpdateTooltip = show
+end
+
+SetTooltip(button, function(self)
 	AnchorTooltip(self)
 	GameTooltip:SetSpellByID(ns.FISHING_SPELL_ID)
 	local skill, seen = ns.EffectiveSkill(), ns.ZoneFishing()
@@ -241,7 +248,7 @@ local function ItemSquare()
 	square:SetScript("PostClick", function(self)
 		self:SetChecked(false)
 	end)
-	square:SetScript("OnEnter", function(self)
+	SetTooltip(square, function(self)
 		if self.item then
 			AnchorTooltip(self)
 			GameTooltip:SetItemByID(self.item)
@@ -273,10 +280,12 @@ lureSquare:SetScript("PostClick", function(self, mouseButton)
 		end
 	end
 end)
-lureSquare:HookScript("OnEnter", function(self)
-	if not self.item then
+SetTooltip(lureSquare, function(self)
+	AnchorTooltip(self)
+	if self.item then
+		GameTooltip:SetItemByID(self.item)
+	else
 		-- A stand-in: the lure on the pole, none left in the bags.
-		AnchorTooltip(self)
 		GameTooltip:SetInventoryItem("player", INVSLOT_MAINHAND)
 	end
 	GameTooltip_AddBlankLineToTooltip(GameTooltip)

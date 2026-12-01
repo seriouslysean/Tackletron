@@ -6,8 +6,6 @@ local _, ns = ...
 -- "Zone fishing levels"). A catch or escape bounds the level, and is kept under the zone's uiMapID and
 -- the subzone's area ID, since the game checks a subzone's own level first.
 local BUCKET = 5
--- Seconds after the line comes in.
-local CATCH_WINDOW = 1
 
 -- The modifier holds what food and a lure add; a pole with a bonus of its own is unmeasured.
 function ns.EffectiveSkill()
@@ -95,27 +93,14 @@ function ns.ZoneFishing()
 		or zone and ns.db.zoneFishing and ns.db.zoneFishing[zone]
 end
 
-local lineInAt
 local catchHandlers = {
-	UNIT_SPELLCAST_CHANNEL_STOP = function()
-		lineInAt = GetTime()
-	end,
-	-- A catch when the client says this is fishing loot, or, on a client without that call, when it
-	-- follows the line coming in.
 	LOOT_OPENED = function()
-		local fishing
-		if IsFishingLoot then
-			fishing = IsFishingLoot()
-		else
-			fishing = ns.IsHooking() or (lineInAt and GetTime() - lineInAt <= CATCH_WINDOW)
-		end
-		if fishing then
-			lineInAt = nil
+		if IsFishingLoot() then
 			Record(true)
 		end
 	end,
 }
-ns.toolkit:EventFrame(ns.module, catchHandlers, { unit = { UNIT_SPELLCAST_CHANNEL_STOP = "player" } })
+ns.toolkit:EventFrame(ns.module, catchHandlers)
 
 -- The Classic tiers: every zone's base is one of these (docs/data.md, "The estimate on the tooltip").
 local TIERS = { -70, -20, 55, 130, 205, 330 }

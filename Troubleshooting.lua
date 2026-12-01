@@ -151,7 +151,7 @@ local handlers = {
 		end
 	end,
 	LOOT_OPENED = function()
-		toolkit:Trace(ns.module, "loot", "fishing", IsFishingLoot and IsFishingLoot(), Facts())
+		toolkit:Trace(ns.module, "loot", "fishing", IsFishingLoot(), Facts())
 	end,
 	UI_ERROR_MESSAGE = function(id, message)
 		toolkit:Trace(ns.module, "ui error", "id", id, "message", message, Facts())

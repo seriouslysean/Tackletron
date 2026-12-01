@@ -366,7 +366,7 @@ function ns.UpdatePrompts()
 		if ns.choosing then
 			key, ours = direction, taken ~= nil
 		end
-		UpdatePrompt(picture, square, ns.SquareMacro(square) and key or nil, ours and not fight)
+		UpdatePrompt(picture, square, ns.SquareMacro(square) and key or nil, ours)
 	end
 end
 

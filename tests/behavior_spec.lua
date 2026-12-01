@@ -51,7 +51,8 @@ local function NewFrame(_, name)
 	for _, part in ipairs({ "IconMask", "SlotBackground", "SlotArt", "NormalTexture", "PushedTexture", "HighlightTexture",
 		"CheckedTexture" }) do
 		f[part] = Region({ atlas = "own " .. part, SetAtlas = function(self, atlas) self.atlas = atlas end,
-			GetAtlas = function(self) return self.atlas end })
+			GetAtlas = function(self) return self.atlas end,
+			SetShown = function(self, v) self.shown = v end })
 	end
 	f.icon = Region({ SetTexture = function(self, texture) self.texture = texture end,
 		SetVertexColor = function(self, r) self.shade = r end })
@@ -63,6 +64,11 @@ local function NewFrame(_, name)
 	f.AutoCastOverlay = Region({ SetShown = function(_, v) f.autoMarks = v end, ShowAutoCastEnabled = function(_, v) f.autoOn = v end,
 		Corners = Region(), Mask = Region(), Shine = Region() })
 	function f:SetButtonState(v) self.buttonState = v end
+	function f:SetInputKey(key) self.inputKey = key end
+	function f:CreateMaskTexture()
+		self.mask = Region({ SetShown = function(mask, v) mask.shown = v end })
+		return self.mask
+	end
 	function f:SetEnabled(v) self.enabled = v end
 	function f:SetChecked(v) self.checked = v and true or false end
 	function f:SetScript(event, fn) self.scripts[event] = fn end
@@ -1497,10 +1503,12 @@ do
 		idle and hooks and shoulder == false and Prompts() == true)
 	state.soft = nil
 	StopChannel()
+	TackletronCharDB.autoSwapInCombat = false
 	Fire("PLAYER_REGEN_DISABLED")
 	state.combat = true
-	y = select(2, Prompts())
-	check("controller mode, a fight: the lure's picture is greyed", y == false)
+	ns.RefreshButton()
+	check("controller mode, a fight with the pole on: the lure's picture shows greyed",
+		ns.lurePicture.shown == true and ns.lurePicture.enabled == false)
 	state.combat = false
 	state.gamepad = false
 	Fire("PLAYER_REGEN_ENABLED")
@@ -1582,4 +1590,57 @@ do
 		not ns.keyPicture.shown and ns.button.icon.shade == 1)
 	StopChannel()
 	state.bindings.J = nil
+end
+
+do
+	-- A player's own key on Y was taken from them by the choice.
+	PadLogin()
+	state.bindings.PAD4 = "CLICK TackletronButton:LeftButton"
+	Fire("UPDATE_BINDINGS")
+	check("controller mode, own key on Y: it fishes, and never picks", KeyAction("PAD4") == "CLICK TackletronButton")
+	state.bindings.PAD4 = nil
+end
+
+do
+	-- Keys read on one device were kept after a switch to the other.
+	PadLogin()
+	state.down = { PAD3 = true }
+	state.gamepad = false
+	Fire("INPUT_DEVICE_INTERFACE_TRANSITION")
+	local mouse = KeyAction("PAD3") == nil and KeyAction("F") == "CLICK TackletronButton"
+	state.down, state.gamepad = { F = true }, true
+	Fire("INPUT_DEVICE_INTERFACE_TRANSITION")
+	state.down = nil
+	check("a switch of device: each has its own keys, with nothing left on the other's",
+		mouse and KeyAction("F") == nil and KeyAction("PAD3") == "CLICK TackletronButton")
+end
+
+do
+	-- The lure's picture stayed Y while left was what used it.
+	PadLogin()
+	local idle = ns.lurePicture.inputKey
+	Y(true); FlushFrame()
+	local held = ns.lurePicture.inputKey
+	Y(false); FlushFrame()
+	check("controller mode: the lure's picture is Y, left while Y is held, then Y again",
+		idle == "PAD4" and held == "PADDLEFT" and ns.lurePicture.inputKey == "PAD4" and ns.lurePicture.enabled == true)
+end
+
+do
+	-- A controller's empty slot stays shown, and kept the last item's macro for the next press.
+	PadLogin()
+	state.bags[0][2] = nil
+	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
+	check("controller mode, the last lure gone: its slot shows and uses nothing",
+		ns.lureSquare.shown and ns.lureSquare.attributes.macrotext == "")
+end
+
+do
+	-- The round mask stayed on the fishing icon after a switch to mouse and keyboard.
+	PadLogin()
+	local round = ns.button.mask.shown == true and ns.button.IconMask.shown == false
+	state.gamepad = false
+	Fire("INPUT_DEVICE_INTERFACE_TRANSITION")
+	check("the controller's mask goes with its art, and the button's own comes back",
+		round and ns.button.mask.shown == false and ns.button.IconMask.shown == true)
 end

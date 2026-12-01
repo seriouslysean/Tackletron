@@ -488,15 +488,6 @@ do
 	state.equipped[16] = 6256
 	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
 	check("the pole back on in the same fight: chat stays quiet", state.chat == nil)
-	state.combat = false
-	Fire("PLAYER_REGEN_ENABLED")
-	Fire("PLAYER_REGEN_DISABLED")
-	state.combat = true
-	state.equipped[16] = 1001
-	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
-	state.combat = false
-	Fire("PLAYER_REGEN_ENABLED")
-	Fire("PLAYER_REGEN_DISABLED")
 end
 
 -- The leave arrow puts back what was in hand before the pole, however the pole went on.
@@ -651,15 +642,6 @@ do
 	Fire("UNIT_AURA", "player")
 end
 
-do
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
-	EquipPole()
-	local before = TackletronButton.icon.texture
-	StartChannel()
-	local during, checked = TackletronButton.icon.texture, TackletronButton.checked
-	StopChannel()
-end
-
 -- First login, bar never shown: the button sits on the bar's container, not on the pointless bar.
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
@@ -679,10 +661,6 @@ do
 	check("button pinned 12 px above where the cast bar shows, and stays when it hides", during and after)
 	ns = {}; Load() -- next login
 	check("next login: the button starts at the saved spot", ns.holder.point and ns.holder.point[5] == 112)
-end
-
-do
-	reset(); ns = {}; Load()
 end
 
 -- Restricted snippets, run here as plain Lua against the stand-in frames.
@@ -781,9 +759,6 @@ do
 	state.fishingLoot = false
 	Fire("LOOT_OPENED")
 	check("other loot is not a catch", seen.hooks[65][1] == 1)
-	state.rank = 72
-	state.fishingLoot = true
-	Fire("LOOT_OPENED")
 	state.area = 87
 	state.rank = 50
 	Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
@@ -829,9 +804,6 @@ do
 	estimate = ns.FishingEstimate()
 	check("Wetlands where a cast landed at 53: the 55 tier still fits, as casts land from 51",
 		estimate.minimum == 51 and estimate.noEscape == 150 and estimate.seen)
-	for _ = 1, 12 do
-		Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
-	end
 	state.map = 1429
 end
 

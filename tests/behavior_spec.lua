@@ -1031,8 +1031,12 @@ do
 
 	-- Weapons sold or banked left the leave arrow dead and the row stuck.
 	state.bags[1] = {}
-	check("remembered weapons gone from the bags: no swap, so the leave arrow dismisses the row",
-		ns.WeaponsMacro() == nil)
+	local arrow, shown = ns.closeButton, ns.holder.shown
+	arrow.scripts.PreClick(arrow)
+	local macro = arrow.attributes.macrotext
+	arrow.scripts.PostClick(arrow)
+	check("remembered weapons gone from the bags: the leave arrow equips nothing and dismisses the row",
+		shown and macro == "" and ns.holder.shown == false)
 end
 
 do

@@ -130,3 +130,22 @@ function ns.InitSettings()
 	toolkit:RegisterCommands(module, ns.commands)
 	toolkit:FinishModule(module)
 end
+
+-- The game's addon menu calls these by the names in the TOC (Blizzard_Minimap/Mainline/AddonCompartment.lua). It runs
+-- them insecurely on purpose, so a press only opens our own options page.
+function Tackletron_OnAddonCompartmentClick()
+	if InCombatLockdown() then
+		return
+	end
+	ns.toolkit:OpenOptions(ns.module)
+end
+
+function Tackletron_OnAddonCompartmentEnter(_, button)
+	GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
+	GameTooltip_SetTitle(GameTooltip, ns.module.title)
+	GameTooltip:Show()
+end
+
+function Tackletron_OnAddonCompartmentLeave()
+	GameTooltip_Hide()
+end

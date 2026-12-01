@@ -128,8 +128,7 @@ local function Facts()
 		"pole", ns.PoleEquipped(), "combat", InCombatLockdown(), toolkit:Place(ns.module)
 end
 
--- The controller facts that decide whether the pad's X can be borrowed, written to the log so they need
--- no typing on a Steam Deck.
+-- question pad: can GetBindingKey skip Tackletron's own overrides, so Interact's keys are read without clearing them?
 local GAMEPAD_CONTEXT = 9
 local function PadState()
 	local function Keys(action, context)
@@ -200,10 +199,9 @@ function ns.StartWorkingLog()
 end
 ns.StartWorkingLog = ns.Timed("working log start", ns.StartWorkingLog)
 
--- Chasing a blocked action in Blizzard's action bar code blamed on Tackletron (2026-11-25:
--- "ADDON_ACTION_BLOCKED Tackletron, OverrideActionBarButton3:SetAttribute()", from
--- ActionBarButtonEventsFrameMixin:OnEvent). Lists every value in the tables that code walks which an
--- addon wrote (issecurevariable), with the addon named, into the log. Remove once found.
+-- question taint: which addon wrote a value Blizzard's action bar dispatch reads (PingableType.lua, ActionButton.lua)?
+-- question taint scan: did a scan of those tables find any such value?
+-- A blocked OverrideActionBarButton3:SetAttribute() was blamed on Tackletron, which touches no action bar.
 local function Taint()
 	local found = 0
 	local function Scan(label, t)

@@ -1,6 +1,6 @@
 # Design
 
-Tackletron's own rules and choices, each with the evidence behind it. What the game does for any addon is in the toolkit's [client notes](https://github.com/seriouslysean/JigBoltgripToolkit/blob/main/docs/client-notes.md).
+Tackletron's own rules and choices, each with the evidence behind it. What the game does for any addon is in the toolkit's [docs](https://github.com/seriouslysean/JigBoltgripToolkit/tree/main/docs).
 
 - Seen: in game, on build 71037 or a later 1.60.1 build; not measured again on 71139.
 - Source: read in [Blizzard's UI source](https://github.com/Gethe/wow-ui-source/tree/forever) at d9c22e3, build 71139, or in game data.

@@ -384,7 +384,8 @@ do
 	local rows = {
 		{ "pole off: F is left alone", function() end, nil },
 		{ "pole on, nothing in reach: F fishes", function() EquipPole() end, "macro" },
-		{ "pole on, NPC in reach: F still fishes", function() EquipPole(); Npc() end, "macro" },
+		{ "pole on, NPC in reach: F still fishes", function()
+			state.units = { softinteract = "npc" }; EquipPole(); Npc() end, "macro" },
 		{ "Interact bound to E, NPC in reach: E is left to the game, to talk", function()
 			state.bindings.E = "INTERACTTARGET"; state.units = { softinteract = "npc" }; EquipPole(); Npc() end, "INTERACTTARGET", "E" },
 		{ "line out, bobber not targeted: F does nothing", function() EquipPole(); StartChannel() end, "CLICK TackletronGuardButton" },

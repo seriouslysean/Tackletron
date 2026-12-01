@@ -47,7 +47,8 @@ local function NewFrame(_, name)
 	local f = { scripts = {}, attributes = {}, events = {}, shown = true, name = name }
 	f.icon = { SetTexture = function(self, texture) self.texture = texture end,
 		SetVertexColor = function(self, r) self.shade = r end }
-	f.HotKey = { SetText = function(self, text) self.text = text end }
+	f.HotKey = { SetText = function(self, text) self.text = text end, SetSize = function() end, SetPoint = function() end,
+		SetShown = function(self, v) self.shown = v end }
 	f.Count = { SetText = function(self, text) self.text = text end }
 	f.cooldown = {}
 	f.NewActionTexture = { SetShown = function(_, v) f.highlighted = v and true or false end }
@@ -70,6 +71,7 @@ local function NewFrame(_, name)
 	function f:SetShown(v) self.shown = v and true or false end
 	function f:IsShown() return self.shown end
 	function f:GetSize() return 45, 45 end
+	function f:GetWidth() return 45 end
 	function f:ClearAllPoints() self.point = nil end
 	function f:SetPoint(...) self.point = { ... } end
 	setmetatable(f, { __index = function() return function() return inert end end })
@@ -271,6 +273,9 @@ GetBindingKey = function(action, _, context)
 	return unpack(keys)
 end
 GetBindingText = function(k) return k end
+IsBindingForGamePad = function(k) return k:find("PAD", 1, true) ~= nil end
+InputIconTextureSetUtility = { GetActiveInputIconButtonTextures = function(key)
+	return key == "PAD3" and { "gamepad-xbox1-buttonx-normal" } or nil end }
 SetOverrideBinding = function(_, _, key, action) state.overrides[key] = action end
 SetOverrideBindingClick = function(_, _, key, name) state.overrides[key] = "CLICK " .. name end
 ClearOverrideBindings = function() state.overrides = {} end
@@ -1175,13 +1180,9 @@ do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	state.gamepad = true
 	state.padBindings = { PAD3 = "GAMEPADACTIONBUTTON5" }
-	InputIconTextureSetUtility = { GetActiveInputIconButtonTextures = function(key)
-		return key == "PAD3" and { "gamepad-xbox1-buttonx-normal" } or nil end }
-	CreateAtlasMarkup = function(atlas) return "|A:" .. atlas .. "|a" end
 	EquipPole()
 	ns.RefreshButton()
-	check("controller mode: the fishing button shows the pad button's picture",
-		ns.button.HotKey.text == "|A:gamepad-xbox1-buttonx-normal|a")
+	check("controller mode: the fishing button shows the pad button's picture, not its name",
+		ns.keyPicture.shown == true and ns.button.HotKey.shown == false)
 	state.gamepad = nil
-	InputIconTextureSetUtility = nil
 end

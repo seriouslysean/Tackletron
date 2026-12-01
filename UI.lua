@@ -378,17 +378,36 @@ local function UpdateCombatLine()
 	end
 end
 
--- On a pad, the button's own picture for the connected controller, from the icon sets Blizzard's
--- gamepad prompts use (InputIconTexture.lua).
-local PAD_ICON_SIZE = 14
-local function KeyText(key)
-	if not key then
-		return ""
+-- On a pad, the button's own picture for the connected controller, at the size of the picture on the
+-- pad bars' buttons (GamepadActionBars/ActionBar.lua), where their key text would be; the template
+-- changes it with the controller.
+local KEY_PICTURE_SIZE = 20
+local keyPicture = CreateFrame("Frame", nil, button, "InputIconTextureFrameTemplate")
+keyPicture:SetSize(KEY_PICTURE_SIZE, KEY_PICTURE_SIZE)
+keyPicture:SetPoint("TOPRIGHT")
+ns.keyPicture = keyPicture
+local pictureKey
+
+-- The text's size and place are copied from ActionButton.lua, UpdateHotkeys.
+local function ShowKey(key)
+	local picture = key ~= nil and ns.toolkit.IsGamepadUI()
+		and InputIconTextureSetUtility.GetActiveInputIconButtonTextures(key) ~= nil
+	if picture and key ~= pictureKey then
+		pictureKey = key
+		keyPicture:SetInputKey(key)
 	end
-	local icons = ns.toolkit.IsGamepadUI() and InputIconTextureSetUtility
-		and InputIconTextureSetUtility.GetActiveInputIconButtonTextures(key)
-	local atlas = icons and icons[1]
-	return atlas and CreateAtlasMarkup(atlas, PAD_ICON_SIZE, PAD_ICON_SIZE) or GetBindingText(key, 1)
+	keyPicture:SetShown(picture)
+	local hotkey = button.HotKey
+	hotkey:SetShown(not picture)
+	local width = button:GetWidth()
+	if key and IsBindingForGamePad(key) then
+		hotkey:SetSize(width, 16)
+		hotkey:SetPoint("TOPRIGHT", button, "TOPRIGHT", button.hotkeyTextGamepadX, button.hotkeyTextGamepadY)
+	else
+		hotkey:SetSize(width - 8, 10)
+		hotkey:SetPoint("TOPRIGHT", button, "TOPRIGHT", button.hotkeyTextKeyboardX, button.hotkeyTextKeyboardY)
+	end
+	hotkey:SetText(key and GetBindingText(key, 1) or "")
 end
 
 function ns.RefreshButton()
@@ -412,7 +431,7 @@ function ns.RefreshButton()
 	lureSquare.NewActionTexture:SetShown(not ns.LureOn() and (ns.ZoneNeedsLure() or ns.charDB.lureMode == ns.LURE_ALWAYS))
 	lureSquare.AutoCastOverlay:SetShown(ns.charDB.lureMode ~= ns.LURE_NEVER)
 	lureSquare.AutoCastOverlay:ShowAutoCastEnabled(ns.charDB.lureMode == ns.LURE_ALWAYS)
-	button.HotKey:SetText(KeyText(ns.fishingKey))
+	ShowKey(ns.fishingKey)
 	UpdateHold()
 	UpdateActive()
 	UpdateCombatLine()

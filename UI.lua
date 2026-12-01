@@ -478,6 +478,3 @@ local handlers = {
 	end,
 }
 ns.toolkit:EventFrame(ns.module, handlers, { unit = { UNIT_INVENTORY_CHANGED = "player", UNIT_AURA = "player" } })
---@debug@
-ns.MarkLoaded("UI")
---@end-debug@

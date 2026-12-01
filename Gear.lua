@@ -295,6 +295,3 @@ local messageHandlers = {
 	end,
 }
 ns.toolkit:EventFrame(ns.module, messageHandlers, { unit = { UNIT_INVENTORY_CHANGED = "player", UNIT_SPELLCAST_SENT = "player" } })
---@debug@
-ns.MarkLoaded("Gear")
---@end-debug@

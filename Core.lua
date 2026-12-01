@@ -8,12 +8,6 @@ local addonName, ns = ...
 ns.module = ns.toolkit:NewModule(addonName, "SHAMAN")
 --@debug@
 ns.loadStarted = debugprofilestop()
--- Each file's load time, from the end of the one before.
-local lastMark = ns.loadStarted
-function ns.MarkLoaded(file)
-	ns.toolkit:Time(ns.module, "load " .. file, lastMark)
-	lastMark = debugprofilestop()
-end
 --@end-debug@
 ns.L = LibStub("AceLocale-3.0"):GetLocale(addonName)
 local L = ns.L
@@ -467,6 +461,3 @@ local handlers = {
 	end,
 }
 ns.toolkit:EventFrame(ns.module, handlers, { unit = { UNIT_SPELLCAST_CHANNEL_START = "player", UNIT_SPELLCAST_CHANNEL_STOP = "player" } })
---@debug@
-ns.MarkLoaded("Core")
---@end-debug@

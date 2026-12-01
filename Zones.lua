@@ -310,6 +310,3 @@ local zoneHandlers = {
 	end,
 }
 ns.toolkit:EventFrame(ns.module, zoneHandlers)
---@debug@
-ns.MarkLoaded("Zones")
---@end-debug@

@@ -65,6 +65,3 @@ local handlers = {
 	end,
 }
 ns.toolkit:EventFrame(ns.module, handlers)
---@debug@
-ns.MarkLoaded("Sound")
---@end-debug@

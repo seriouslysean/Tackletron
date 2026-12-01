@@ -35,6 +35,3 @@ ns.voice = {
 	soundLowered = { noise = L["whirs softly"],
 		report = L["Splash amplifier enabled! Dampening world audio!"] },
 }
---@debug@
-ns.MarkLoaded("Voice")
---@end-debug@

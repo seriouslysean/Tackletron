@@ -132,6 +132,3 @@ function ns.InitSettings()
 	toolkit:RegisterCommands(module, ns.commands)
 	toolkit:FinishModule(module)
 end
---@debug@
-ns.MarkLoaded("Settings")
---@end-debug@

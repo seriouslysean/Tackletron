@@ -965,18 +965,19 @@ do
 	Fire("UPDATE_BINDINGS")
 	state.units = { target = "enemy" }
 	Fire("PLAYER_TARGET_CHANGED")
-	check("an enemy targeted: the Interact button is the game's, to attack", KeyAction("PAD3") == nil)
+	local attacks = KeyAction("PAD3") == nil
 	state.units = nil
 	Fire("PLAYER_TARGET_CHANGED")
-	check("nothing to loot, use or attack: the Interact button fishes", KeyAction("PAD3") == "CLICK TackletronButton")
+	check("an enemy targeted: the Interact button is the game's, to attack, and fishes again with nothing targeted",
+		attacks and KeyAction("PAD3") == "CLICK TackletronButton")
 	check("the left trigger's chord is never taken, so it reaches the left bar", state.overrides["SHIFT-PAD3"] == nil)
 	state.rightTrigger = true
 	GamepadMode.OnCrossBarModifierChanged("right", true)
-	check("a bar trigger pressed: Tackletron lets go of the button, so that bar's slot fires",
-		state.overrides.PAD3 == nil)
+	local letGo = state.overrides.PAD3 == nil
 	state.rightTrigger = false
 	GamepadMode.OnCrossBarModifierChanged("right", false)
-	check("trigger released: the button fishes again", KeyAction("PAD3") == "CLICK TackletronButton")
+	check("a bar trigger held: Tackletron lets go of the button, so that bar's slot fires, and takes it back on release",
+		letGo and KeyAction("PAD3") == "CLICK TackletronButton")
 	state.padMenu = true
 	EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"]()
 	FlushFrame()

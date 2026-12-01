@@ -5,11 +5,11 @@ One key to fish. Press it to cast. Press it again when the bobber splashes to ho
 - No pole in hand? Your own key, when you bind one, equips the one in your bags.
 - A fish got away? Your best lure lights up beside the button, and the next press puts it on the pole. When it wears off, you get another only if a fish gets away again. Right-click the lure to choose always, when fish get away, or never.
 - Small squares beside the button show the best lure and the best Fishing food in your bags; click one to use it.
-- On a controller, with your pole on and your line in, hold the Interact button, or your own key, for half a second and let go to use the lure.
-- On a controller, with your pole on, your line in and nothing targeted, hold Y (your top face button) for half a second and let go to eat the food.
+- On a controller, with your pole on and your line in, hold the button shown on the lure square for half a second and let go to use the lure.
+- On a controller, with your pole on, your line in and nothing targeted, hold the button shown on the food square for half a second and let go to eat the food.
 - While your pole is equipped, music, ambience and dialog play quieter so you hear the splash. Turn off "Lower Other Sounds" in the options.
 - Pulled into a fight with your pole out? Your weapons go back on by themselves; if they can't, the next press puts them back. Both are options.
-- Done fishing? Click the red arrow beside the button, or on a controller out of combat, hold B (your cancel button) for half a second, and your weapons go back on. Mounting up does it too.
+- Done fishing? Click the red arrow beside the button, or on a controller out of combat, hold the button shown on the arrow for half a second, and your weapons go back on. Mounting up does it too.
 - Pressing early does nothing, so you never talk to an NPC or pull a mob by accident.
 
 ## Setup

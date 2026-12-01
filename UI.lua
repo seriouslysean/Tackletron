@@ -451,10 +451,6 @@ local handlers = {
 		-- Lockdown starts after this event, so InCombatLockdown can't be asked yet.
 		inCombat = true
 		autoSwapped = ns.AutoSwapWeapons()
-		-- The pole is on its way off, and sound can still change before lockdown (Sound.lua).
-		if autoSwapped then
-			ns.RestoreSound()
-		end
 		ns.RefreshButton()
 	end,
 	-- The interface style switches without a reload; the row moves with it, after combat if in one.

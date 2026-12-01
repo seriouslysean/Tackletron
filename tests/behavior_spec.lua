@@ -1102,9 +1102,11 @@ do
 		tonumber(GetCVar("Sound_MusicVolume")) == 0.1)
 
 	-- After the automatic swap at a fight's start, sound stayed lowered for the whole fight.
-	state.combat = false
 	Fire("PLAYER_REGEN_DISABLED")
-	check("the automatic swap at a fight's start: sound comes back before lockdown",
+	state.combat = true
+	state.equipped[16] = 1001
+	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
+	check("the automatic swap at a fight's start: sound comes back when the weapons land",
 		state.temp.Sound_MusicVolume == nil)
 end
 

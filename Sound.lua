@@ -33,7 +33,6 @@ local function Restore()
 		lowered[name] = nil
 	end
 end
-ns.RestoreSound = Restore
 
 function ns.SoundLowered()
 	return next(lowered) ~= nil

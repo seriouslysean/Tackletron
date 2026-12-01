@@ -490,7 +490,11 @@ local function ApplyBindings()
 			table.insert(binds, key .. ">" .. target)
 		end
 		table.sort(binds)
-		ns.toolkit:Trace(ns.module, "pad bind", "to", (table.concat(binds, " ")))
+		local bindsText = table.concat(binds, " ")
+		if bindsText ~= ns.lastBinds then
+			ns.lastBinds = bindsText
+			ns.toolkit:Trace(ns.module, "pad bind", "to", bindsText)
+		end
 		--@end-debug@
 		ClearOverrideBindings(owner)
 		applied = wanted

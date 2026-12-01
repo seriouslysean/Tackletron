@@ -151,7 +151,7 @@ end
 -- Remember the weapons in hand whenever no pole is, so the leave arrow can put them back however the
 -- pole went on.
 local function RememberWeapons()
-	if ns.charDB and not ns.PoleEquipped() then
+	if not ns.PoleEquipped() then
 		ns.charDB.weapons = {
 			main = GetInventoryItemID("player", INVSLOT_MAINHAND),
 			off = GetInventoryItemID("player", INVSLOT_OFFHAND),

@@ -143,9 +143,6 @@ end
 -- The subzone's own value where it differs from its zone, else the zone's.
 local function CommunityBase(zone)
 	local levels = ns.FISHING_LEVELS
-	if not levels then
-		return nil
-	end
 	local area = ns.AreaID(zone)
 	if area and levels.areas[area] then
 		return levels.areas[area]

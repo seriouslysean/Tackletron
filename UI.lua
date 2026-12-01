@@ -16,7 +16,7 @@ button:SetAllPoints(holder)
 -- bar's container until the first cast. In controller mode that is mid-screen, so the row sits above
 -- the gamepad bars' page markers instead.
 local function Place()
-	local spot = ns.charDB and ns.charDB.castBarSpot
+	local spot = ns.charDB.castBarSpot
 	local bar = PlayerCastingBarFrame
 	local pad = ns.toolkit.IsGamepadUI() and GamepadMainActionBarFrame
 	if InCombatLockdown() then
@@ -51,7 +51,7 @@ end)
 -- After the player moves the cast bar in Edit Mode, the row follows it at once instead of after the
 -- next cast.
 EventRegistry:RegisterCallback("EditMode.Exit", function()
-	if ns.charDB and not InCombatLockdown() then
+	if not InCombatLockdown() then
 		ns.charDB.castBarSpot = nil
 		Place()
 	end

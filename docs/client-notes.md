@@ -76,7 +76,7 @@ What WoW Forever 1.60.1 does, as seen in the client or read in Blizzard's UI sou
 - The fishing button always shows its pad button's picture, as Blizzard's class action button shows its prompt whenever it shows (`Blizzard_GamepadActionBars/ClassActionFlyout.lua`, `OnShow`). It is bright while the press fishes, casting or hooking the bobber, and greyed with the icon dimmed while it does nothing or something else.
 - A pad bar draws its D-pad buttons square (40) and its face buttons round (38), with art set from code on each button (`ActionBarStyles.lua`; `ActionBarButton.lua`, `SetShapeToSquare`, `SetShapeToCircle`). The row wears the same art on its own frames (`Art.lua`). An empty D-pad slot shows its direction. The drawing on a controller is not yet seen in game.
 - Which art the action button template has depends on files the client picks (`Blizzard_ActionBar.toc`, `ActionButtonOverrides.lua`), so the mouse and keyboard art is read back from the buttons, not copied.
-- A button whose key is rebound while it is down gets no release and stays drawn pressed (Deck capture 141759, 2026-12-01). Blizzard sets `SetButtonState("NORMAL")` on its own in the same case (`Blizzard_GamepadActionBars/ActionBar.lua`, `CollapseActionButtons`).
+- A button whose key is rebound while it is down stays drawn pressed (Deck capture 141759, 2026-12-01). Blizzard sets `SetButtonState("NORMAL")` on its own in the same case (`Blizzard_GamepadActionBars/ActionBar.lua`, `CollapseActionButtons`).
 - The pad bars' buttons force `useOnKeyDown` true, so they act on the press whatever Cast on Key Down says (`ActionBarButton.lua`, `GamepadActionBarStandardButtonMixin:OnLoad`); so does the fishing button on a controller, in the fight's swap too.
 - A secure button with `useOnKeyDown` false acts on the release, pad press included (`SecureTemplates.lua`, `SecureActionButton_OnClick`). The squares act on the release of the direction.
 - An override click binding on a pad button delivers the release as well as the press: 25 taps of Interact, acting on release, gave 25 casts (Deck, 2026-12-01, commit 7eeeb7d). The bobber was in reach on all 25.
@@ -85,7 +85,7 @@ What WoW Forever 1.60.1 does, as seen in the client or read in Blizzard's UI sou
 
 ## Departs from Blizzard
 
-Read in source unless a measurement is named. Approval names the dated toolkit decision that holds the choice, else "not yet approved".
+Read in source unless a measurement is named. Approval names the dated toolkit decision that holds the choice, or the date alone where this table is its only record, else "not yet approved".
 
 | Blizzard | Tackletron | Measured | Approval | Returns when |
 |---|---|---|---|---|
@@ -96,3 +96,5 @@ Read in source unless a measurement is named. Approval names the dated toolkit d
 | Interact's default reach on mouse and keyboard is `SoftTargetInteractRange` 10 and `SoftTargetInteractArc` 0; 20 and 1 are the controller's (`Blizzard_Gamepad/Core.lua`) | 20 and 1 on mouse and keyboard while the line is out; they stay until the fight ends if one starts with the line out | Not measured | Approved 2026-12-01 | Blizzard's mouse and keyboard reach covers a cast |
 | An action button shows its tooltip when the cursor is on it (`ActionButton.lua`, `OnEnter`) | On a pad the lure and food squares show no tooltip: a held button and the D-pad use them with no cursor on them, and the pictures say what to press | Not measured | Approved 2026-12-01 | A pad route to the squares' tooltips is decided |
 | The D-pad's buttons sit in a cross of four, the face buttons in another (`ActionBarStyles.lua`) | The lure sits left of the fishing button and the food right, with the leave button apart, in the same places on both devices | Not measured | Approved 2026-12-01 | The layout is reopened |
+| The pad bars draw their buttons' pictures only with Edit Mode's button prompts on, off in the preset (`MainActionBarFrame.lua`, `SetShowButtonPrompts`) | The fishing button, the lure, the food and the leave button always draw theirs | Not measured | Approved 2026-12-01 | The row follows that setting |
+| A pad bar's button is dimmed when its action is unusable (`ActionButton.lua`, `UpdateUsable`) | On a controller the row's icons also dim, under a greyed picture, while the press is the game's or does nothing | Not measured | Approved 2026-12-01 | The layout is reopened |

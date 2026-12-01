@@ -12,9 +12,11 @@ One key to fish. Press it to cast. Press it again when the bobber splashes to ho
 
 ## Setup
 
-Nothing to set up: equip a fishing pole and press F. While the pole is equipped, F only fishes. Your usual F returns when the pole comes off.
+Nothing to set up: equip a fishing pole and press F, or your Interact Key if you have one bound. While the pole is equipped, F only fishes. Your usual F returns when the pole comes off.
 
-Prefer your own key? Bind one under Settings → AddOns → Jig Boltgrip's Toolkit → Tackletron (right-click Tackletron's button to get there), or under Keybindings → Jig Boltgrip's Toolkit. Your own key works any time, equips the pole for you, and leaves F alone.
+On a controller, equip a fishing pole and press the Interact button. That button, like a bound Interact Key, fishes when there is nothing else to loot, use or attack.
+
+Prefer your own key? Bind one under Settings → AddOns → Jig Boltgrip's Toolkit → Tackletron (with a mouse, right-click Tackletron's button to get there), or under Keybindings → Jig Boltgrip's Toolkit. Your own key works any time, equips the pole for you, and leaves F alone.
 
 ## Commands
 

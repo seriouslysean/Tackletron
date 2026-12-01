@@ -342,6 +342,14 @@ end
 -- left but not its length, so the sweep starts when the lure is first seen.
 local lureStart, lureLength, lureEnd
 
+-- Blizzard's own updater reads the CVar through a cache its secure code shares, so it is read here.
+local COUNTDOWN_NUMBERS = "countdownForCooldowns"
+local function UpdateNumbers()
+	local hidden = not GetCVarBool(COUNTDOWN_NUMBERS)
+	lureSquare.cooldown:SetHideCountdownNumbers(hidden)
+	foodSquare.cooldown:SetHideCountdownNumbers(hidden)
+end
+
 local function UpdateActive()
 	-- GetWeaponEnchantInfo is a deprecated shim over this call.
 	local lure = C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND)
@@ -433,6 +441,7 @@ function ns.RefreshButton()
 	lureSquare.AutoCastOverlay:ShowAutoCastEnabled(ns.charDB.lureMode == ns.LURE_ALWAYS)
 	ShowKey(ns.fishingKey)
 	UpdateHold()
+	UpdateNumbers()
 	UpdateActive()
 	UpdateCombatLine()
 	if InCombatLockdown() then
@@ -476,6 +485,11 @@ local handlers = {
 	ZONE_CHANGED = Refresh,
 	SKILL_LINES_CHANGED = Refresh,
 	UNIT_INVENTORY_CHANGED = Refresh,
+	CVAR_UPDATE = function(name)
+		if name == COUNTDOWN_NUMBERS then
+			UpdateNumbers()
+		end
+	end,
 	-- Mounting up ends the fishing, and a pad has no press for the leave arrow.
 	PLAYER_MOUNT_DISPLAY_CHANGED = function()
 		if IsMounted() and not InCombatLockdown() then

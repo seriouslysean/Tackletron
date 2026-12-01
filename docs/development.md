@@ -18,12 +18,14 @@ Working builds only, also as buttons in the Working Build section at the end of 
 
 - `/tackletron status` shows the key, pole, lure, next press, CVars and the cast counter in a window to copy from. A beta or release writes the same facts in its log's state line instead.
 - `/tackletron probe` (temporary) lists what the client reports for each usable consumable in the bags. See [data.md](data.md).
+- `/tackletron taint` (temporary) writes what changed the action bars' tables to the log.
 
 ## Working build
 
-Code between `--@debug@` and `--@end-debug@` runs in a checkout, and in every beta and release, which the toolkit's release workflow builds as a tester build (toolkit `docs/standards.md`, "Tester build"): its log keeps only the lines the kit and the module list, and numbers characters instead of naming them. In a checkout, the block in `Troubleshooting.lua` calls the toolkit's `lib:EnableWorkingBuild()`: the game's Lua error display (`scriptErrors`) and a chat line naming any action the game blocks, as every toolkit addon's working build does. It also starts the kit's log: the working build records from the start (`/boltgrip watch off` pauses it), including each line out, line in, loot, error and info message, combat start and end, and main-hand change, with zone, subzone area ID, skill rank and modifier, lure, pole and combat; `/boltgrip log` shows it, with every toolkit addon's log. The setting stays on in the client after the addon is removed; `/console scriptErrors 0` turns it off.
+Code between `--@debug@` and `--@end-debug@` runs in a checkout, and in every beta and release, which the toolkit's release workflow builds as a tester build (toolkit `docs/standards.md`, "Tester build"): its log keeps only the lines the kit and the module list, and numbers characters instead of naming them. In a checkout, the block in `Troubleshooting.lua` starts the kit's log (`lib:StartLog`), which also turns on the game's Lua error display and taint log as temporary values and a chat line naming any action the game blocks. The log records from the start and nothing turns it off, including each line out, line in, loot, error and info message, combat start and end, and main-hand change, with zone, subzone area ID, skill rank and modifier, lure, pole and combat; `/boltgrip log` shows it, with every toolkit addon's log.
 
 ## Temporary code
 
 - The cast counter (`ns.casts` in `Core.lua`): casts this session and casts whose bobber never became the soft target, to decide whether interact range needs raising. Remove once measured.
 - The probe command. Remove once lures and food are recognized without a list.
+- The log lines `Troubleshooting.lua` names as `-- question <event>:`. Remove each once its question is answered.

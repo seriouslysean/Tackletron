@@ -45,9 +45,13 @@ Open. Leads, to be checked with `/tackletron probe` in the working build:
 
 Fallback if none works: learn from the game. After the player uses a bag item, a rise in Fishing's `modifier` gives the amount for that item ID.
 
+## Rank spells
+
+The four Fishing ranks in `Zones.lua`, steps 1 to 4 (7620, 7731, 7732, 18248), are the `SpellEffect` rows with `Effect` 118 (SKILL_STEP) and skill line 356, build 1.60.1.71091 (wago.tools).
+
 ## Zone fishing levels
 
-Zone levels are server-side; the client has no table of them. Tackletron keeps what it sees in `TackletronDB.zoneFishing[uiMapID]`, and again per subzone in `TackletronDB.areaFishing[areaID]` (the area ID at the player's spot, `C_MapExplorationInfo.GetExploredAreaIDsAtPosition`, as Recipe Vacuum reads it), since the server checks a subzone's own level before the zone's: the lowest effective skill with a catch, the highest with an escape, and catch and escape counts per 5-point skill bucket. On Classic-era rules as rebuilt by the emulators (vmangos `GameObject.cpp`, case `GAMEOBJECT_TYPE_FISHINGNODE`: catch chance = skill - zone base + 5 percent), a catch bounds the zone's minimum from above and an escape bounds its no-escape level from below. Measured on Forever 2026-11-25 (working-build log, level 6 character):
+Zone levels are server-side; the client has no table of them. Tackletron keeps what it sees in `TackletronDB.zoneFishing[uiMapID]`, and again per subzone in `TackletronDB.areaFishing[areaID]` (the area ID at the player's spot, `C_MapExplorationInfo.GetExploredAreaIDsAtPosition`), since the server checks a subzone's own level before the zone's: the lowest effective skill with a catch, the highest with an escape, and catch and escape counts per 5-point skill bucket. On Classic-era rules as rebuilt by the emulators (vmangos `GameObject.cpp`, case `GAMEOBJECT_TYPE_FISHINGNODE`: catch chance = skill - zone base + 5 percent), a catch bounds the zone's minimum from above and an escape bounds its no-escape level from below. Measured on Forever 2026-11-25 (working-build log, level 6 character):
 - A lure shows in the skill line's `modifier`: 27+0 before, 27+25 after a Shiny Bauble. The basic Fishing Pole adds nothing there; a pole with a bonus is not measured yet.
 - Below a zone's minimum, Forever refuses the cast with "Skill not high enough" (`SPELL_FAILED_LOW_CASTLEVEL`, UI error 57, no number in it): Dustwallow Marsh (uiMapID 1445) at 28+25. The emulators instead let the cast land and every fish escape. Kept as `maxRefused`: the zone's minimum is above it.
 - Escapes: Darkshore (1439) at 27, Wetlands (1437) at 28+25.

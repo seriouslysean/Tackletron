@@ -65,3 +65,16 @@ What WoW Forever 1.60.1 does, as seen in the client or read in Blizzard's UI sou
 ## Sound in combat
 
 - Changing the lowered volumes during combat lockdown blocks nothing. Mac, 2026-11-27: the pole on, a fight, F put the weapons back mid-fight (14:58:51), the music came back at once, and `taint.log` held no blocked action. The earlier lockdown guard rested on a suspicion that the shared-tips taint (now gone) explained.
+
+## Departs from Blizzard
+
+Read in source unless a measurement is named. Approval names the dated toolkit decision that holds the choice, else "not yet approved".
+
+| Blizzard | Tackletron | Measured | Approval | Returns when |
+|---|---|---|---|---|
+| A mouse click on an action button acts on release; only keys follow Cast on Key Down (`SecureTemplates.lua`, `isSecureMousePress`) | The fishing button takes both phases, so with Cast on Key Down on a mouse click acts on press; the squares and the arrow act on release | Not measured. An addon cannot pass `isSecureAction` (same file) | Both phases: decision 0048, 2026-11-23. Mouse press: not yet approved | Blizzard lets an addon's button mark a mouse click as secure |
+| `NewActionTexture` marks a newly placed action and clears on hover (`ActionButton.lua`, `UpdateHighlightMark`); hover draws the same atlas | It marks a needed lure and stays on hover, so hovered and needed look alike | Not measured | Decision 0054, 2026-11-23 | Blizzard has a steady mark for a suggested action |
+| A current action is checked, and a channel fills its button (`ActionButton.lua`) | The fishing button stays unmarked while the line is out; the cast bar shows it | Not measured | Decision 0054, 2026-11-23 | The decision is reopened |
+| A hold is timed from button events (`InputButtonUtility.lua`; `PVPHelper.lua`) | The B hold reads `IsKeyDown` each frame, as `ClassActionFlyout.lua` does, since taking the button's events would block Blizzard's own press; the 0.5 s is Blizzard's | Not measured; the reason is read in source | Not yet approved | A hold can be watched without taking the press |
+| The pad bars draw a button's picture only with Edit Mode's button prompts on, off in the preset (`MainActionBarFrame.lua`, `SetShowButtonPrompts`) | The fishing button always draws its pad button's picture | Not measured | Not yet approved | The button follows that setting |
+| A pad bar's buttons are pressed with the pad's own buttons (`Blizzard_GamepadActionBars`) | On a pad the lure and food squares only show: no press, no tooltip. The fishing key still puts the lure on | Not measured | Not yet approved | A pad route to the squares is decided |

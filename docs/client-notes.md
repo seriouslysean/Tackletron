@@ -1,6 +1,6 @@
 # Client notes
 
-What WoW Forever 1.60.1 (build 71037) does, as seen in the client or read in Blizzard's UI source ([Gethe/wow-ui-source, `forever`](https://github.com/Gethe/wow-ui-source/tree/forever), commit 734f065). "Seen in game" means seen in the client; everything else is read from source or data and says so.
+What WoW Forever 1.60.1 does, as seen in the client or read in Blizzard's UI source ([Gethe/wow-ui-source, `forever`](https://github.com/Gethe/wow-ui-source/tree/forever), read at d9c22e3, build 71139). "Seen in game" means seen in the client; everything else is read from source or data and says so. A fact seen in game without a build beside it was seen on build 71037 or a later 1.60.1 build and is not measured again on 71139.
 
 ## Casting and hooking
 

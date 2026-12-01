@@ -2,7 +2,7 @@
 
 A WoW Forever addon: one key to fish. Press it to cast Fishing; press it again when the bobber splashes to hook. The same key equips the pole and applies a lure. A module of Jig Boltgrip's Toolkit (first module: Recipe Vacuum).
 
-Client: WoW Forever 1.60.1 (build 71037, Interface 16001). Blizzard's UI source for this client: [Gethe/wow-ui-source, `forever` branch](https://github.com/Gethe/wow-ui-source/tree/forever).
+Client: WoW Forever 1.60.1 (build 71139, Interface 16001). Blizzard's UI source for this client: [Gethe/wow-ui-source, `forever` branch](https://github.com/Gethe/wow-ui-source/tree/forever), read at d9c22e3 (build 71139).
 
 How every toolkit addon is written: the toolkit library's `docs/standards.md` (`seriouslysean/JigBoltgripToolkit`). This file adds only what is specific to Tackletron.
 

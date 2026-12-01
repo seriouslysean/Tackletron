@@ -1535,3 +1535,15 @@ do
 	local lure, food = Picks()
 	check("controller mode, Y held: the last food gone gives right back, and food picked up takes it", gone == nil and lure and food)
 end
+
+do
+	-- Y and the D-pad stayed taken until the fight's restricted code ran, a frame into it.
+	HoldY()
+	TackletronCharDB.autoSwapInCombat = false
+	Fire("PLAYER_REGEN_DISABLED")
+	check("controller mode, Y held as a fight starts: Y and the D-pad are the game's at once, and the fight's key stays armed",
+		KeyAction("PAD4") == nil and GameHasDpad() and state.wrap.header.attributes.combatkeys == "PAD3")
+	state.down = nil
+	Fire("PLAYER_REGEN_ENABLED")
+	check("controller mode, the fight over: Y is Tackletron's again", KeyAction("PAD4") == "CLICK TackletronChoiceButton")
+end

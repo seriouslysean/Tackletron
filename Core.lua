@@ -264,8 +264,9 @@ end
 
 -- Blizzard's Inspect button, slot 6, opens the target's menu on release and does nothing without a
 -- target (MainActionBarFrame.lua, SetupNonBindableInspect), so it is free only then.
+local fighting = false
 local function ChoiceFree()
-	return IsGamepadUI() and ns.PoleEquipped() and not ns.IsHooking() and not ns.dismissed and not UnitExists("target")
+	return not fighting and IsGamepadUI() and ns.PoleEquipped() and not ns.IsHooking() and not ns.dismissed and not UnitExists("target")
 		and not ns.GamepadMenuOpen() and not ns.BarTriggerHeld() and not PadModifierHeld()
 		and (ns.FindLure() or ns.FindFood()) ~= nil
 end
@@ -576,11 +577,13 @@ local handlers = {
 		Refresh()
 	end,
 	PLAYER_REGEN_DISABLED = function()
-		ns.choosing = false
+		-- Before lockdown; the restricted code runs on the next frame (SecureStateDriver.lua).
+		fighting, ns.choosing = true, false
+		ApplyBindings()
 	end,
 	-- After combat, the secure frame has dropped the overrides; put them back.
 	PLAYER_REGEN_ENABLED = function()
-		bound = nil
+		bound, fighting = nil, false
 		button:SetButtonState("NORMAL")
 		Refresh()
 	end,

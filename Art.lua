@@ -64,9 +64,14 @@ local function Fit(region, part)
 	end
 end
 
+-- The wrap modes the templates give their masks, which SetAtlas may reset.
+local function SetMask(mask, atlas)
+	mask:SetAtlas(atlas, false, nil, nil, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+end
+
 local function AddMask(frame, icon, atlas)
 	local mask = frame:CreateMaskTexture()
-	mask:SetAtlas(atlas, false, nil, nil, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	SetMask(mask, atlas)
 	Inset(mask, MASK_INSET)
 	icon:AddMaskTexture(mask)
 	return mask
@@ -127,7 +132,9 @@ function ns.Dress(frame, art, side)
 	else
 		overlay:SetAllPoints()
 	end
-	for region, part in pairs({ [overlay.Corners] = art.corners, [overlay.Mask] = art.cornersMask, [overlay.Shine] = art.ants }) do
+	SetMask(overlay.Mask, art.cornersMask[1])
+	Inset(overlay.Mask, art.cornersMask[2])
+	for region, part in pairs({ [overlay.Corners] = art.corners, [overlay.Shine] = art.ants }) do
 		region:SetAtlas(part[1])
 		Inset(region, part[2])
 	end

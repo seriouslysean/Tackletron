@@ -1,32 +1,28 @@
 # Using Tackletron
 
-One key to fish. Press it to cast. Press it again when the bobber splashes to hook your catch.
+> The name's Jig Boltgrip! I make gadgets to make my life easier. Why, you ask? It's simple. I may be smart, but I'm a warrior at heart. Every second saved is another for smashing!
 
-- No pole in hand? Your own key, when you bind one, equips the one in your bags.
-- A fish got away? Your best lure lights up beside the button, and the next press puts it on the pole. When it wears off, you get another only if a fish gets away again. Right-click the lure to choose always, when fish get away, or never.
-- The best lure in your bags is left of the fishing button and the best Fishing food is right of it. With a mouse, click one to use it.
-- On a controller, with your pole on, your line in and nothing targeted, hold the button shown under the squares, then press left on the D-pad for the lure or right for the food.
-- While your pole is equipped, music, ambience and dialog play quieter so you hear the splash. Turn off "Lower Other Sounds" in the options.
-- Pulled into a fight with your pole out? Your weapons go back on by themselves; if they can't, the next press puts them back. Both are options.
-- Done fishing? Click the red arrow at the end of the row, or on a controller out of combat, hold the button shown under the red cross for half a second, and your weapons go back on. Mounting up does it too.
-- Pressing early does nothing, so you never talk to an NPC or pull a mob by accident.
+Fishes with one key, from the cast to the catch.
 
-## Setup
+## Features
 
-Nothing to set up: equip a fishing pole and press F, or your Interact Key if you have one bound. While the pole is equipped, F only fishes. Your usual F returns when the pole comes off.
+- Casts and hooks with one key
+- Equips your pole with your own key
+- Puts your best lure on when a fish gets away
+- Keeps your best lure and Fishing food beside the button
+- Puts your weapons back on for a fight or a mount
+- Quiets music, ambience and dialog
+- Warns you when fish will get away or your skill is too low
+- Works with a controller
 
-On a controller, equip a fishing pole and press the Interact button. That button, like a bound Interact Key, fishes when there is nothing else to loot, use or attack. To hook, let go of it. Your own key hooks as you press it.
+## Settings
 
-Prefer your own key? Bind one under Options → AddOns → Jig Boltgrip's Toolkit → Tackletron (with a mouse, right-click Tackletron's button to get there), or under Keybindings → Jig Boltgrip's Toolkit. Your own key works any time, equips the pole for you, and leaves F alone.
+You'll find these under AddOns, in Jig Boltgrip's Toolkit.
 
-## Commands
-
-`/tackletron` (or `/boltgrip tackletron`) opens the options. `/tackletron help` lists every command.
+**Key** lets you pick the key that fishes. Without one, F fishes while your pole is on.
 
 ## Bugs, Suggestions?
 
-Found a weird bug, or just want to contribute? A log is saved while you play that contains information on the zones that can help!
+Open an issue on [GitHub](https://github.com/seriouslysean/Tackletron/issues) and attach your log.
 
 `_forever_\WTF\Account\<account>\SavedVariables\Tackletron.lua`
-
-Send it through GitHub by [opening an issue](https://github.com/seriouslysean/Tackletron/issues), thanks!

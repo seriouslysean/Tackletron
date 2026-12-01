@@ -1,6 +1,6 @@
 # Tackletron
 
-A WoW Forever addon for fishing with one key.
+Fishes with one key, from the cast to the catch.
 
 Part of [Jig Boltgrip's Toolkit](https://github.com/seriouslysean/JigBoltgripToolkit), the main repository: the shared library, the standards and the list of addons. What it does and how to use it: [docs/using.md](docs/using.md).
 

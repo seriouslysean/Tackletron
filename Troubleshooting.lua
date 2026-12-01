@@ -1,14 +1,14 @@
 -- GPL-3.0 with additional terms under section 7: README.md, "License".
 
--- Troubleshooting: the log, timings and commands. The debug block is kept in every beta and release, whose log
--- keeps only listed lines and which has none of these commands (toolkit docs/standards.md, "Tester build").
+-- The debug block is kept in every beta and release, whose log keeps only listed lines and which has
+-- none of these commands (toolkit docs/standards.md, "Tester build").
 local addonName, ns = ...
 local L = ns.L
 
 local toolkit = ns.toolkit
 
 --@debug@
--- What a report needs of Tackletron: the kit writes it as one state line (toolkit docs/standards.md, "Tester build").
+-- What a report needs of Tackletron; the kit writes it as one state line.
 ns.module.state = function()
 	local skill = ns.FishingSkillInfo()
 	local _, step = ns.NextStep()
@@ -52,8 +52,6 @@ ns.commands = ns.commands or {}
 table.insert(ns.commands, { action = "status", label = L["Fishing Status"], button = L["Show"], description = L["Show your fishing key, cast and sound settings"],
 	troubleshooting = true, run = Status })
 
--- A checkout also turns on the toolkit's working-build helpers: Lua error popups and a line naming any
--- action the game blocks (toolkit docs/standards.md, "Working build helpers").
 toolkit:Time(ns.module, "load files", ns.loadStarted)
 
 for name, label in pairs({ InitSettings = "settings", RefreshButton = "row refresh", UpdateSound = "sound",
@@ -117,10 +115,6 @@ end
 table.insert(ns.commands, { action = "probe", label = L["Fishing Food and Lure Data"], button = L["List"], description = L["List what the game reports for your fishing food and lures"],
 	troubleshooting = true, run = Probe })
 
--- The toolkit's working-build log (toolkit docs/standards.md, "Working build helpers"): /boltgrip watch
--- on|off and /boltgrip log [all|clear], for every toolkit addon at once. While watching, each fishing moment is written with what it was decided
--- from: zone and subzone, effective skill, lure, pole, combat.
-
 -- What each fishing moment was decided from, as the log's pairs.
 local function Facts()
 	local info = ns.FishingSkillInfo()
@@ -134,8 +128,6 @@ local function PadState()
 	local function Keys(action, context)
 		return table.concat({ tostringall(GetBindingKey(action, false, context)) }, ",")
 	end
-	-- Interact's keys with Tackletron's overrides on, asked each way: whether GetBindingKey can skip
-	-- overrides decides if the keys can be read without clearing them first.
 	return { "style", C_InputInterfaceStyle and C_InputInterfaceStyle.GetCurrentStyle(),
 		"consoleport", C_AddOns.IsAddOnLoaded("ConsolePort"), "x", Keys("GAMEPADACTIONBUTTON5"),
 		"x_pad", Keys("GAMEPADACTIONBUTTON5", GAMEPAD_CONTEXT), "left_mod", Keys("GAMEPADLEFTMOD", GAMEPAD_CONTEXT),
@@ -193,7 +185,7 @@ local handlers = {
 	end,
 }
 
--- Started by Settings.lua once the saved data is ready.
+-- Core.lua starts it at login, once the saved data is ready.
 function ns.StartWorkingLog()
 	toolkit:StartLog(ns.module, ns.db, handlers)
 end

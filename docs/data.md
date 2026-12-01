@@ -61,7 +61,7 @@ Zone levels are server-side; the client has no table of them. Tackletron keeps w
 
 | File | Holds |
 |---|---|
-| `TackletronDB` (account) | Zone and subzone records by ID, the skills seen there, lines said once, how many characters were numbered (`characters`), and the log (`devLog`). A beta or release numbers the player's characters in it and writes no character ID; a Lua error's text can still hold another player's name |
+| `TackletronDB` (account) | Zone and subzone records by ID, the skills seen there, the options a new character starts from (`newCharacter`), lines said once, how many characters were numbered (`characters`), and the log (`devLog`). A beta or release numbers the player's characters in it and writes no character ID; a Lua error's text can still hold another player's name |
 | `TackletronCharDB` (character) | The character's number (`character`), options, remembered weapons and the cast bar's spot |
 
 A message or error's own text can still hold another player's name, so no line that carries the game's message text is listed for a tester build.

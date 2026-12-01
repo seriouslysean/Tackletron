@@ -6,6 +6,8 @@ local addonName, ns = ...
 local L = ns.L
 
 local CAST_BAR_GAP = 12
+-- Every prompt is the template's own size, centered this far below its button.
+local PROMPT_SIZE, PROMPT_DROP = 24, 30
 
 local holder, button = ns.holder, ns.button
 holder:SetSize(button:GetSize())
@@ -24,7 +26,8 @@ local function Place()
 	end
 	holder:ClearAllPoints()
 	if pad then
-		holder:SetPoint("BOTTOM", pad.PageUnit.PageTracker, "TOP", 0, CAST_BAR_GAP)
+		-- The gap is the prompts', which hang below the row.
+		holder:SetPoint("CENTER", pad.PageUnit.PageTracker, "TOP", 0, CAST_BAR_GAP + PROMPT_DROP + PROMPT_SIZE / 2)
 	elseif spot then
 		holder:SetPoint("BOTTOM", UIParent, "BOTTOMLEFT", spot.x, spot.y + CAST_BAR_GAP)
 	elseif bar:GetNumPoints() > 0 then
@@ -169,9 +172,9 @@ close:SetScript("PostClick", function()
 	end
 end)
 
-local function PadPicture(parent, point)
+local function Prompt(parent)
 	local picture = CreateFrame("Frame", nil, parent, "InputIconTextureFrameTemplate")
-	picture:SetPoint("CENTER", parent, point)
+	picture:SetPoint("CENTER", parent, "CENTER", 0, -PROMPT_DROP)
 	picture:Hide()
 	return picture
 end
@@ -195,7 +198,7 @@ end
 -- events would block that press. Out of combat only, as the swap is no secure click. The time is
 -- PVPHelper.lua's.
 local HOLD_TIME = 0.5
-local hold = PadPicture(close, "BOTTOM")
+local hold = Prompt(close)
 hold:SetIsHoldAction(true)
 ns.holdIcon = hold
 local holdKey, heldFor
@@ -303,30 +306,49 @@ function ns.SquareMacro(square)
 	return holder:IsShown() and square:IsShown() and square.item and square:GetAttribute("macrotext") or nil
 end
 
--- While the choice key is held, each square shows the direction that uses it, as Blizzard's radial shows
--- one for each choice (GamepadRadial.lua); before that one picture of the key, between the squares it
--- offers, shows what to hold.
-local choicePicture = PadPicture(holder, "CENTER")
-local lurePicture, foodPicture = PadPicture(lureSquare, "TOP"), PadPicture(foodSquare, "TOP")
+-- Under each square the choice key, swapped in place for the direction that uses it while the key is
+-- held, as Blizzard's radial shows one for each choice (GamepadRadial.lua).
+local keyPicture, lurePicture, foodPicture = Prompt(button), Prompt(lureSquare), Prompt(foodSquare)
+ns.keyPicture, ns.lurePicture = keyPicture, lurePicture
 
 local inCombat = false
 
-local function ShowPicture(picture, key)
-	local shown = HasPicture(key) and not inCombat and not InCombatLockdown()
+-- Each button's own shade, under the one for a press that is the game's.
+local shades = {}
+
+local function UpdatePrompt(picture, frame, key, ours)
+	local pad = ns.toolkit.IsGamepadUI()
+	local shown = HasPicture(key)
 	if shown then
 		SetPictureKey(picture, key)
+		picture:SetEnabled(ours)
 	end
 	picture:SetShown(shown)
+	local shade = (ours or not pad) and (shades[frame] or 1) or UNUSABLE_SHADE
+	frame.icon:SetVertexColor(shade, shade, shade)
 end
 
-function ns.UpdatePictures()
+function ns.UpdatePrompts()
 	UpdateBackHold()
-	local lure, food = ns.SquareMacro(lureSquare), ns.SquareMacro(foodSquare)
-	choicePicture:ClearAllPoints()
-	choicePicture:SetPoint("CENTER", lure and lureSquare or foodSquare, "TOP")
-	ShowPicture(choicePicture, (lure or food) and not ns.choosing and ns.choiceKey or nil)
-	ShowPicture(lurePicture, ns.lureKey)
-	ShowPicture(foodPicture, ns.foodKey)
+	local fight = inCombat or InCombatLockdown()
+	-- In a fight the key is armed to put the weapons back.
+	local fishing = ns.fishingOurs
+	if fight then
+		fishing = ns.charDB.swapInCombat and ns.PoleEquipped() and ns.WeaponsMacro() ~= nil
+	end
+	UpdatePrompt(keyPicture, button, ns.fishingKey, fishing or false)
+	local keys = ns.padKeys or {}
+	for _, entry in ipairs({
+		{ lurePicture, lureSquare, keys.left, ns.lureKey },
+		{ foodPicture, foodSquare, keys.right, ns.foodKey },
+	}) do
+		local picture, square, direction, taken = unpack(entry)
+		local key, ours = keys.choice, ns.choiceKey ~= nil
+		if ns.choosing then
+			key, ours = direction, taken ~= nil
+		end
+		UpdatePrompt(picture, square, ns.SquareMacro(square) and key or nil, ours and not fight)
+	end
 end
 
 -- Right-click steps through when the key uses the lure, shown as the pet bar shows autocast: corner
@@ -385,9 +407,8 @@ local function UpdateSquares()
 		-- A stand-in has no item of its own: no item tooltip, and a click uses nothing.
 		square.item = inBags and item or nil
 		if item then
-			local shade = inBags and 1 or UNUSABLE_SHADE
+			shades[square] = inBags and 1 or UNUSABLE_SHADE
 			square.icon:SetTexture(not inBags and ns.LureIcon() or C_Item.GetItemIconByID(item))
-			square.icon:SetVertexColor(shade, shade, shade)
 			square.Count:SetText(inBags and C_Item.GetItemCount(item) or 0)
 			square:SetAttribute("macrotext", inBags and macro(item) or "")
 		end
@@ -443,24 +464,10 @@ local function UpdateCombatLine()
 	end
 end
 
--- On a pad, the button's own picture for the connected controller, at the size of the picture on the
--- pad bars' buttons (GamepadActionBars/ActionBar.lua), where their key text would be; the template
--- changes it with the controller.
-local KEY_PICTURE_SIZE = 20
-local keyPicture = CreateFrame("Frame", nil, button, "InputIconTextureFrameTemplate")
-keyPicture:SetSize(KEY_PICTURE_SIZE, KEY_PICTURE_SIZE)
-keyPicture:SetPoint("TOPRIGHT")
-ns.keyPicture = keyPicture
-
 -- The text's size and place are copied from ActionButton.lua, UpdateHotkeys.
 local function ShowKey(key)
-	local picture = HasPicture(key)
-	if picture then
-		SetPictureKey(keyPicture, key)
-	end
-	keyPicture:SetShown(picture)
 	local hotkey = button.HotKey
-	hotkey:SetShown(not picture)
+	hotkey:SetShown(not HasPicture(key))
 	local width = button:GetWidth()
 	if key and IsBindingForGamePad(key) then
 		hotkey:SetSize(width, 16)
@@ -486,8 +493,7 @@ function ns.RefreshButton()
 	-- game refused here.
 	local estimate, skill, seen = ns.FishingEstimate(), ns.EffectiveSkill(), ns.ZoneFishing()
 	local below = skill and (estimate and skill < estimate.minimum or seen and seen.maxRefused and skill <= seen.maxRefused)
-	local shade = below and UNUSABLE_SHADE or 1
-	button.icon:SetVertexColor(shade, shade, shade)
+	shades[button] = below and UNUSABLE_SHADE or 1
 	-- A needed lure gets the template's steady "new" frame, not the animated alert. Marked whether or not
 	-- the key applies lures; the setting only decides that.
 	lureSquare.NewActionTexture:SetShown(not ns.LureOn() and (ns.ZoneNeedsLure() or ns.charDB.lureMode == ns.LURE_ALWAYS))
@@ -498,7 +504,7 @@ function ns.RefreshButton()
 	UpdateActive()
 	UpdateCombatLine()
 	if InCombatLockdown() then
-		ns.UpdatePictures()
+		ns.UpdatePrompts()
 		return
 	end
 	-- Kept filled in, so the leave arrow still works once combat has started, when PreClick can no
@@ -517,7 +523,7 @@ function ns.RefreshButton()
 			"swapped", autoSwapped, "point", point, "anchor", anchor and anchor:GetDebugName())
 	end
 	holder:SetShown(show)
-	ns.UpdatePictures()
+	ns.UpdatePrompts()
 end
 
 -- Core.lua refreshes after equipment and key changes, once the fishing key is known. Login sends a

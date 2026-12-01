@@ -54,6 +54,7 @@ local function NewFrame(_, name)
 	f.NewActionTexture = { SetShown = function(_, v) f.highlighted = v and true or false end }
 	f.AutoCastOverlay = { SetShown = function(_, v) f.autoMarks = v end, ShowAutoCastEnabled = function(_, v) f.autoOn = v end }
 	function f:SetButtonState(v) self.buttonState = v end
+	function f:SetEnabled(v) self.enabled = v end
 	function f:SetChecked(v) self.checked = v and true or false end
 	function f:SetScript(event, fn) self.scripts[event] = fn end
 	function f:GetScript(event) return self.scripts[event] end
@@ -282,7 +283,7 @@ end
 GetBindingText = function(k) return k end
 IsBindingForGamePad = function(k) return k:find("PAD", 1, true) ~= nil end
 InputIconTextureSetUtility = { GetActiveInputIconButtonTextures = function(key)
-	return key == "PAD3" and { "gamepad-xbox1-buttonx-normal" } or nil end }
+	return (key == "PAD3" or key == "PAD4" or key == "PADDLEFT" or key == "PADDRIGHT") and { "gamepad-xbox1-buttonx-normal" } or nil end }
 -- rebound counts every write of a key, as a write under a held key may lose its release.
 local function Override(key, action)
 	state.rebound = state.rebound or {}
@@ -1454,4 +1455,35 @@ do
 	local foodOnly, still = Row()
 	check("the row: lure left of the fishing button, food right, then the arrow, whichever items are there",
 		lureOnly == "RIGHT LEFT LEFT RIGHT" and foodOnly == lureOnly and anchored and still)
+end
+
+do
+	-- A bright button picture promised Tackletron's press where the game's would answer.
+	local function Prompts()
+		return ns.keyPicture.shown and ns.keyPicture.enabled, ns.lurePicture.shown and ns.lurePicture.enabled
+	end
+	PadLogin()
+	local x, y = Prompts()
+	local ours = x == true and y == true and ns.button.icon.shade == 1 and ns.lureSquare.icon.shade == 1
+	state.units = { target = "npc" }
+	Fire("PLAYER_TARGET_CHANGED")
+	x, y = Prompts()
+	check("controller mode: the pictures are bright while the buttons are Tackletron's, greyed with the icons dimmed while they are the game's",
+		ours and x == false and y == false and ns.button.icon.shade == 0.4 and ns.lureSquare.icon.shade == 0.4)
+	state.units = nil
+	Fire("PLAYER_TARGET_CHANGED")
+	StartChannel()
+	x, y = Prompts()
+	check("controller mode, the line out: neither picture is bright", x == false and y == false)
+	StopChannel()
+	Fire("PLAYER_REGEN_DISABLED")
+	state.combat = true
+	y = select(2, Prompts())
+	check("controller mode, a fight: the lure's picture is greyed", y == false)
+	state.combat = false
+	state.gamepad = false
+	Fire("PLAYER_REGEN_ENABLED")
+	Fire("INPUT_DEVICE_INTERFACE_TRANSITION")
+	check("mouse and keyboard: no pictures, and nothing dimmed for a key",
+		not ns.keyPicture.shown and not ns.lurePicture.shown and ns.button.icon.shade == 1)
 end

@@ -472,7 +472,10 @@ local function ApplyBindings()
 			end
 		end
 	end
-	ns.UpdatePictures()
+	-- A press that is the game's is never shown as Tackletron's.
+	ns.fishingOurs = wanted[ns.fishingKey] == ns.BUTTON_NAME or wanted[ns.fishingKey] == INTERACT
+	ns.padKeys = bound
+	ns.UpdatePrompts()
 end
 ns.ApplyBindings = ApplyBindings
 

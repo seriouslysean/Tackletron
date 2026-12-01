@@ -448,8 +448,7 @@ do
 	state.lureOn = false
 	Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
 	_, macro = Press("G")
-	check("lure worn off, no fish got away since: the key casts and nothing is highlighted",
-		macro == "/cast Fishing" and not ns.lureSquare.highlighted)
+	local wornOff = macro == "/cast Fishing" and not ns.lureSquare.highlighted
 	ns.charDB.lureMode = ns.LURE_ALWAYS
 	_, macro = Press("G")
 	ns.RefreshButton()
@@ -458,7 +457,8 @@ do
 	ns.charDB.lureMode = ns.LURE_NEEDED
 	Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
 	_, macro = Press("G")
-	check("a fish got away again: the key applies a lure again", macro == "/use item:6529\n/use 16")
+	check("lure worn off: the key casts and nothing is highlighted until another fish gets away, then it applies one",
+		wornOff and macro == "/use item:6529\n/use 16")
 end
 
 -- A press in combat, where the step can't be picked, does nothing.

@@ -786,14 +786,15 @@ end
 -- The fishing level where the player stands: expected from the zone's levels, then fitted to what is seen.
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
-	state.map = 1445
-	local estimate = ns.FishingEstimate()
-	check("Dustwallow with nothing seen: community data expects fishing from 126, no escapes from 225",
-		estimate.minimum == 126 and estimate.noEscape == 225 and not estimate.seen)
-	state.map, state.area = 1434, 297
-	estimate = ns.FishingEstimate()
-	check("Jaguero Isle, a subzone above its zone: community data uses its own 205, from 201",
-		estimate.minimum == 201 and estimate.noEscape == 300)
+	local estimate
+	for _, row in ipairs({
+		{ "Dustwallow with nothing seen: community data expects fishing from 126, no escapes from 225", 1445, nil, 126, 225 },
+		{ "Jaguero Isle, a subzone above its zone: community data uses its own 205, from 201", 1434, 297, 201, 300 },
+	}) do
+		state.map, state.area = row[2], row[3]
+		estimate = ns.FishingEstimate()
+		check(row[1], estimate.minimum == row[4] and estimate.noEscape == row[5] and not estimate.seen)
+	end
 	state.map, state.area = 1445, nil
 	state.equipped[16] = 6256
 	state.rank, state.modifier = 28, 25

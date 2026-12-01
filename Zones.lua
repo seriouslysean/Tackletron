@@ -273,14 +273,17 @@ local function Announce()
 		ns.toolkit:Say(ns.module, voice.unknown, name)
 		return
 	end
-	-- A spell's subtext can still be loading, so the line waits for it; already loaded, it runs at once.
+	-- A spell's subtext or an item's link can still be loading, so the line waits for what it names;
+	-- already loaded, it runs at once.
 	local spell = Spell:CreateFromSpellID(rank)
 	spell:ContinueOnSpellLoad(function()
-		if helps then
-			ns.toolkit:Say(ns.module, voice[state .. "Lure"], name, spell:GetSpellSubtext(), ns.toolkit.ItemText(lure))
-		else
+		if not helps then
 			ns.toolkit:Say(ns.module, voice[state], name, spell:GetSpellSubtext())
+			return
 		end
+		Item:CreateFromItemID(lure):ContinueOnItemLoad(function()
+			ns.toolkit:Say(ns.module, voice[state .. "Lure"], name, spell:GetSpellSubtext(), ns.toolkit.ItemText(lure))
+		end)
 	end)
 end
 

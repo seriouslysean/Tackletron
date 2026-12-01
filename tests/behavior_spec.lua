@@ -211,6 +211,9 @@ Spell = { CreateFromSpellID = function(_, id)
 		ContinueOnSpellLoad = function(_, fn) assert(id, "Usage: NonEmptySpell:ContinueOnLoad(callbackFunction)") if state.spellLoading then state.spellLoad = fn else fn() end end,
 	}
 end }
+Item = { CreateFromItemID = function()
+	return { ContinueOnItemLoad = function(_, fn) if state.itemLoading then state.itemLoad = fn else fn() end end }
+end }
 -- An Expert angler: the first three Fishing rank spells are known.
 C_SpellBook = { IsSpellKnown = function(id, bank) return bank == 0 and not state.noFishing and (id == 7620 or id == 7731 or id == 7732) end }
 -- The client gives bit as a global and PUC Lua 5.1 has none; Core only needs bor on small flag sets.
@@ -888,6 +891,16 @@ do
 	if state.spellLoad then state.spellLoad() end
 	check("the rank name still loading: the line waits for it, then names it",
 		early == "" and Said():find("Expert angling skill insufficient", 1, true) ~= nil)
+	-- A lure not yet loaded was named by its bare name, or as its item number.
+	state.itemLoading = true
+	state.map = 1431 -- another base 55 zone
+	state.rank = 130
+	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
+	early = Said()
+	state.itemLoading = nil
+	if state.itemLoad then state.itemLoad() end
+	check("the lure still loading: the line waits for it, then names it by its link",
+		early == "" and Said():find("|Hitem:6529|h", 1, true) ~= nil)
 	TackletronCharDB.chatAlerts = false
 	state.map = 1440
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()

@@ -115,9 +115,6 @@ local catchHandlers = {
 		end
 	end,
 }
---@debug@
-ns.TimeHandlers(catchHandlers)
---@end-debug@
 ns.toolkit:EventFrame(ns.module, catchHandlers, { unit = { UNIT_SPELLCAST_CHANNEL_STOP = "player" } })
 
 -- The Classic tiers: every zone's base is one of these (docs/data.md, "The estimate on the tooltip").
@@ -312,9 +309,6 @@ local zoneHandlers = {
 		end
 	end,
 }
---@debug@
-ns.TimeHandlers(zoneHandlers)
---@end-debug@
 ns.toolkit:EventFrame(ns.module, zoneHandlers)
 --@debug@
 ns.MarkLoaded("Zones")

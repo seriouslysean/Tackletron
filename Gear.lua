@@ -178,9 +178,6 @@ local equipmentHandlers = {
 		end
 	end,
 }
---@debug@
-ns.TimeHandlers(equipmentHandlers)
---@end-debug@
 ns.toolkit:EventFrame(ns.module, equipmentHandlers)
 
 -- With the pole on, the main hand's weapon must be in the bags, or the leave arrow and the fight's key
@@ -297,9 +294,6 @@ local messageHandlers = {
 		end
 	end,
 }
---@debug@
-ns.TimeHandlers(messageHandlers)
---@end-debug@
 ns.toolkit:EventFrame(ns.module, messageHandlers, { unit = { UNIT_INVENTORY_CHANGED = "player", UNIT_SPELLCAST_SENT = "player" } })
 --@debug@
 ns.MarkLoaded("Gear")

@@ -64,9 +64,6 @@ local handlers = {
 		end
 	end,
 }
---@debug@
-ns.TimeHandlers(handlers)
---@end-debug@
 ns.toolkit:EventFrame(ns.module, handlers)
 --@debug@
 ns.MarkLoaded("Sound")

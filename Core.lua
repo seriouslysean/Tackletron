@@ -24,12 +24,6 @@ function ns.MarkLoaded(file)
 	ns.toolkit:Time(ns.module, "load " .. file, lastMark)
 	lastMark = debugprofilestop()
 end
--- Times each event handler, one PERF line per event.
-function ns.TimeHandlers(handlers)
-	for event, handler in pairs(handlers) do
-		handlers[event] = ns.Timed("event " .. event, handler)
-	end
-end
 --@end-debug@
 ns.L = LibStub("AceLocale-3.0"):GetLocale(addonName)
 local L = ns.L
@@ -485,9 +479,6 @@ local handlers = {
 		ns.RefreshButton()
 	end,
 }
---@debug@
-ns.TimeHandlers(handlers)
---@end-debug@
 ns.toolkit:EventFrame(ns.module, handlers, { unit = { UNIT_SPELLCAST_CHANNEL_START = "player", UNIT_SPELLCAST_CHANNEL_STOP = "player" } })
 --@debug@
 ns.MarkLoaded("Core")

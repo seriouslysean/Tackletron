@@ -6,7 +6,7 @@ globals = { "TackletronDB", "TackletronCharDB", "SlashCmdList", "SLASH_BOLTGRIP1
 max_line_length = false
 ignore = { "21./self", "212" }
 read_globals = {
-	"AUDIO_LABEL", "BACKPACK_CONTAINER", "BANK_TAB_TOOLTIP_CLICK_INSTRUCTION", "bit", "BottomManagedFrameContainer", "C_AddOns",
+	"ALWAYS", "AUDIO_LABEL", "BACKPACK_CONTAINER", "BANK_TAB_TOOLTIP_CLICK_INSTRUCTION", "bit", "BottomManagedFrameContainer", "C_AddOns",
 	"C_Container", "C_CVar", "C_InputInterfaceStyle", "C_Item", "C_Map", "C_MapExplorationInfo",
 	"C_PaperDollInfo", "C_PetInfo", "C_SkillInfo", "C_Spell", "C_SpellBook", "C_TooltipInfo",
 	"C_UnitAuras", "ClearOverrideBindings", "CLOSE", "COMBAT_LABEL", "CooldownFrame_Clear",
@@ -19,9 +19,9 @@ read_globals = {
 	"GetCVarDefault", "GetGameMessageInfo", "GetInventoryItemID", "GetSubZoneText", "GetTime", "GREEN_FONT_COLOR",
 	"hooksecurefunc", "InCombatLockdown", "InputIconTextureSetUtility", "IsBindingForGamePad",
 	"INVSLOT_MAINHAND", "INVSLOT_OFFHAND", "IsFishingLoot", "IsKeyDown", "IsMounted",
-	"issecurevariable", "Item", "ItemLocation", "LibStub", "NORMAL_FONT_COLOR", "NUM_BAG_SLOTS",
+	"issecurevariable", "Item", "ItemLocation", "LibStub", "NEVER", "NORMAL_FONT_COLOR", "NUM_BAG_SLOTS",
 	"PlayerCastingBarFrame", "RED_FONT_COLOR", "RegisterStateDriver", "SecureHandlerWrapScript",
-	"SetOverrideBinding", "SetOverrideBindingClick", "SETTINGS_KEYBINDINGS_LABEL", "SLASH_CAST1",
+	"SetOverrideBinding", "SetOverrideBindingClick", "SETTINGS_KEYBINDINGS_LABEL", "SHOW", "SLASH_CAST1",
 	"SLASH_EQUIP_TO_SLOT1", "SLASH_STOPCASTING1", "SLASH_USE1", "Spell", "SPELL_FAILED_LOW_CASTLEVEL",
 	"tostringall", "UIParent", "UnitCanAttack", "UnitChannelInfo", "UnitExists", "UnitGUID",
 	"UnitHasLootInteraction", "UnitIsGameObject", "UnitIsInInteractRange", "UnitIsInteractable",

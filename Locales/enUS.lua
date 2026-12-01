@@ -5,9 +5,7 @@
 local addonName = ...
 local L = LibStub("AceLocale-3.0"):NewLocale(addonName, "enUS", true)
 
-L["Always"] = true
 L["Auto"] = true
-L["Never"] = true
 L["Lures: %s"] = true
 L["Use Lures"] = true
 L["Choose when your fishing key puts a lure on your fishing pole."] = true

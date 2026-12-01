@@ -47,7 +47,7 @@ local function Status()
 	toolkit:ShowText(addonName .. " status: select all, then copy", table.concat(lines, "\n"))
 end
 
-table.insert(ns.commands, { action = "status", label = "Fishing Status", button = "Show", description = "Show your fishing key, cast and sound settings",
+table.insert(ns.commands, { action = "status", label = "Fishing Status", button = SHOW, description = "Show your fishing key, cast and sound settings",
 	troubleshooting = true, run = Status })
 
 toolkit:Time(ns.module, "load files", ns.loadStarted)

@@ -8,7 +8,7 @@ ns.commands = {}
 
 -- When the key puts a lure on the pole. Right-clicking the lure's square steps through these too.
 ns.LURE_ALWAYS, ns.LURE_NEEDED, ns.LURE_NEVER = 1, 2, 3
-ns.LURE_MODES = { L["Always"], L["Auto"], L["Never"] }
+ns.LURE_MODES = { ALWAYS, L["Auto"], NEVER }
 ns.LURE_MODE_LABEL = L["Lures: %s"]
 
 local DEFAULTS = { quietWhileFishing = true, lureMode = ns.LURE_NEEDED, swapInCombat = true,

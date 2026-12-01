@@ -2,10 +2,9 @@
 
 -- One key to fish, bound to a secure button that picks the next step before each press: equip a
 -- pole, apply a lure, or cast. While the line is out, the key is the Interact Key, which hooks the
--- soft-targeted bobber. Every step is a key press.
+-- soft-targeted bobber.
 local addonName, ns = ...
--- Tackletron's record with the kit from file load. SHAMAN is its color in the toolkit family, a
--- RAID_CLASS_COLORS key that tints its name in chat.
+-- A RAID_CLASS_COLORS key, for the device's name in chat.
 ns.module = ns.toolkit:NewModule(addonName, "SHAMAN")
 --@debug@
 -- Working builds time Tackletron's work for the log's PERF lines, from the first file loading.
@@ -37,13 +36,13 @@ local L = ns.L
 
 ns.BUTTON_NAME = addonName .. "Button"
 ns.BINDING = "CLICK " .. ns.BUTTON_NAME .. ":LeftButton"
--- Fishing's spell ID on Forever (the client's SpellName table); the name casts the highest rank known.
+-- The first rank's spell; cast by its name, the game uses the highest rank known.
 ns.FISHING_SPELL_ID = 7620
 ns.FISHING_SKILL_LINE = 356
 
 _G["BINDING_NAME_" .. ns.BINDING] = L["Fish with %s"]:format(addonName)
 
--- Every step is a macro, so one action type serves the pole (/equipslot), a lure (/use) and the cast (/cast).
+-- Every step is a macro, so one action type serves the pole, a lure and the cast.
 -- SecureActionButtonTemplate comes last, or the flyout template's OnClick replaces the secure click.
 -- "AnyDown", "AnyUp" follows the player's Cast on Key Down setting.
 ns.holder = CreateFrame("Frame", nil, UIParent)
@@ -73,9 +72,8 @@ button:SetScript("PreClick", function(self, mouseButton, down)
 	if InCombatLockdown() then
 		return
 	end
-	-- Right-click opens the options, where Blizzard's key binding row changes the key, once, on release.
-	-- Key bindings always arrive as LeftButton (CLICK TackletronButton:LeftButton), so a key press never
-	-- lands here.
+	-- Key bindings always arrive as LeftButton, so a key press never lands here. The options open once,
+	-- on release.
 	if mouseButton == "RightButton" then
 		self:SetAttribute("macrotext", "")
 		if not down then
@@ -125,15 +123,15 @@ owner:SetAttribute("_onstate-fight", [[
 	holder:Show()
 ]])
 
--- Registered at login, when the pole's type name is known: [equipped] takes the game's own localized
--- name, read from game data (C_Item.GetItemSubClassInfo), never written here.
+-- Registered at login, when the pole's type name is known: [equipped] takes it in the game's language.
 function ns.WatchFights()
 	local pole = C_Item.GetItemSubClassInfo(Enum.ItemClass.Weapon, Enum.ItemWeaponSubclass.Fishingpole)
 	local armed = pole and ("[combat,equipped:%s]armed;"):format(pole) or ""
 	RegisterStateDriver(owner, "fight", armed .. "[combat]combat;peace")
 end
 -- The swap press done, the default key goes back to its job for the rest of the fight. Only the phase
--- that acts swaps: with Cast on Key Down off the press would disarm the key and the release find nothing.
+-- that acts swaps: with Cast on Key Down off, the press would disarm the key and the release would
+-- find nothing.
 SecureHandlerWrapScript(button, "OnClick", owner, [[
 	if self:GetAttribute("combatswap")
 		and (down and true or false) == (self:GetAttribute("useOnKeyDown") and true or false) then
@@ -153,16 +151,15 @@ end
 
 local function IsFishingChannel()
 	local _, _, _, _, _, _, _, spellID = UnitChannelInfo("player")
-	-- The channel can be secret where spell casts are restricted (UnitChannelInfo,
-	-- SecretWhenUnitSpellCastRestricted); then it can't be read, and is taken as not fishing.
+	-- The channel can be secret where spell casts are restricted; then it is taken as not fishing.
 	if not ns.toolkit.Readable(spellID) then
 		return false
 	end
 	return C_Spell.GetSpellName(spellID) == fishingName
 end
 
--- The Fishing bobber's game object ID, read from the Deck's log (client-notes.md). Its GUID can be
--- secret in restricted areas; then we can't tell, so the key stays inert.
+-- The bobber's GUID can be secret in restricted areas; then the key stays inert. The ID is measured
+-- (docs/client-notes.md, "The bobber").
 local BOBBER_ID = 35591
 function ns.BobberTargeted()
 	local kind, id = ns.toolkit.GUID(UnitGUID("softinteract"))
@@ -216,8 +213,6 @@ function ns.RemoveTempCVars()
 	end
 end
 
--- In controller mode the borrowed key is the pad's Interact button (gamepad bar slot 5), not its
--- chords; not while a gamepad menu holds the face buttons, nor beside ConsolePort, which owns them.
 local GAMEPAD_BINDINGS = Enum.BindingContext and Enum.BindingContext.GamepadModeInGameCore
 function ns.GamepadMenuOpen()
 	local stack = GamepadSharedUtility and GamepadSharedUtility.InputBindingManager
@@ -229,9 +224,9 @@ function ns.BarTriggerHeld()
 	return GamepadMode ~= nil and (GamepadMode.IsLeftModifierDown() or GamepadMode.IsRightModifierDown())
 end
 
--- Interact first loots, uses or attacks what is near, in the pad's order of interactActions
--- (Blizzard_GamepadActionBars MainActionBarFrame.lua); fishing comes after all of them. The pad also
--- attacks reticle enemies and confirms pet orders.
+-- Interact first loots, uses or attacks what is near, in the pad's order (MainActionBarFrame.lua,
+-- interactActions); fishing comes after all of them. The pad also attacks reticle enemies and confirms
+-- pet orders.
 local function InteractBusy()
 	local pad = IsGamepadUI()
 	if pad and C_PetInfo.IsPetOrderMoveToPending() then
@@ -262,7 +257,7 @@ local function Unchorded(...)
 	return keys
 end
 
--- The pad's Back button (gamepad bar slot 7), nil off a pad and beside ConsolePort, which owns the buttons.
+-- Gamepad bar slot 7. Nil beside ConsolePort, which owns the pad's buttons.
 function ns.BackKey()
 	if not IsGamepadUI() or C_AddOns.IsAddOnLoaded("ConsolePort") then
 		return nil
@@ -270,8 +265,8 @@ function ns.BackKey()
 	return Unchorded(GetBindingKey("GAMEPADACTIONBUTTON7", false, GAMEPAD_BINDINGS))[1]
 end
 
--- The keys that press Interact, without their chords: the pad's Interact button in controller mode.
--- Forever binds no key to Interact, so a keyboard without one fishes with F.
+-- Gamepad bar slot 5 in controller mode. Forever binds no key to Interact, so a keyboard without one
+-- fishes with F.
 local DEFAULT_KEY = "F"
 local function InteractKeys()
 	local keys
@@ -289,6 +284,7 @@ end
 local interactBusy, lastKeys
 
 -- Tackletron's own binding is always active; with none, Interact while a pole is on and it is free.
+-- The pad's button is not free while a gamepad menu holds the face buttons, nor beside ConsolePort.
 -- The fight's swap press is armed on these keys whatever Interact holds at the time, and on a pad on
 -- the player's own keys too. Read with the overrides cleared, which hide keys from GetBindingKey.
 local function FishingKeys()
@@ -314,7 +310,7 @@ local function ApplyBindings()
 	ClearOverrideBindings(owner)
 	UpdateCVars()
 	local own, borrowed, combat = FishingKeys()
-	-- Which keys fish and why, written when that changes; built only while the log is taking lines.
+	-- Written when it changes; built only while the log is taking lines.
 	if ns.toolkit:IsLogging(ns.module) then
 		local facts = { "own", table.concat(own, ","), "fishing", table.concat(borrowed, ","), "fight",
 			table.concat(combat, ","), "interact_busy", interactBusy, "trigger", ns.BarTriggerHeld(), "menu", ns.GamepadMenuOpen() }
@@ -324,8 +320,8 @@ local function ApplyBindings()
 			ns.toolkit:Trace(ns.module, "keys", unpack(facts, 1, 12))
 		end
 	end
-	-- The phase a press acts on follows the player's Cast on Key Down, read where the fight's swap
-	-- snippet can see it (SecureTemplates.lua SecureActionButton_ShouldUseOnKeyDown reads it first).
+	-- The player's Cast on Key Down, where the fight's swap snippet can see it. The secure click reads the
+	-- attribute before the setting (SecureTemplates.lua).
 	button:SetAttribute("useOnKeyDown", GetCVarBool("ActionButtonUseKeyDown"))
 	-- Kept ready even without a pole on, since one can be put on mid-fight.
 	local swap = ns.charDB.swapInCombat and ns.WeaponsMacro() or nil
@@ -333,12 +329,11 @@ local function ApplyBindings()
 	owner:SetAttribute("combatkeys", swap and table.concat(combat, " ") or nil)
 	button:SetAttribute("combatswap", nil)
 	ns.ownKeys = table.concat(own, " ")
-	-- The key shown on the button and checked for the first-time tip, kept while overrides hide it.
+	-- The key shown on the button, kept while overrides hide it.
 	ns.fishingKey = own[1] or borrowed[1] or InteractKeys()[1]
 	if ns.hooking then
 		local onBobber = ns.BobberTargeted()
-		-- Every fishing key is inert until the bobber is the soft target, so an early press can't talk or
-		-- attack. Then a key hooks; on a pad, Blizzard's own Interact hooks the bobber itself.
+		-- On a pad, Blizzard's own Interact hooks the bobber itself.
 		for _, keys in ipairs({ own, #own == 0 and combat or {} }) do
 			for _, key in ipairs(keys) do
 				if not onBobber then
@@ -371,8 +366,8 @@ end)
 
 local ApplyBindingsNextFrame = ns.toolkit:Coalesce(ns.module, ApplyBindings, nil, "bindings next frame")
 
--- A gamepad menu opening or closing changes who may hold the pad's buttons; apply again after the gamepad
--- bars announce it (MainActionBarFrame.lua, UpdateInteractIcons). Never hook the binding stack (client-notes.md).
+-- A gamepad menu opening or closing changes who may hold the pad's buttons; the gamepad bars announce
+-- it. Never hook the binding stack itself (docs/client-notes.md, "Gamepad binding stack").
 EventRegistry:RegisterCallback("Gamepad.PreferredGamepadInteractTargetChanged", function()
 	ApplyBindingsNextFrame()
 end, ns)
@@ -399,7 +394,7 @@ local function StopHook()
 	ns.hooking = false
 	ApplyBindings()
 	ns.RefreshButton()
-	-- Mounting ends the cast, and the swap waited for the line to come in (Gear.lua EquipWeapons).
+	-- Mounting ends the cast, and the swap waited for the line to come in.
 	if wasHooking and IsMounted() and not InCombatLockdown() then
 		ns.EquipWeapons("mount")
 	end
@@ -424,7 +419,7 @@ local handlers = {
 	PLAYER_LOGIN = function()
 		fishingName = C_Spell.GetSpellName(ns.FISHING_SPELL_ID)
 		ns.InitSettings()
-		-- Troubleshooting.lua defines it inside its debug markers, kept in every beta and release.
+		-- Defined inside debug markers, which the checks' release build drops.
 		if ns.StartWorkingLog then ns.StartWorkingLog() end
 		ns.WatchFights()
 		Refresh()
@@ -479,9 +474,9 @@ local handlers = {
 			ApplyBindings()
 			ns.RefreshButton()
 		end
-	end,	-- The interface style switches without a reload (Blizzard_SharedXML InputUtil.lua), and Blizzard has
-	-- just set or removed its own temporary values for it: forget Tackletron's claim and apply again,
-	-- after combat if in one.
+	end,
+	-- The interface style switches without a reload, and Blizzard has just set or removed its own
+	-- temporary values for it: forget Tackletron's claim and apply again, after combat if in one.
 	INPUT_DEVICE_INTERFACE_TRANSITION = function()
 		for name in pairs(raised) do
 			raised[name] = nil

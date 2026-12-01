@@ -14,8 +14,9 @@ local SAME = 0.0001
 -- including a slider the player moved meanwhile.
 local lowered = {}
 
--- Another addon removing its temporary value clears this one too, so a volume seen reverted is lowered
--- again while it is still wanted.
+-- The temporary value is shared with every addon, so a volume that is no longer Tackletron's is lowered
+-- again. Another addon's set raises CVAR_UPDATE; its removal raises no event and waits for the next equip
+-- or fight's end (docs/client-notes.md, "Temporary CVars").
 local function Lower()
 	for _, name in ipairs(QUIET_CVARS) do
 		local current = tonumber(GetCVar(name)) or 0

@@ -32,7 +32,8 @@ What WoW Forever 1.60.1 (build 71037) does, as seen in the client or read in Bli
 
 - `C_CVar.SetTempCVar` values are never saved. Undo with `C_CVar.RemoveTempCVar`, which brings back the saved value (`Blizzard_Gamepad/Core.lua`).
 - A reload keeps temporary values. `PLAYER_LOGOUT` fires on a reload too, and Tackletron removes its values there, so nothing is left to drop at login. Sound across a reload: to be seen again in game after this change.
-- Another addon's `RemoveTempCVar` clears the shared value, so each lowered volume and soft-target value is set again on `CVAR_UPDATE` while still wanted (toolkit standards, "Game settings").
+- `SetTempCVar` raises `CVAR_UPDATE`; `RemoveTempCVar` was not seen to raise it. Deck and Mac working logs, build 71139, 2026-11-27 and 28, two Tackletron frames listening, so each event counts twice: the pole on, three `SetTempCVar` calls, logged `CVAR_UPDATE count=6` nearly every time; the pole off, three `RemoveTempCVar` calls, logged none in 18 of 18 clean cases (15 Deck, 3 Mac). Two more pole-offs, in combat, logged one event each, consistent with Blizzard's own `SoftTargetInteract` write. Two others overlap a pole-on within 2 s.
+- The temporary value is one, shared by every addon. Another addon's set of it raises `CVAR_UPDATE`, and a lowered volume or soft-target value is set again while still wanted (toolkit standards, "Game settings"). Another addon's `RemoveTempCVar` raises no event, so nothing is seen at that moment: soft interact is set again at the next `ApplyBindings`, a volume at the next main-hand change or fight's end.
 - No setting singles out the splash; it is a sound effect. Music, ambience and dialog are lowered instead.
 
 ## Skills, lures and food

@@ -172,8 +172,9 @@ local function UpdateCVars()
 			raised[name] = nil
 		end
 	end
-	-- Another addon removing its temporary value clears this one too, so a value seen reverted is
-	-- asked for again while it is still wanted.
+	-- The temporary value is shared with every addon, so one that is no longer the wanted value is set
+	-- again. Another addon's set raises CVAR_UPDATE; its removal raises no event and waits for the next
+	-- ApplyBindings (docs/client-notes.md, "Temporary CVars").
 	for name, value in pairs(wanted) do
 		if tonumber(GetCVar(name)) ~= value then
 			C_CVar.SetTempCVar(name, tostring(value))

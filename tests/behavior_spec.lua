@@ -530,14 +530,14 @@ do
 		during and afterCast and poleOff)
 end
 
--- Another addon removing its temporary value clears Tackletron's too; it is asked for again.
+-- Another addon setting the same temporary value replaces Tackletron's; it is asked for again.
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	state.cvars.SoftTargetInteract = "1"
 	EquipPole()
-	C_CVar.RemoveTempCVar("SoftTargetInteract")
+	C_CVar.SetTempCVar("SoftTargetInteract", "1")
 	Fire("CVAR_UPDATE", "SoftTargetInteract", "1")
-	check("another addon clears the temporary interact value: Tackletron sets it again while the pole is on",
+	check("another addon sets the temporary interact value: Tackletron sets it again while the pole is on",
 		GetCVar("SoftTargetInteract") == "3")
 end
 
@@ -1093,12 +1093,12 @@ do
 end
 
 do
-	-- Another addon's RemoveTempCVar cleared the lowered music, and it was never asked for again.
+	-- Another addon's temporary volume replaced the lowered music, and it was never asked for again.
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	EquipPole()
-	C_CVar.RemoveTempCVar("Sound_MusicVolume")
+	C_CVar.SetTempCVar("Sound_MusicVolume", "0.5")
 	Fire("CVAR_UPDATE", "Sound_MusicVolume", "0.5")
-	check("another addon clears the lowered music: it is lowered again while the pole is on",
+	check("another addon sets the lowered music back: it is lowered again while the pole is on",
 		tonumber(GetCVar("Sound_MusicVolume")) == 0.1)
 
 	-- After the automatic swap at a fight's start, sound stayed lowered for the whole fight.

@@ -1231,32 +1231,12 @@ local function PadLogin()
 end
 
 do
-	-- A hold that cast, or a release left over from the press that hooked, would throw the line unasked.
+	-- Casting on release, with a hold beside it, moved the cast away from the press.
 	PadLogin()
-	local early, lure = Click("TackletronButton", 0.6)
-	state.bags[0][2] = nil
+	state.bags[0][3] = 4593
 	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
-	local _, none = Click("TackletronButton", 0.6)
-	TackletronButton.scripts.PreClick(TackletronButton, "LeftButton", false)
-	check("controller mode, the button held: nothing on the press, the lure on release, nothing with no lure, and never a cast",
-		early == "" and lure == "/use item:6529\n/use 16" and none == "" and TackletronButton.attributes.macrotext == "")
-end
-
-do
-	-- A lure spent by a tap would be one nobody asked for.
-	PadLogin()
-	TackletronCharDB.lureMode = ns.LURE_NEVER
-	local _, macro = Click("TackletronButton", 0.2)
-	check("controller mode, the button tapped: casts on release and uses no item", macro == "/cast Fishing")
-end
-
-do
-	-- Casting on release is the pad's only; the keyboard's press must not move to the release.
-	PadLogin()
-	state.gamepad = false
-	Fire("INPUT_DEVICE_INTERFACE_TRANSITION")
 	local press, release = Click("TackletronButton", 0.6)
-	check("mouse and keyboard: the key still acts on the press, however long it is held",
+	check("controller mode: the button casts on the press, and nothing on the release, however long it is held",
 		press == "/cast Fishing" and release == "")
 end
 
@@ -1337,14 +1317,14 @@ do
 	PadLogin()
 	state.bags[0][3] = 4593
 	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
-	PadPhase("TackletronButton", true); PadPhase("TackletronFoodButton", true)
+	PadPhase("TackletronFoodButton", true)
 	Fire("PLAYER_REGEN_DISABLED")
 	state.combat = true
 	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
 	state.now = (state.now or 1000) + 20
 	check("a press cut off by a fight: a release after it uses nothing",
-		PadPhase("TackletronButton", false) == "" and PadPhase("TackletronFoodButton", false) == "")
+		PadPhase("TackletronFoodButton", false) == "")
 end
 
 do
@@ -1381,18 +1361,6 @@ do
 end
 
 do
-	-- A long press of an own key with no pole on did nothing instead of equipping it.
-	PadLogin()
-	state.bindings.PAD6 = "CLICK TackletronButton:LeftButton"
-	state.bags[0][1] = 6256
-	state.equipped[16] = 1001
-	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
-	local _, macro = Click("TackletronButton", 0.6)
-	check("controller mode, own key and no pole on: equips the pole however long the press", macro == "/equipslot 16 0 1")
-	state.bindings.PAD6 = nil
-end
-
-do
 	-- The button kept X while a shoulder was held, where the game uses it to target.
 	PadLogin()
 	state.targetModifier = true
@@ -1409,21 +1377,13 @@ do
 	PadLogin()
 	state.bags[0][3] = 4593
 	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
-	local alone = PadPhase("TackletronButton", false)
-	PadPhase("TackletronButton", true); PadPhase("TackletronFoodButton", true)
+	local alone = PadPhase("TackletronFoodButton", false)
+	PadPhase("TackletronFoodButton", true)
 	state.units = { target = "enemy" }
 	Fire("PLAYER_TARGET_CHANGED")
 	state.units = nil
 	Fire("PLAYER_TARGET_CHANGED")
 	state.now = (state.now or 1000) + 20
 	check("a release with no press of its own, and one whose key was the game's in between, use nothing",
-		alone == "" and PadPhase("TackletronButton", false) == "" and PadPhase("TackletronFoodButton", false) == "")
-end
-
-do
-	-- The player's own setting moved the pad's press back to key down.
-	PadLogin()
-	Fire("CVAR_UPDATE", "ActionButtonUseKeyDown", "1")
-	local press, release = Click("TackletronButton", 0.2)
-	check("controller mode, Cast on Key Down set: the button still acts on release", press == "" and release == "/cast Fishing")
+		alone == "" and PadPhase("TackletronFoodButton", false) == "")
 end

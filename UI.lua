@@ -293,7 +293,7 @@ function ns.SquareMacro(square)
 end
 
 -- The holds' pictures by the button each key presses.
-local holdPictures = { [button] = HoldPicture(lureSquare, "TOP"), [ns.foodButton] = HoldPicture(foodSquare, "TOP") }
+local holdPictures = { [ns.foodButton] = HoldPicture(foodSquare, "TOP") }
 
 function ns.BeginRing(pressed)
 	if holdPictures[pressed]:IsShown() then
@@ -319,7 +319,6 @@ end
 
 function ns.UpdateHolds()
 	UpdateBackHold()
-	UpdateHoldPicture(button, ns.lureKey, lureSquare)
 	UpdateHoldPicture(ns.foodButton, ns.foodKey, foodSquare)
 end
 

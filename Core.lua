@@ -444,9 +444,6 @@ local handlers = {
 			TargetsChanged()
 			return
 		end
-		-- What the soft target is while the line is out, so a log can name the bobber's object ID.
-		local kind, id = ns.toolkit.GUID(UnitGUID("softinteract"))
-		ns.toolkit:Trace(ns.module, "soft target", "kind", kind, "id", id)
 		bobberSeen = bobberSeen or ns.BobberTargeted()
 		ApplyBindings()
 	end,

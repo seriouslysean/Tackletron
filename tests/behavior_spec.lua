@@ -892,9 +892,10 @@ do
 		TackletronCharDB.lureMode == ns.LURE_NEVER and TackletronDB.lureMode == nil and TackletronDB.castBarSpot == nil
 			and TackletronCharDB.castBarSpot and TackletronCharDB.castBarSpot.x == 1 and TackletronDB.schema == 5
 			and TackletronDB.fishingLevels == nil)
+	local saved = ns.holder.point[2] == UIParent
 	EventRegistry.callbacks["EditMode.Exit"]()
-	check("leaving Edit Mode drops the saved spot so the row follows the moved cast bar",
-		TackletronCharDB.castBarSpot == nil)
+	check("leaving Edit Mode: the row leaves the saved spot and follows the moved cast bar",
+		saved and ns.holder.point[2] == "container" and TackletronCharDB.castBarSpot == nil)
 end
 
 -- Options are per character: another character's older save, with gear but no options, starts from the account's.

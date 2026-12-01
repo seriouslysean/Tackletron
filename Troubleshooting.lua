@@ -54,11 +54,6 @@ table.insert(ns.commands, { action = "status", label = L["Fishing Status"], butt
 
 toolkit:Time(ns.module, "load files", ns.loadStarted)
 
-for name, label in pairs({ InitSettings = "settings", RefreshButton = "row refresh", UpdateSound = "sound",
-	FindFood = "food search", FishingEstimate = "zone estimate", WatchFights = "fight driver" }) do
-	ns[name] = ns.Timed(label, ns[name])
-end
-
 -- What the client reports for each usable consumable in the bags, to find game data that marks a lure
 -- or Fishing food. Remove once detection is settled.
 local function Fields(value)
@@ -189,7 +184,6 @@ local handlers = {
 function ns.StartWorkingLog()
 	toolkit:StartLog(ns.module, ns.db, handlers)
 end
-ns.StartWorkingLog = ns.Timed("working log start", ns.StartWorkingLog)
 
 -- question taint: which addon wrote a value Blizzard's action bar dispatch reads (PingableType.lua, ActionButton.lua)?
 -- question taint scan: did a scan of those tables find any such value?

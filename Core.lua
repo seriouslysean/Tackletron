@@ -108,6 +108,29 @@ end)
 -- talk to an NPC or attack a mob.
 local guard = CreateFrame("Button", addonName .. "GuardButton", UIParent)
 
+-- The pad's hold to eat: a secure press whose macro is empty except on the release of a hold.
+local food = CreateFrame("Button", addonName .. "FoodButton", UIParent, "SecureActionButtonTemplate")
+food:RegisterForClicks("AnyDown", "AnyUp")
+food:SetAttribute("useOnKeyDown", false)
+food:SetAttribute("type", "macro")
+food:SetScript("PreClick", function(self, _, down)
+	if InCombatLockdown() then
+		ns.ForgetPress(self)
+		return
+	end
+	local macro = ns.EndOfPress(self, down) == "hold" and ns.SquareMacro(ns.foodSquare) or ""
+	self:SetAttribute("macrotext", macro)
+	if macro ~= "" then
+		ns.toolkit:Trace(ns.module, "press", "step", "food", "item", ns.foodSquare.item)
+	end
+end)
+food:SetScript("PostClick", function(self)
+	if not InCombatLockdown() then
+		self:SetAttribute("macrotext", "")
+	end
+end)
+ns.foodButton = food
+
 -- Holds the hook override; combat clears it in restricted code, where insecure code can't.
 local owner = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
 -- In a fight with the pole on, the fishing button's next press puts the weapons back. The macro and
@@ -277,12 +300,29 @@ local function Unchorded(...)
 	return keys
 end
 
--- Gamepad bar slot 7. Nil beside ConsolePort, which owns the pad's buttons.
-function ns.BackKey()
+-- A gamepad bar slot's key. Nil beside ConsolePort, which owns the pad's buttons.
+local function PadKey(slot)
 	if not IsGamepadUI() or C_AddOns.IsAddOnLoaded("ConsolePort") then
 		return nil
 	end
-	return Unchorded(GetBindingKey("GAMEPADACTIONBUTTON7", false, GAMEPAD_BINDINGS))[1]
+	return Unchorded(GetBindingKey("GAMEPADACTIONBUTTON" .. slot, false, GAMEPAD_BINDINGS))[1]
+end
+
+function ns.BackKey()
+	return PadKey(7)
+end
+
+-- Both shoulders held are the game's HUD modifier, and neither targeting modifier then reads as down
+-- (HoldBindings.lua).
+local function PadModifierHeld()
+	return GamepadMode ~= nil and (GamepadMode.IsTargetingModifierDown() or GamepadMode.IsHUDBindingModifierDown())
+end
+
+-- Blizzard's Inspect button, slot 6, opens the target's menu on release and does nothing without a
+-- target (MainActionBarFrame.lua, SetupNonBindableInspect), so it is free to eat with only then.
+local function FoodKeyFree()
+	return IsGamepadUI() and ns.PoleEquipped() and not ns.IsHooking() and not ns.dismissed and not UnitExists("target")
+		and not ns.GamepadMenuOpen() and not ns.BarTriggerHeld() and not PadModifierHeld() and ns.FindFood() ~= nil
 end
 
 -- Gamepad bar slot 5 in controller mode. Forever binds no key to Interact, so a keyboard without one
@@ -301,7 +341,7 @@ local function InteractKeys()
 	return keys, true
 end
 
-local interactBusy, lastKeys
+local interactBusy, lastKeys, foodFree
 
 -- Tackletron's own binding is always active; with none, Interact while a pole is on and it is free.
 -- The pad's button is not free while a gamepad menu holds the face buttons, nor beside ConsolePort.
@@ -376,6 +416,15 @@ local function ApplyBindings()
 	if not ns.lureKey then
 		ns.ForgetPress(button)
 	end
+	-- Read with the overrides cleared, like the fishing keys; a player's own key on that button wins.
+	foodFree = FoodKeyFree()
+	ns.foodKey = foodFree and PadKey(6) or nil
+	if ns.foodKey and not tContains(own, ns.foodKey) then
+		SetOverrideBindingClick(owner, true, ns.foodKey, food:GetName())
+	else
+		ns.foodKey = nil
+		ns.ForgetPress(food)
+	end
 	ns.UpdateHolds()
 end
 ns.ApplyBindings = ApplyBindings
@@ -431,12 +480,21 @@ local function Refresh()
 	end
 end
 
--- Targets change constantly while moving, so the pad's button is reapplied only when its answer changes.
+-- Targets change constantly while moving, so the pad's buttons are reapplied only when an answer changes.
 local function TargetsChanged()
-	if not ns.hooking and ns.ownKeys == "" and ns.PoleEquipped() and InteractBusy() ~= interactBusy then
+	if ns.hooking or not ns.ownKeys or not ns.PoleEquipped() then
+		return
+	end
+	if ns.ownKeys == "" and InteractBusy() ~= interactBusy or FoodKeyFree() ~= foodFree then
 		ApplyBindings()
 	end
 end
+
+EventUtil.ContinueOnAddOnLoaded("Blizzard_Gamepad", function()
+	GamepadMode.RegisterTargetModifierStateChanged(TargetsChanged, ns)
+	GamepadMode.RegisterTargetModifierStateCancelled(TargetsChanged, ns)
+	GamepadMode.RegisterInputModifierStateChangeCallback(TargetsChanged, ns)
+end)
 
 local handlers = {
 	PLAYER_LOGIN = function()
@@ -469,6 +527,8 @@ local handlers = {
 	PLAYER_TARGET_CHANGED = TargetsChanged,
 	UPDATE_MOUSEOVER_UNIT = TargetsChanged,
 	PET_ORDER_MOVE_TO_PENDING_CHANGED = TargetsChanged,
+	-- The last Fishing food eaten, or the first one picked up.
+	BAG_UPDATE_DELAYED = TargetsChanged,
 	CVAR_UPDATE = function(name)
 		if InCombatLockdown() then
 			return

@@ -167,6 +167,10 @@ end
 GamepadMode = {
 	IsLeftModifierDown = function() return false end,
 	IsRightModifierDown = function() return state.rightTrigger or false end,
+	IsTargetingModifierDown = function() return state.targetModifier or false end,
+	IsHUDBindingModifierDown = function() return false end,
+	RegisterTargetModifierStateChanged = function() end, RegisterTargetModifierStateCancelled = function() end,
+	RegisterInputModifierStateChangeCallback = function() end,
 	OnCrossBarModifierChanged = function() end,
 }
 GamepadSharedUtility = { InputBindingManager = {
@@ -245,6 +249,10 @@ SecureHandlerWrapScript = function(frame, _, header, pre, post)
 	if frame:GetName() == "TackletronButton" then
 		state.wrap = state.wraps[frame]
 	end
+end
+tContains = function(list, value)
+	for _, item in ipairs(list) do if item == value then return true end end
+	return false
 end
 RunNextFrame = function(fn) table.insert(state.nextFrame, fn) end
 tostringall = function(...)
@@ -1239,4 +1247,48 @@ do
 	local press, release = Click("TackletronButton", 0.6)
 	check("mouse and keyboard: the key still acts on the press, however long it is held",
 		press == "/cast Fishing" and release == "")
+end
+
+do
+	-- Y opens the target's menu, so it must be the game's whenever there is a target or a fight.
+	PadLogin()
+	state.bags[0][3] = 4593 -- Bristle Whisker Catfish
+	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
+	local free = KeyAction("PAD4") == "CLICK TackletronFoodButton"
+	state.units = { target = "friend" }
+	Fire("PLAYER_TARGET_CHANGED")
+	local targeted = KeyAction("PAD4") == nil
+	state.units = nil
+	Fire("PLAYER_TARGET_CHANGED")
+	local again = KeyAction("PAD4") == "CLICK TackletronFoodButton"
+	local owner = state.wrap.header
+	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
+	check("controller mode, Fishing food in the bags: Y is Tackletron's with no target, the game's with one and in a fight",
+		free and targeted and again and owner.bindings.PAD4 == nil)
+	StartChannel()
+	local out = KeyAction("PAD4")
+	StopChannel()
+	state.padMenu = true
+	ns.ApplyBindings()
+	local menu = KeyAction("PAD4")
+	state.padMenu = false
+	state.targetModifier = true
+	ns.ApplyBindings()
+	local modifier = KeyAction("PAD4")
+	state.targetModifier = false
+	state.bags[0][3] = nil
+	Fire("BAG_UPDATE_DELAYED")
+	check("controller mode: Y is the game's with the line out, a menu open, a targeting modifier held or no food",
+		out == nil and menu == nil and modifier == nil and KeyAction("PAD4") == nil)
+end
+
+do
+	-- Food eaten by a tap would be food nobody asked for.
+	PadLogin()
+	state.bags[0][3] = 4593
+	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
+	local _, tap = Click("TackletronFoodButton", 0.2)
+	local early, held = Click("TackletronFoodButton", 0.6)
+	check("controller mode, Y: a tap eats nothing, a hold eats the square's food on release",
+		tap == "" and early == "" and held == "/use item:4593")
 end

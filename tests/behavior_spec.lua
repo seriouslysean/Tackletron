@@ -653,9 +653,9 @@ do
 	check("Fishing food above the character's level: no food square", not ns.foodSquare.shown)
 	state.bags[0][3] = 4593 -- Bristle Whisker Catfish (level 15)
 	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
-	check("Fishing food in the bags: its square shows left of the lure's, and a click eats it",
+	check("Fishing food in the bags: its square shows right of the lure's, as the D-pad has them, and a click eats it",
 		ns.foodSquare.shown and ns.foodSquare.item == 4593 and ns.foodSquare.attributes.macrotext == "/use item:4593"
-			and ns.foodSquare.point[2] == ns.lureSquare)
+			and ns.foodSquare.point[2] == ns.button and ns.lureSquare.point[2] == ns.foodSquare)
 	state.bags[0][2] = nil
 	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
 end

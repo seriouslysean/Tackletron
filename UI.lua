@@ -321,7 +321,7 @@ function ns.UpdatePictures()
 	local lure, food = ns.SquareMacro(lureSquare), ns.SquareMacro(foodSquare)
 	choicePicture:ClearAllPoints()
 	if lure and food then
-		choicePicture:SetPoint("CENTER", foodSquare, "TOPRIGHT", SQUARE_GAP / 2, 0)
+		choicePicture:SetPoint("CENTER", lureSquare, "TOPRIGHT", SQUARE_GAP / 2, 0)
 	else
 		choicePicture:SetPoint("CENTER", food and foodSquare or lureSquare, "TOP")
 	end
@@ -379,9 +379,10 @@ local function UpdateSquares()
 	local anchor = button
 	local lure, lureInBags = LureForSquare()
 	local food = ns.FindFood()
+	-- From the fishing button outward, so the lure is on the left and the food on the right.
 	for _, entry in ipairs({
-		{ lureSquare, lure, lureInBags, ns.LureMacro },
 		{ foodSquare, food, food ~= nil, ns.FoodMacro },
+		{ lureSquare, lure, lureInBags, ns.LureMacro },
 	}) do
 		local square, item, inBags, macro = unpack(entry)
 		-- A stand-in has no item of its own: no item tooltip, and a click uses nothing.

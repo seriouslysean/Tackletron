@@ -24,7 +24,7 @@ A module of Jig Boltgrip's Toolkit. Every module follows the toolkit's shared [s
 - Every cast and every hook is a player key press (protected actions). Never automate either.
 - Patterns follow Blizzard's own code, which needs no citation; a copied value names its file once, with no line number; nothing names another addon as a source (toolkit decision 0086). DRY, KISS. Comments say why, or a measurement with its build and device; what the client does goes in `docs/`, pointed to at most once a function; working notes and decision history stay out of the repository.
 - Write docs and comments imperatively in one voice: no third person, no attributions or quotes of who decided (toolkit decision 0081).
-- Globals: only `TackletronDB`, `TackletronCharDB`, the buttons `TackletronButton`, `TackletronGuardButton`, `TackletronChoiceButton`, `TackletronPutBackButton`, `TackletronLureSquare` and `TackletronFoodSquare`, the `BINDING_NAME_*` string, and the toolkit's header and slash commands (see `.luacheckrc`).
+- Globals: only `TackletronDB`, `TackletronCharDB`, the buttons `TackletronButton`, `TackletronGuardButton`, `TackletronChoiceButton`, `TackletronPutBackButton`, `TackletronLureSquare` and `TackletronFoodSquare` and their template children, the `BINDING_NAME_*` string, and the toolkit's header and slash commands (see `.luacheckrc`).
 
 - Shared library (`Libs/JigBoltgripToolkit`): the toolkit's files, identical in every module. Change it in `seriouslysean/JigBoltgripToolkit` with a MINOR bump, then copy them here; never edit these copies.
 

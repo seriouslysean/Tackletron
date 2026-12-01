@@ -1,10 +1,10 @@
 # Tackletron
 
-A WoW Forever addon: one key to fish. Press it to cast Fishing; press it again when the bobber splashes to hook. The same key equips the pole and applies a lure. A module of Jig Boltgrip's Toolkit (first module: Recipe Vacuum).
+Fishes with one key, from the cast to the catch. A WoW Forever addon.
 
-Client: WoW Forever 1.60.1 (build 71139, Interface 16001). Blizzard's UI source for this client: [Gethe/wow-ui-source, `forever` branch](https://github.com/Gethe/wow-ui-source/tree/forever), read at d9c22e3 (build 71139).
-
-How every toolkit addon is written: the toolkit library's `docs/standards.md` (`seriouslysean/JigBoltgripToolkit`). This file adds only what is specific to Tackletron.
+- Client: WoW Forever 1.60.1 (build 71139, Interface 16001).
+- Blizzard's UI source: [Gethe/wow-ui-source, `forever`](https://github.com/Gethe/wow-ui-source/tree/forever), read at d9c22e3 (build 71139).
+- Every toolkit addon's rules are the toolkit's `docs/standards.md` (`seriouslysean/JigBoltgripToolkit`); this file adds only Tackletron's.
 
 ## Toolkit
 
@@ -18,49 +18,58 @@ A module of Jig Boltgrip's Toolkit. Every module follows the toolkit's shared [s
 
 ## Rules
 
-- Extremely low friction. No journals, stats, HUDs or bars; sound only makes the splash easier to hear. The one frame is the key's own row above the cast bar (its button, the leave arrow, the lure and food squares, the controller's hold ring), shown while a pole is equipped (2026-11-23). Each addition answers one friction found in game.
-- Blizzard's own pieces: Keybindings, the Interact Key action, Settings initializers, global strings, enums. Copy a Blizzard value only when no API exposes it, and mark the copy.
-- Identify things by ID or game data (item, spell, aura and skill line IDs, enums, global strings compared whole), never by matching words inside localized text (2026-11-23). Data no API gives is seeded as an ID table from Blizzard's data tables for the build, with the query in `docs/data.md`.
-- Every cast and every hook is a player key press (protected actions). Never automate either.
-- Patterns follow Blizzard's own code, which needs no citation; a copied value names its file once, with no line number; nothing names another addon as a source (toolkit decision 0086). DRY, KISS. Comments say why, or a measurement with its build and device; what the client does goes in `docs/`, pointed to at most once a function; working notes and decision history stay out of the repository.
+- Keep friction extremely low: no journals, stats, HUDs or bars. Sound only makes the splash easier to hear.
+- Show one frame, the key's row above the cast bar, while a pole is equipped (button, leave arrow, lure and food squares, controller's hold ring).
+- Add only what answers one friction found in game.
+- Use Blizzard's own pieces: Keybindings, the Interact Key action, Settings initializers, global strings, enums. Copy a value only when no API exposes it, and mark the copy.
+- Identify things by ID or game data (item, spell, aura and skill line IDs, enums, global strings compared whole), never by words inside localized text.
+- Seed data no API gives as an ID table from Blizzard's data tables for the build, with the query in `docs/design.md`.
+- Cast and hook only on a player key press (protected actions). Never automate either.
+- Follow Blizzard's own code, which needs no citation. A copied value names its file once, no line number.
+- Name no other addon as a source (toolkit decision 0086).
+- Keep it DRY and KISS.
+- Comment only why, or a measurement with its build and device. Put what the client does in `docs/`, pointed to at most once a function.
+- Keep working notes and decision history out of the repository.
 - Write docs and comments imperatively in one voice: no third person, no attributions or quotes of who decided (toolkit decision 0081).
-- Globals: only `TackletronDB`, `TackletronCharDB`, the buttons `TackletronButton`, `TackletronGuardButton`, `TackletronChoiceButton`, `TackletronPutBackButton`, `TackletronLureSquare` and `TackletronFoodSquare` and their template children, the `BINDING_NAME_*` string, and the toolkit's header and slash commands (see `.luacheckrc`).
-
-- Shared library (`Libs/JigBoltgripToolkit`): the toolkit's files, identical in every module. Change it in `seriouslysean/JigBoltgripToolkit` with a MINOR bump, then copy them here; never edit these copies.
-
-- One key setting: Tackletron's binding. Bound, it is always active and equips the pole; unbound, F fishes while a pole is equipped. No checkboxes for keys, no key capture of our own (2026-11-23).
+- Globals: only those `.luacheckrc` lists, `TackletronButton`, `TackletronGuardButton`, `TackletronChoiceButton`, `TackletronPutBackButton`, `TackletronLureSquare`, `TackletronFoodSquare`, their template children, and the `BINDING_NAME_*` string.
+- Change `Libs/JigBoltgripToolkit` in the toolkit with a MINOR bump, then copy it here; never edit these copies.
+- One key setting, Tackletron's binding: bound, it is always active and equips the pole; unbound, F fishes while a pole is equipped. No checkboxes for keys, no key capture of our own.
 
 ## Layout
 
 | File | What it does |
 |---|---|
 | `Bindings.xml` | The key binding, under the toolkit's Keybindings header |
-| `Core.lua` | Secure button; on a pad, the held choice key that puts the lure and food squares on the D-pad; while the line is out, the key hooks only when the bobber is soft-targeted (inert before), with temporary soft-interact CVars |
+| `Core.lua` | The secure button; the hook on the soft-targeted bobber and its temporary CVars; the pad's held choice key |
 | `Voice.lua` | Every chat line; the library prints them (`lib:Say`) |
-| `Locales/enUS.lua` | Every player-facing string, English, through AceLocale-3.0 (toolkit standards, "Translations"); code looks text up as `L["English text"]` |
-| `Gear.lua` | The next step: equip a pole, apply a lure where a fish got away, or cast; lure table from the client's tables; Fishing food table from Blizzard's data tables |
-| `Zones.lua` | Catches and escapes per zone at the player's effective skill, kept as facts for the button tooltip; the zone alert |
-| `Data/FishingLevels.lua` | Generated by `tools/fishing_levels.py`: the community's fishing base per zone (uiMapID) and per subzone (area ID); never edited by hand |
-| `tools/fishing_levels.py` | The generator; inputs are downloaded by hand (see its docstring) and not committed |
-| `Art.lua` | The row's art and sizes: the action button's on mouse and keyboard, the gamepad bars' on a controller, one table for both |
-| `UI.lua` | While a pole is equipped: the key's button above the cast bar (Fishing's icon, key text), squares for the best lure (highlighted when one is needed) and the best Fishing food in the bags, lure left and food right of it at fixed places, then the leave button, which puts weapons back, and on a controller a held B does (hold ring); on a controller, the choice key's and the D-pad's pictures |
+| `Locales/enUS.lua` | Every player-facing string, English, through AceLocale-3.0; code reads `L["English text"]` |
+| `Gear.lua` | The next step: equip a pole, apply a lure or cast; the lure and Fishing food tables; weapons back |
+| `Zones.lua` | Catches and escapes per zone at the player's effective skill, the estimate, the zone alert |
+| `Data/FishingLevels.lua` | Generated by `tools/fishing_levels.py`: the fishing base per zone (uiMapID) and subzone (area ID); never edited by hand |
+| `tools/fishing_levels.py` | The generator; its inputs are downloaded by hand and not committed |
+| `Art.lua` | The row's art and sizes on each device, one table for both |
+| `Art/Icon.tga` | The TOC's `IconTexture`, for the AddOns list and the addon menu |
+| `UI.lua` | The row: button, lure and food squares, leave button, hold ring, pad pictures, tooltips |
 | `Sound.lua` | Music, ambience and dialog lowered while a pole is equipped (temporary CVars) |
-| `Settings.lua` | Saved options; options page: Blizzard's key binding row (the one key setting), lures, chat alerts, weapon swap, sound, commands |
-| `Troubleshooting.lua` | The log: the state line and the lines a tester build keeps; the working-build status, probe and taint commands |
-| `Libs/JigBoltgripToolkit` | The toolkit's core (shared page, `/boltgrip`, copy window, log views) and `Work.lua`, which loads into this addon's namespace as `ns.toolkit` (commands, help, voice, options rows, the log's lines and the sharing transport) |
+| `Settings.lua` | Saved options and their migrations; the options page; the addon menu's functions |
+| `Troubleshooting.lua` | The log: the state line and the lines a tester build keeps; status, probe and taint commands |
+| `Libs/JigBoltgripToolkit` | The toolkit's core and `Work.lua`, which loads into this addon's namespace as `ns.toolkit`; its `tests` folder is the shared checks |
+| `Libs/AceLocale-3.0`, `Libs/LibStub` | The libraries the toolkit and the locale load on |
+| `tests/behavior_spec.lua` | Loads the real files against a stand-in client and checks what the player would see: keys, next step, row, CVars, sound, chat lines |
 
 ## Docs
 
 | File | What it holds |
 |---|---|
-| `docs/client-notes.md` | What the client does, as seen in game or read in Blizzard's source |
-| [Toolkit decisions](https://github.com/seriouslysean/JigBoltgripToolkit/blob/main/docs/decisions/README.md) | Why the code is the way it is: one file per decision, Tackletron's are 0048 to 0064 |
-| `docs/using.md` | What a player does with it: the key, the lure and food squares, setup, commands |
-| `docs/data.md` | The lure and food tables, the queries behind them, and the open work to drop them |
-| `docs/development.md` | Install, checks, commands, working build, temporary code |
+| `docs/using.md` | The project page's words |
+| `docs/design.md` | Tackletron's rules and choices with their evidence, taint, open checks, departures from Blizzard |
+| `docs/data.md` | What is saved, and privacy |
+| `docs/development.md` | Setup, checks, commands, working build, fishing levels, temporary code |
+| [Toolkit decisions](https://github.com/seriouslysean/JigBoltgripToolkit/blob/main/docs/decisions/README.md) | Why, one file per decision; Tackletron's are 0048 to 0064 |
 
 ## Checks
 
-`scripts/check` before every commit; the pre-push hook and CI run the same. It runs the toolkit's shared steps (Lua 5.1 syntax, ShellCheck and shfmt, well-formed XML, `Bindings.xml` included, file modes, luacheck, conformance, the release build, and the busted specs on the source and the release build). The checks run on PUC Lua 5.1, the client's and CI's; the toolkit's `tools/setup-lua.sh` builds it with CI's busted and luacheck (kit decision 0082).
-
-`tests/behavior_spec.lua` loads the real addon files against a stand-in client and checks what the player would see: key routing, the next step, the leave arrow, CVars, sound, the chat lines. Protected actions (casting, equipping, hooking) only run in the client.
+- Run `scripts/check` before every commit; the pre-push hook and CI run the same.
+- Steps: Lua 5.1 syntax, ShellCheck and shfmt, well-formed XML, file modes, luacheck, conformance, the release build, and the specs on the source and the release build.
+- Lua is PUC 5.1, the client's and CI's; the toolkit's `tools/setup-lua.sh` builds it with CI's busted and luacheck (toolkit decision 0082).
+- Protected actions (casting, equipping, hooking) run only in the client.

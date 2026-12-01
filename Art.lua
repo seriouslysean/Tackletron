@@ -13,11 +13,13 @@ local function Stock(frame)
 		return { region:GetAtlas(), { region:GetSize() } }
 	end
 	local _, _, _, x, y = overlay:GetPoint(1)
+	local cooldown, count = frame.cooldown, frame.Count
 	local width, height = frame:GetSize()
 	return { size = { width, height }, normal = Part(frame.NormalTexture), pushed = Part(frame.PushedTexture),
 		hover = Part(frame.HighlightTexture), checked = Part(frame.CheckedTexture), mark = Part(frame.NewActionTexture),
 		slot = frame.SlotArt:GetAtlas(), slotShown = frame.SlotArt:IsShown(), backShown = frame.SlotBackground:IsShown(),
 		overlay = { x, y, { overlay:GetSize() } },
+		sweep = { { cooldown:GetPoint(1) }, { cooldown:GetPoint(2) } }, count = { count:GetPoint(1) },
 		corners = { overlay.Corners:GetAtlas(), 0 }, cornersMask = { overlay.Mask:GetAtlas(), 4 },
 		ants = { overlay.Shine:GetAtlas(), -5 } }
 end
@@ -38,6 +40,8 @@ local SQUARE = { size = { 40, 40 }, mask = "SquareMask", shadow = "gamepad-actio
 	corners = { "gamepad-actionbar-squareslot-petautocastcorners", 4 },
 	cornersMask = { "gamepad-actionbar-squareslot-petautocast-mask", -4 }, ants = ANTS }
 local MASK_INSET, SHADOW_INSET = 3, -4
+-- ActionButtonTemplate.xml's, which the pad bars' buttons keep.
+local SWEEP_INSET, COUNT_X, COUNT_Y = 3, -5, 5
 
 -- A controller's row: the art of each button, and the room between them. All round is CIRCLE for all three.
 ns.PAD_ROW = { fishing = CIRCLE, lure = SQUARE, food = SQUARE, exit = CIRCLE.size, gap = 8 }
@@ -102,6 +106,19 @@ function ns.Dress(frame, art, side)
 	Fit(frame.HighlightTexture, art.hover)
 	Fit(frame.CheckedTexture, art.checked)
 	Fit(frame.NewActionTexture, art.mark)
+	if art.sweep then
+		frame.cooldown:ClearAllPoints()
+		frame.cooldown:SetPoint(unpack(art.sweep[1]))
+		frame.cooldown:SetPoint(unpack(art.sweep[2]))
+	else
+		Inset(frame.cooldown, SWEEP_INSET)
+	end
+	frame.Count:ClearAllPoints()
+	if art.count then
+		frame.Count:SetPoint(unpack(art.count))
+	else
+		frame.Count:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", COUNT_X, COUNT_Y)
+	end
 	local overlay = frame.AutoCastOverlay
 	overlay:ClearAllPoints()
 	if art.overlay then

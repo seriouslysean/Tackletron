@@ -43,11 +43,11 @@ local items = { [1001] = { 2, 7 }, [1002] = { 4, 6 }, [6256] = { 2, 20 }, [6529]
 local itemLevel = { [6256] = 1 }
 
 -- Frames: scripts, attributes and events are kept; the rest is inert.
+local function Region(known)
+	return setmetatable(known or {}, { __index = function() return function() return inert end end })
+end
 local function NewFrame(_, name)
 	local f = { scripts = {}, attributes = {}, events = {}, shown = true, name = name }
-	local function Region(known)
-		return setmetatable(known or {}, { __index = function() return function() return inert end end })
-	end
 	for _, part in ipairs({ "IconMask", "SlotBackground", "SlotArt", "NormalTexture", "PushedTexture", "HighlightTexture",
 		"CheckedTexture" }) do
 		f[part] = Region({ atlas = "own " .. part, SetAtlas = function(self, atlas) self.atlas = atlas end,
@@ -57,8 +57,8 @@ local function NewFrame(_, name)
 		SetVertexColor = function(self, r) self.shade = r end })
 	f.HotKey = { SetText = function(self, text) self.text = text end, SetSize = function() end, SetPoint = function() end,
 		SetShown = function(self, v) self.shown = v end }
-	f.Count = { SetText = function(self, text) self.text = text end }
-	f.cooldown = { SetReverse = function() end, SetHideCountdownNumbers = function() end }
+	f.Count = Region({ SetText = function(self, text) self.text = text end })
+	f.cooldown = Region()
 	f.NewActionTexture = Region({ SetShown = function(_, v) f.highlighted = v and true or false end })
 	f.AutoCastOverlay = Region({ SetShown = function(_, v) f.autoMarks = v end, ShowAutoCastEnabled = function(_, v) f.autoOn = v end,
 		Corners = Region(), Mask = Region(), Shine = Region() })

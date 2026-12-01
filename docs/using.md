@@ -16,7 +16,7 @@ Nothing to set up: equip a fishing pole and press F, or your Interact Key if you
 
 On a controller, equip a fishing pole and press the Interact button. That button, like a bound Interact Key, fishes when there is nothing else to loot, use or attack.
 
-Prefer your own key? Bind one under Settings → AddOns → Jig Boltgrip's Toolkit → Tackletron (with a mouse, right-click Tackletron's button to get there), or under Keybindings → Jig Boltgrip's Toolkit. Your own key works any time, equips the pole for you, and leaves F alone.
+Prefer your own key? Bind one under Options → AddOns → Jig Boltgrip's Toolkit → Tackletron (with a mouse, right-click Tackletron's button to get there), or under Keybindings → Jig Boltgrip's Toolkit. Your own key works any time, equips the pole for you, and leaves F alone.
 
 ## Commands
 

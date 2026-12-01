@@ -503,10 +503,8 @@ end
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	EquipPole() -- by hand: off hand changes first, then main hand
-	check("close after a hand equip: sword and shield come back",
-		ns.WeaponsMacro() == "/equipslot 16 item:1001\n/equipslot 17 item:1002")
 	ns.RefreshButton()
-	check("close is ready before any click, for combat",
+	check("the leave arrow after a hand equip is ready before any click, for combat: sword and shield come back",
 		TackletronPutBackButton.attributes.macrotext == "/equipslot 16 item:1001\n/equipslot 17 item:1002")
 	StartChannel()
 	check("close with the line out: the cast stops first",

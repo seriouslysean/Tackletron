@@ -367,6 +367,7 @@ local function ApplyBindings()
 	end
 	-- Overrides hide keys from GetBindingKey, so they are cleared to read it; not under a held pad key,
 	-- whose release may be lost with its binding, where the last reading stands.
+	local last = applied
 	if not (bound and (ns.choosing or HeldOnPad())) then
 		ClearOverrideBindings(owner)
 		applied = {}
@@ -435,6 +436,13 @@ local function ApplyBindings()
 	ns.choosing = ns.choosing and ns.choiceKey ~= nil
 	ns.lureKey = ns.choosing and ns.SquareMacro(ns.lureSquare) and Take(bound.left, ns.lureSquare:GetName()) or nil
 	ns.foodKey = ns.choosing and ns.SquareMacro(ns.foodSquare) and Take(bound.right, ns.foodSquare:GetName()) or nil
+	-- The release goes with the key, so the button would stay drawn pressed (GamepadActionBars/ActionBar.lua,
+	-- CollapseActionButtons).
+	for key, target in pairs(last) do
+		if target ~= INTERACT and wanted[key] ~= target then
+			_G[target]:SetButtonState("NORMAL")
+		end
+	end
 	if not tCompare(applied, wanted) then
 		--@debug@
 		local binds = {}
@@ -565,6 +573,7 @@ local handlers = {
 	-- After combat, the secure frame has dropped the overrides; put them back.
 	PLAYER_REGEN_ENABLED = function()
 		bound = nil
+		button:SetButtonState("NORMAL")
 		Refresh()
 	end,
 	UNIT_SPELLCAST_CHANNEL_START = function()

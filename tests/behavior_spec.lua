@@ -53,6 +53,7 @@ local function NewFrame(_, name)
 	f.cooldown = { SetReverse = function() end, SetHideCountdownNumbers = function() end }
 	f.NewActionTexture = { SetShown = function(_, v) f.highlighted = v and true or false end }
 	f.AutoCastOverlay = { SetShown = function(_, v) f.autoMarks = v end, ShowAutoCastEnabled = function(_, v) f.autoOn = v end }
+	function f:SetButtonState(v) self.buttonState = v end
 	function f:SetChecked(v) self.checked = v and true or false end
 	function f:SetScript(event, fn) self.scripts[event] = fn end
 	function f:GetScript(event) return self.scripts[event] end
@@ -1423,4 +1424,19 @@ do
 	state.down = nil
 	Fire("PLAYER_REGEN_ENABLED")
 	check("controller mode, Y held into a fight: Y and the D-pad are the game's in it, and the D-pad after it", inFight and GameHasDpad())
+end
+
+do
+	-- A key taken from the button while it was down never brought the release, and the button stayed drawn pressed.
+	PadLogin()
+	TackletronButton.buttonState = "PUSHED"
+	StartChannel()
+	local lineOut = TackletronButton.buttonState
+	StopChannel()
+	TackletronButton.buttonState = "PUSHED"
+	ns.ApplyBindings()
+	local kept = TackletronButton.buttonState
+	Fire("PLAYER_REGEN_DISABLED"); Fire("PLAYER_REGEN_ENABLED")
+	check("a press whose key goes elsewhere, or into a fight, leaves the button drawn released; one that keeps its key is left pressed",
+		lineOut == "NORMAL" and kept == "PUSHED" and TackletronButton.buttonState == "NORMAL")
 end

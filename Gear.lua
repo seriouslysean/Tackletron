@@ -9,9 +9,11 @@ local LURES = {
 	{ id = 6533, bonus = 100, req = 100 }, -- Aquadynamic Fish Attractor
 	{ id = 7307, bonus = 75, req = 100 }, -- Flesh Eating Worm
 	{ id = 6532, bonus = 75, req = 100 }, -- Bright Baubles
+	{ id = 291005, bonus = 60, req = 50 }, -- Camper's Lure
 	{ id = 6811, bonus = 50, req = 50 }, -- Aquadynamic Fish Lens
 	{ id = 6530, bonus = 50, req = 50 }, -- Nightcrawlers
 	{ id = 6529, bonus = 25, req = 0 }, -- Shiny Bauble
+	{ id = 268880, bonus = 25, req = 0 }, -- "Secret" Bait
 }
 
 -- Zones where a fish got away since the last lure went on. A lure landing clears them, so a worn-off

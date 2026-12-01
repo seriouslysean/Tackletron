@@ -22,6 +22,7 @@ Gear.lua
 Data\FishingLevels.lua
 Zones.lua
 Sound.lua
+Art.lua
 UI.lua
 Settings.lua
 Troubleshooting.lua

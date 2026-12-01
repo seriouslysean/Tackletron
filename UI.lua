@@ -5,14 +5,43 @@
 local addonName, ns = ...
 local L = ns.L
 
-local CAST_BAR_GAP = 12
+local CAST_BAR_GAP, EXIT_GAP = 12, 24
 -- Every prompt is the template's own size, centered this far below its button.
 local PROMPT_SIZE, PROMPT_DROP = 24, 30
 
+-- ActionButton.lua's shade for what can't be used.
+local UNUSABLE_SHADE = 0.4
+
 local holder, button = ns.holder, ns.button
-holder:SetSize(button:GetSize())
 holder:Hide()
-button:SetAllPoints(holder)
+button:SetPoint("CENTER", holder)
+
+-- The row's art and sizes follow the device, its places never do. Mouse and keyboard wear the templates' own
+-- art, so nothing is drawn over it until a controller has been used.
+local EXIT_SIZE = 32
+local dressed
+local function Dress()
+	local pad = ns.toolkit.IsGamepadUI() and true or false
+	if pad == dressed then
+		return
+	end
+	local row = pad and ns.PAD_ROW or {}
+	if pad or dressed then
+		ns.Dress(button, row.fishing)
+		ns.Dress(ns.lureSquare, row.lure, "left")
+		ns.Dress(ns.foodSquare, row.food, "right")
+	end
+	dressed = pad
+	ns.DressExit(ns.closeButton, pad)
+	ns.closeButton:SetSize(unpack(row.exit or { EXIT_SIZE, EXIT_SIZE }))
+	holder:SetSize(button:GetSize())
+	local gap = row.gap or ns.MOUSE_GAP
+	-- The fishing button in the middle, the lure left and the food right as the D-pad has them, then the exit
+	-- apart. Frame to frame, since a protected frame can't anchor to a texture; an absent item keeps its place.
+	ns.lureSquare:SetPoint("RIGHT", button, "LEFT", -gap, 0)
+	ns.foodSquare:SetPoint("LEFT", button, "RIGHT", gap, 0)
+	ns.closeButton:SetPoint("LEFT", ns.foodSquare, "RIGHT", EXIT_GAP, 0)
+end
 
 -- The hidden cast bar has no position, so the row sits where it appears: saved per character, on the
 -- bar's container until the first cast. In controller mode that is mid-screen, so the row sits above
@@ -24,6 +53,7 @@ local function Place()
 	if InCombatLockdown() then
 		return
 	end
+	Dress()
 	holder:ClearAllPoints()
 	if pad then
 		-- The gap is the prompts', which hang below the row.
@@ -123,16 +153,10 @@ SetTooltip(button, function(self)
 end)
 button:SetScript("OnLeave", GameTooltip_Hide)
 
--- Blizzard's leave-vehicle arrow, secure so its click can equip. The textures and their inset are
--- copied from VehicleLeaveButton.xml.
-local TEX = { 0.140625, 0.859375, 0.140625, 0.859375 }
-local ARROW_SIZE = 32
+-- Secure so its click can equip.
 local close = CreateFrame("Button", addonName .. "PutBackButton", holder, "SecureActionButtonTemplate")
-close:SetSize(ARROW_SIZE, ARROW_SIZE)
 close:SetNormalTexture("Interface\\Vehicles\\UI-Vehicles-Button-Exit-Up")
-close:GetNormalTexture():SetTexCoord(unpack(TEX))
 close:SetPushedTexture("Interface\\Vehicles\\UI-Vehicles-Button-Exit-Down")
-close:GetPushedTexture():SetTexCoord(unpack(TEX))
 close:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
 close:SetScript("OnEnter", function(self)
 	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -222,6 +246,8 @@ local function WatchHold(_, elapsed)
 	wasDown, wasMenu = down, menu
 	local blocked = menu or InCombatLockdown() or ns.BarTriggerHeld()
 	hold:SetEnabled(not blocked)
+	local shade = blocked and UNUSABLE_SHADE or 1
+	close.exitIcon:SetVertexColor(shade, shade, shade)
 	if not down or blocked then
 		EndHold()
 	elseif pressed then
@@ -257,13 +283,8 @@ local function UpdateBackHold()
 	hold:SetShown(key ~= nil)
 end
 
--- ActionButton.lua's shade for what can't be used.
-local UNUSABLE_SHADE = 0.4
-
 -- Squares for the best lure and Fishing food in the bags. The key never eats, since eating means
 -- sitting.
-local SQUARE_GAP, EXIT_GAP = 6, 24
-
 local function ItemSquare(name)
 	local square = CreateFrame("CheckButton", addonName .. name, holder, "SmallActionButtonTemplate, SecureActionButtonTemplate")
 	square:RegisterForClicks("AnyUp")
@@ -295,15 +316,14 @@ end
 
 local lureSquare, foodSquare = ItemSquare("LureSquare"), ItemSquare("FoodSquare")
 ns.lureSquare, ns.foodSquare = lureSquare, foodSquare
--- The fishing button in the middle, the lure left and the food right as the D-pad has them, then the arrow
--- apart. Frame to frame, since a protected frame can't anchor to a texture; an absent item keeps its place.
-lureSquare:SetPoint("RIGHT", button, "LEFT", -SQUARE_GAP, 0)
-foodSquare:SetPoint("LEFT", button, "RIGHT", SQUARE_GAP, 0)
-close:SetPoint("LEFT", foodSquare, "RIGHT", EXIT_GAP, 0)
+for _, frame in ipairs({ button, lureSquare, foodSquare }) do
+	ns.ReadStock(frame)
+end
 
 -- What a click on the square does, or nil while it shows nothing usable.
 function ns.SquareMacro(square)
-	return holder:IsShown() and square:IsShown() and square.item and square:GetAttribute("macrotext") or nil
+	local macro = square:GetAttribute("macrotext")
+	return holder:IsShown() and square:IsShown() and macro ~= "" and macro or nil
 end
 
 -- Under each square the choice key, swapped in place for the direction that uses it while the key is
@@ -406,13 +426,20 @@ local function UpdateSquares()
 		local square, item, inBags, macro = unpack(entry)
 		-- A stand-in has no item of its own: no item tooltip, and a click uses nothing.
 		square.item = inBags and item or nil
+		-- A controller's empty slot shows its direction; on mouse and keyboard nothing is drawn.
+		square.icon:SetShown(item ~= nil)
 		if item then
 			shades[square] = inBags and 1 or UNUSABLE_SHADE
 			square.icon:SetTexture(not inBags and ns.LureIcon() or C_Item.GetItemIconByID(item))
 			square.Count:SetText(inBags and C_Item.GetItemCount(item) or 0)
-			square:SetAttribute("macrotext", inBags and macro(item) or "")
+		else
+			square.Count:SetText("")
 		end
-		square:SetShown(item ~= nil)
+		square:SetAttribute("macrotext", item and inBags and macro(item) or "")
+		if ns.toolkit.IsGamepadUI() then
+			square.SlotArt:SetShown(item == nil)
+		end
+		square:SetShown(item ~= nil or ns.toolkit.IsGamepadUI())
 	end
 end
 
@@ -496,8 +523,9 @@ function ns.RefreshButton()
 	shades[button] = below and UNUSABLE_SHADE or 1
 	-- A needed lure gets the template's steady "new" frame, not the animated alert. Marked whether or not
 	-- the key applies lures; the setting only decides that.
-	lureSquare.NewActionTexture:SetShown(not ns.LureOn() and (ns.ZoneNeedsLure() or ns.charDB.lureMode == ns.LURE_ALWAYS))
-	lureSquare.AutoCastOverlay:SetShown(ns.charDB.lureMode ~= ns.LURE_NEVER)
+	local lure = LureForSquare() ~= nil
+	lureSquare.NewActionTexture:SetShown(lure and not ns.LureOn() and (ns.ZoneNeedsLure() or ns.charDB.lureMode == ns.LURE_ALWAYS))
+	lureSquare.AutoCastOverlay:SetShown(lure and ns.charDB.lureMode ~= ns.LURE_NEVER)
 	lureSquare.AutoCastOverlay:ShowAutoCastEnabled(ns.charDB.lureMode == ns.LURE_ALWAYS)
 	ShowKey(ns.fishingKey)
 	UpdateNumbers()
@@ -565,7 +593,10 @@ local handlers = {
 		ns.RefreshButton()
 	end,
 	-- The interface style switches without a reload; the row moves with it, after combat if in one.
-	INPUT_DEVICE_INTERFACE_TRANSITION = Place,
+	INPUT_DEVICE_INTERFACE_TRANSITION = function()
+		Place()
+		ns.RefreshButton()
+	end,
 	PLAYER_REGEN_ENABLED = function()
 		Place()
 		inCombat = false

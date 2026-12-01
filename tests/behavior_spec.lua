@@ -45,14 +45,23 @@ local itemLevel = { [6256] = 1 }
 -- Frames: scripts, attributes and events are kept; the rest is inert.
 local function NewFrame(_, name)
 	local f = { scripts = {}, attributes = {}, events = {}, shown = true, name = name }
-	f.icon = { SetTexture = function(self, texture) self.texture = texture end,
-		SetVertexColor = function(self, r) self.shade = r end }
+	local function Region(known)
+		return setmetatable(known or {}, { __index = function() return function() return inert end end })
+	end
+	for _, part in ipairs({ "IconMask", "SlotBackground", "SlotArt", "NormalTexture", "PushedTexture", "HighlightTexture",
+		"CheckedTexture" }) do
+		f[part] = Region({ atlas = "own " .. part, SetAtlas = function(self, atlas) self.atlas = atlas end,
+			GetAtlas = function(self) return self.atlas end })
+	end
+	f.icon = Region({ SetTexture = function(self, texture) self.texture = texture end,
+		SetVertexColor = function(self, r) self.shade = r end })
 	f.HotKey = { SetText = function(self, text) self.text = text end, SetSize = function() end, SetPoint = function() end,
 		SetShown = function(self, v) self.shown = v end }
 	f.Count = { SetText = function(self, text) self.text = text end }
 	f.cooldown = { SetReverse = function() end, SetHideCountdownNumbers = function() end }
-	f.NewActionTexture = { SetShown = function(_, v) f.highlighted = v and true or false end }
-	f.AutoCastOverlay = { SetShown = function(_, v) f.autoMarks = v end, ShowAutoCastEnabled = function(_, v) f.autoOn = v end }
+	f.NewActionTexture = Region({ SetShown = function(_, v) f.highlighted = v and true or false end })
+	f.AutoCastOverlay = Region({ SetShown = function(_, v) f.autoMarks = v end, ShowAutoCastEnabled = function(_, v) f.autoOn = v end,
+		Corners = Region(), Mask = Region(), Shine = Region() })
 	function f:SetButtonState(v) self.buttonState = v end
 	function f:SetEnabled(v) self.enabled = v end
 	function f:SetChecked(v) self.checked = v and true or false end
@@ -1486,4 +1495,19 @@ do
 	Fire("INPUT_DEVICE_INTERFACE_TRANSITION")
 	check("mouse and keyboard: no pictures, and nothing dimmed for a key",
 		not ns.keyPicture.shown and not ns.lurePicture.shown and ns.button.icon.shade == 1)
+end
+
+do
+	-- The row kept one device's art after a switch to the other.
+	PadLogin()
+	local pad = ns.button.NormalTexture.atlas
+	local empty = ns.foodSquare.shown
+	state.gamepad = false
+	Fire("INPUT_DEVICE_INTERFACE_TRANSITION")
+	local mouse, gone = ns.button.NormalTexture.atlas, not ns.foodSquare.shown
+	state.gamepad = true
+	Fire("INPUT_DEVICE_INTERFACE_TRANSITION")
+	check("the art follows the device both ways; an empty slot is drawn on a controller only",
+		pad == "gamepad-actionbar-circleslot-border-normal" and mouse == "own NormalTexture"
+			and ns.button.NormalTexture.atlas == pad and empty and gone and ns.foodSquare.shown)
 end

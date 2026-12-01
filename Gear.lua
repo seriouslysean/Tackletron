@@ -3,8 +3,8 @@
 -- The step the key takes next: equip a pole, apply a lure where fish get away, or cast.
 local _, ns = ...
 
--- Lures, best first: item ID, skill bonus, Fishing needed to use it. No API lists lures; the values
--- are the client's (ItemSparse RequiredSkillRank, SpellItemEnchantment 263 to 266), docs/data.md.
+-- Best first: skill bonus, then the Fishing needed to use it. No API lists lures (docs/data.md,
+-- "Lures").
 local LURES = {
 	{ id = 6533, bonus = 100, req = 100 }, -- Aquadynamic Fish Attractor
 	{ id = 7307, bonus = 75, req = 100 }, -- Flesh Eating Worm
@@ -46,8 +46,7 @@ local function FindPole()
 	return bestBag, bestSlot
 end
 
--- Fishing's skill line. GetProfessions returns a different order on Forever (Camelot
--- Blizzard_ProfessionsFrame.lua: prim1, prim2, sec1..sec5), so read the skill line directly.
+-- GetProfessions returns its professions in a different order on Forever, so read the skill line.
 local FISHING_SKILL_LINE = ns.FISHING_SKILL_LINE
 
 function ns.FishingSkillInfo()
@@ -59,7 +58,6 @@ local function FishingRank()
 	return info and info.rank or 0
 end
 
--- The best lure in the bags the character can use.
 function ns.FindLure()
 	local rank = FishingRank()
 	for _, lure in ipairs(LURES) do
@@ -91,8 +89,8 @@ function ns.ZoneNeedsLure()
 	return zone ~= nil and needsLure[zone] or false
 end
 
--- Food that raises Fishing, best first. No API says what a food gives, so the list comes from the
--- game's data tables (docs/data.md); bonus is Fishing gained, level the level needed to eat it.
+-- Best first: Fishing gained, then the level needed to eat it. No API says what a food gives
+-- (docs/data.md, "Fishing food").
 local FOODS = {
 	{ id = 13930, bonus = 18, level = 35 }, -- Filet of Redgill
 	{ id = 8957, bonus = 18, level = 45 }, -- Spinefin Halibut
@@ -102,10 +100,9 @@ local FOODS = {
 	{ id = 6316, bonus = 3, level = 5 }, -- Loch Frenzy Delight
 }
 
--- The one buff every Fishing food gives (see the table above).
+-- The one buff every Fishing food gives.
 ns.WELL_FED = 1249521
 
--- The best Fishing food in the bags the character can eat.
 function ns.FindFood()
 	local level = UnitLevel("player")
 	for _, food in ipairs(FOODS) do
@@ -163,8 +160,7 @@ local function RememberWeapons()
 end
 
 -- A two-handed pole changes both hands, one event each; read once both have landed, so a half-swapped
--- moment (off hand gone, weapon still in the main hand) is never remembered. The hands are logged too,
--- so a log shows whether each swap landed.
+-- moment (off hand gone, weapon still in the main hand) is never remembered.
 local function HandsLanded()
 	-- An empty slot returns no value at all, so each call is cut to one value before tostring.
 	ns.toolkit:Trace(ns.module, "hands", "main", (GetInventoryItemID("player", INVSLOT_MAINHAND)),
@@ -187,8 +183,8 @@ ns.TimeHandlers(equipmentHandlers)
 --@end-debug@
 ns.toolkit:EventFrame(ns.module, equipmentHandlers)
 
--- The remembered weapons while they can still go back: with the pole on, the main hand's weapon must be
--- in the bags, or the leave arrow and the fight's key would do nothing (sold, banked or destroyed).
+-- With the pole on, the main hand's weapon must be in the bags, or the leave arrow and the fight's key
+-- would do nothing (sold, banked or destroyed).
 local function Weapons()
 	local weapons = ns.charDB.weapons
 	if not (weapons and weapons.main) or ns.PoleEquipped() and C_Item.GetItemCount(weapons.main) == 0 then
@@ -220,9 +216,8 @@ function ns.AutoSwapWeapons()
 	return ns.charDB.swapInCombat and ns.charDB.autoSwapInCombat and ns.EquipWeapons("combat") or false
 end
 
--- Macro text that puts the remembered weapons back, main hand first so a two-handed pole comes off
--- before the off hand goes on.
--- With the line out, the cast stops first, so the swap doesn't land mid-channel.
+-- Main hand first, so a two-handed pole comes off before the off hand goes on. With the line out, the
+-- cast stops first, so the swap doesn't land mid-channel.
 function ns.WeaponsMacro()
 	local weapons = Weapons()
 	if not weapons then
@@ -240,12 +235,10 @@ function ns.WeaponsMacro()
 	return table.concat(lines, "\n")
 end
 
--- A lure applied or worn off shows as the pole changing.
 local lureWasOn = false
 
--- The icon of the lure on the pole, as the buff frame shows it: the game gives the enchantment's own
--- icon (C_Item.GetWeaponEnchantInfo, enchantIconID; BuffFrame.lua uses it for temporary enchants).
--- nil when no lure is on or the client lacks the call.
+-- The enchantment's own icon, as the buff frame shows it, or nil when no lure is on or the client lacks
+-- the call.
 function ns.LureIcon()
 	if not (C_Item.GetWeaponEnchantInfo and Enum.WeaponSlot) then
 		return nil
@@ -257,8 +250,8 @@ function ns.LureIcon()
 	end
 end
 
--- The game's message type for "Your fish got away!" (ERR_FISH_ESCAPED), a UI_INFO_MESSAGE on Forever
--- (docs/data.md).
+-- The UI_INFO_MESSAGE type of ERR_FISH_ESCAPED, seen in the log (docs/client-notes.md, "Skills, lures
+-- and food").
 local FISH_ESCAPED_MESSAGE = 418
 -- "Skill not high enough" (SPELL_FAILED_LOW_CASTLEVEL) comes with the game's one type for every failed
 -- cast, so it counts only right after a Fishing cast was sent.
@@ -266,6 +259,7 @@ local REFUSAL_WINDOW = 1
 local fishingSentAt
 
 local messageHandlers = {
+	-- A lure applied or worn off shows as the pole changing.
 	UNIT_INVENTORY_CHANGED = function()
 		local lureOn = ns.LureOn()
 		if lureOn and not lureWasOn then

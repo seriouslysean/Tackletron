@@ -271,12 +271,10 @@ lureSquare:HookScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		GameTooltip:SetText(LURE_ON_POLE, HIGHLIGHT_FONT_COLOR:GetRGB())
 	end
-	do
-		GameTooltip_AddBlankLineToTooltip(GameTooltip)
-		GameTooltip_AddHighlightLine(GameTooltip, ns.LURE_MODE_LABEL:format(ns.LURE_MODES[ns.charDB.lureMode]))
-		GameTooltip_AddInstructionLine(GameTooltip, LURE_CHANGE_HINT)
-		GameTooltip:Show()
-	end
+	GameTooltip_AddBlankLineToTooltip(GameTooltip)
+	GameTooltip_AddHighlightLine(GameTooltip, ns.LURE_MODE_LABEL:format(ns.LURE_MODES[ns.charDB.lureMode]))
+	GameTooltip_AddInstructionLine(GameTooltip, LURE_CHANGE_HINT)
+	GameTooltip:Show()
 end)
 
 -- Out of combat only, since the squares are secure. The lure square also stays while a lure is on the

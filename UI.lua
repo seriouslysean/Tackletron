@@ -337,14 +337,13 @@ local inCombat = false
 local shades = {}
 
 local function UpdatePrompt(picture, frame, key, ours)
-	local pad = ns.toolkit.IsGamepadUI()
 	local shown = HasPicture(key)
 	if shown then
 		SetPictureKey(picture, key)
 		picture:SetEnabled(ours)
 	end
 	picture:SetShown(shown)
-	local shade = (ours or not pad) and (shades[frame] or 1) or UNUSABLE_SHADE
+	local shade = (ours or not shown) and (shades[frame] or 1) or UNUSABLE_SHADE
 	frame.icon:SetVertexColor(shade, shade, shade)
 end
 

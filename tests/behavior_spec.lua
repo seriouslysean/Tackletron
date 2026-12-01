@@ -1561,3 +1561,25 @@ do
 	check("Cast on Key Down off: the button still casts on the press on a controller, and on the release with a keyboard",
 		press == "/cast Fishing" and release == "" and keyPress == "" and keyRelease == "/cast Fishing")
 end
+
+do
+	-- Beside an addon that owns the pad's buttons, the row showed X and dimmed as if the game had taken it.
+	PadLogin()
+	state.otherAddon = "ConsolePort"
+	ns.ApplyBindings()
+	ns.RefreshButton()
+	check("ConsolePort beside the Gamepad UI: no pictures, and nothing dimmed",
+		not ns.keyPicture.shown and not ns.lurePicture.shown and ns.button.icon.shade == 1 and ns.lureSquare.icon.shade == 1)
+end
+
+do
+	-- A keyboard key of the player's own has no picture on a pad, and the row dimmed for the missing one.
+	PadLogin()
+	state.bindings.J = "CLICK TackletronButton:LeftButton"
+	Fire("UPDATE_BINDINGS")
+	StartChannel()
+	check("controller mode, own keyboard key, the line out: no picture, and the fishing button is not dimmed",
+		not ns.keyPicture.shown and ns.button.icon.shade == 1)
+	StopChannel()
+	state.bindings.J = nil
+end

@@ -250,12 +250,16 @@ local function Unchorded(...)
 	return keys
 end
 
--- A gamepad bar slot's key. Nil beside ConsolePort, which owns the pad's buttons.
-local function PadKey(slot)
+-- A gamepad bar slot's keys. None beside ConsolePort, which owns the pad's buttons.
+local function PadKeys(slot)
 	if not IsGamepadUI() or C_AddOns.IsAddOnLoaded("ConsolePort") then
-		return nil
+		return {}
 	end
-	return Unchorded(GetBindingKey("GAMEPADACTIONBUTTON" .. slot, false, GAMEPAD_BINDINGS))[1]
+	return Unchorded(GetBindingKey("GAMEPADACTIONBUTTON" .. slot, false, GAMEPAD_BINDINGS))
+end
+
+local function PadKey(slot)
+	return PadKeys(slot)[1]
 end
 
 function ns.BackKey()
@@ -284,7 +288,7 @@ local INTERACT = "INTERACTTARGET"
 local function InteractKeys()
 	local keys
 	if IsGamepadUI() then
-		keys = Unchorded(GetBindingKey("GAMEPADACTIONBUTTON5", false, GAMEPAD_BINDINGS))
+		keys = PadKeys(5)
 	else
 		keys = Unchorded(GetBindingKey(INTERACT))
 	end

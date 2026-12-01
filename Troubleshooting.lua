@@ -3,7 +3,6 @@
 -- The debug block is kept in every beta and release, whose log keeps only listed lines and which has
 -- none of these commands (toolkit docs/standards.md, "Tester build").
 local addonName, ns = ...
-local L = ns.L
 
 local toolkit = ns.toolkit
 
@@ -48,8 +47,7 @@ local function Status()
 	toolkit:ShowText(addonName .. " status: select all, then copy", table.concat(lines, "\n"))
 end
 
-ns.commands = ns.commands or {}
-table.insert(ns.commands, { action = "status", label = L["Fishing Status"], button = L["Show"], description = L["Show your fishing key, cast and sound settings"],
+table.insert(ns.commands, { action = "status", label = "Fishing Status", button = "Show", description = "Show your fishing key, cast and sound settings",
 	troubleshooting = true, run = Status })
 
 toolkit:Time(ns.module, "load files", ns.loadStarted)
@@ -107,7 +105,7 @@ local function Probe()
 	toolkit:ShowText(addonName .. " probe: select all, then copy", table.concat(lines, "\n"))
 end
 
-table.insert(ns.commands, { action = "probe", label = L["Fishing Food and Lure Data"], button = L["List"], description = L["List what the game reports for your fishing food and lures"],
+table.insert(ns.commands, { action = "probe", label = "Fishing Food and Lure Data", button = "List", description = "List what the game reports for your fishing food and lures",
 	troubleshooting = true, run = Probe })
 
 -- What each fishing moment was decided from, as the log's pairs.

@@ -4,7 +4,7 @@ local addonName, ns = ...
 local L = ns.L
 
 -- One table drives the chat help and the Commands rows; Troubleshooting.lua adds its own to it.
-ns.commands = ns.commands or {}
+ns.commands = {}
 
 -- When the key puts a lure on the pole. Right-clicking the lure's square steps through these too.
 ns.LURE_ALWAYS, ns.LURE_NEEDED, ns.LURE_NEVER = 1, 2, 3

@@ -1547,3 +1547,17 @@ do
 	Fire("PLAYER_REGEN_ENABLED")
 	check("controller mode, the fight over: Y is Tackletron's again", KeyAction("PAD4") == "CLICK TackletronChoiceButton")
 end
+
+do
+	-- With Cast on Key Down off, a pad's button waited for the release, unlike the pad bars' own buttons.
+	PadLogin()
+	state.cvars.ActionButtonUseKeyDown = "0"
+	Fire("CVAR_UPDATE", "ActionButtonUseKeyDown", "0")
+	ns.ApplyBindings()
+	local press, release = Click("TackletronButton", 0.1)
+	state.gamepad = false
+	Fire("INPUT_DEVICE_INTERFACE_TRANSITION")
+	local keyPress, keyRelease = Click("TackletronButton", 0.1)
+	check("Cast on Key Down off: the button still casts on the press on a controller, and on the release with a keyboard",
+		press == "/cast Fishing" and release == "" and keyPress == "" and keyRelease == "/cast Fishing")
+end

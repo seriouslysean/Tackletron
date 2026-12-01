@@ -21,7 +21,7 @@ _G["BINDING_NAME_" .. ns.BINDING] = L["Fish with %s"]:format(addonName)
 
 -- Every step is a macro, so one action type serves the pole, a lure and the cast.
 -- SecureActionButtonTemplate comes last, or the flyout template's OnClick replaces the secure click.
--- "AnyDown", "AnyUp" follows the player's Cast on Key Down setting.
+-- "AnyDown", "AnyUp" follows the player's Cast on Key Down setting on mouse and keyboard.
 ns.holder = CreateFrame("Frame", nil, UIParent)
 local button = CreateFrame("CheckButton", ns.BUTTON_NAME, ns.holder, "ActionButtonTemplate, SecureActionButtonTemplate")
 button:RegisterForClicks("AnyDown", "AnyUp")
@@ -39,10 +39,16 @@ function ns.CastMacro()
 end
 
 -- Insecure code may change a secure button's attributes out of combat, so PreClick picks the step.
--- In combat the last macro stands. The button takes both phases; only the one that acts (Cast on Key
--- Down, mirrored on useOnKeyDown) picks a step, so a press is traced and scanned once.
+-- In combat the last macro stands. The button takes both phases; only the one that acts (useOnKeyDown) picks
+-- a step, so a press is traced and scanned once.
 local function ActsOn(self, down)
 	return (down and true or false) == (self:GetAttribute("useOnKeyDown") and true or false)
+end
+
+-- A pad's buttons always act on the press, as Blizzard's do (ActionBarButton.lua,
+-- GamepadActionBarStandardButtonMixin:OnLoad); a key follows the player's Cast on Key Down.
+local function ActsOnPress()
+	return ns.toolkit.IsGamepadUI() or GetCVarBool("ActionButtonUseKeyDown")
 end
 
 button:SetScript("PreClick", function(self, mouseButton, down)
@@ -386,9 +392,9 @@ local function ApplyBindings()
 			ns.toolkit:Trace(ns.module, "keys", unpack(facts, 1, 12))
 		end
 	end
-	-- The player's Cast on Key Down, where the fight's swap snippet can see it. The secure click reads the
-	-- attribute before the setting (SecureTemplates.lua).
-	button:SetAttribute("useOnKeyDown", GetCVarBool("ActionButtonUseKeyDown"))
+	-- The phase that acts, where the fight's swap snippet can see it. The secure click reads the attribute
+	-- before the setting (SecureTemplates.lua).
+	button:SetAttribute("useOnKeyDown", ActsOnPress())
 	-- Kept ready even without a pole on, since one can be put on mid-fight.
 	local swap = ns.charDB.swapInCombat and ns.WeaponsMacro() or nil
 	owner:SetAttribute("combatmacro", swap)
@@ -616,7 +622,7 @@ local handlers = {
 		if raised[name] then
 			UpdateCVars()
 		elseif name == "ActionButtonUseKeyDown" then
-			button:SetAttribute("useOnKeyDown", GetCVarBool(name))
+			button:SetAttribute("useOnKeyDown", ActsOnPress())
 		end
 	end,
 	PLAYER_LOGOUT = RemoveTempCVars,

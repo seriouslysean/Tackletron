@@ -29,7 +29,6 @@ L["A fish got away from you here at %d."] = true
 L["Skill not high enough here at %d."] = true
 L["Put Weapons Back"] = true
 L["Right-click to change."] = true
-L["Lure on your fishing pole"] = true
 L["hums"] = true
 L["Lure feeder armed! A lure for every cast!"] = true
 L["chirps"] = true

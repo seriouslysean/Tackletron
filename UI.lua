@@ -259,7 +259,6 @@ ns.lureSquare, ns.foodSquare = lureSquare, foodSquare
 -- Right-click steps through when the key uses the lure, shown as the pet bar shows autocast: corner
 -- marks while it may, circling lights for always. Left-click uses the lure.
 local LURE_CHANGE_HINT = L["Right-click to change."]
-local LURE_ON_POLE = L["Lure on your fishing pole"]
 
 lureSquare:SetAttribute("type", nil)
 lureSquare:SetAttribute("type1", "macro")
@@ -278,7 +277,7 @@ lureSquare:HookScript("OnEnter", function(self)
 	if not self.item then
 		-- A stand-in: the lure on the pole, none left in the bags.
 		AnchorTooltip(self)
-		GameTooltip:SetText(LURE_ON_POLE, HIGHLIGHT_FONT_COLOR:GetRGB())
+		GameTooltip:SetInventoryItem("player", INVSLOT_MAINHAND)
 	end
 	GameTooltip_AddBlankLineToTooltip(GameTooltip)
 	GameTooltip_AddHighlightLine(GameTooltip, ns.LURE_MODE_LABEL:format(ns.LURE_MODES[ns.charDB.lureMode]))

@@ -849,13 +849,16 @@ do
 	state.bags[2] = { [1] = 6529 }
 	state.map = 1445 -- Dustwallow Marsh, base 130: a Shiny Bauble lifts 100 to 125, still short of 126
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
+	local said = Said()
 	check("impossible, and the best lure would not help: no lure named",
-		Said():find("Sensors detect crafty fish in Map 1445, Expert angling skill insufficient!", 1, true) ~= nil)
+		said:find("Sensors detect crafty fish in Map 1445, Expert angling skill insufficient!", 1, true) ~= nil
+			and not said:find("Shiny Bauble", 1, true))
 	state.rank = 105
 	state.map = 1437 -- Wetlands, base 55: 105 is possible, a Shiny Bauble makes 130, still short of 150
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
+	said = Said()
 	check("possible, and the lure would not make it easy: no lure named",
-		Said():find("Sensors detect aquatic anomaly in Map 1437, Expert", 1, true) ~= nil)
+		said:find("Sensors detect aquatic anomaly in Map 1437, Expert", 1, true) ~= nil and not said:find("Shiny Bauble", 1, true))
 	state.rank = 130
 	state.map = 1442 -- a base 55 zone: 130 is possible, a Shiny Bauble makes 155, so none get away
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()

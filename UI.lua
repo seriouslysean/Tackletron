@@ -199,7 +199,9 @@ local function WatchHold(_, elapsed)
 	local down, menu = IsKeyDown(holdKey), ns.GamepadMenuOpen()
 	local pressed = down and not wasDown and not wasMenu
 	wasDown, wasMenu = down, menu
-	if not down or menu or InCombatLockdown() or ns.BarTriggerHeld() then
+	local blocked = menu or InCombatLockdown() or ns.BarTriggerHeld()
+	hold:SetEnabled(not blocked)
+	if not down or blocked then
 		EndHold()
 	elseif pressed then
 		heldFor = 0

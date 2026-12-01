@@ -145,7 +145,7 @@ local function IsFishingChannel()
 end
 
 -- The bobber's GUID can be secret in restricted areas; then the key stays inert. The ID is measured
--- (docs/client-notes.md, "The bobber").
+-- (docs/design.md, "The bobber").
 local BOBBER_ID = 35591
 function ns.BobberTargeted()
 	local kind, id = ns.toolkit.GUID(UnitGUID("softinteract"))
@@ -190,7 +190,7 @@ local function UpdateCVars()
 	end
 	-- The temporary value is shared with every addon, so one that is no longer the wanted value is set
 	-- again. Another addon's set raises CVAR_UPDATE; its removal raises no event and waits for the next
-	-- ApplyBindings (docs/client-notes.md, "Temporary CVars").
+	-- ApplyBindings (docs/design.md, "Temporary CVars").
 	for name, value in pairs(wanted) do
 		if tonumber(GetCVar(name)) ~= value then
 			C_CVar.SetTempCVar(name, tostring(value))
@@ -515,7 +515,7 @@ end)
 local ApplyBindingsNextFrame = ns.toolkit:Coalesce(ns.module, ApplyBindings, nil, "bindings next frame")
 
 -- A gamepad menu opening or closing changes who may hold the pad's buttons; the gamepad bars announce
--- it. Never hook the binding stack itself (docs/client-notes.md, "Gamepad binding stack").
+-- it. Never hook the binding stack itself (docs/design.md, "Taint").
 EventRegistry:RegisterCallback("Gamepad.PreferredGamepadInteractTargetChanged", function()
 	ApplyBindingsNextFrame()
 end, ns)

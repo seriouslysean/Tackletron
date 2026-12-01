@@ -16,7 +16,7 @@ local lowered = {}
 
 -- The temporary value is shared with every addon, so a volume that is no longer Tackletron's is lowered
 -- again. Another addon's set raises CVAR_UPDATE; its removal raises no event and waits for the next equip
--- or fight's end (docs/client-notes.md, "Temporary CVars").
+-- or fight's end (docs/design.md, "Temporary CVars").
 local function Lower()
 	for _, name in ipairs(QUIET_CVARS) do
 		local current = tonumber(GetCVar(name)) or 0
@@ -48,7 +48,7 @@ function ns.UpdateSound()
 end
 
 -- Volumes change in combat lockdown too, so weapons back mid-fight bring the sound back at once
--- (docs/client-notes.md, "Sound in combat").
+-- (docs/design.md, "Sound").
 local handlers = {
 	PLAYER_LOGIN = function() ns.UpdateSound() end,
 	PLAYER_REGEN_ENABLED = function() ns.UpdateSound() end,

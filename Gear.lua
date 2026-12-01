@@ -3,7 +3,7 @@
 -- The step the key takes next: equip a pole, apply a lure where fish get away, or cast.
 local _, ns = ...
 
--- Best first: skill bonus, then the Fishing needed to use it. No API lists lures (docs/data.md,
+-- Best first: skill bonus, then the Fishing needed to use it. No API lists lures (docs/design.md,
 -- "Lures").
 local LURES = {
 	{ id = 6533, bonus = 100, req = 100 }, -- Aquadynamic Fish Attractor
@@ -79,7 +79,7 @@ function ns.ZoneNeedsLure()
 end
 
 -- Best first: Fishing gained, then the level needed to eat it. No API says what a food gives
--- (docs/data.md, "Fishing food").
+-- (docs/design.md, "Fishing food").
 local FOODS = {
 	{ id = 13930, bonus = 18, level = 35 }, -- Filet of Redgill
 	{ id = 8957, bonus = 18, level = 45 }, -- Spinefin Halibut

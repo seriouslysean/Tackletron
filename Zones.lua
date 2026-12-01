@@ -2,8 +2,8 @@
 
 local _, ns = ...
 
--- What Tackletron has seen of each zone's fishing level; the client has no table of them (docs/data.md,
--- "Zone fishing levels"). A catch or escape bounds the level, and is kept under the zone's uiMapID and
+-- What Tackletron has seen of each zone's fishing level; the client has no table of them (docs/design.md,
+-- "Zone levels"). A catch or escape bounds the level, and is kept under the zone's uiMapID and
 -- the subzone's area ID, since the game checks a subzone's own level first.
 local BUCKET = 5
 
@@ -102,7 +102,7 @@ local catchHandlers = {
 }
 ns.toolkit:EventFrame(ns.module, catchHandlers)
 
--- The Classic tiers: every zone's base is one of these (docs/data.md, "The estimate on the tooltip").
+-- The Classic tiers: every zone's base is one of these (docs/design.md, "The estimate on the tooltip").
 local TIERS = { -70, -20, 55, 130, 205, 330 }
 local NO_ESCAPE_GAP = 95
 -- Casts land from base - 4, the first skill with any catch chance.
@@ -225,7 +225,7 @@ function ns.FishingState(skill)
 	return state
 end
 
--- Steps 1 to 4 (docs/data.md, "Rank spells"). The rank's name (Journeyman) is the spell's subtext, in
+-- Steps 1 to 4 (docs/design.md, "Fishing skill and messages"). The rank's name (Journeyman) is the spell's subtext, in
 -- the player's language.
 local RANK_SPELLS = { 7620, 7731, 7732, 18248 }
 function ns.RankSpell()

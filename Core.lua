@@ -472,8 +472,9 @@ local function ApplyBindings()
 			end
 		end
 	end
-	-- A press that is the game's is never shown as Tackletron's.
-	ns.fishingOurs = wanted[ns.fishingKey] == ns.BUTTON_NAME or wanted[ns.fishingKey] == INTERACT
+	-- Whether the key's press fishes: Tackletron's casts, and either Interact hooks the bobber.
+	local elsewhere = IsGamepadUI() and #own == 0 and (ns.GamepadMenuOpen() or ns.BarTriggerHeld() or PadModifierHeld())
+	ns.fishes = wanted[ns.fishingKey] == ns.BUTTON_NAME or ns.hooking and ns.BobberTargeted() and not elsewhere
 	ns.padKeys = bound
 	ns.UpdatePrompts()
 end
@@ -546,10 +547,14 @@ end
 
 -- Targets change constantly while moving, so the pad's buttons are reapplied only when an answer changes.
 local function TargetsChanged()
-	if ns.hooking or not ns.ownKeys or not ns.PoleEquipped() then
+	if not ns.ownKeys or not ns.PoleEquipped() then
 		return
 	end
-	if ns.ownKeys == "" and (InteractBusy() ~= interactBusy or PadModifierHeld() ~= modifierHeld)
+	if ns.hooking then
+		if PadModifierHeld() ~= modifierHeld then
+			ApplyBindings()
+		end
+	elseif ns.ownKeys == "" and (InteractBusy() ~= interactBusy or PadModifierHeld() ~= modifierHeld)
 		or ChoiceFree() ~= choiceFree then
 		ApplyBindings()
 	end

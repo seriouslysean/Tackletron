@@ -352,7 +352,7 @@ function ns.UpdatePrompts()
 	UpdateBackHold()
 	local fight = inCombat or InCombatLockdown()
 	-- In a fight the key is armed to put the weapons back.
-	local fishing = ns.fishingOurs
+	local fishing = ns.fishes
 	if fight then
 		fishing = ns.charDB.swapInCombat and ns.PoleEquipped() and ns.WeaponsMacro() ~= nil
 	end

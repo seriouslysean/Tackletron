@@ -1483,7 +1483,19 @@ do
 	Fire("PLAYER_TARGET_CHANGED")
 	StartChannel()
 	x, y = Prompts()
-	check("controller mode, the line out: neither picture is bright", x == false and y == false)
+	local idle = x == false and y == false
+	state.soft = "GameObject-0-1-2-3-35591-6"
+	Fire("PLAYER_SOFT_INTERACT_CHANGED")
+	x, y = Prompts()
+	local hooks = x == true and y == false
+	state.targetModifier = true
+	state.onModifier()
+	local shoulder = Prompts()
+	state.targetModifier = false
+	state.onModifier()
+	check("controller mode, the line out: X is greyed while it does nothing, bright once it hooks, greyed under a shoulder; Y is greyed",
+		idle and hooks and shoulder == false and Prompts() == true)
+	state.soft = nil
 	StopChannel()
 	Fire("PLAYER_REGEN_DISABLED")
 	state.combat = true

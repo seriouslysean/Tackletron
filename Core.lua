@@ -7,17 +7,7 @@ local addonName, ns = ...
 -- A RAID_CLASS_COLORS key, for the device's name in chat.
 ns.module = ns.toolkit:NewModule(addonName, "SHAMAN")
 --@debug@
--- Working builds time Tackletron's work for the log's PERF lines, from the first file loading.
 ns.loadStarted = debugprofilestop()
-local function Finish(name, started, ...)
-	ns.toolkit:Time(ns.module, name, started)
-	return ...
-end
-function ns.Timed(name, fn)
-	return function(...)
-		return Finish(name, debugprofilestop(), fn(...))
-	end
-end
 -- Each file's load time, from the end of the one before.
 local lastMark = ns.loadStarted
 function ns.MarkLoaded(file)
@@ -346,9 +336,6 @@ local function ApplyBindings()
 		end
 	end
 end
---@debug@
-ApplyBindings = ns.Timed("bindings", ApplyBindings)
---@end-debug@
 ns.ApplyBindings = ApplyBindings
 
 -- A bar trigger pressed or released: let go of the pad's button at once, or take it back.

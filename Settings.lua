@@ -60,6 +60,9 @@ local MIGRATIONS = {
 }
 
 local function LoadSaved()
+	--@debug@
+	local started = debugprofilestop()
+	--@end-debug@
 	-- ns.db keeps what the account learns (zone records, lines said once, the log); ns.charDB is this
 	-- character's options and gear.
 	ns.db, ns.charDB = ns.toolkit:LoadSaved(ns.module, addonName .. "DB", { schema = SCHEMA, migrations = MIGRATIONS,
@@ -76,10 +79,10 @@ local function LoadSaved()
 			ns.charDB[key] = start
 		end
 	end
+	--@debug@
+	ns.toolkit:Time(ns.module, "saved load", started)
+	--@end-debug@
 end
---@debug@
-LoadSaved = ns.Timed("saved load", LoadSaved)
---@end-debug@
 EventUtil.ContinueOnAddOnLoaded(addonName, function() LoadSaved() end)
 
 -- Called at login, once the client has read Bindings.xml.

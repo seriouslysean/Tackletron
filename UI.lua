@@ -33,9 +33,6 @@ local function Place()
 		holder:SetPoint("BOTTOM", bar.layoutParent or BottomManagedFrameContainer, "TOP", 0, CAST_BAR_GAP)
 	end
 end
---@debug@
-Place = ns.Timed("row place", Place)
---@end-debug@
 
 PlayerCastingBarFrame:HookScript("OnShow", function(bar)
 	local x, top = bar:GetCenter(), bar:GetTop()
@@ -177,6 +174,9 @@ local function EndHold()
 end
 
 local function WatchHold(_, elapsed)
+	--@debug@
+	local started = debugprofilestop()
+	--@end-debug@
 	local down, menu = IsKeyDown(holdKey), ns.GamepadMenuOpen()
 	local pressed = down and not wasDown and not wasMenu
 	wasDown, wasMenu = down, menu
@@ -196,10 +196,10 @@ local function WatchHold(_, elapsed)
 			end
 		end
 	end
+	--@debug@
+	ns.toolkit:Time(ns.module, "hold", started)
+	--@end-debug@
 end
---@debug@
-WatchHold = ns.Timed("hold", WatchHold)
---@end-debug@
 hold:SetScript("OnUpdate", WatchHold)
 hold:SetScript("OnHide", function()
 	EndHold()
@@ -317,9 +317,6 @@ local function UpdateSquares()
 		square:SetShown(item ~= nil)
 	end
 end
---@debug@
-UpdateSquares = ns.Timed("row squares", UpdateSquares)
---@end-debug@
 
 -- Time left on a lure or Well Fed, as the action button's own sweep. The client gives a lure's time
 -- left but not its length, so the sweep starts when the lure is first seen.

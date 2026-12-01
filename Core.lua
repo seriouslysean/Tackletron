@@ -66,6 +66,10 @@ end
 function ns.EndOfPress(pressed, down)
 	local began = pressedAt[pressed]
 	ns.ForgetPress(pressed)
+	--@debug@
+	ns.toolkit:Trace(ns.module, "pad press", "button", pressed:GetName(), "down", down and true or false,
+		"began", began ~= nil, "held_ms", began and math.floor((GetTime() - began) * 1000))
+	--@end-debug@
 	if down then
 		pressedAt[pressed] = GetTime()
 		ns.BeginRing(pressed)
@@ -480,6 +484,14 @@ local function ApplyBindings()
 		ns.ForgetPress(food)
 	end
 	if not tCompare(applied, wanted) then
+		--@debug@
+		local binds = {}
+		for key, target in pairs(wanted) do
+			table.insert(binds, key .. ">" .. target)
+		end
+		table.sort(binds)
+		ns.toolkit:Trace(ns.module, "pad bind", "to", (table.concat(binds, " ")))
+		--@end-debug@
 		ClearOverrideBindings(owner)
 		applied = wanted
 		for key, target in pairs(wanted) do

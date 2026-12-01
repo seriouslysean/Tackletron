@@ -115,6 +115,9 @@ local function Facts()
 		"pole", ns.PoleEquipped(), "combat", InCombatLockdown(), toolkit:Place(ns.module)
 end
 
+-- question pad press: does a pad button's override binding deliver its release, and how long are taps and holds?
+-- question pad bind: is a key rebound while it is held, or left to the game when it should be ours?
+-- question bobber reach: is the bobber the soft target on every cast with the controller's reach on mouse and keyboard?
 -- question pad: can GetBindingKey skip Tackletron's own overrides, so Interact's keys are read without clearing them?
 local GAMEPAD_CONTEXT = 9
 local function PadState()
@@ -145,7 +148,7 @@ local handlers = {
 	end,
 	UNIT_SPELLCAST_CHANNEL_STOP = function(unit)
 		if unit == "player" then
-			toolkit:Trace(ns.module, "line in", Facts())
+			toolkit:Trace(ns.module, "line in", "casts", ns.casts.total, "casts_far", ns.casts.outOfRange, Facts())
 		end
 	end,
 	LOOT_OPENED = function()
@@ -156,6 +159,12 @@ local handlers = {
 	end,
 	UI_INFO_MESSAGE = function(id, message)
 		toolkit:Trace(ns.module, "ui info", "id", id, "message", message, Facts())
+	end,
+	PLAYER_SOFT_INTERACT_CHANGED = function()
+		if ns.IsHooking() then
+			toolkit:Trace(ns.module, "bobber reach", "targeted", ns.BobberTargeted(), "range", GetCVar("SoftTargetInteractRange"),
+				"arc", GetCVar("SoftTargetInteractArc"), "casts", ns.casts.total, "casts_far", ns.casts.outOfRange)
+		end
 	end,
 	PLAYER_REGEN_DISABLED = function()
 		toolkit:Trace(ns.module, "combat start", Facts())

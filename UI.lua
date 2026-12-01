@@ -113,6 +113,9 @@ SetTooltip(button, function(self)
 			GameTooltip_AddErrorLine(GameTooltip, ZONE_REFUSED:format(seen.maxRefused))
 		end
 	end
+	if not ns.toolkit.IsGamepadUI() then
+		GameTooltip_AddInstructionLine(GameTooltip, BANK_TAB_TOOLTIP_CLICK_INSTRUCTION)
+	end
 	GameTooltip:Show()
 end)
 button:SetScript("OnLeave", GameTooltip_Hide)

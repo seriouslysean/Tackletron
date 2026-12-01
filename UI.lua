@@ -1,12 +1,10 @@
 -- GPL-3.0 with additional terms under section 7: README.md, "License".
 
--- While a pole is equipped, the key's button shows above the player's cast bar, with Fishing's
--- icon and its key, as action buttons show theirs. It sits where the cast bar appears; the leave arrow
--- beside it puts the weapons back. Secure frames, so showing and hiding waits for combat to end.
+-- While a pole is equipped, the key's button shows above the player's cast bar; the leave arrow beside
+-- it puts the weapons back. Secure frames, so showing and hiding waits for combat to end.
 local addonName, ns = ...
 local L = ns.L
 
--- Gap between the cast bar and the button.
 local CAST_BAR_GAP = 12
 
 local holder, button = ns.holder, ns.button
@@ -16,7 +14,7 @@ button:SetAllPoints(holder)
 
 -- The hidden cast bar has no position, so the row sits where it appears: saved per character, on the
 -- bar's container until the first cast. In controller mode that is mid-screen, so the row sits above
--- the gamepad bars' page markers instead (Blizzard_GamepadActionBars ActionBarTemplates.xml).
+-- the gamepad bars' page markers instead.
 local function Place()
 	local spot = ns.charDB and ns.charDB.castBarSpot
 	local bar = PlayerCastingBarFrame
@@ -54,8 +52,7 @@ PlayerCastingBarFrame:HookScript("OnShow", function(bar)
 end)
 
 -- After the player moves the cast bar in Edit Mode, the row follows it at once instead of after the
--- next cast: the saved spot is dropped and the row anchors to the bar (Blizzard_EditMode
--- EditModeManager.lua fires EventRegistry "EditMode.Exit").
+-- next cast.
 EventRegistry:RegisterCallback("EditMode.Exit", function()
 	if ns.charDB and not InCombatLockdown() then
 		ns.charDB.castBarSpot = nil
@@ -63,9 +60,8 @@ EventRegistry:RegisterCallback("EditMode.Exit", function()
 	end
 end, holder)
 
--- Clicking a CheckButton checks it; this button never stays checked.
--- After each press the macro is emptied, so a press in combat, where PreClick can't pick the step,
--- does nothing instead of repeating a stale equip or lure.
+-- Clicking a CheckButton checks it. The macro is emptied after each press, so a press in combat, where
+-- PreClick can't pick the step, does nothing instead of repeating a stale equip or lure.
 button:SetScript("PostClick", function(self)
 	self:SetChecked(false)
 	if not InCombatLockdown() then
@@ -73,9 +69,6 @@ button:SetScript("PostClick", function(self)
 	end
 end)
 
--- The button shows only while a pole is equipped, so it is always Fishing's.
--- Under Fishing's own tooltip: the player's effective skill and what Tackletron has seen in this zone
--- (Zones.lua). Facts only; no zone level is guessed.
 local ZONE_SKILL = L["Your Fishing skill is %d."]
 local ZONE_EXPECTED = L["This zone needs Fishing %d to cast and %d to keep every fish. Not yet tested here."]
 local ZONE_LEARNED = L["This zone needs Fishing %d to cast and %d to keep every fish."]
@@ -111,8 +104,8 @@ button:SetScript("OnEnter", function(self)
 end)
 button:SetScript("OnLeave", GameTooltip_Hide)
 
--- Blizzard's leave-vehicle arrow, secure so its click can equip: its texture's inset and the size and
--- gap it is drawn at.
+-- Blizzard's leave-vehicle arrow, secure so its click can equip. The textures and their inset are
+-- copied from VehicleLeaveButton.xml.
 local TEX = { 0.140625, 0.859375, 0.140625, 0.859375 }
 local ARROW_SIZE, ARROW_GAP = 32, 6
 local close = CreateFrame("Button", addonName .. "PutBackButton", holder, "SecureActionButtonTemplate")
@@ -124,7 +117,6 @@ close:GetNormalTexture():SetTexCoord(unpack(TEX))
 close:SetPushedTexture("Interface\\Vehicles\\UI-Vehicles-Button-Exit-Down")
 close:GetPushedTexture():SetTexCoord(unpack(TEX))
 close:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
--- A title only, as the leave button's own tooltip (VehicleLeaveButton.lua, LEAVE_VEHICLE).
 close:SetScript("OnEnter", function(self)
 	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 	GameTooltip_SetTitle(GameTooltip, ns.WeaponsMacro() and L["Put Weapons Back"] or CLOSE)
@@ -132,8 +124,7 @@ close:SetScript("OnEnter", function(self)
 end)
 close:SetScript("OnLeave", GameTooltip_Hide)
 -- Act on release, like Blizzard's buttons. Without useOnKeyDown false, SecureActionButton follows
--- Cast on Key Down (on by default) and waits for a down click this button never gets (SecureTemplates.lua
--- SecureActionButton_OnClick).
+-- Cast on Key Down (on by default) and waits for a down click this button never gets.
 close:RegisterForClicks("AnyUp")
 close:SetAttribute("useOnKeyDown", false)
 close:SetAttribute("type", "macro")
@@ -163,9 +154,10 @@ close:SetScript("PostClick", function()
 	end
 end)
 
--- A pad can't reach the arrow, so holding Back does its work; Blizzard acts on the press itself, so a tap stays theirs and
--- a hold has brought the line in. Read each frame, as ClassActionFlyout.lua does, since taking the button's events would
--- block that press. Out of combat only, as the swap is no secure click. The time is Blizzard's own (PVPHelper.lua).
+-- A pad can't reach the arrow, so holding Back does its work; Blizzard acts on the press itself, so a
+-- tap stays theirs and a hold has brought the line in. Read each frame, since taking the button's
+-- events would block that press. Out of combat only, as the swap is no secure click. The time is
+-- PVPHelper.lua's.
 local HOLD_TIME = 0.5
 local hold = CreateFrame("Frame", nil, close, "InputIconTextureFrameTemplate")
 hold:SetPoint("CENTER", close, "BOTTOM")
@@ -173,8 +165,8 @@ hold:SetIsHoldAction(true)
 hold:Hide()
 ns.holdIcon = hold
 local holdKey, heldFor
--- A press that closes a menu is the menu's, and the menu is already gone when this reads it, so a press counts only
--- when no menu was open the frame before.
+-- A press that closes a menu is the menu's, and the menu is already gone when this reads it, so a press
+-- counts only when no menu was open the frame before.
 local wasDown, wasMenu = true, true
 
 local function EndHold()
@@ -223,11 +215,11 @@ local function UpdateHold()
 	hold:SetShown(key ~= nil)
 end
 
--- Dimmed as an action button shows what can't be used (ActionButton.lua, 0.4).
+-- ActionButton.lua's shade for what can't be used.
 local UNUSABLE_SHADE = 0.4
 
--- Squares for the best lure and Fishing food in the bags, with their counts. A click uses the item;
--- the key never eats, since eating means sitting.
+-- Squares for the best lure and Fishing food in the bags. The key never eats, since eating means
+-- sitting.
 local SQUARE_SCALE = 0.7
 local SQUARE_GAP = 8
 
@@ -334,8 +326,7 @@ UpdateSquares = ns.Timed("row squares", UpdateSquares)
 local lureStart, lureLength, lureEnd
 
 local function UpdateActive()
-	-- The current call; GetWeaponEnchantInfo is a deprecated shim over it (Blizzard_Deprecated
-	-- Deprecated_12_1_0.lua).
+	-- GetWeaponEnchantInfo is a deprecated shim over this call.
 	local lure = C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND)
 	local msLeft = lure and lure.remainingTimeMs
 	if lure and ns.PoleEquipped() and msLeft then
@@ -360,7 +351,6 @@ end
 
 local inCombat, combatSaid, autoSwapped = false, false, false
 
--- Said once per fight with the pole on; a pad shows no tips, so no module uses them (toolkit standards).
 local function UpdateCombatLine()
 	local poleInFight = inCombat and not ns.dismissed and ns.PoleEquipped() and ns.WeaponsMacro() ~= nil
 	if poleInFight and not combatSaid then
@@ -371,8 +361,8 @@ local function UpdateCombatLine()
 	end
 end
 
--- The fishing key as the button shows it: on a pad, the button's own picture for the connected controller,
--- from the icon sets Blizzard's gamepad prompts use (InputIconTexture.lua); else the key's short name.
+-- On a pad, the button's own picture for the connected controller, from the icon sets Blizzard's
+-- gamepad prompts use (InputIconTexture.lua).
 local PAD_ICON_SIZE = 14
 local function KeyText(key)
 	if not key then
@@ -392,7 +382,7 @@ function ns.RefreshButton()
 		end
 		return
 	end
-	-- Always Fishing's icon; the cast bar shows the line is out.
+	-- Fishing's icon even while the key hooks; the cast bar shows the line is out.
 	button.icon:SetTexture(C_Spell.GetSpellTexture(ns.FISHING_SPELL_ID))
 	-- Dimmed when the player's skill is below this zone's fishing level, or no higher than a skill the
 	-- game refused here.
@@ -413,7 +403,7 @@ function ns.RefreshButton()
 		return
 	end
 	-- Kept filled in, so the leave arrow still works once combat has started, when PreClick can no
-	-- longer set it. Weapons swapping in combat on classic-era rules is unverified on Forever.
+	-- longer set it.
 	ns.closeButton:SetAttribute("macrotext", ns.WeaponsMacro() or "")
 	if not ns.PoleEquipped() then
 		ns.dismissed = nil
@@ -430,9 +420,8 @@ function ns.RefreshButton()
 	holder:SetShown(show)
 end
 
--- Core.lua refreshes after equipment changes and key changes, once the fishing key is known.
--- A lure applied or worn off shows as the pole changing. Login sends a burst of these in one frame, so
--- they share one refresh.
+-- Core.lua refreshes after equipment and key changes, once the fishing key is known. Login sends a
+-- burst of the events below in one frame, so they share one refresh.
 local Refresh = ns.toolkit:Coalesce(ns.module, function() ns.RefreshButton() end, nil, "row refresh")
 
 local Entered = ns.toolkit:Coalesce(ns.module, function()

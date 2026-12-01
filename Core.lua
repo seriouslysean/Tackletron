@@ -95,11 +95,14 @@ button:SetScript("PreClick", function(self, mouseButton, down)
 	end
 	local macro, step, item
 	if press == "hold" and ns.PoleEquipped() then
-		macro, step, item = not ns.IsHooking() and ns.SquareMacro(ns.lureSquare) or nil, "hold", ns.lureSquare.item
+		macro = not ns.IsHooking() and ns.SquareMacro(ns.lureSquare) or nil
+		step, item = macro and "hold", ns.lureSquare.item
 	elseif press or not pad then
 		macro, step, item = ns.NextStep()
 	end
-	ns.toolkit:Trace(ns.module, "press", "step", step, "item", item)
+	if step then
+		ns.toolkit:Trace(ns.module, "press", "step", step, "item", item)
+	end
 	self:SetAttribute("macrotext", macro or "")
 end)
 

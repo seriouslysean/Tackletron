@@ -69,10 +69,12 @@ What WoW Forever 1.60.1 does, as seen in the client or read in Blizzard's UI sou
 ## Controller holds
 
 - Blizzard's Interact button (gamepad bar slot 5) acts on release for a tap, and at 0.5 s for a hold (`Blizzard_GamepadActionBars/MainActionBarFrame.lua`, `SetupNonBindableInteractFunction`; `Blizzard_GamepadSharedUtility/InputHandlers/InputButtonUtility.lua`, `CreateHoldClickHandler`).
-- Its Inspect button (slot 6) acts on release and opens the target's menu; with no target it does nothing (`SetupNonBindableInspect`). With a targeting modifier it shows the next raid marker.
-- `GamepadMode.IsTargetingModifierDown()` is false while both shoulders are held, when `IsHUDBindingModifierDown()` is true (`Blizzard_Gamepad/Utility/Bindings/HoldBindings.lua`, `SetTargetModifier`). Both only read, and their changes are announced through its registration calls.
+- Its Inspect button (slot 6) acts on release and opens the target's menu; with no target it does nothing (`SetupNonBindableInspect`). While a targeting modifier is held, its icon becomes the next raid marker.
+- `GamepadMode.IsTargetingModifierDown()` is false while both shoulders are held, when `IsHUDBindingModifierDown()` is true (`Blizzard_Gamepad/Utility/Bindings/HoldBindings.lua`, `SetTargetModifier`). Asking either changes nothing, and Blizzard's registration calls in the same file announce the changes.
+- On the default borrowed button the hook is Blizzard's own Interact: a tap hooks on release, a hold at 0.5 s. The player's own key is bound to `INTERACTTARGET` while the bobber is targeted, and hooks on the press.
+- The fishing button always shows its pad button's picture, as Blizzard's class action button shows its prompt whenever it shows (`Blizzard_GamepadActionBars/ClassActionFlyout.lua`, `OnShow`).
 - A secure button with `useOnKeyDown` false acts on the release, pad press included (`SecureTemplates.lua`, `SecureActionButton_OnClick`).
-- Not yet seen in game: that an override click binding on a pad button delivers the release as well as the press, and where a release goes when the binding changes between the two. A release with no press of its own is ignored.
+- Not yet seen in game: that an override click binding on a pad button delivers the release as well as the press, and where a release goes when the binding changes between the two. Out of combat a release with no press of its own does nothing. In a fight the swap's macro is already on the button, so on a pad such a release swaps the weapons. A held pad key is not rebound while it stays Tackletron's, and one held from the game's own press is taken only once it is let go.
 
 ## Departs from Blizzard
 
@@ -86,3 +88,4 @@ Read in source unless a measurement is named. Approval names the dated toolkit d
 | A hold is timed from button events (`InputButtonUtility.lua`; `PVPHelper.lua`) | The B hold reads `IsKeyDown` each frame, as `ClassActionFlyout.lua` does, since taking the button's events would block Blizzard's own press; the 0.5 s is Blizzard's | Not measured; the reason is read in source | Approved 2026-12-01 | A hold can be watched without taking the press |
 | Interact's default reach on mouse and keyboard is `SoftTargetInteractRange` 10 and `SoftTargetInteractArc` 0; 20 and 1 are the controller's (`Blizzard_Gamepad/Core.lua`) | 20 and 1 on mouse and keyboard while the line is out; they stay until the fight ends if one starts with the line out | Not measured | Approved 2026-12-01 | Blizzard's mouse and keyboard reach covers a cast |
 | A hold acts at the half second (`InputButtonUtility.lua`, `CreateHoldClickHandler`) | The lure and food holds act when let go after the half second, because an addon can use an item only from the player's press or release | Not measured; the reason is read in source | Not yet approved | An addon can use an item when a hold completes |
+| An action button shows its tooltip when the cursor is on it (`ActionButton.lua`, `OnEnter`) | On a pad the lure and food squares show no tooltip: a hold uses them with no cursor on them, and its picture says what to press | Not measured | Not yet approved | A pad route to the squares' tooltips is decided |

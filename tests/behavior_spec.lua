@@ -1523,3 +1523,15 @@ do
 		pad == "gamepad-actionbar-circleslot-border-normal" and mouse == "own NormalTexture"
 			and ns.button.NormalTexture.atlas == pad and empty and gone and ns.foodSquare.shown)
 end
+
+do
+	-- A direction stayed taken after its item ran out under a held Y, and one picked up was not offered.
+	HoldY()
+	state.bags[0][3] = nil
+	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
+	local gone = KeyAction("PADDRIGHT")
+	state.bags[0][3] = 4593
+	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
+	local lure, food = Picks()
+	check("controller mode, Y held: the last food gone gives right back, and food picked up takes it", gone == nil and lure and food)
+end

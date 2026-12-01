@@ -551,7 +551,12 @@ function ns.RefreshButton()
 			"swapped", autoSwapped, "point", point, "anchor", anchor and anchor:GetDebugName())
 	end
 	holder:SetShown(show)
-	ns.UpdatePrompts()
+	-- A direction is offered for what its square holds now.
+	if ns.choosing then
+		ns.ApplyBindings()
+	else
+		ns.UpdatePrompts()
+	end
 end
 
 -- Core.lua refreshes after equipment and key changes, once the fishing key is known. Login sends a

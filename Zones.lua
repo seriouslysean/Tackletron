@@ -242,7 +242,9 @@ local told = {}
 local RANK = { impossible = 1, possible = 2, easy = 3 }
 local function Announce()
 	local zone, skill = C_Map.GetBestMapForUnit("player"), ns.EffectiveSkill()
-	if not (zone and skill and ns.PoleEquipped()) or told[zone] then
+	local rank = RankSpell()
+	-- A character can wear a pole before learning Fishing, and then has no rank.
+	if not (zone and skill and rank and ns.PoleEquipped()) or told[zone] then
 		return
 	end
 	-- Just after login the player's map can still be the continent; wait for the zone's own map, which
@@ -261,7 +263,6 @@ local function Announce()
 	end
 	local better = lure and ns.FishingState(skill + bonus)
 	local helps = better and state and RANK[better] > RANK[state]
-	local rank = RankSpell()
 	ns.toolkit:Trace(ns.module, "zone alert", "skill", skill, "state", state, "rank", rank,
 		"lure", helps and lure or nil, ns.toolkit:Place(ns.module))
 	if state == "easy" or not ns.charDB.chatAlerts then

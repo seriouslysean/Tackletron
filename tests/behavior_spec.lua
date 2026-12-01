@@ -208,11 +208,11 @@ strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
 Spell = { CreateFromSpellID = function(_, id)
 	return {
 		GetSpellSubtext = function() return not state.spellLoading and C_Spell.GetSpellSubtext(id) or "" end,
-		ContinueOnSpellLoad = function(_, fn) if state.spellLoading then state.spellLoad = fn else fn() end end,
+		ContinueOnSpellLoad = function(_, fn) assert(id, "Usage: NonEmptySpell:ContinueOnLoad(callbackFunction)") if state.spellLoading then state.spellLoad = fn else fn() end end,
 	}
 end }
 -- An Expert angler: the first three Fishing rank spells are known.
-C_SpellBook = { IsSpellKnown = function(id, bank) return bank == 0 and (id == 7620 or id == 7731 or id == 7732) end }
+C_SpellBook = { IsSpellKnown = function(id, bank) return bank == 0 and not state.noFishing and (id == 7620 or id == 7731 or id == 7732) end }
 -- The client gives bit as a global and PUC Lua 5.1 has none; Core only needs bor on small flag sets.
 bit = {
 	bor = function(a, b)
@@ -894,6 +894,17 @@ do
 	check("Chat Alerts off: nothing said", Said() == "")
 	check("possible, and the best lure would make it easy: the lure is named with what it does",
 		lureLine:find("Sensors detect aquatic anomaly in Map 1442, Expert angling skill insufficient, some fish will snap the line and escape! Countermeasure available, recommending |cffffffff|Hitem:6529|h[Shiny Bauble]|h|r!", 1, true) ~= nil)
+	state.map = 1429
+end
+
+-- A pole on before Fishing is learned: no rank to name, and asking for its name was a Lua error.
+do
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	state.noFishing, state.rank, state.map = true, 0, 1434
+	state.chat = nil
+	local ok = pcall(EquipPole)
+	check("a pole on without Fishing learned: no error and no line on the zone's fish",
+		ok and not (state.chat or ""):find("Sensors", 1, true))
 	state.map = 1429
 end
 

@@ -122,7 +122,7 @@ CreateFrame = function(kind, name, parent, template)
 	return f
 end
 GameTooltip = inert
-Settings = setmetatable({ OpenToCategory = function() state.optionsOpened = true end }, { __index = inert })
+Settings = setmetatable({ OpenToCategory = function() state.optionsOpened = (state.optionsOpened or 0) + 1 end }, { __index = inert })
 UIParent = setmetatable({ GetEffectiveScale = function() return 1 end }, { __index = inert })
 -- The cast bar: Blizzard's layout places it only while it shows.
 local castBar = { x = 500, top = 100, hooks = {} }
@@ -586,16 +586,6 @@ do
 	check("another addon's temporary music volume survives Tackletron's login", GetCVar("Sound_MusicVolume") == "0.25")
 end
 
--- A right-click on the fishing button.
-do
-	reset(); state.bindings = {}; TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
-	EquipPole(); ns.RefreshButton(); FlushFrame()
-	TackletronButton.scripts.PreClick(TackletronButton, "RightButton", true)
-	TackletronButton.scripts.PreClick(TackletronButton, "RightButton", false)
-	check("right-click: the options open and nothing is cast",
-		state.optionsOpened and TackletronButton.attributes.macrotext == "")
-end
-
 -- A key bound in Keybindings after login is picked up at once.
 do
 	reset(); state.bindings = {}; TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
@@ -1050,11 +1040,11 @@ do
 	state.cvars.ActionButtonUseKeyDown = "1"
 
 	-- A right-click ran on press and release, opening the options twice.
-	local opened = 0
-	ns.toolkit.OpenOptions = function() opened = opened + 1 end
+	TackletronButton:SetAttribute("macrotext", "/cast Fishing")
 	TackletronButton.scripts.PreClick(TackletronButton, "RightButton", true)
 	TackletronButton.scripts.PreClick(TackletronButton, "RightButton", false)
-	check("a right-click on the fishing button opens the options once", opened == 1)
+	check("a right-click on the fishing button opens the options once and casts nothing",
+		state.optionsOpened == 1 and TackletronButton.attributes.macrotext == "")
 
 	-- Weapons sold or banked left the leave arrow dead and the row stuck.
 	state.bags[1] = {}

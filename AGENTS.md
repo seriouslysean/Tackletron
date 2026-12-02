@@ -1,6 +1,6 @@
 # Tackletron
 
-Fishes with one key, from the cast to the catch. A WoW Forever addon.
+Equip your pole, use your best lure and fish without opening your bags. A WoW Forever addon.
 
 - Client: WoW Forever 1.60.1 (build 71139, Interface 16001).
 - Blizzard's UI source: [Gethe/wow-ui-source, `forever`](https://github.com/Gethe/wow-ui-source/tree/forever), read at d9c22e3 (build 71139).

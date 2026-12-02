@@ -4,7 +4,7 @@
 [![Version](https://img.shields.io/github/v/tag/seriouslysean/Tackletron?label=version&sort=semver)](https://github.com/seriouslysean/Tackletron/releases)
 [![GitHub stars](https://img.shields.io/github/stars/seriouslysean/Tackletron?style=social)](https://github.com/seriouslysean/Tackletron)
 
-Fishes with one key, from the cast to the catch.
+Equip your pole, use your best lure and fish without opening your bags.
 
 Part of [Jig Boltgrip's Toolkit](https://github.com/seriouslysean/JigBoltgripToolkit), the main repository: the shared library, the standards and the list of addons. What it does and how to use it: [docs/using.md](docs/using.md).
 

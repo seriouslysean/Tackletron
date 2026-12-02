@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Tackletron
-## Notes: Fishes with one key, from the cast to the catch.
+## Notes: Equip your pole, use your best lure and fish without opening your bags.
 ## Category: Jig Boltgrip's Toolkit
 ## Author: Jig Boltgrip
 ## Version: @project-version@

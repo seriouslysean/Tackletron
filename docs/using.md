@@ -2,7 +2,7 @@
 
 > The name's Jig Boltgrip! I make gadgets to make my life easier. Why, you ask? It's simple. I may be smart, but I'm a warrior at heart. Every second saved is another for smashing!
 
-Fishes with one key, from the cast to the catch.
+Equip your pole, use your best lure and fish without opening your bags.
 
 ## Features
 

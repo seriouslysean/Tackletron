@@ -32,7 +32,7 @@ local function Dress()
 		ns.Dress(ns.closeButton, row.exit)
 	end
 	dressed = pad
-	ns.FillExitIcon(ns.closeButton.icon, pad)
+	ns.FillExitIcon(ns.closeButton.icon)
 	holder:SetSize(button:GetSize())
 	local gap = row.gap or ns.MOUSE_GAP
 	-- The fishing button in the middle, the lure left and the food right as the D-pad has them, then the
@@ -122,10 +122,9 @@ button:SetScript("OnEnter", function(self)
 end)
 button:SetScript("OnLeave", GameTooltip_Hide)
 
--- Secure so its click can equip. It wears the pad's Back icon on both devices.
+-- Secure so its click can equip.
 local close = CreateFrame("CheckButton", addonName .. "PutBackButton", holder,
 	"SmallActionButtonTemplate, SecureActionButtonTemplate")
-close.icon:SetAtlas(ns.EXIT_ICON)
 close:SetScript("OnEnter", function(self)
 	AnchorTooltip(self)
 	local weapon = ns.WeaponsMacro() and ns.WeaponToPutBack()

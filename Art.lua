@@ -140,12 +140,13 @@ function ns.Dress(frame, art, side)
 	end
 end
 
--- The pad's Back slot icon (MainActionBarFrame.lua, SetupNonBindableBack).
-ns.EXIT_ICON = "128-redbutton-exit"
--- The atlas draws its own frame inside a clear margin; drawn past the button's edges, under the button's
--- mask, the margin and that frame fall outside and the red fills the border. Judged by eye in game.
-local EXIT_FILL = { mouse = -4, pad = -6 }
+-- The dismiss button's icon on both devices: Blizzard's leave-vehicle button, cropped as
+-- VehicleLeaveButton.xml crops it.
+local VEHICLE_EXIT = "Interface\\Vehicles\\UI-Vehicles-Button-Exit-Up"
+local VEHICLE_EXIT_CROP = { 0.140625, 0.859375, 0.140625, 0.859375 }
 
-function ns.FillExitIcon(icon, pad)
-	Inset(icon, pad and EXIT_FILL.pad or EXIT_FILL.mouse)
+function ns.FillExitIcon(icon)
+	icon:SetTexture(VEHICLE_EXIT)
+	icon:SetTexCoord(unpack(VEHICLE_EXIT_CROP))
+	Inset(icon, 0)
 end

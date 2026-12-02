@@ -19,7 +19,7 @@ Fishes with one key, from the cast to the catch.
 
 You'll find these under AddOns, in Jig Boltgrip's Toolkit.
 
-**Key** lets you pick the key that fishes. Without one, F fishes while your pole is on.
+**Fish with Tackletron** lets you bind your own key. Without one, F fishes while your pole is on, or your Interact button on a controller.
 
 ## Bugs, Suggestions?
 

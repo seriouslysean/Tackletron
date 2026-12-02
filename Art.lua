@@ -142,3 +142,10 @@ end
 
 -- The pad's Back slot icon (MainActionBarFrame.lua, SetupNonBindableBack).
 ns.EXIT_ICON = "128-redbutton-exit"
+-- The atlas draws its own frame inside a clear margin; drawn past the button's edges, under the button's
+-- mask, the margin and that frame fall outside and the red fills the border. Judged by eye in game.
+local EXIT_FILL = { mouse = -4, pad = -6 }
+
+function ns.FillExitIcon(icon, pad)
+	Inset(icon, pad and EXIT_FILL.pad or EXIT_FILL.mouse)
+end

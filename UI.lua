@@ -1,6 +1,6 @@
 -- GPL-3.0 with additional terms under section 7: README.md, "License".
 
--- While a pole is equipped, the key's button shows above the player's cast bar; the weapon square beside
+-- While a pole is equipped, the key's button shows above the player's cast bar; the dismiss square beside
 -- it puts the weapons back. Secure frames, so showing and hiding waits for combat to end.
 local addonName, ns = ...
 local L = ns.L
@@ -32,6 +32,7 @@ local function Dress()
 		ns.Dress(ns.closeButton, row.exit)
 	end
 	dressed = pad
+	ns.FillExitIcon(ns.closeButton.icon, pad)
 	holder:SetSize(button:GetSize())
 	local gap = row.gap or ns.MOUSE_GAP
 	-- The fishing button in the middle, the lure left and the food right as the D-pad has them, then the
@@ -121,10 +122,10 @@ button:SetScript("OnEnter", function(self)
 end)
 button:SetScript("OnLeave", GameTooltip_Hide)
 
--- Secure so its click can equip. It shows the weapon it puts back, as an action button shows an item a click
--- equips (ActionButton.lua).
+-- Secure so its click can equip. It wears the pad's Back icon on both devices.
 local close = CreateFrame("CheckButton", addonName .. "PutBackButton", holder,
 	"SmallActionButtonTemplate, SecureActionButtonTemplate")
+close.icon:SetAtlas(ns.EXIT_ICON)
 close:SetScript("OnEnter", function(self)
 	AnchorTooltip(self)
 	local weapon = ns.WeaponsMacro() and ns.WeaponToPutBack()
@@ -266,6 +267,8 @@ local function ItemSquare(name)
 	square:SetAttribute("type", "macro")
 	-- As Blizzard sweeps a buff (TargetFrameAuraButton.xml); the plain sweep means not ready.
 	square.cooldown:SetReverse(true)
+	-- The small outlined font Blizzard gives a small icon's countdown (CompactArenaFrame.lua).
+	square.cooldown:SetCountdownFont("GameFontHighlightSmallOutline")
 	--@debug@
 	square:SetScript("PreClick", function(self)
 		if ns.choosing then
@@ -415,26 +418,6 @@ local function UpdateSquares()
 		end
 		square:SetShown(item ~= nil or ns.toolkit.IsGamepadUI())
 	end
-	-- A pad shows Back's own exit icon, since a hold of Back does the work; with no weapons the square
-	-- only hides the row, so it wears the same.
-	local weapon = not ns.toolkit.IsGamepadUI() and ns.WeaponsMacro() and ns.WeaponToPutBack()
-	--@debug@
-	-- The icons command's pick, until it comes back round to the weapon.
-	local preview = ns.iconPreview
-	if preview then
-		if preview.atlas then
-			ns.closeButton.icon:SetAtlas(preview.atlas)
-		else
-			ns.closeButton.icon:SetTexture(preview.texture)
-		end
-		return
-	end
-	--@end-debug@
-	if weapon then
-		ns.closeButton.icon:SetTexture(C_Item.GetItemIconByID(weapon))
-	else
-		ns.closeButton.icon:SetAtlas(ns.EXIT_ICON)
-	end
 end
 
 -- Time left on a lure or Well Fed, as a buff's sweep. The client gives a lure's time
@@ -529,7 +512,7 @@ function ns.RefreshButton()
 		ns.UpdatePrompts()
 		return
 	end
-	-- Kept filled in, so the weapon square still works once combat has started, when PreClick can no
+	-- Kept filled in, so the dismiss square still works once combat has started, when PreClick can no
 	-- longer set it.
 	ns.closeButton:SetAttribute("macrotext", ns.WeaponsMacro() or "")
 	if not ns.PoleEquipped() then
@@ -578,7 +561,7 @@ local handlers = {
 			UpdateNumbers()
 		end
 	end,
-	-- Mounting up ends the fishing, and a pad has no press for the weapon square.
+	-- Mounting up ends the fishing, and a pad has no press for the dismiss square.
 	PLAYER_MOUNT_DISPLAY_CHANGED = function()
 		if IsMounted() and not InCombatLockdown() then
 			ns.EquipWeapons("mount")

@@ -15,7 +15,7 @@ read_globals = {
 	"EventRegistry", "EventUtil", "FISHING", "GamepadMainActionBarFrame", "GamepadMode",
 	"GamepadSharedUtility", "GameTooltip", "GameTooltip_AddBlankLineToTooltip",
 	"GameTooltip_AddHighlightLine",
-	"GameTooltip_AddInstructionLine", "GameTooltip_Hide",
+	"GameTooltip_AddInstructionLine", "GameTooltip_AddNormalLine", "GameTooltip_Hide",
 	"GameTooltip_SetDefaultAnchor", "GameTooltip_SetTitle", "GetBindingKey", "GetBindingText", "GetBuildInfo", "GetCVar", "GetCVarBool",
 	"GetCVarDefault", "GetGameMessageInfo", "GetInventoryItemID", "GetSubZoneText", "GetTime", "hooksecurefunc", "InCombatLockdown", "InputIconTextureSetUtility", "IsBindingForGamePad",
 	"INVSLOT_MAINHAND", "INVSLOT_OFFHAND", "IsFishingLoot", "IsKeyDown", "IsMounted",

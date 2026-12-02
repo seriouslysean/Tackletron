@@ -137,7 +137,7 @@ function ns.NextStep()
 	return ns.CastMacro(), "cast", ns.FISHING_SPELL_ID
 end
 
--- Remember the weapons in hand whenever no pole is, so the leave arrow can put them back however the
+-- Remember the weapons in hand whenever no pole is, so the weapon square can put them back however the
 -- pole went on.
 local function RememberWeapons()
 	if not ns.PoleEquipped() then
@@ -169,7 +169,7 @@ local equipmentHandlers = {
 }
 ns.toolkit:EventFrame(ns.module, equipmentHandlers)
 
--- With the pole on, the main hand's weapon must be in the bags, or the leave arrow and the fight's key
+-- With the pole on, the main hand's weapon must be in the bags, or the weapon square and the fight's key
 -- would do nothing (sold, banked or destroyed).
 local function Weapons()
 	local weapons = ns.charDB.weapons
@@ -200,6 +200,12 @@ end
 -- Runs before combat lockdown starts; with the line out the fishing key swaps instead.
 function ns.AutoSwapWeapons()
 	return ns.charDB.swapInCombat and ns.charDB.autoSwapInCombat and ns.EquipWeapons("combat") or false
+end
+
+-- The main hand's weapon the square puts back, or nil.
+function ns.WeaponToPutBack()
+	local weapons = Weapons()
+	return weapons and weapons.main
 end
 
 -- Main hand first, so a two-handed pole comes off before the off hand goes on. With the line out, the

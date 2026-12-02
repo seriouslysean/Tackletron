@@ -44,7 +44,7 @@ local MASK_INSET, SHADOW_INSET = 3, -4
 local SWEEP_INSET, COUNT_X, COUNT_Y = 3, -5, 5
 
 -- A controller's row: the art of each button, and the room between them. All round is CIRCLE for all three.
-ns.PAD_ROW = { fishing = CIRCLE, lure = SQUARE, food = SQUARE, exit = CIRCLE.size, gap = 8 }
+ns.PAD_ROW = { fishing = CIRCLE, lure = SQUARE, food = SQUARE, exit = CIRCLE, gap = 8 }
 ns.MOUSE_GAP = 6
 
 local function Inset(region, inset)
@@ -140,40 +140,5 @@ function ns.Dress(frame, art, side)
 	end
 end
 
--- The leave button: Blizzard's leave-vehicle arrow on mouse and keyboard (VehicleLeaveButton.xml), and on a
--- controller the Back slot with its icon over black (MainActionBarFrame.lua, SetupNonBindableBack).
-local ARROW = { 0.140625, 0.859375, 0.140625, 0.859375 }
-local EXIT_ICON, EXIT_ICON_INSET = "128-redbutton-exit", -6
-
-local exitArt
-
-function ns.DressExit(frame, pad)
-	if not exitArt then
-		local backdrop = frame:CreateTexture(nil, "BACKGROUND", nil, 0)
-		backdrop:SetColorTexture(0, 0, 0, 1)
-		backdrop:SetAllPoints()
-		local icon = frame:CreateTexture(nil, "BACKGROUND", nil, 1)
-		icon:SetAtlas(EXIT_ICON)
-		Inset(icon, EXIT_ICON_INSET)
-		backdrop:AddMaskTexture(AddMask(frame, icon, CIRCLE.mask))
-		frame.exitIcon, exitArt = icon, { backdrop, icon, AddShadow(frame, CIRCLE.shadow) }
-	end
-	for _, region in ipairs(exitArt) do
-		region:SetShown(pad)
-	end
-	local normal, pushed = frame:GetNormalTexture(), frame:GetPushedTexture()
-	if pad then
-		normal:SetTexCoord(0, 1, 0, 1)
-		pushed:SetTexCoord(0, 1, 0, 1)
-		normal:SetAtlas(CIRCLE.normal[1])
-		pushed:SetAtlas(CIRCLE.pushed[1])
-		frame:GetHighlightTexture():SetAtlas(CIRCLE.hover[1])
-	else
-		normal:SetTexture("Interface\\Vehicles\\UI-Vehicles-Button-Exit-Up")
-		pushed:SetTexture("Interface\\Vehicles\\UI-Vehicles-Button-Exit-Down")
-		normal:SetTexCoord(unpack(ARROW))
-		pushed:SetTexCoord(unpack(ARROW))
-		frame:GetHighlightTexture():SetTexture("Interface\\Buttons\\ButtonHilight-Square")
-		frame:GetHighlightTexture():SetTexCoord(0, 1, 0, 1)
-	end
-end
+-- The pad's Back slot icon (MainActionBarFrame.lua, SetupNonBindableBack).
+ns.EXIT_ICON = "128-redbutton-exit"

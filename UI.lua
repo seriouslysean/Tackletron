@@ -1,6 +1,6 @@
 -- GPL-3.0 with additional terms under section 7: README.md, "License".
 
--- While a pole is equipped, the key's button shows above the player's cast bar; the leave arrow beside
+-- While a pole is equipped, the key's button shows above the player's cast bar; the weapon square beside
 -- it puts the weapons back. Secure frames, so showing and hiding waits for combat to end.
 local addonName, ns = ...
 local L = ns.L
@@ -18,7 +18,6 @@ button:SetPoint("CENTER", holder)
 
 -- The row's art and sizes follow the device, its places never do. Mouse and keyboard wear the templates' own
 -- art, so nothing is drawn over it until a controller has been used.
-local EXIT_SIZE = 32
 local dressed
 local function Dress()
 	local pad = ns.toolkit.IsGamepadUI() and true or false
@@ -30,17 +29,17 @@ local function Dress()
 		ns.Dress(button, row.fishing)
 		ns.Dress(ns.lureSquare, row.lure, "left")
 		ns.Dress(ns.foodSquare, row.food, "right")
+		ns.Dress(ns.closeButton, row.exit)
 	end
 	dressed = pad
-	ns.DressExit(ns.closeButton, pad)
-	ns.closeButton:SetSize(unpack(row.exit or { EXIT_SIZE, EXIT_SIZE }))
 	holder:SetSize(button:GetSize())
 	local gap = row.gap or ns.MOUSE_GAP
-	-- The fishing button in the middle, the lure left and the food right as the D-pad has them, then the exit
-	-- apart. Frame to frame, since a protected frame can't anchor to a texture; an absent item keeps its place.
+	-- The fishing button in the middle, the lure left and the food right as the D-pad has them, then the
+	-- weapons: beside the food on mouse and keyboard, apart on a pad, where Back sits away from the cross.
+	-- Frame to frame, since a protected frame can't anchor to a texture; an absent item keeps its place.
 	ns.lureSquare:SetPoint("RIGHT", button, "LEFT", -gap, 0)
 	ns.foodSquare:SetPoint("LEFT", button, "RIGHT", gap, 0)
-	ns.closeButton:SetPoint("LEFT", ns.foodSquare, "RIGHT", EXIT_GAP, 0)
+	ns.closeButton:SetPoint("LEFT", ns.foodSquare, "RIGHT", pad and EXIT_GAP or gap, 0)
 end
 
 -- The hidden cast bar has no position, so the row sits where it appears: saved per character, on the
@@ -122,14 +121,18 @@ button:SetScript("OnEnter", function(self)
 end)
 button:SetScript("OnLeave", GameTooltip_Hide)
 
--- Secure so its click can equip.
-local close = CreateFrame("Button", addonName .. "PutBackButton", holder, "SecureActionButtonTemplate")
-close:SetNormalTexture("Interface\\Vehicles\\UI-Vehicles-Button-Exit-Up")
-close:SetPushedTexture("Interface\\Vehicles\\UI-Vehicles-Button-Exit-Down")
-close:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+-- Secure so its click can equip. It shows the weapon it puts back, as an action button shows an item a click
+-- equips (ActionButton.lua).
+local close = CreateFrame("CheckButton", addonName .. "PutBackButton", holder,
+	"SmallActionButtonTemplate, SecureActionButtonTemplate")
 close:SetScript("OnEnter", function(self)
-	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-	GameTooltip_SetTitle(GameTooltip, ns.WeaponsMacro() and L["Put Weapons Back"] or CLOSE)
+	AnchorTooltip(self)
+	local weapon = ns.WeaponsMacro() and ns.WeaponToPutBack()
+	GameTooltip_SetTitle(GameTooltip, weapon and L["Put Weapons Back"] or CLOSE)
+	local name = weapon and C_Item.GetItemNameByID(weapon)
+	if name then
+		GameTooltip_AddNormalLine(GameTooltip, name)
+	end
 	GameTooltip:Show()
 end)
 close:SetScript("OnLeave", GameTooltip_Hide)
@@ -139,7 +142,7 @@ close:RegisterForClicks("AnyUp")
 close:SetAttribute("useOnKeyDown", false)
 close:SetAttribute("type", "macro")
 ns.closeButton = close
--- Insecure code can't hide the row in combat, so the arrow's click hides it through secure code.
+-- Insecure code can't hide the row in combat, so the square's click hides it through secure code.
 SecureHandlerWrapScript(close, "OnClick", ns.secureOwner, [[
 	if PlayerInCombat() then
 		return nil, "hide"
@@ -152,14 +155,15 @@ close:SetScript("PreClick", function(self)
 		self:SetAttribute("macrotext", ns.WeaponsMacro() or "")
 	end
 end)
--- With no weapons remembered (the pole was already on), the arrow just hides the button until the pole
+-- With no weapons remembered (the pole was already on), the square just hides the button until the pole
 -- comes off.
 local function Dismiss()
 	ns.dismissed = true
 	ns.ApplyBindings()
 	ns.RefreshButton()
 end
-close:SetScript("PostClick", function()
+close:SetScript("PostClick", function(self)
+	self:SetChecked(false)
 	if not ns.WeaponsMacro() then
 		Dismiss()
 	end
@@ -186,7 +190,7 @@ local function SetPictureKey(picture, key)
 	end
 end
 
--- A pad can't reach the arrow, so holding Back does its work; Blizzard acts on the press itself, so a
+-- A pad can't reach the square, so holding Back does its work; Blizzard acts on the press itself, so a
 -- tap stays theirs and a hold has brought the line in. Read each frame, since taking the button's
 -- events would block that press. Out of combat only, as the swap is no secure click. The time is
 -- PVPHelper.lua's.
@@ -216,7 +220,7 @@ local function WatchHold(_, elapsed)
 	local blocked = menu or InCombatLockdown() or ns.BarTriggerHeld()
 	hold:SetEnabled(not blocked)
 	local shade = blocked and UNUSABLE_SHADE or 1
-	close.exitIcon:SetVertexColor(shade, shade, shade)
+	close.icon:SetVertexColor(shade, shade, shade)
 	if not down or blocked then
 		EndHold()
 	elseif pressed then
@@ -285,7 +289,7 @@ end
 
 local lureSquare, foodSquare = ItemSquare("LureSquare"), ItemSquare("FoodSquare")
 ns.lureSquare, ns.foodSquare = lureSquare, foodSquare
-for _, frame in ipairs({ button, lureSquare, foodSquare }) do
+for _, frame in ipairs({ button, lureSquare, foodSquare, ns.closeButton }) do
 	ns.ReadStock(frame)
 end
 
@@ -410,6 +414,14 @@ local function UpdateSquares()
 		end
 		square:SetShown(item ~= nil or ns.toolkit.IsGamepadUI())
 	end
+	-- A pad shows Back's own exit icon, since a hold of Back does the work; with no weapons the square
+	-- only hides the row, so it wears the same.
+	local weapon = not ns.toolkit.IsGamepadUI() and ns.WeaponsMacro() and ns.WeaponToPutBack()
+	if weapon then
+		ns.closeButton.icon:SetTexture(C_Item.GetItemIconByID(weapon))
+	else
+		ns.closeButton.icon:SetAtlas(ns.EXIT_ICON)
+	end
 end
 
 -- Time left on a lure or Well Fed, as a buff's sweep. The client gives a lure's time
@@ -504,7 +516,7 @@ function ns.RefreshButton()
 		ns.UpdatePrompts()
 		return
 	end
-	-- Kept filled in, so the leave arrow still works once combat has started, when PreClick can no
+	-- Kept filled in, so the weapon square still works once combat has started, when PreClick can no
 	-- longer set it.
 	ns.closeButton:SetAttribute("macrotext", ns.WeaponsMacro() or "")
 	if not ns.PoleEquipped() then
@@ -553,7 +565,7 @@ local handlers = {
 			UpdateNumbers()
 		end
 	end,
-	-- Mounting up ends the fishing, and a pad has no press for the leave arrow.
+	-- Mounting up ends the fishing, and a pad has no press for the weapon square.
 	PLAYER_MOUNT_DISPLAY_CHANGED = function()
 		if IsMounted() and not InCombatLockdown() then
 			ns.EquipWeapons("mount")

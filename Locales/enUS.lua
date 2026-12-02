@@ -1,6 +1,6 @@
 -- GPL-3.0 with additional terms under section 7: README.md, "License".
 
--- English, the default and fallback (toolkit docs/standards.md, "Translations"). Each key is the English
+-- English, the default and fallback (toolkit docs/rules.md, "Translations"). Each key is the English
 -- text; translations go in their own Locales file. Working-build lines stay English and are not here.
 local addonName = ...
 local L = LibStub("AceLocale-3.0"):NewLocale(addonName, "enUS", true)

@@ -13,7 +13,7 @@
 
 ## Steam Deck
 
-- `scripts/deploy-deck` copies the working build to the Deck (toolkit `docs/standards.md`, "Working build").
+- `scripts/deploy-deck` copies the working build to the Deck (toolkit `docs/rules.md`, "Working build").
 
 ## Commands
 
@@ -30,7 +30,7 @@ In a checkout only, also as buttons in the options page's Working Build section:
 
 ## Working build
 
-- Code between `--@debug@` and `--@end-debug@` runs in a checkout and in every beta and release, which are tester builds (toolkit `docs/standards.md`, "Tester build").
+- Code between `--@debug@` and `--@end-debug@` runs in a checkout and in every beta and release, which are tester builds (toolkit `docs/rules.md`, "Tester build").
 - A tester build's log keeps only the lines the kit and `Troubleshooting.lua` list, and numbers characters.
 - In a checkout, `lib:StartLog` also turns on the game's Lua errors and taint log as temporary values, and a chat line naming any blocked action.
 - The log starts by itself and nothing turns it off; `/boltgrip log` shows it, with every toolkit addon's.

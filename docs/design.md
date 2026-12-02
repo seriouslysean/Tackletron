@@ -64,7 +64,7 @@ Tackletron's own rules and choices, each with the evidence behind it. What the g
   - Where: `MainActionBarFrame.lua`, `UpdateInteractIcons`, through `RemoveSet` when B closed the bags and `AddBindingSet` when a radial opened (Deck `taint.log`, 2026-11-27).
   - Wait for `Gamepad.PreferredGamepadInteractTargetChanged`, which fires after that protected call.
   - Unconfirmed: that the hooks were the cause, until the same steps run clean.
-- Open options only by the toolkit's `OpenOptions`: under the Gamepad UI, where selecting a page is blocked, it says where the page is (toolkit `docs/clean-paths.md`, D14).
+- Open options only by the toolkit's `OpenOptions`: under the Gamepad UI, where selecting a page is blocked, it says where the page is (toolkit `docs/game.md`, D14).
 - Keep `UpdateTooltip` on the row's buttons: with it, `GameTooltip_OnUpdate` runs ours and never `RefreshData`, so added lines stay (source, `GameTooltip.lua`).
 
 ## Addon menu

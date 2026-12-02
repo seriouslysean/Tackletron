@@ -5,7 +5,7 @@
 local addonName, ns = ...
 local L = ns.L
 
-local CAST_BAR_GAP, EXIT_GAP = 12, 24
+local CAST_BAR_GAP = 12
 -- Every prompt is the template's own size, centered this far below its button.
 local PROMPT_SIZE, PROMPT_DROP = 24, 30
 
@@ -35,11 +35,11 @@ local function Dress()
 	holder:SetSize(button:GetSize())
 	local gap = row.gap or ns.MOUSE_GAP
 	-- The fishing button in the middle, the lure left and the food right as the D-pad has them, then the
-	-- weapons: beside the food on mouse and keyboard, apart on a pad, where Back sits away from the cross.
-	-- Frame to frame, since a protected frame can't anchor to a texture; an absent item keeps its place.
+	-- weapons beside the food, the same on both devices. Frame to frame, since a protected frame can't
+	-- anchor to a texture; an absent item keeps its place.
 	ns.lureSquare:SetPoint("RIGHT", button, "LEFT", -gap, 0)
 	ns.foodSquare:SetPoint("LEFT", button, "RIGHT", gap, 0)
-	ns.closeButton:SetPoint("LEFT", ns.foodSquare, "RIGHT", pad and EXIT_GAP or gap, 0)
+	ns.closeButton:SetPoint("LEFT", ns.foodSquare, "RIGHT", gap, 0)
 end
 
 -- The hidden cast bar has no position, so the row sits where it appears: saved per character, on the

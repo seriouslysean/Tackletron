@@ -22,11 +22,11 @@ Each also works as `/boltgrip tackletron <command>`.
 - `/tackletron`: options.
 - `/tackletron help`: every command.
 
-In a checkout only, also as buttons in the options page's Working Build section:
+## Development commands
 
-- `/tackletron status`: key, pole, lure, next press, CVars and cast counter, in a window to copy from. A beta or release writes the same facts in its log's state line.
-- `/tackletron probe` (temporary): what the client reports for each usable consumable in the bags ([design.md](design.md), "Fishing food").
-- `/tackletron taint` (temporary): what changed the action bars' tables, to the log.
+- `/tackletron help` lists them in a checkout, and the options page's Working Build section shows them as buttons. A beta or release has none.
+- A beta or release writes what `/tackletron status` shows in its log's state line.
+- `/boltgrip log` shows each addon's run.
 
 ## Working build
 
@@ -44,10 +44,3 @@ Regenerate `Data/FishingLevels.lua` with `tools/fishing_levels.py`; never edit i
 1. Download the three inputs its docstring names; never commit them. Current ones: cmangos classic-db commit 13e9337, and wago.tools `AreaTable` and `UiMapAssignment`, product `wowf`, build 1.60.1.71037 (unchanged in 71139).
 2. Run `tools/fishing_levels.py <classicdb.sql.gz> <AreaTable.csv> <UiMapAssignment.csv>`.
 3. It refuses to drop or change an entry: check it, then add `--allow-changes`.
-
-## Temporary code
-
-- The cast counter (`ns.casts`, `Core.lua`): casts, and casts whose bobber never became the soft target. Remove once the raised reach is measured.
-- The probe command. Remove once lures and food are recognized without a list.
-- The taint command. Remove with the question entries it answers.
-- The log lines `Troubleshooting.lua` names `-- question <event>:`. Remove each once answered.

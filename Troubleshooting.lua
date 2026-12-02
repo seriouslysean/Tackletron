@@ -225,4 +225,41 @@ local function Taint()
 end
 table.insert(ns.commands, { action = "taint", label = "Action Bar Changes", button = "List", description = "List what changed the action bars",
 	troubleshooting = true, run = Taint })
+
+-- Candidate icons for the weapon square, each from the game itself, and what Blizzard's own bars show for
+-- leaving or dismissing. Each run puts the next one on the square. Remove once the icon is settled.
+local DISMISS_PET_SPELL = 2641 -- Dismiss Pet, the hunter's
+local FISHING_POLE_ITEM = 6256 -- Fishing Pole
+local function IconCandidates()
+	local leave = MainMenuBarVehicleLeaveButton
+	local possess = GetPossessInfo and POSSESS_CANCEL_SLOT and GetPossessInfo(POSSESS_CANCEL_SLOT)
+	return {
+		{ name = "Your weapon (now)" },
+		{ name = "Pet bar Dismiss (PET_DISMISS_TEXTURE)", texture = PET_DISMISS_TEXTURE },
+		{ name = "Hunter's Dismiss Pet spell", texture = C_Spell.GetSpellTexture(DISMISS_PET_SPELL) },
+		{ name = "Fishing Pole item", texture = C_Item.GetItemIconByID(FISHING_POLE_ITEM) },
+		{ name = "Pad Back slot (red exit)", atlas = ns.EXIT_ICON },
+		{ name = "Vehicle leave arrow (MainMenuBarVehicleLeaveButton)",
+			texture = leave and leave:GetNormalTexture() and leave:GetNormalTexture():GetTexture() },
+		possess and { name = "Possess bar cancel (GetPossessInfo)", texture = possess } or nil,
+	}
+end
+
+local iconPick = 1
+local function Icons()
+	local candidates = IconCandidates()
+	iconPick = iconPick % #candidates + 1
+	local pick = candidates[iconPick]
+	ns.iconPreview = (pick.texture or pick.atlas) and pick or nil
+	ns.RefreshButton()
+	local lines = { addonName .. " icons: run again for the next one on the weapon square", "" }
+	for index, candidate in ipairs(candidates) do
+		table.insert(lines, ("%s %d. %s: %s"):format(index == iconPick and ">" or " ", index, candidate.name,
+			tostring(candidate.atlas or candidate.texture or "-")))
+	end
+	toolkit:Trace(ns.module, "icon preview", "pick", iconPick, "texture", pick.atlas or pick.texture)
+	toolkit:ShowText(addonName .. " icons: select all, then copy", table.concat(lines, "\n"))
+end
+table.insert(ns.commands, { action = "icons", label = "Weapon Square Icons", button = "Next",
+	description = "Try the next weapon square icon, list Blizzard's", troubleshooting = true, run = Icons })
 --@end-debug@

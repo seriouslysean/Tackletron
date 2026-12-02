@@ -418,6 +418,18 @@ local function UpdateSquares()
 	-- A pad shows Back's own exit icon, since a hold of Back does the work; with no weapons the square
 	-- only hides the row, so it wears the same.
 	local weapon = not ns.toolkit.IsGamepadUI() and ns.WeaponsMacro() and ns.WeaponToPutBack()
+	--@debug@
+	-- The icons command's pick, until it comes back round to the weapon.
+	local preview = ns.iconPreview
+	if preview then
+		if preview.atlas then
+			ns.closeButton.icon:SetAtlas(preview.atlas)
+		else
+			ns.closeButton.icon:SetTexture(preview.texture)
+		end
+		return
+	end
+	--@end-debug@
 	if weapon then
 		ns.closeButton.icon:SetTexture(C_Item.GetItemIconByID(weapon))
 	else

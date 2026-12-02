@@ -27,6 +27,7 @@ In a checkout only, also as buttons in the options page's Working Build section:
 - `/tackletron status`: key, pole, lure, next press, CVars and cast counter, in a window to copy from. A beta or release writes the same facts in its log's state line.
 - `/tackletron probe` (temporary): what the client reports for each usable consumable in the bags ([design.md](design.md), "Fishing food").
 - `/tackletron taint` (temporary): what changed the action bars' tables, to the log.
+- `/tackletron icons` (temporary): the next candidate icon on the weapon square, and what Blizzard's bars show for leaving.
 
 ## Working build
 
@@ -50,4 +51,5 @@ Regenerate `Data/FishingLevels.lua` with `tools/fishing_levels.py`; never edit i
 - The cast counter (`ns.casts`, `Core.lua`): casts, and casts whose bobber never became the soft target. Remove once the raised reach is measured.
 - The probe command. Remove once lures and food are recognized without a list.
 - The taint command. Remove with the question entries it answers.
+- The icons command. Remove once the weapon square's icon is settled.
 - The log lines `Troubleshooting.lua` names `-- question <event>:`. Remove each once answered.

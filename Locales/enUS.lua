@@ -19,7 +19,6 @@ L["Splash amplifier enabled! Dampening world audio!"] = true
 L["clicks into place"] = true
 L["Angling protocol active! Line extended, sensors monitoring bobber for splash coherence!"] = true
 L["Lowers music, ambience and dialog while your fishing pole is equipped."] = true
-L["Put Weapons Back"] = true
 L["<Right-click to change>"] = true
 L["hums"] = true
 L["Lure feeder armed! A lure for every cast!"] = true

@@ -128,7 +128,8 @@ local close = CreateFrame("CheckButton", addonName .. "PutBackButton", holder,
 close:SetScript("OnEnter", function(self)
 	AnchorTooltip(self)
 	local weapon = ns.WeaponsMacro() and ns.WeaponToPutBack()
-	GameTooltip_SetTitle(GameTooltip, weapon and L["Put Weapons Back"] or CLOSE)
+	-- Blizzard's word for sending a pet away: the row is Tackletron deployed, and this packs it up.
+	GameTooltip_SetTitle(GameTooltip, PET_DISMISS)
 	local name = weapon and C_Item.GetItemNameByID(weapon)
 	if name then
 		GameTooltip_AddNormalLine(GameTooltip, name)

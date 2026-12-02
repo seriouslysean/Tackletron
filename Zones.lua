@@ -102,7 +102,7 @@ local catchHandlers = {
 }
 ns.toolkit:EventFrame(ns.module, catchHandlers)
 
--- The Classic tiers: every zone's base is one of these (docs/design.md, "The estimate on the tooltip").
+-- The Classic tiers: every zone's base is one of these (docs/design.md, "The estimate").
 local TIERS = { -70, -20, 55, 130, 205, 330 }
 local NO_ESCAPE_GAP = 95
 -- Casts land from base - 4, the first skill with any catch chance.

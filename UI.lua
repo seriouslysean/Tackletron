@@ -99,13 +99,6 @@ button:SetScript("PostClick", function(self)
 	end
 end)
 
-local ZONE_SKILL = L["Your Fishing skill is %d."]
-local ZONE_EXPECTED = L["This zone needs Fishing %d to cast and %d to keep every fish. Not yet tested here."]
-local ZONE_LEARNED = L["This zone needs Fishing %d to cast and %d to keep every fish."]
-local ZONE_CAUGHT = L["You caught a fish here at %d."]
-local ZONE_ESCAPED = L["A fish got away from you here at %d."]
-local ZONE_REFUSED = L["Skill not high enough here at %d."]
-
 -- The game's own place for an action button's tooltip (ActionButton.lua, SetTooltip).
 local function AnchorTooltip(frame)
 	if GetCVar("UberTooltips") == "1" then
@@ -122,33 +115,9 @@ local function SetTooltip(frame, show)
 	frame.UpdateTooltip = show
 end
 
-SetTooltip(button, function(self)
+button:SetScript("OnEnter", function(self)
 	AnchorTooltip(self)
 	GameTooltip:SetSpellByID(ns.RankSpell() or ns.FISHING_SPELL_ID)
-	local skill, seen = ns.EffectiveSkill(), ns.ZoneFishing()
-	if skill then
-		GameTooltip_AddBlankLineToTooltip(GameTooltip)
-		GameTooltip_AddHighlightLine(GameTooltip, ZONE_SKILL:format(skill))
-		local estimate = ns.FishingEstimate()
-		if estimate then
-			local color = skill < estimate.minimum and RED_FONT_COLOR or skill < estimate.noEscape and NORMAL_FONT_COLOR
-				or GREEN_FONT_COLOR
-			GameTooltip_AddColoredLine(GameTooltip, (estimate.seen and ZONE_LEARNED or ZONE_EXPECTED):format(estimate.minimum,
-				estimate.noEscape), color)
-		end
-		if seen and seen.minCatch then
-			GameTooltip_AddNormalLine(GameTooltip, ZONE_CAUGHT:format(seen.minCatch))
-		end
-		if seen and seen.maxEscape then
-			GameTooltip_AddNormalLine(GameTooltip, ZONE_ESCAPED:format(seen.maxEscape))
-		end
-		if seen and seen.maxRefused then
-			GameTooltip_AddErrorLine(GameTooltip, ZONE_REFUSED:format(seen.maxRefused))
-		end
-	end
-	if not ns.toolkit.IsGamepadUI() then
-		GameTooltip_AddInstructionLine(GameTooltip, BANK_TAB_TOOLTIP_CLICK_INSTRUCTION)
-	end
 	GameTooltip:Show()
 end)
 button:SetScript("OnLeave", GameTooltip_Hide)
@@ -302,7 +271,7 @@ local function ItemSquare(name)
 	square:SetScript("PostClick", function(self)
 		self:SetChecked(false)
 	end)
-	SetTooltip(square, function(self)
+	square:SetScript("OnEnter", function(self)
 		if self.item then
 			AnchorTooltip(self)
 			GameTooltip:SetItemByID(self.item)

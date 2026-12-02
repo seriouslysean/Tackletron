@@ -65,7 +65,7 @@ Tackletron's own rules and choices, each with the evidence behind it. What the g
   - Wait for `Gamepad.PreferredGamepadInteractTargetChanged`, which fires after that protected call.
   - Unconfirmed: that the hooks were the cause, until the same steps run clean.
 - Open options only by the toolkit's `OpenOptions`: under the Gamepad UI, where selecting a page is blocked, it says where the page is (toolkit `docs/game.md`, D14).
-- Keep `UpdateTooltip` on the row's buttons: with it, `GameTooltip_OnUpdate` runs ours and never `RefreshData`, so added lines stay (source, `GameTooltip.lua`).
+- Keep `UpdateTooltip` on the lure square: with it, `GameTooltip_OnUpdate` runs ours and never `RefreshData`, so added lines stay (source, `GameTooltip.lua`).
 
 ## Addon menu
 
@@ -141,7 +141,7 @@ Tackletron's own rules and choices, each with the evidence behind it. What the g
 - Escapes: Darkshore (1439) at 27, Wetlands (1437) at 28+25 (working log, 2026-11-25).
 - Keep hooks under the zone when the area ID is nil: `GetExploredAreaIDsAtPosition` often gives none at the shore or on a dock.
 
-## The estimate on the tooltip
+## The estimate
 
 - Pick one Classic tier: base -70, -20, 55, 130, 205 or 330; the expected base is built in, `Data/FishingLevels.lua` (toolkit decision 0063).
 - Casts land from base - 4: every refusal of 2026-11-25 is below it and every landed cast at or above, Wetlands at 53 against base 55 among them.

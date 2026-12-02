@@ -6,6 +6,7 @@
 ## Version: @project-version@
 ## X-License: GPL-3.0
 ## X-Website: https://github.com/seriouslysean/Tackletron
+## X-Curse-Project-ID: 1846667
 ## SavedVariables: TackletronDB
 ## SavedVariablesPerCharacter: TackletronCharDB
 ## IconTexture: Interface\AddOns\Tackletron\Art\Icon

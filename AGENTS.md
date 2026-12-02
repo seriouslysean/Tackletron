@@ -4,11 +4,11 @@ Fishes with one key, from the cast to the catch. A WoW Forever addon.
 
 - Client: WoW Forever 1.60.1 (build 71139, Interface 16001).
 - Blizzard's UI source: [Gethe/wow-ui-source, `forever`](https://github.com/Gethe/wow-ui-source/tree/forever), read at d9c22e3 (build 71139).
-- Every toolkit addon's rules are the toolkit's `docs/standards.md` (`seriouslysean/JigBoltgripToolkit`); this file adds only Tackletron's.
+- Every toolkit addon's rules are the toolkit's `docs/rules.md` (`seriouslysean/JigBoltgripToolkit`); this file adds only Tackletron's.
 
 ## Toolkit
 
-A module of Jig Boltgrip's Toolkit. Every module follows the toolkit's shared [standards](https://github.com/seriouslysean/JigBoltgripToolkit/blob/main/docs/standards.md) and meets its [quality bar](https://github.com/seriouslysean/JigBoltgripToolkit/blob/main/docs/quality-bar.md) before a release; this file adds only what is specific to this module. `Libs/JigBoltgripToolkit` is the toolkit's own file: change it in the toolkit repository, never here.
+A module of Jig Boltgrip's Toolkit. Every module follows the toolkit's shared [standards](https://github.com/seriouslysean/JigBoltgripToolkit/blob/main/docs/rules.md) and meets its [quality bar](https://github.com/seriouslysean/JigBoltgripToolkit/blob/main/docs/rules.md#part-4-quality-bar) before a release; this file adds only what is specific to this module. `Libs/JigBoltgripToolkit` is the toolkit's own file: change it in the toolkit repository, never here.
 
 - `scripts/check` runs everything CI runs. Turn on the pre-push hook once per clone with `git config core.hooksPath .githooks`, and never skip it. A clone symlinked into the game's `AddOns` folder also sets `git config core.fileMode false`; a new script gets its execute bit with `git update-index --chmod=+x`.
 - Find Blizzard's form for a job first, from its source; a departure needs a measured reason, the owner's approval and an entry in the module's `docs/design.md`, "Departs from Blizzard".
@@ -60,6 +60,7 @@ A module of Jig Boltgrip's Toolkit. Every module follows the toolkit's shared [s
 - `docs/using.md`: The project page's words
 - `docs/design.md`: Tackletron's rules and choices with their evidence, taint, open checks, departures from Blizzard
 - `docs/data.md`: What is saved, and privacy
+- `docs/voice.md`: The chat lines and when they are said
 - `docs/dev.md`: Setup, checks, commands, working build, fishing levels, temporary code
 - [Toolkit decisions](https://github.com/seriouslysean/JigBoltgripToolkit/blob/main/docs/decisions/README.md): Why, one file per decision; Tackletron's are 0048 to 0064
 

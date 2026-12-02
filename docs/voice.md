@@ -1,0 +1,31 @@
+# Voice
+
+Voiced lines show Tackletron at work. Each opens "Boltgrip's Tackletron", then a noise, then the report.
+
+## Lines
+
+Every line lives in `Voice.lua`.
+
+- "Escape detected! Anti-escape countermeasures activated, lure application imminent!": a fish got away, and the next press puts a lure on.
+- "Sensors detect aquatic anomaly in Wetlands, Journeyman angling skill insufficient, some fish will snap the line and escape!": the pole goes on in water where some fish escape.
+- "Sensors detect crafty fish in Dustwallow Marsh, Journeyman angling skill insufficient!": the pole goes on in water below the player's skill.
+- Add "Countermeasure available, recommending [Nightcrawlers]!" when the best lure in the bags would help.
+- "Sensors online, no readings for Riverglades!": nothing is known of the zone yet.
+- "Hostile contact detected! Pole retraction engaged!": a fight starts, and the next press puts the weapons back.
+- "Hostile contact detected! Fishing pole still deployed!": a fight starts, and the swap is off.
+- "Angling protocol active! Line extended, sensors monitoring bobber for splash coherence!": the first line out ever.
+- "Splash amplifier enabled! Dampening world audio!": the first time the sound is lowered.
+- The lure setting changes: "Lure feeder armed!", "Escape sensors armed!" or "Lure feeder disabled!", each with its plain effect.
+
+## When lines are said
+
+- Say the zone line once per zone each login, with the pole on, and never in easy water.
+- Name the player's Fishing rank, never a number.
+- Show Chat Alerts off silences the zone, escape and fight lines.
+
+## Rules
+
+- Follow the toolkit's shape: the noise, then the report (kit rules, "Voice").
+- Keep facts exact: say what the next press does, never what Tackletron might do.
+- Keep settings labels and tooltips in Blizzard's wording.
+- Take words from the kit's word bank for Tackletron: anti-escape countermeasures, ripples, velocity quotient.

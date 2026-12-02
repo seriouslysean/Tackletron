@@ -266,8 +266,8 @@ local function ItemSquare(name)
 	square:SetAttribute("type", "macro")
 	-- As Blizzard sweeps a buff (TargetFrameAuraButton.xml); the plain sweep means not ready.
 	square.cooldown:SetReverse(true)
-	-- The small outlined font Blizzard gives a small icon's countdown (CompactArenaFrame.lua).
-	square.cooldown:SetCountdownFont("GameFontHighlightSmallOutline")
+	-- The outlined font Blizzard gives an arena debuff's countdown, an icon this size (CompactArenaFrame.lua).
+	square.cooldown:SetCountdownFont("GameFontHighlightOutline")
 	--@debug@
 	square:SetScript("PreClick", function(self)
 		if ns.choosing then

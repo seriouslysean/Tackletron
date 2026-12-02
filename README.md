@@ -1,12 +1,18 @@
 # Tackletron
 
+[![CurseForge](https://img.shields.io/badge/CurseForge-Tackletron-F16436?logo=curseforge&logoColor=white)](https://www.curseforge.com/wow/addons/tackletron)
+[![Version](https://img.shields.io/github/v/tag/seriouslysean/Tackletron?label=version&sort=semver)](https://github.com/seriouslysean/Tackletron/releases)
+[![GitHub stars](https://img.shields.io/github/stars/seriouslysean/Tackletron?style=social)](https://github.com/seriouslysean/Tackletron)
+
 Fishes with one key, from the cast to the catch.
 
 Part of [Jig Boltgrip's Toolkit](https://github.com/seriouslysean/JigBoltgripToolkit), the main repository: the shared library, the standards and the list of addons. What it does and how to use it: [docs/using.md](docs/using.md).
 
 ## Install
 
-No release yet. A copy of this repository in the game's `Interface/AddOns` folder, named `Tackletron`, runs as a working build: it logs and shows Lua errors.
+Get it from [CurseForge](https://www.curseforge.com/wow/addons/tackletron), or download the latest [release](https://github.com/seriouslysean/Tackletron/releases) and put the `Tackletron` folder in the game's `Interface/AddOns` folder.
+
+A copy of this repository in that folder, named `Tackletron`, runs as a working build: it logs and shows Lua errors.
 
 ## License
 

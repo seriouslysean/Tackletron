@@ -2,8 +2,6 @@
 
 > The name's Jig Boltgrip! I make gadgets to make my life easier. Why, you ask? It's simple. I may be smart, but I'm a warrior at heart. Every second saved is another for smashing!
 
-Hate "fishing" for your gear instead of just enjoying yourself? Tackletron keeps your pole, your best lure and your food handy, so you can focus on relaxing.
-
 ## Features
 
 - Casts and hooks with one key

@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Tackletron
-## Notes: Equip your pole, use your best lure and fish without opening your bags.
+## Notes: Hate "fishing" for your gear instead of just enjoying yourself? Tackletron keeps your pole, your best lure and your food handy, so you can focus on relaxing.
 ## Category: Jig Boltgrip's Toolkit
 ## Author: Jig Boltgrip
 ## Version: @project-version@

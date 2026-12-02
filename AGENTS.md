@@ -1,6 +1,6 @@
 # Tackletron
 
-Equip your pole, use your best lure and fish without opening your bags. A WoW Forever addon.
+Hate "fishing" for your gear instead of just enjoying yourself? Tackletron keeps your pole, your best lure and your food handy, so you can focus on relaxing. A WoW Forever addon.
 
 - Client: WoW Forever 1.60.1 (build 71139, Interface 16001).
 - Blizzard's UI source: [Gethe/wow-ui-source, `forever`](https://github.com/Gethe/wow-ui-source/tree/forever), read at d9c22e3 (build 71139).

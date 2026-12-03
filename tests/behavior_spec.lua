@@ -259,6 +259,7 @@ ALWAYS, NEVER, SHOW = "Always", "Never", "Show"
 ERR_FISH_ESCAPED = "Your fish got away!"
 GetGameMessageInfo = function(messageType) if messageType == 418 then return "ERR_FISH_ESCAPED" end end
 NORMAL_FONT_COLOR = { WrapTextInColorCode = function(_, text) return text end }
+GRAY_FONT_COLOR = NORMAL_FONT_COLOR
 InCombatLockdown = function() return state.combat end
 RegisterStateDriver = function(_, name, rule) state.drivers = state.drivers or {} state.drivers[name] = rule end
 SecureHandlerWrapScript = function(frame, _, header, pre, post)
@@ -1647,4 +1648,25 @@ do
 	Fire("INPUT_DEVICE_INTERFACE_TRANSITION")
 	check("the controller's mask goes with its art, and the button's own comes back",
 		round and ns.button.mask.shown == false and ns.button.IconMask.shown == true)
+end
+
+do
+	-- /tackletron taint stopped on the client's "Usage: issecurevariable([table,] \"variable\")" at the
+	-- first .frames table, a set keyed by frames (Deck, 2026-12-03). The release build has no such command.
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	local taint
+	for _, command in ipairs(ns.commands) do
+		if command.action == "taint" then taint = command end
+	end
+	if taint then
+		issecurevariable = function(t, key)
+			if type(t) == "string" then return true end
+			assert(type(key) == "string", 'Usage: issecurevariable([table,] "variable")')
+			return true
+		end
+		ActionBarActionEventsFrame = { frames = { [{}] = true } }
+		local ok = pcall(taint.run)
+		ActionBarActionEventsFrame, issecurevariable = nil, nil
+		check("the taint scan reads past a table keyed by frames", ok)
+	end
 end

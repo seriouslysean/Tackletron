@@ -75,6 +75,7 @@ Every row is read in source and not measured. Approval is a toolkit decision, or
   - Hooks on `AddBindingSet`, `RemoveSet` and `ClearBindings` were followed by "Tackletron has been blocked" on `SetPreferredGamepadInteractTarget`.
   - It came from `MainActionBarFrame.lua`, `UpdateInteractIcons`: through `RemoveSet` when B closed the bags, and through `AddBindingSet` when a radial opened (Deck `taint.log`, 2026-11-27).
   - Wait for `Gamepad.PreferredGamepadInteractTargetChanged` instead. It fires after that protected call.
+  - Since then, B closing the bags and a radial opening leave `taint.log` free of `SetPreferredGamepadInteractTarget` (Deck, 2026-12-03).
 - Open options only through the toolkit's `OpenOptions`. Under the Gamepad UI, where selecting a page is blocked, it says where the page is (toolkit `docs/game.md`, D14).
 - Keep `UpdateTooltip` on the lure square. With it, `GameTooltip_OnUpdate` runs ours and never `RefreshData`, so added lines stay (source, `GameTooltip.lua`).
 
@@ -180,7 +181,6 @@ Each line: what to do in game, and what it settles. Remove a line once it is see
 
 - Let go of Y before the direction: does the release still reach the square, or go to the game?
 - Look at the row with a controller: do the round button, the squares and their art match the pad bars?
-- Close the bags with B and open a radial, with Tackletron on: does `taint.log` stay free of `SetPreferredGamepadInteractTarget`?
 
 ### Fishing
 

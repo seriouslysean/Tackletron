@@ -202,7 +202,11 @@ local function Taint()
 			return
 		end
 		for key in pairs(t) do
-			local secure, owner = issecurevariable(t, key)
+			-- issecurevariable takes only a name; a .frames table is a set keyed by the frames themselves.
+			local secure, owner = true, nil
+			if type(key) == "string" then
+				secure, owner = issecurevariable(t, key)
+			end
 			if not secure then
 				found = found + 1
 				toolkit:Trace(ns.module, "taint", "table", label, "key", tostring(key), "owner", owner)

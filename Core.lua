@@ -131,8 +131,11 @@ SecureHandlerWrapScript(button, "OnClick", owner, [[
 	owner:GetFrameRef("holder"):Hide()
 ]])
 
+-- The line is out; the own keys last applied; the pad bindings last logged.
+local hooking, ownKeys, lastBinds
+
 function ns.IsHooking()
-	return ns.hooking or false
+	return hooking or false
 end
 
 -- Any rank of Fishing, by its name. A spell can be secret where casts are restricted; then it is not
@@ -170,7 +173,7 @@ local function WantedCVars()
 		local interact = tonumber(GetCVar("SoftTargetInteract")) or 0
 		wanted.SoftTargetInteract = bit.bor(interact, Enum.SoftTargetEnableFlags.Kbm)
 	end
-	if ns.hooking then
+	if hooking then
 		wanted.SoftTargetIconGameObject = 1
 		wanted.SoftTargetInteractRange = INTERACT_RANGE
 		wanted.SoftTargetInteractArc = INTERACT_ARC
@@ -418,13 +421,13 @@ local function ApplyBindings()
 	owner:SetAttribute("combatmacro", swap)
 	owner:SetAttribute("combatkeys", swap and table.concat(combat, " ") or nil)
 	button:SetAttribute("combatswap", nil)
-	ns.ownKeys = table.concat(own, " ")
+	ownKeys = table.concat(own, " ")
 	local ownHere = OwnHere()
 	borrowing = #ownHere == 0
 	-- The key shown on the button, kept while overrides hide it.
 	ns.fishingKey = ownHere[1] or borrowed[1] or bound.interact[1]
 	local fishing, wanted = {}, {}
-	if ns.hooking then
+	if hooking then
 		local onBobber = ns.BobberTargeted()
 		-- On a pad, Blizzard's own Interact hooks the bobber itself.
 		for _, keys in ipairs({ own, borrowing and combat or {} }) do
@@ -478,8 +481,8 @@ local function ApplyBindings()
 		end
 		table.sort(binds)
 		local bindsText = table.concat(binds, " ")
-		if bindsText ~= ns.lastBinds then
-			ns.lastBinds = bindsText
+		if bindsText ~= lastBinds then
+			lastBinds = bindsText
 			ns.toolkit:Trace(ns.module, "pad bind", "to", bindsText)
 		end
 		--@end-debug@
@@ -501,7 +504,7 @@ local function ApplyBindings()
 	end
 	-- Whether the key's press fishes: Tackletron's casts, and either Interact hooks the bobber.
 	local elsewhere = IsGamepadUI() and #own == 0 and PadBlocked()
-	ns.fishes = wanted[ns.fishingKey] == BUTTON_NAME or ns.hooking and ns.BobberTargeted() and not elsewhere
+	ns.fishes = wanted[ns.fishingKey] == BUTTON_NAME or hooking and ns.BobberTargeted() and not elsewhere
 	ns.padKeys = bound
 	ns.UpdatePrompts()
 end
@@ -553,21 +556,21 @@ local function StartHook()
 	--@debug@
 	bobberSeen = ns.BobberTargeted()
 	--@end-debug@
-	ns.hooking = true
+	hooking = true
 	Reapply()
 end
 
 local function StopHook()
 	--@debug@
-	if ns.hooking then
+	if hooking then
 		ns.casts.total = ns.casts.total + 1
 		if not bobberSeen then
 			ns.casts.outOfRange = ns.casts.outOfRange + 1
 		end
 	end
 	--@end-debug@
-	local wasHooking = ns.hooking
-	ns.hooking = false
+	local wasHooking = hooking
+	hooking = false
 	Reapply()
 	-- Mounting ends the cast, and the swap waited for the line to come in.
 	if wasHooking and IsMounted() and not InCombatLockdown() then
@@ -585,10 +588,10 @@ end
 
 -- Targets change constantly while moving, so the pad's buttons are reapplied only when an answer changes.
 local function TargetsChanged()
-	if not ns.ownKeys or not ns.PoleEquipped() then
+	if not ownKeys or not ns.PoleEquipped() then
 		return
 	end
-	if ns.hooking then
+	if hooking then
 		if PadModifierHeld() ~= modifierHeld then
 			ApplyBindings()
 		end
@@ -633,7 +636,7 @@ local handlers = {
 	end,
 	UNIT_SPELLCAST_CHANNEL_STOP = SyncChannel,
 	PLAYER_SOFT_INTERACT_CHANGED = function()
-		if not ns.hooking then
+		if not hooking then
 			TargetsChanged()
 			return
 		end
@@ -684,7 +687,7 @@ local handlers = {
 	-- the overrides hide them).
 	UPDATE_BINDINGS = function()
 		local own = table.concat({ GetBindingKey(ns.BINDING) }, " ")
-		if not ns.hooking and own ~= ns.ownKeys then
+		if not hooking and own ~= ownKeys then
 			Reapply()
 		end
 	end,

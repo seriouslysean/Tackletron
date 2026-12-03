@@ -215,7 +215,7 @@ end
 -- How the zone's fish fare against a skill: "impossible" below the cast minimum, "easy" when none get
 -- away, else "possible"; nil while nothing known settles it. With no level to pick, every tier that fits
 -- what was seen must agree.
-function ns.FishingState(skill)
+local function FishingState(skill)
 	local estimate = ns.FishingEstimate()
 	if estimate then
 		return StateAt(skill, estimate.base)
@@ -267,12 +267,12 @@ local function Announce()
 	end
 	told[zone] = true
 	local name = info.name
-	local state = ns.FishingState(skill)
+	local state = FishingState(skill)
 	local lure, bonus
 	if not ns.LureOn() then
 		lure, bonus = ns.FindLure()
 	end
-	local better = lure and ns.FishingState(skill + bonus)
+	local better = lure and FishingState(skill + bonus)
 	local helps = better and state and RANK[better] > RANK[state]
 	ns.toolkit:Trace(ns.module, "zone alert", "skill", skill, "state", state, "rank", rank,
 		"lure", helps and lure or nil, ns.toolkit:Place(ns.module))

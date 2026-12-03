@@ -824,11 +824,11 @@ do
 	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
 	TackletronCharDB.autoSwapInCombat = true
-	ns.hooking = true
+	StartChannel()
 	state.equips = nil
 	Fire("PLAYER_REGEN_DISABLED")
 	check("line out as combat starts: no automatic swap, the key does it", state.equips == nil)
-	ns.hooking = false
+	StopChannel()
 end
 
 -- A pole put back on after the fight's automatic swap: once the fight ends, the row shows.
@@ -919,7 +919,10 @@ do
 	state.equipped[16] = 6256
 	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
 	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
-	check("a refused cast there: impossible at that skill", ns.FishingState(140) == "impossible")
+	state.chat = nil
+	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
+	check("a refused cast there: the alert says impossible at that skill",
+		(state.chat or ""):find("Sensors detect crafty fish in Map 99999", 1, true) ~= nil)
 	state.map = 1429
 end
 

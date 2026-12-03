@@ -476,7 +476,7 @@ do
 	state.chat = nil
 	ns.lureSquare.scripts.PostClick(ns.lureSquare, "RightButton")
 	check("right-click on the lure steps never to always, lights on, and says so in chat: the gear, the name in the shaman color, the action, in the family's teal",
-		ns.charDB.lureMode == ns.LURE_ALWAYS and ns.lureSquare.autoOn == true and state.chat == "|TInterface\\WorldMap\\GEAR_64GREY:0|t Boltgrip's |cff178adeTackletron|r hums. Lure feeder armed! A lure for every cast!" and math.abs(state.chatRed - 0x5B / 255) < 1e-9)
+		ns.charDB.lureMode == ns.LURE_ALWAYS and ns.lureSquare.autoOn == true and state.chat == "|TInterface\\WorldMap\\GEAR_64GREY:0|t Boltgrip's |cff178adeTackletron|r whirs and clicks. Lure feeder armed! A lure for every cast!" and math.abs(state.chatRed - 0x5B / 255) < 1e-9)
 	ns.lureSquare.scripts.PostClick(ns.lureSquare, "RightButton")
 	check("right-click again: when fish get away, corner marks without lights",
 		ns.charDB.lureMode == ns.LURE_NEEDED and ns.lureSquare.autoMarks == true and ns.lureSquare.autoOn == false)
@@ -608,7 +608,7 @@ do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	state.chat = nil
 	EquipPole()
-	local first = state.chat and state.chat:find("Splash amplifier enabled!", 1, true) ~= nil
+	local first = state.chat and state.chat:find("Splash amplification modulator enabled!", 1, true) ~= nil
 	state.equipped[16] = 1001
 	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
 	state.chat = nil
@@ -1581,15 +1581,19 @@ do
 end
 
 do
-	-- A keyboard key of the player's own has no picture on a pad, and the row dimmed for the missing one.
+	-- A keyboard key of the player's own took X from the pad, which then said there was no target.
 	PadLogin()
 	state.bindings.J = "CLICK TackletronButton:LeftButton"
 	Fire("UPDATE_BINDINGS")
-	StartChannel()
-	check("controller mode, own keyboard key, the line out: no picture, and the fishing button is not dimmed",
-		not ns.keyPicture.shown and ns.button.icon.shade == 1)
-	StopChannel()
-	state.bindings.J = nil
+	ns.RefreshButton()
+	local pad = KeyAction("PAD3") == "CLICK TackletronButton" and ns.keyPicture.shown
+	-- And a pad button of the player's own took F from the keyboard.
+	state.bindings.J, state.bindings.PAD1 = nil, "CLICK TackletronButton:LeftButton"
+	state.gamepad = false
+	Fire("INPUT_DEVICE_INTERFACE_TRANSITION")
+	check("each device's own key counts only there: X fishes beside a keyboard key, F beside a pad button",
+		pad and KeyAction("F") == "CLICK TackletronButton")
+	state.bindings.PAD1 = nil
 end
 
 do

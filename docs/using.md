@@ -19,7 +19,7 @@ Hate "fishing" for your gear instead of just enjoying yourself? Tackletron keeps
 
 You'll find these under AddOns, in Jig Boltgrip's Toolkit.
 
-**Fish with Tackletron** lets you bind your own key. Without one, F fishes while your pole is on, or your Interact button on a controller.
+**Fish with Tackletron** lets you bind your own key. Without one for the device you're on, F fishes while your pole is on, or your Interact button on a controller.
 
 ## Bugs, Suggestions?
 

@@ -264,8 +264,11 @@ local function ItemSquare(name)
 	square:RegisterForClicks("AnyUp")
 	square:SetAttribute("useOnKeyDown", false)
 	square:SetAttribute("type", "macro")
-	-- As Blizzard sweeps a buff (TargetFrameAuraButton.xml); the plain sweep means not ready.
+	-- The time left on the player's own buff, as the Cooldown Manager draws one: reversed, in its aura gold
+	-- (copied, ITEM_AURA_COLOR, CooldownViewer.lua), numbers in aura form. A dark sweep means not ready.
 	square.cooldown:SetReverse(true)
+	square.cooldown:SetSwipeColor(1, 0.95, 0.57, 0.7)
+	square.cooldown:SetUseAuraDisplayTime(true)
 	-- The outlined font Blizzard gives an arena debuff's countdown, an icon this size (CompactArenaFrame.lua).
 	square.cooldown:SetCountdownFont("GameFontHighlightOutline")
 	--@debug@

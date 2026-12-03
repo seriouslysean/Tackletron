@@ -430,13 +430,15 @@ local lureStart, lureLength, lureEnd
 -- Seconds the end time read from the client may wander between reads of the same lure.
 local LURE_END_SLACK = 2
 
--- Blizzard's own updater reads the CVar through a cache its secure code shares, so it is read here.
+-- Read as Blizzard's action buttons read it (ActionButton.lua); the cache keeps only a value read in
+-- secure code, so this read can't taint it (CvarUtil.lua).
 local COUNTDOWN_NUMBERS = "countdownForCooldowns"
 local function UpdateNumbers()
-	local hidden = not GetCVarBool(COUNTDOWN_NUMBERS)
+	local hidden = not CVarCallbackRegistry:GetCVarValueBool(COUNTDOWN_NUMBERS)
 	lureSquare.cooldown:SetHideCountdownNumbers(hidden)
 	foodSquare.cooldown:SetHideCountdownNumbers(hidden)
 end
+CVarCallbackRegistry:RegisterCallback(COUNTDOWN_NUMBERS, UpdateNumbers)
 
 local function UpdateActive()
 	-- GetWeaponEnchantInfo is a deprecated shim over this call.
@@ -555,11 +557,6 @@ local handlers = {
 	ZONE_CHANGED = RefreshSoon,
 	SKILL_LINES_CHANGED = RefreshSoon,
 	UNIT_INVENTORY_CHANGED = RefreshSoon,
-	CVAR_UPDATE = function(name)
-		if name == COUNTDOWN_NUMBERS then
-			UpdateNumbers()
-		end
-	end,
 	-- Mounting up ends the fishing, and a pad has no press for the dismiss square.
 	PLAYER_MOUNT_DISPLAY_CHANGED = function()
 		if IsMounted() and not InCombatLockdown() then

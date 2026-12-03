@@ -7,19 +7,23 @@ Rules and choices, each with its test or measurement.
 
 ## Departs from Blizzard
 
-Every row is read in source and not measured. Approval is a toolkit decision, or the date alone.
+Each row says why, and the kind of evidence: source (a Blizzard file), seen in game (dated), or the owner's look, where no failure of Blizzard's form is claimed. A row marked unmeasured waits on its check under "Not seen or measured".
 
-| Blizzard | Tackletron | Approved | Returns when |
-|---|---|---|---|
-| A mouse click on an action button acts on release; only keys follow Cast on Key Down (`SecureTemplates.lua`, `isSecureMousePress`) | The fishing button takes both phases, so with Cast on Key Down on a mouse click acts on press; the squares act on release. An addon cannot pass `isSecureAction` | Both phases: 0048, 2026-11-23. Mouse press: 2026-12-01 | An addon's button can mark a mouse click secure |
-| `NewActionTexture` marks a new action and clears on hover; hover draws the same atlas (`ActionButton.lua`) | Marks a needed lure and stays, so hovered and needed look alike | 0054, 2026-11-23 | Blizzard has a steady mark for a suggested action |
-| A current action is checked, and a channel fills its button (`ActionButton.lua`) | The fishing button stays unmarked while the line is out; the cast bar shows it | 0054, 2026-11-23 | The decision is reopened |
-| A hold is timed from button events (`InputButtonUtility.lua`, `PVPHelper.lua`) | The B hold reads `IsKeyDown` each frame, as `ClassActionFlyout.lua` does, since taking the events would block Blizzard's press; 0.5 s is Blizzard's | 2026-12-01 | A hold can be watched without taking the press |
-| Interact reaches 10 and 0 on mouse and keyboard, 20 and 1 on a controller (`Blizzard_Gamepad/Core.lua`) | 20 and 1 on mouse and keyboard while the line is out, until the fight ends if one starts | 2026-12-01 | Blizzard's reach covers a cast |
-| An action button shows its tooltip under the cursor (`ActionButton.lua`) | On a pad the squares show none: a held button and the D-pad use them with no cursor, and the pictures say what to press | 2026-12-01 | A pad route to the tooltips is decided |
-| The D-pad's and the face buttons each sit in a cross (`ActionBarStyles.lua`) | Lure left of the fishing button, food right; then the dismiss square beside the food, the same on both devices | 2026-12-01; dismiss square, 2026-12-02 | The layout is reopened |
-| The pad bars draw button pictures only with Edit Mode's prompts on, off in the preset (`MainActionBarFrame.lua`) | The fishing, lure and food squares and the dismiss square always draw theirs | 2026-12-01 | The row follows that setting |
-| A pad bar's button dims when its action is unusable (`ActionButton.lua`) | On a controller the icons also dim, under a greyed picture, while the press is the game's or does nothing | 2026-12-01 | The layout is reopened |
+| Blizzard | Tackletron | Why | Approved | Returns when |
+|---|---|---|---|---|
+| Soft interact for mouse and keyboard follows the player's Enable Interact Key (`Controls.lua`); Blizzard's pad code holds the same CVar as a temporary value (`TargetLogic.lua`, `Blizzard_Gamepad/Core.lua`) | `SoftTargetInteract` raised with the mouse-and-keyboard flag as a temporary value while a pole is on | Seen in game, 2026-11-23: the setting is off by default and Forever binds no Interact key, so F reached nothing. Source: the saved setting is the player's, and `InteractUnit` is restricted (`PlayerInteractionManagerDocumentation.lua`) | 0050, 2026-11-23 | The game turns soft interact on for mouse and keyboard by default |
+| A bottom frame is placed by the managed container (`ManagedFrameSystem.lua`) | The row sits at the cast bar's spot saved when it shows, from the bottom centre | Seen in game, 2026-11-23: anchored to the bar, the row vanished and jumped, as the hidden bar has no points. Source: the container is not the bar's place when the bar sits under the player frame or is moved in Edit Mode (`PlayerFrame.lua`) | 0060, 2026-11-23 | A frame can follow the bar through a hide without a saved spot |
+| A mouse click on an action button acts on release; only keys follow Cast on Key Down (`SecureTemplates.lua`, `isSecureMousePress`) | The fishing button takes both phases, so with Cast on Key Down on a mouse click acts on press; the squares act on release | Source: an addon's button never receives `isSecureAction`, so its mouse click counts as a key press; `AnyUp` alone would make keys act on release against the player's setting (`SecureTemplates.lua`) | Both phases: 0048, 2026-11-23. Mouse press: 2026-12-01 | An addon's button can mark a mouse click secure |
+| `NewActionTexture` marks a new action and clears on hover; hover draws the same atlas (`ActionButton.lua`) | Marks a needed lure and stays, so hovered and needed look alike | Owner's look: the spell alert glow was tried in game and rejected as too strong | 0054, 2026-11-23 | Blizzard has a steady mark for a suggested action |
+| A current action is checked, and a channel fills its button (`ActionButton.lua`) | The fishing button stays unmarked while the line is out; the cast bar shows it | Owner's look: the checked border was tried in game and rejected | 0054, 2026-11-23 | The decision is reopened |
+| A hold is timed from button events (`InputButtonUtility.lua`, `PVPHelper.lua`) | The B hold reads `IsKeyDown` each frame, as `ClassActionFlyout.lua` does; 0.5 s is Blizzard's | Source: taking the button's events would block Blizzard's own press. Unmeasured on the Deck for B | 2026-12-01 | A hold can be watched without taking the press |
+| Interact reaches 10 and 0 on mouse and keyboard, 20 and 1 on a controller (`Blizzard_Gamepad/Core.lua`) | 20 and 1 on mouse and keyboard while the line is out, until the fight ends if one starts | Unmeasured: the need on mouse and keyboard was not measured; the Deck capture was in controller mode | 2026-12-01 | Blizzard's reach covers a cast |
+| An action button shows its tooltip under the cursor (`ActionButton.lua`) | On a pad the squares show none | Source: Smart Navigation reaches UI panels only, so a held button and the D-pad use the squares with no cursor; the pictures say what to press | 2026-12-01 | A pad route to the tooltips is decided |
+| The D-pad's and the face buttons each sit in a cross (`ActionBarStyles.lua`) | Lure left of the fishing button, food right; then the dismiss square beside the food, the same on both devices | Owner's look | 2026-12-01; dismiss square, 2026-12-02 | The layout is reopened |
+| The pad bars draw button pictures only with Edit Mode's prompts on, off in the preset (`MainActionBarFrame.lua`) | The fishing, lure and food squares and the dismiss square always draw theirs | Source: with no cursor and no tooltip, the picture is the only cue | 2026-12-01 | The row follows that setting |
+| A pad bar's button dims when its action is unusable (`ActionButton.lua`) | On a controller the icons also dim, under a greyed picture, while the press is the game's or does nothing | Owner's look | 2026-12-01 | The layout is reopened |
+
+`[equipped:<weapon type>]` in the fight's state driver takes the game's own localized subtype name (`GetItemSubClassInfo`). It is Blizzard's form, not a departure: the macro conditional takes only a name, and the restricted environment has no equipment call.
 
 ## Casting and hooking
 
@@ -174,6 +178,8 @@ Each line: what to do in game, and what it settles. Remove a line once it is see
 
 ### Mouse and keyboard
 
+- Take off the bobber icon value (`/run C_CVar.RemoveTempCVar("SoftTargetIconGameObject")`) with the line out: is the bobber still marked? If so, the icon value goes.
+- With Interact unbound and the pole on, play a while: does Blizzard's "no Interact key" tip ever show?
 - Cast with the bobber more than 10 yards away: does it get soft-targeted with reach 20 and arc 1?
 - Reload with the pole on and music at 0.4: does music read 0.08 after the reload, and come back when the pole comes off?
 - Cast, then make the window or UI scale bigger and reload: does the row still sit over the cast bar?
@@ -186,6 +192,8 @@ Each line: what to do in game, and what it settles. Remove a line once it is see
 
 ### Controller
 
+- Switch the interface to the controller and back with the pole on, then `/dump GetCVar("SoftTargetInteract")`: does it say 2, Tackletron's value? It settles whether the raw event runs after Blizzard's own transition code, which `InputUtil.RegisterInterfaceTransitionCallback` would not.
+- With ConsolePort on, press its bound buttons with the pole on: does it fish, with no Tackletron binding in the way?
 - Let go of Y before the direction: does the release still reach the square, or go to the game?
 - Look at the row with a controller: do the round button, the squares and their art match the pad bars?
 - Cast with the mouse, then pick up the controller while the line is out and cast again from 15 yards: is the bobber soft-targeted?
@@ -200,4 +208,5 @@ Each line: what to do in game, and what it settles. Remove a line once it is see
 
 ### Taint
 
+- Turn Cooldown numbers off and on, then open the bags and a radial, with the row shown: does `taint.log` stay free of a block?
 - Change action bar slots in combat after a session with the row shown: does `taint.log` stay free of a blocked `OverrideActionBarButton`?

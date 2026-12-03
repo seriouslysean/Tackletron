@@ -225,6 +225,10 @@ GameTooltip_Hide, GameTooltip_SetTitle = inert, inert
 GameTooltip_AddBlankLineToTooltip, GameTooltip_AddHighlightLine, GameTooltip_AddNormalLine = inert, inert, inert
 GameTooltip_AddErrorLine, GameTooltip_AddColoredLine, GameTooltip_AddInstructionLine = inert, inert, inert
 UISpecialFrames = {}
+-- Cooldown numbers read through Blizzard's cache; a change calls each registered function.
+CVarCallbackRegistry = { callbacks = {},
+	GetCVarValueBool = function(_, name) return GetCVar(name) ~= "0" and GetCVar(name) ~= nil end,
+	RegisterCallback = function(self, name, fn) self.callbacks[name] = fn end }
 SlashCmdList = {}
 CreateColor = function(r, g, b) return { r = r, g = g, b = b } end
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, text, r) state.chat, state.chatRed = text, r end }

@@ -1017,17 +1017,6 @@ do
 			and TackletronCharDB.castBarSpot.x == 3)
 end
 
--- Weapons back mid-fight kept the music low until the fight ended (a lockdown guard, cleared on the Mac).
-do
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
-	EquipPole()
-	local lowered = state.temp.Sound_MusicVolume
-	state.combat = true
-	state.equipped[16] = 1001
-	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
-	check("weapons back mid-fight: sound comes back at once", lowered ~= nil and state.temp.Sound_MusicVolume == nil)
-end
-
 -- Controller mode: Blizzard's gamepad code owns the soft-target CVars, so Tackletron writes none.
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}

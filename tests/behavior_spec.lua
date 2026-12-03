@@ -5,9 +5,11 @@
 local it, assert = it, assert
 setfenv(1, getfenv(0))
 local repo = os.getenv("TACKLETRON_REPO") or "."
-local function check(label, ok)
+-- A third argument, the value the check read, is shown when it fails.
+local function check(label, ok, ...)
+	local got = select("#", ...) > 0 and ("got " .. tostring((...))) or nil
 	it(label, function()
-		assert.is_true(ok == true)
+		assert.is_true(ok == true, got)
 	end)
 end
 
@@ -1350,9 +1352,19 @@ do
 	ns.ApplyBindings()
 	state.bags[0][2], state.bags[0][3] = nil, nil
 	Fire("BAG_UPDATE_DELAYED")
-	check("controller mode: Y is the game's with the line out, a menu open, a shoulder or trigger held, the row dismissed or nothing to use",
-		out == nil and menu == nil and modifier == nil and back and hud == nil and trigger == nil and dismissed == nil
-			and KeyAction("PAD4") == nil)
+	local nothing = KeyAction("PAD4")
+	for _, row in ipairs({
+		{ "controller mode: Y is the game's with the line out", out },
+		{ "controller mode: Y is the game's with a menu open", menu },
+		{ "controller mode: Y is the game's with a targeting shoulder held", modifier },
+		{ "controller mode: Y is the game's with both shoulders held", hud },
+		{ "controller mode: Y is the game's with a trigger held", trigger },
+		{ "controller mode: Y is the game's with the row dismissed", dismissed },
+		{ "controller mode: Y is the game's with nothing to use", nothing },
+	}) do
+		check(row[1], row[2] == nil, row[2])
+	end
+	check("controller mode: Y is Tackletron's again once the shoulder is let go", back)
 end
 
 do
@@ -1428,8 +1440,12 @@ do
 	local lure, food = Picks()
 	local steady = state.rebound.PAD4 == rebound
 	Y(false); FlushFrame()
-	check("controller mode, Y held: left is the lure square's and right the food square's; Y alone uses nothing and letting go gives the D-pad back",
-		before and lure and food and GameHasDpad() and TackletronChoiceButton.attributes.macrotext == nil)
+	check("controller mode: the D-pad is the game's before Y is held", before)
+	check("controller mode, Y held: left is the lure square's", lure)
+	check("controller mode, Y held: right is the food square's", food)
+	check("controller mode: letting go of Y gives the D-pad back", GameHasDpad())
+	check("controller mode: Y alone uses nothing", TackletronChoiceButton.attributes.macrotext == nil,
+		TackletronChoiceButton.attributes.macrotext)
 	check("controller mode: Y itself is never rebound while it is held", steady)
 	check("controller mode: the D-pad's press uses each square's own item",
 		TackletronLureSquare.attributes.macrotext == "/use item:6529\n/use 16" and TackletronFoodSquare.attributes.macrotext == "/use item:4593")

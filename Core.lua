@@ -532,24 +532,30 @@ EventRegistry:RegisterCallback("Gamepad.PreferredGamepadInteractTargetChanged", 
 	ApplyBindingsNextFrame()
 end, ns)
 
+--@debug@
 -- Casts whose bobber never became the soft target landed out of Interact Key range.
 ns.casts = { total = 0, outOfRange = 0 }
 local bobberSeen
+--@end-debug@
 
 local function StartHook()
+	--@debug@
 	bobberSeen = ns.BobberTargeted()
+	--@end-debug@
 	ns.hooking = true
 	ApplyBindings()
 	ns.RefreshButton()
 end
 
 local function StopHook()
+	--@debug@
 	if ns.hooking then
 		ns.casts.total = ns.casts.total + 1
 		if not bobberSeen then
 			ns.casts.outOfRange = ns.casts.outOfRange + 1
 		end
 	end
+	--@end-debug@
 	local wasHooking = ns.hooking
 	ns.hooking = false
 	ApplyBindings()
@@ -622,7 +628,9 @@ local handlers = {
 			TargetsChanged()
 			return
 		end
+		--@debug@
 		bobberSeen = bobberSeen or ns.BobberTargeted()
+		--@end-debug@
 		ApplyBindings()
 	end,
 	PLAYER_SOFT_ENEMY_CHANGED = TargetsChanged,

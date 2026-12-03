@@ -163,8 +163,7 @@ end)
 -- comes off.
 local function Dismiss()
 	ns.dismissed = true
-	ns.ApplyBindings()
-	ns.RefreshButton()
+	ns.Reapply()
 end
 close:SetScript("PostClick", function(self)
 	self:SetChecked(false)

@@ -282,12 +282,17 @@ local function PadModifierHeld()
 	return GamepadMode ~= nil and (GamepadMode.IsTargetingModifierDown() or GamepadMode.IsHUDBindingModifierDown())
 end
 
+-- A gamepad menu, a bar trigger or a shoulder modifier holds the pad's buttons.
+local function PadBlocked()
+	return ns.GamepadMenuOpen() or ns.BarTriggerHeld() or PadModifierHeld()
+end
+
 -- Blizzard's Inspect button, slot 6, opens the target's menu on release and does nothing without a
 -- target (MainActionBarFrame.lua, SetupNonBindableInspect), so it is free only then.
 local fighting = false
 local function ChoiceFree()
 	return not fighting and IsGamepadUI() and ns.PoleEquipped() and not ns.IsHooking() and not ns.dismissed and not UnitExists("target")
-		and not ns.GamepadMenuOpen() and not ns.BarTriggerHeld() and not PadModifierHeld()
+		and not PadBlocked()
 		and (ns.FindLure() or ns.FindFood()) ~= nil
 end
 
@@ -496,12 +501,19 @@ local function ApplyBindings()
 		end
 	end
 	-- Whether the key's press fishes: Tackletron's casts, and either Interact hooks the bobber.
-	local elsewhere = IsGamepadUI() and #own == 0 and (ns.GamepadMenuOpen() or ns.BarTriggerHeld() or PadModifierHeld())
+	local elsewhere = IsGamepadUI() and #own == 0 and PadBlocked()
 	ns.fishes = wanted[ns.fishingKey] == BUTTON_NAME or ns.hooking and ns.BobberTargeted() and not elsewhere
 	ns.padKeys = bound
 	ns.UpdatePrompts()
 end
 ns.ApplyBindings = ApplyBindings
+
+-- A change to what the key does or what the row shows.
+local function Reapply()
+	ApplyBindings()
+	ns.RefreshButton()
+end
+ns.Reapply = Reapply
 
 choice:SetScript("OnClick", function(_, _, down)
 	if InCombatLockdown() then
@@ -543,8 +555,7 @@ local function StartHook()
 	bobberSeen = ns.BobberTargeted()
 	--@end-debug@
 	ns.hooking = true
-	ApplyBindings()
-	ns.RefreshButton()
+	Reapply()
 end
 
 local function StopHook()
@@ -558,8 +569,7 @@ local function StopHook()
 	--@end-debug@
 	local wasHooking = ns.hooking
 	ns.hooking = false
-	ApplyBindings()
-	ns.RefreshButton()
+	Reapply()
 	-- Mounting ends the cast, and the swap waited for the line to come in.
 	if wasHooking and IsMounted() and not InCombatLockdown() then
 		ns.EquipWeapons("mount")
@@ -676,22 +686,19 @@ local handlers = {
 	UPDATE_BINDINGS = function()
 		local own = table.concat({ GetBindingKey(ns.BINDING) }, " ")
 		if not ns.hooking and own ~= ns.ownKeys then
-			ApplyBindings()
-			ns.RefreshButton()
+			Reapply()
 		end
 	end,
 	PLAYER_EQUIPMENT_CHANGED = function(slot)
 		if slot == INVSLOT_MAINHAND then
-			ApplyBindings()
-			ns.RefreshButton()
+			Reapply()
 		end
 	end,
 	-- The interface style switches without a reload, and Blizzard has just set or removed its own
 	-- temporary values for it: apply again, after combat if in one.
 	INPUT_DEVICE_INTERFACE_TRANSITION = function()
 		bound = nil
-		ApplyBindings()
-		ns.RefreshButton()
+		Reapply()
 	end,
 }
 ns.toolkit:EventFrame(ns.module, handlers, { unit = { UNIT_SPELLCAST_CHANNEL_START = "player", UNIT_SPELLCAST_CHANNEL_STOP = "player" } })

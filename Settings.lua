@@ -124,8 +124,7 @@ function ns.InitSettings()
 			{ kind = "checkbox", key = "swapInCombat", label = L["Combat Weapon Swap"], default = DEFAULTS.swapInCombat,
 				tooltip = L["Equips your weapons when you press your fishing key in combat."],
 				onChange = function()
-					ns.ApplyBindings()
-					ns.RefreshButton()
+					ns.Reapply()
 				end },
 			{ kind = "checkbox", key = "autoSwapInCombat", label = L["Automatic Weapon Swap"], default = DEFAULTS.autoSwapInCombat,
 				under = "swapInCombat",

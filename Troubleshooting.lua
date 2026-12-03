@@ -112,7 +112,7 @@ table.insert(ns.commands, { action = "probe", label = "Fishing Food and Lure Dat
 -- question pad bind: is a key rebound while it is held, or left to the game when it should be ours?
 -- question bobber reach: is the bobber the soft target on every cast with the controller's reach on mouse and keyboard?
 -- question pad: can GetBindingKey skip Tackletron's own overrides, so Interact's keys are read without clearing them?
-local GAMEPAD_CONTEXT = 9
+local GAMEPAD_CONTEXT = Enum.BindingContext and Enum.BindingContext.GamepadModeInGameCore
 local function PadState()
 	local function Keys(action, context)
 		return table.concat({ tostringall(GetBindingKey(action, false, context)) }, ",")

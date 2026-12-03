@@ -7,7 +7,7 @@ setfenv(1, getfenv(0))
 local repo = os.getenv("TACKLETRON_REPO") or "."
 local function check(label, ok)
 	it(label, function()
-		assert.is_true(ok == true or (ok ~= nil and ok ~= false), label)
+		assert.is_true(ok == true)
 	end)
 end
 

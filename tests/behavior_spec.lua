@@ -1581,15 +1581,19 @@ do
 end
 
 do
-	-- A keyboard key of the player's own has no picture on a pad, and the row dimmed for the missing one.
+	-- A keyboard key of the player's own took X from the pad, which then said there was no target.
 	PadLogin()
 	state.bindings.J = "CLICK TackletronButton:LeftButton"
 	Fire("UPDATE_BINDINGS")
-	StartChannel()
-	check("controller mode, own keyboard key, the line out: no picture, and the fishing button is not dimmed",
-		not ns.keyPicture.shown and ns.button.icon.shade == 1)
-	StopChannel()
-	state.bindings.J = nil
+	ns.RefreshButton()
+	local pad = KeyAction("PAD3") == "CLICK TackletronButton" and ns.keyPicture.shown
+	-- And a pad button of the player's own took F from the keyboard.
+	state.bindings.J, state.bindings.PAD1 = nil, "CLICK TackletronButton:LeftButton"
+	state.gamepad = false
+	Fire("INPUT_DEVICE_INTERFACE_TRANSITION")
+	check("each device's own key counts only there: X fishes beside a keyboard key, F beside a pad button",
+		pad and KeyAction("F") == "CLICK TackletronButton")
+	state.bindings.PAD1 = nil
 end
 
 do

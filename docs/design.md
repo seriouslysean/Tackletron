@@ -87,6 +87,7 @@ Tackletron's own rules and choices, each with the evidence behind it. What the g
 - Act on the press whatever Cast on Key Down says, in the fight's swap too: Blizzard's pad buttons do (source, `ActionBarButton.lua`).
 - Use a square on the release of its direction: a secure button with `useOnKeyDown` false acts on release, a pad press included (source, `SecureTemplates.lua`).
 - Borrowed Interact hooks by Blizzard's own press: on release for a tap, at 0.5 s for a hold (source, `MainActionBarFrame.lua`, `InputButtonUtility.lua`). The player's own key hooks on the press.
+- Count the player's own key only on its device: a keyboard key leaves X to fish, and a pad button leaves F. Controller mode turns on a binding set of its own (source, `Blizzard_Gamepad/Core.lua`), and action buttons read a key per device with `IsBindingForGamePad` (source, `ActionButton.lua`). Seen: a keyboard own key took X, which then said there was no target (Deck, 2026-12-02, build 04eccd1).
 - Hold Y (Inspect, slot 6), then left for the lure or right for the food: Inspect does nothing without a target (source, `SetupNonBindableInspect`).
 - Blizzard also holds a button and picks with the D-pad (source, `GamepadPersistentInputLegend.lua`, `GamepadRadial.lua`).
 - Take a direction only while it is up. `SetOverrideBinding` with no action clears one key, so the D-pad comes and goes under a held Y (source, `RestrictedFrames.lua`).

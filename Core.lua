@@ -298,7 +298,7 @@ local function InteractKeys()
 	return keys, true
 end
 
-local interactBusy, modifierHeld, lastKeys, choiceFree
+local interactBusy, modifierHeld, lastKeys, choiceFree, borrowing
 
 -- What each key of ours is bound to now, and the player's own bindings as last read.
 local applied, bound = {}, nil
@@ -323,13 +323,25 @@ local function HeldOnPad()
 	return false
 end
 
--- Tackletron's own binding is always active; with none, Interact while a pole is on and it is free.
+-- The player's own keys for the device in use: a keyboard key does not take X from the pad, nor a pad
+-- button F from the keyboard, as the gamepad's bindings are a set of their own (Blizzard_Gamepad/Core.lua).
+local function OwnHere()
+	local keys = {}
+	for _, key in ipairs(bound.own) do
+		if (not IsBindingForGamePad(key)) == (not IsGamepadUI()) then
+			table.insert(keys, key)
+		end
+	end
+	return keys
+end
+
+-- Tackletron's own binding is always active; with none for the device, Interact while a pole is on and it is free.
 -- The pad's button is not free while a gamepad menu holds the face buttons, nor beside ConsolePort.
 -- The fight's swap press is armed on these keys whatever Interact holds at the time, and on a pad on
 -- the player's own keys too.
 local function FishingKeys()
 	local own = bound.own
-	if #own > 0 then
+	if #OwnHere() > 0 then
 		return own, {}, IsGamepadUI() and own or {}
 	end
 	if not ns.PoleEquipped() or (IsGamepadUI() and C_AddOns.IsAddOnLoaded("ConsolePort")) then
@@ -405,13 +417,15 @@ local function ApplyBindings()
 	owner:SetAttribute("combatkeys", swap and table.concat(combat, " ") or nil)
 	button:SetAttribute("combatswap", nil)
 	ns.ownKeys = table.concat(own, " ")
+	local ownHere = OwnHere()
+	borrowing = #ownHere == 0
 	-- The key shown on the button, kept while overrides hide it.
-	ns.fishingKey = own[1] or borrowed[1] or bound.interact[1]
+	ns.fishingKey = ownHere[1] or borrowed[1] or bound.interact[1]
 	local fishing, wanted = {}, {}
 	if ns.hooking then
 		local onBobber = ns.BobberTargeted()
 		-- On a pad, Blizzard's own Interact hooks the bobber itself.
-		for _, keys in ipairs({ own, #own == 0 and combat or {} }) do
+		for _, keys in ipairs({ own, borrowing and combat or {} }) do
 			for _, key in ipairs(keys) do
 				if not onBobber then
 					fishing[key] = guard:GetName()
@@ -565,7 +579,7 @@ local function TargetsChanged()
 		if PadModifierHeld() ~= modifierHeld then
 			ApplyBindings()
 		end
-	elseif ns.ownKeys == "" and (InteractBusy() ~= interactBusy or PadModifierHeld() ~= modifierHeld)
+	elseif borrowing and (InteractBusy() ~= interactBusy or PadModifierHeld() ~= modifierHeld)
 		or ChoiceFree() ~= choiceFree then
 		ApplyBindings()
 	end

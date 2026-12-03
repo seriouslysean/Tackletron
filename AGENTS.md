@@ -50,7 +50,7 @@ A module of Jig Boltgrip's Toolkit. Every module follows the toolkit's shared [s
 - `UI.lua`: The row: button, lure and food squares, leave button, hold ring, pad pictures, tooltips
 - `Sound.lua`: Music, ambience and dialog lowered while a pole is equipped (temporary CVars)
 - `Settings.lua`: Saved options and their migrations; the options page; the addon menu's functions
-- `Troubleshooting.lua`: The log: the state line and the lines a tester build keeps; status, probe and taint commands
+- `Troubleshooting.lua`: The log: the state line and the lines a tester build keeps; status and probe commands
 - `Libs/JigBoltgripToolkit`: The toolkit's core and `Work.lua`, which loads into this addon's namespace as `ns.toolkit`; its `tests` folder is the shared checks
 - `Libs/AceLocale-3.0`, `Libs/LibStub`: The libraries the toolkit and the locale load on
 - `tests/behavior_spec.lua`: Loads the real files against a stand-in client and checks what the player would see: keys, next step, row, CVars, sound, chat lines
@@ -62,7 +62,7 @@ A module of Jig Boltgrip's Toolkit. Every module follows the toolkit's shared [s
 - `docs/data.md`: What is saved, and privacy
 - `docs/voice.md`: The chat lines and when they are said
 - `docs/dev.md`: Setup, checks, commands, working build, fishing levels, temporary code
-- [Toolkit decisions](https://github.com/seriouslysean/JigBoltgripToolkit/blob/main/docs/decisions/README.md): Why, one file per decision; Tackletron's are 0048 to 0064
+- [Toolkit decisions](https://github.com/seriouslysean/JigBoltgripToolkit/blob/main/docs/decisions/README.md): Why, one file per decision; Tackletron's start at 0048
 
 ## Checks
 

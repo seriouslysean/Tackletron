@@ -34,8 +34,6 @@ Each also works as `/boltgrip tackletron <command>`.
 - A tester build's log keeps only the lines the kit and `Troubleshooting.lua` list, and numbers characters.
 - In a checkout, `lib:StartLog` also turns on the game's Lua errors and taint log as temporary values, and a chat line naming any blocked action.
 - The log starts by itself and nothing turns it off; `/boltgrip log` shows it, with every toolkit addon's.
-- A checkout logs each line out and in, loot, error and info message, combat start and end, and main-hand change.
-  - Each with zone, subzone area ID, skill rank and modifier, lure, pole and combat.
 
 ## Fishing levels
 

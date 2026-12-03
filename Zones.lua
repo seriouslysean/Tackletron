@@ -25,7 +25,8 @@ local function Where()
 end
 
 local function Seen(store, id)
-	local seen = ns.db[store][id] or { hooks = {} }
+	local seen = ns.db[store][id] or {}
+	seen.hooks = seen.hooks or {}
 	ns.db[store][id] = seen
 	return seen
 end

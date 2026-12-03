@@ -1690,3 +1690,23 @@ do
 	check("the controller's mask goes with its art, and the button's own comes back",
 		round and ns.button.mask.shown == false and ns.button.IconMask.shown == true)
 end
+
+-- A hand-edited or damaged saved file raised Lua errors at login or on the next catch.
+do
+	local rows = {
+		{ "lures setting not a number", { lureMode = "auto" }, {} },
+		{ "row spot with no height", { castBarSpot = { dx = 0 } }, {} },
+		{ "zone record with no hook counts", {}, { zoneFishing = { [1429] = { minLanded = 1 } } } },
+	}
+	for _, row in ipairs(rows) do
+		reset(); TackletronDB, TackletronCharDB = row[3], row[2]; ns = {}
+		state.map = 1429
+		local ok = pcall(function()
+			Load()
+			EquipPole(); StartChannel()
+			ns.RecordHook(true)
+		end)
+		check("damaged save, " .. row[1] .. ": login and a catch run, the setting at its default",
+			ok and TackletronCharDB.lureMode == ns.LURE_NEEDED)
+	end
+end

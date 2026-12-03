@@ -58,8 +58,8 @@ local function Place()
 	if pad then
 		-- The gap is the prompts', which hang below the row.
 		holder:SetPoint("CENTER", pad.PageUnit.PageTracker, "TOP", 0, CAST_BAR_GAP + PROMPT_DROP + PROMPT_SIZE / 2)
-	elseif spot then
-		holder:SetPoint("BOTTOM", UIParent, "BOTTOMLEFT", spot.x, spot.y + CAST_BAR_GAP)
+	elseif spot and spot.dx then
+		holder:SetPoint("BOTTOM", UIParent, "BOTTOM", spot.dx, spot.y + CAST_BAR_GAP)
 	elseif bar:GetNumPoints() > 0 then
 		holder:SetPoint("BOTTOM", bar, "TOP", 0, CAST_BAR_GAP)
 	else
@@ -73,9 +73,13 @@ PlayerCastingBarFrame:HookScript("OnShow", function(bar)
 		return
 	end
 	local scale = bar:GetEffectiveScale() / UIParent:GetEffectiveScale()
+	-- From the bottom centre, as Blizzard's bottom frames are laid out, so a window or scale change keeps
+	-- the row over the bar (ManagedFrameSystem.lua). A spot saved with x, from the bottom-left, is left
+	-- for the bar's container until this first cast replaces it.
+	local dx = x * scale - UIParent:GetWidth() / 2
 	local spot = ns.charDB.castBarSpot or {}
-	if spot.x ~= x * scale or spot.y ~= top * scale then
-		spot.x, spot.y = x * scale, top * scale
+	if spot.dx ~= dx or spot.y ~= top * scale then
+		spot.x, spot.dx, spot.y = nil, dx, top * scale
 		ns.charDB.castBarSpot = spot
 		Place()
 	end

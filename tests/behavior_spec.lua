@@ -536,15 +536,15 @@ do
 	check("the pole back on in the same fight: chat stays quiet", state.chat == nil)
 end
 
--- The leave arrow puts back what was in hand before the pole, however the pole went on.
+-- The dismiss square puts back what was in hand before the pole, however the pole went on.
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	EquipPole() -- by hand: off hand changes first, then main hand
 	ns.RefreshButton()
-	check("the leave arrow after a hand equip is ready before any click, for combat: sword and shield come back",
+	check("the dismiss square after a hand equip is ready before any click, for combat: sword and shield come back",
 		TackletronPutBackButton.attributes.macrotext == "/equipslot 16 item:1001\n/equipslot 17 item:1002")
 	StartChannel()
-	check("close with the line out: the cast stops first",
+	check("dismiss with the line out: the cast stops first",
 		ns.WeaponsMacro() == "/stopcasting\n/equipslot 16 item:1001\n/equipslot 17 item:1002")
 end
 
@@ -787,7 +787,7 @@ do
 	local inCombat = hide == "hide" and ns.holder.shown == false
 	ns.holder:Show()
 	local _, calm = RunSnippet(arrow.pre, { self = ns.closeButton, owner = owner, PlayerInCombat = function() return false end })
-	check("the arrow clicked in combat hides the row; out of combat it does not", inCombat and calm == nil)
+	check("the dismiss square clicked in combat hides the row; out of combat it does not", inCombat and calm == nil)
 	TackletronCharDB.swapInCombat = false
 	ns.ApplyBindings()
 	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
@@ -818,7 +818,7 @@ do
 	TackletronCharDB.autoSwapInCombat = false
 	state.equips = nil
 	Fire("PLAYER_REGEN_DISABLED")
-	check("Swap Automatically off: nothing is equipped and the row shows", state.equips == nil
+	check("Automatic Weapon Swap off: nothing is equipped and the row shows", state.equips == nil
 		and ns.holder.shown == true)
 	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
@@ -934,7 +934,7 @@ do
 	check("the continent's map just after login: no alert yet", not Said():find("Sensors", 1, true))
 	state.map = 1434 -- Stranglethorn Vale, base 130: casts land from 126, none get away from 225
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
-	check("possible: sensors report evasive fish in the zone",
+	check("possible: sensors report an aquatic anomaly in the zone",
 		Said():find("pings twice. Sensors detect aquatic anomaly in Map 1434, Expert angling skill insufficient, some fish will snap the line and escape!", 1, true) ~= nil)
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
 	check("the same zone again this login: nothing more", Said() == "")
@@ -1146,13 +1146,13 @@ do
 	check("a right-click on the fishing button opens the options once and casts nothing",
 		state.optionsOpened == 1 and TackletronButton.attributes.macrotext == "")
 
-	-- Weapons sold or banked left the leave arrow dead and the row stuck.
+	-- Weapons sold or banked left the dismiss square dead and the row stuck.
 	state.bags[1] = {}
 	local arrow, shown = ns.closeButton, ns.holder.shown
 	arrow.scripts.PreClick(arrow)
 	local macro = arrow.attributes.macrotext
 	arrow.scripts.PostClick(arrow)
-	check("remembered weapons gone from the bags: the leave arrow equips nothing and dismisses the row",
+	check("remembered weapons gone from the bags: the dismiss square equips nothing and dismisses the row",
 		shown and macro == "" and ns.holder.shown == false)
 end
 
@@ -1510,7 +1510,7 @@ do
 	state.bags[0][2], state.bags[0][3] = nil, 4593
 	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
 	local foodOnly, still = Row()
-	check("the row: lure left of the fishing button, food right, then the arrow, whichever items are there",
+	check("the row: lure left of the fishing button, food right, then the dismiss square, whichever items are there",
 		lureOnly == "RIGHT LEFT LEFT RIGHT" and foodOnly == lureOnly and anchored and still)
 end
 

@@ -12,6 +12,7 @@ Each row says why, and the kind of evidence: source (a Blizzard file), seen in g
 | Blizzard | Tackletron | Why | Approved | Returns when |
 |---|---|---|---|---|
 | Soft interact for mouse and keyboard follows the player's Enable Interact Key (`Controls.lua`); Blizzard's pad code holds the same CVar as a temporary value (`TargetLogic.lua`, `Blizzard_Gamepad/Core.lua`) | `SoftTargetInteract` raised with the mouse-and-keyboard flag as a temporary value while a pole is on | Seen in game, 2026-11-23: the setting is off by default and Forever binds no Interact key, so F reached nothing. Source: the saved setting is the player's, and `InteractUnit` is restricted (`PlayerInteractionManagerDocumentation.lua`) | 0050, 2026-11-23 | The game turns soft interact on for mouse and keyboard by default |
+| Blizzard's code follows an interface switch through `InputUtil.RegisterInterfaceTransitionCallback` (`InputUtil.lua`) | Core.lua listens for `INPUT_DEVICE_INTERFACE_TRANSITION` itself | Source: a callback registered that way sits in the table's array part, which `next` walks before Blizzard's gamepad subscriber, so it would run before Blizzard removes the shared `SoftTargetInteract` and lose Tackletron's value. Seen on the Deck, 2026-12-03: after a switch to mouse and keyboard the value read 3, Tackletron's, and back on the controller 1, Blizzard's | 2026-12-03 | Blizzard's callbacks run in a fixed order after its own |
 | A bottom frame is placed by the managed container (`ManagedFrameSystem.lua`) | The row sits at the cast bar's spot saved when it shows, from the bottom centre | Seen in game, 2026-11-23: anchored to the bar, the row vanished and jumped, as the hidden bar has no points. Source: the container is not the bar's place when the bar sits under the player frame or is moved in Edit Mode (`PlayerFrame.lua`) | 0060, 2026-11-23 | A frame can follow the bar through a hide without a saved spot |
 | A mouse click on an action button acts on release; only keys follow Cast on Key Down (`SecureTemplates.lua`, `isSecureMousePress`) | The fishing button takes both phases, so with Cast on Key Down on a mouse click acts on press; the squares act on release | Source: an addon's button never receives `isSecureAction`, so its mouse click counts as a key press; `AnyUp` alone would make keys act on release against the player's setting (`SecureTemplates.lua`) | Both phases: 0048, 2026-11-23. Mouse press: 2026-12-01 | An addon's button can mark a mouse click secure |
 | `NewActionTexture` marks a new action and clears on hover; hover draws the same atlas (`ActionButton.lua`) | Marks a needed lure and stays, so hovered and needed look alike | Owner's look: the spell alert glow was tried in game and rejected as too strong | 0054, 2026-11-23 | Blizzard has a steady mark for a suggested action |
@@ -192,11 +193,7 @@ Each line: what to do in game, and what it settles. Remove a line once it is see
 
 ### Controller
 
-- Switch the interface to the controller and back with the pole on, then `/dump GetCVar("SoftTargetInteract")`: does it say 2, Tackletron's value? It settles whether the raw event runs after Blizzard's own transition code, which `InputUtil.RegisterInterfaceTransitionCallback` would not.
 - With ConsolePort on, press its bound buttons with the pole on: does it fish, with no Tackletron binding in the way?
-- Let go of Y before the direction: does the release still reach the square, or go to the game?
-- Look at the row with a controller: do the round button, the squares and their art match the pad bars?
-- Cast with the mouse, then pick up the controller while the line is out and cast again from 15 yards: is the bobber soft-targeted?
 
 ### Fishing
 
@@ -208,5 +205,4 @@ Each line: what to do in game, and what it settles. Remove a line once it is see
 
 ### Taint
 
-- Turn Cooldown numbers off and on, then open the bags and a radial, with the row shown: does `taint.log` stay free of a block?
 - Change action bar slots in combat after a session with the row shown: does `taint.log` stay free of a blocked `OverrideActionBarButton`?

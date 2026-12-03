@@ -303,7 +303,6 @@ for _, frame in ipairs({ button, lureSquare, foodSquare, ns.closeButton }) do
 	ns.ReadStock(frame)
 end
 
--- What a click on the square does, or nil while it shows nothing usable.
 function ns.SquareMacro(square)
 	local macro = square:GetAttribute("macrotext")
 	return holder:IsShown() and square:IsShown() and macro ~= "" and macro or nil

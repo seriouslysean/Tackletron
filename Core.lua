@@ -392,8 +392,6 @@ local function WaitFor(key)
 	WaitForRelease()
 end
 
--- Line out: the Interact Key on the bobber, else the inert guard. Otherwise the default key presses
--- Tackletron's button, so it only fishes. In combat the overrides are gone and keys work as usual.
 local function ApplyBindings()
 	if InCombatLockdown() then
 		return

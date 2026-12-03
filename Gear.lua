@@ -199,7 +199,6 @@ function ns.AutoSwapWeapons()
 	return ns.charDB.swapInCombat and ns.charDB.autoSwapInCombat and ns.EquipWeapons("combat") or false
 end
 
--- The main hand's weapon the square puts back, or nil.
 function ns.WeaponToPutBack()
 	local weapons = Weapons()
 	return weapons and weapons.main

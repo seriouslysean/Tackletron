@@ -80,7 +80,6 @@ function ns.RecordHook(caught)
 	end
 end
 
--- The subzone's own record when there is one, else the zone's.
 function ns.ZoneFishing()
 	local zone, area = Where()
 	return area and ns.db.areaFishing[area] or zone and ns.db.zoneFishing[zone]
@@ -153,7 +152,6 @@ local function BaseFromRate(seen)
 	return hooks >= RATE_HOOKS and sum / hooks or nil
 end
 
--- The subzone's own value where it differs from its zone, else the zone's.
 local function CommunityBase(zone, area)
 	local levels = ns.FISHING_LEVELS
 	if area and levels.areas[area] then

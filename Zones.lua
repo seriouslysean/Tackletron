@@ -16,17 +16,21 @@ function ns.EffectiveSkill()
 	return (info.rank or 0) + (info.modifier or 0)
 end
 
--- The subzone's area ID at the player's spot, or nil (inside an instance, or no position).
-function ns.AreaID(zone)
+-- The player's map, and the subzone's area ID at their spot (nil inside an instance or with no position).
+local function Where()
+	local zone = C_Map.GetBestMapForUnit("player")
 	local position = zone and C_Map.GetPlayerMapPosition(zone, "player")
 	local areas = position and C_MapExplorationInfo.GetExploredAreaIDsAtPosition(zone, position)
-	return areas and areas[1]
+	return zone, areas and areas[1]
 end
 
-local function Note(store, id, skill, caught)
-	ns.db[store] = ns.db[store] or {}
+local function Seen(store, id)
 	local seen = ns.db[store][id] or { hooks = {} }
 	ns.db[store][id] = seen
+	return seen
+end
+
+local function Note(seen, skill, caught)
 	local bucket = math.floor(skill / BUCKET) * BUCKET
 	local counts = seen.hooks[bucket] or { 0, 0 }
 	seen.hooks[bucket] = counts
@@ -47,60 +51,68 @@ local function Note(store, id, skill, caught)
 end
 
 -- A cast refused for low skill: the zone's minimum is above this skill.
-local function Refused(store, id, skill)
-	ns.db[store] = ns.db[store] or {}
-	local seen = ns.db[store][id] or { hooks = {} }
-	ns.db[store][id] = seen
+local function Refused(seen, skill)
 	seen.maxRefused = math.max(seen.maxRefused or skill, skill)
 end
 
-function ns.RecordRefusal()
-	local zone, skill = C_Map.GetBestMapForUnit("player"), ns.EffectiveSkill()
+-- Each fact goes to the zone's record and, where the spot has one, the subzone's. Returns the skill, or
+-- nil when there is no map or skill to file it under.
+local function Learn(fact, ...)
+	local zone, area = Where()
+	local skill = ns.EffectiveSkill()
 	if not (zone and skill) then
-		return
+		return nil
 	end
-	ns.toolkit:Trace(ns.module, "refused", "skill", skill, ns.toolkit:Place(ns.module))
-	Refused("zoneFishing", zone, skill)
-	local area = ns.AreaID(zone)
+	fact(Seen("zoneFishing", zone), skill, ...)
 	if area then
-		Refused("areaFishing", area, skill)
+		fact(Seen("areaFishing", area), skill, ...)
 	end
+	return skill
 end
 
-local function Record(caught)
-	local zone, skill = C_Map.GetBestMapForUnit("player"), ns.EffectiveSkill()
-	if not (zone and skill) then
-		return
-	end
-	if caught then
+function ns.RecordHook(caught)
+	local skill = Learn(Note, caught)
+	if skill and caught then
 		ns.toolkit:Trace(ns.module, "catch", "skill", skill, ns.toolkit:Place(ns.module))
-	else
+	elseif skill then
 		ns.toolkit:Trace(ns.module, "escape", "skill", skill, ns.toolkit:Place(ns.module))
 	end
-	Note("zoneFishing", zone, skill, caught)
-	local area = ns.AreaID(zone)
-	if area then
-		Note("areaFishing", area, skill, caught)
-	end
 end
-ns.RecordHook = Record
 
 -- The subzone's own record when there is one, else the zone's.
 function ns.ZoneFishing()
-	local zone = C_Map.GetBestMapForUnit("player")
-	local area = ns.AreaID(zone)
-	return area and ns.db.areaFishing and ns.db.areaFishing[area]
-		or zone and ns.db.zoneFishing and ns.db.zoneFishing[zone]
+	local zone, area = Where()
+	return area and ns.db.areaFishing[area] or zone and ns.db.zoneFishing[zone]
 end
+
+-- "Skill not high enough" (SPELL_FAILED_LOW_CASTLEVEL) comes with the game's one type for every failed
+-- cast, so it counts only right after a Fishing cast was sent.
+local REFUSAL_WINDOW = 1
+local fishingSentAt
 
 local catchHandlers = {
 	LOOT_OPENED = function()
 		if IsFishingLoot() then
-			Record(true)
+			ns.RecordHook(true)
+		end
+	end,
+	UNIT_SPELLCAST_SENT = function(_, _, _, spellID)
+		if ns.IsFishingSpell(spellID) then
+			fishingSentAt = GetTime()
+		end
+	end,
+	UI_ERROR_MESSAGE = function(_, message)
+		if fishingSentAt and GetTime() - fishingSentAt <= REFUSAL_WINDOW and ns.toolkit.Readable(message)
+			and message == SPELL_FAILED_LOW_CASTLEVEL then
+			fishingSentAt = nil
+			local skill = Learn(Refused)
+			if skill then
+				ns.toolkit:Trace(ns.module, "refused", "skill", skill, ns.toolkit:Place(ns.module))
+			end
 		end
 	end,
 }
-ns.toolkit:EventFrame(ns.module, catchHandlers)
+ns.toolkit:EventFrame(ns.module, catchHandlers, { unit = { UNIT_SPELLCAST_SENT = "player" } })
 
 -- The Classic tiers: every zone's base is one of these (docs/design.md, "The estimate").
 local TIERS = { -70, -20, 55, 130, 205, 330 }
@@ -141,9 +153,8 @@ local function BaseFromRate(seen)
 end
 
 -- The subzone's own value where it differs from its zone, else the zone's.
-local function CommunityBase(zone)
+local function CommunityBase(zone, area)
 	local levels = ns.FISHING_LEVELS
-	local area = ns.AreaID(zone)
 	if area and levels.areas[area] then
 		return levels.areas[area]
 	end
@@ -160,12 +171,12 @@ end
 
 -- Nil when nothing is known; seen is true when the player's own hooks confirm or placed the level.
 function ns.FishingEstimate()
-	local zone = C_Map.GetBestMapForUnit("player")
+	local zone, area = Where()
 	if not zone then
 		return nil
 	end
 	local seen = ns.ZoneFishing()
-	local expected = CommunityBase(zone)
+	local expected = CommunityBase(zone, area)
 	local byRate = BaseFromRate(seen)
 	local fitting = {}
 	for _, base in ipairs(TIERS) do

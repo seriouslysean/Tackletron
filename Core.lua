@@ -134,13 +134,15 @@ function ns.IsHooking()
 	return ns.hooking or false
 end
 
+-- Any rank of Fishing, by its name. A spell can be secret where casts are restricted; then it is not
+-- taken as fishing.
+function ns.IsFishingSpell(spellID)
+	return ns.toolkit.Readable(spellID) and C_Spell.GetSpellName(spellID) == fishingName
+end
+
 local function IsFishingChannel()
 	local _, _, _, _, _, _, _, spellID = UnitChannelInfo("player")
-	-- The channel can be secret where spell casts are restricted; then it is taken as not fishing.
-	if not ns.toolkit.Readable(spellID) then
-		return false
-	end
-	return C_Spell.GetSpellName(spellID) == fishingName
+	return ns.IsFishingSpell(spellID)
 end
 
 -- The bobber's GUID can be secret in restricted areas; then the key stays inert. The ID is measured

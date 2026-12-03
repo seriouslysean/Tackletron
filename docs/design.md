@@ -155,7 +155,7 @@ Each row says why, and the kind of evidence: source (a Blizzard file), seen in g
 - Pick one Classic tier: base -70, -20, 55, 130, 205 or 330. The expected base is built in, in `Data/FishingLevels.lua` (toolkit decision 0063).
 - Casts land from base - 4. Every refusal of 2026-11-25 is below it and every landed cast at or above, Wetlands at 53 against base 55 among them.
 - No escapes from base + 95.
-- Use a subzone's own base for the five that differ: by area ID, or by `C_Map.GetAreaInfo` name where unexplored.
+- Use a subzone's own base for the five that differ, by area ID. Never match a subzone by its name.
 - Keep only tiers that fit what was seen. A landed cast at or below a refused skill drops that refusal.
 - With 10 or more hooks in buckets holding both catches and escapes, let the escape rate place the base at the nearest fitting tier.
 - A one-sided bucket only bounds it. Ten catches at 300 in a base -70 zone would read as base 207.
@@ -169,6 +169,7 @@ Each gap: what is missing, who meets it, and what would make it matter.
 - Each lure put on took one frame of 89 to 124 ms that `C_AddOnProfiler` charged to Tackletron, by mouse and by pad, with 0.7 ms of it timed (Deck, 2026-12-02, build 41c38d3). The rest is probably the game using the item through the square's macro. Every player who uses a lure meets it, about once every 10 minutes. It matters if a lure from a Blizzard action bar costs less.
 - Lures and food come from a fixed list, so a new one the list lacks is never offered. Every player can meet it, and it matters when a build adds one. `/tackletron probe` reads what an unlisted item says.
 - Riverglades and Zephras Isle start with no level. Players who fish there meet it, and it matters on a report of a wrong zone line.
+- An unexplored spot in one of the five subzones with their own base (Jaguero Isle, Bay of Storms, Jademir Lake, Hetaera's Clutch, Scalebeard's Cave) uses its zone's base. Only explored spots give an area ID (`C_MapExplorationInfo.GetExploredAreaIDsAtPosition`). No call gives one for an unexplored spot, and Blizzard's data has rectangles for only two of the five: the world map's hover boxes (`WorldMapOverlay`, build 71139). Players fishing there before exploring meet it, and catches and escapes still correct the pick. It matters on a report of a wrong zone line there.
 - On a controller the row stays shown and anchored to the pad bars' page markers through a fight, so the fishing button can swap weapons. Only the player's own session reaches it, and only once another addon has tainted the caller. It matters on a blocked action in `taint.log` that names `PageTracker` or Tackletron's row.
 
 ## Not seen or measured

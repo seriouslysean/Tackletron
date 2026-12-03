@@ -163,6 +163,10 @@ Each gap: what is missing, who meets it, and what would make it matter.
 - Each lure put on took one frame of 89 to 124 ms that `C_AddOnProfiler` charged to Tackletron, by mouse and by pad, with 0.7 ms of it timed (Deck, 2026-12-02, build 41c38d3). The rest is probably the game using the item through the square's macro. Every player who uses a lure meets it, about once every 10 minutes. It matters if a lure from a Blizzard action bar costs less.
 - Lures and food come from a fixed list, so a new one the list lacks is never offered. Every player can meet it, and it matters when a build adds one. `/tackletron probe` reads what an unlisted item says.
 - Riverglades and Zephras Isle start with no level. Players who fish there meet it, and it matters on a report of a wrong zone line.
+- A reload in combat with the line out may leave reach 20 and arc 1 until the game closes. `SoftTargetInteractRange` is a secure CVar, so the removal at `PLAYER_LOGOUT` is probably refused in combat, and the next load can't tell its own value from the player's. No API says whether a temporary value is set. Only a player who reloads mid-fight while fishing meets it. It matters if the check below shows the value kept.
+- Switching to a controller with the line out may leave the pad's reach at 10, if Blizzard's own set of reach 20 raises `CVAR_UPDATE` while Tackletron still holds the claim. The temporary value is one, shared, so no guard can tell the two sets apart. Only a player who switches input mid-cast meets it. It matters if the check below shows reach 10.
+- On a controller the row stays shown and anchored to the pad bars' page markers through a fight, so the fishing button can swap weapons. Only the player's own session reaches it, and only once another addon has tainted the caller. It matters on a blocked action in `taint.log` that names `PageTracker` or Tackletron's row.
+- A hand-edited or damaged saved file raises Lua errors (`lureMode` not a number, `castBarSpot` without `y`, a zone record without `hooks`). Only someone editing their own `SavedVariables` meets it. It matters on a report from a file nobody edited.
 
 ## Not seen or measured
 
@@ -172,6 +176,9 @@ Each line: what to do in game, and what it settles. Remove a line once it is see
 
 - Cast with the bobber more than 10 yards away: does it get soft-targeted with reach 20 and arc 1?
 - Reload with the pole on and music at 0.4: does music read 0.08 after the reload, and come back when the pole comes off?
+- Cast, then make the window or UI scale bigger and reload: does the row still sit over the cast bar?
+- With two of the same one-handed weapon, put the pole on, then press the leave arrow: are both hands filled?
+- Fight with the line out and reload mid-fight; after the fight, take the pole off: does `/dump GetCVar("SoftTargetInteractRange")` give back the value it had before the pole?
 
 ### Addon menu
 
@@ -181,6 +188,7 @@ Each line: what to do in game, and what it settles. Remove a line once it is see
 
 - Let go of Y before the direction: does the release still reach the square, or go to the game?
 - Look at the row with a controller: do the round button, the squares and their art match the pad bars?
+- Cast with the mouse, then pick up the controller while the line is out and cast again from 15 yards: is the bobber soft-targeted?
 
 ### Fishing
 

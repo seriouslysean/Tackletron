@@ -691,9 +691,6 @@ do
 		ns.lureSquare.shown and rawget(ns.lureSquare, "item") == nil and ns.lureSquare.Count.text == 0
 			and ns.lureSquare.icon.texture == 136243
 			and ns.lureSquare.icon.shade == 0.4 and ns.lureSquare.attributes.macrotext == "")
-	state.lureOn = false
-	Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
-	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
 end
 
 -- The food square: the best Fishing food the character can eat; plain food doesn't count.
@@ -707,8 +704,6 @@ do
 	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
 	check("Fishing food in the bags: its square shows, and a click eats it",
 		ns.foodSquare.shown and ns.foodSquare.item == 4593 and ns.foodSquare.attributes.macrotext == "/use item:4593")
-	state.bags[0][2] = nil
-	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
 end
 
 -- A lure on the pole and Well Fed show as the time left on their squares.
@@ -726,9 +721,6 @@ do
 	Fire("UNIT_AURA", "player")
 	check("Well Fed: the food square counts down from when it began",
 		ns.foodSquare.cooldown.start == 1200 and ns.foodSquare.cooldown.duration == 900)
-	state.lureOn, state.fed = false, nil
-	Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
-	Fire("UNIT_AURA", "player")
 end
 
 -- First login, bar never shown: the button sits on the bar's container, not on the pointless bar.
@@ -830,7 +822,6 @@ do
 	state.equips = nil
 	Fire("PLAYER_REGEN_DISABLED")
 	check("line out as combat starts: no automatic swap, the key does it", state.equips == nil)
-	StopChannel()
 end
 
 -- A pole put back on after the fight's automatic swap: once the fight ends, the row shows.
@@ -878,8 +869,6 @@ do
 	state.area = 87
 	check("in a subzone, a hook is kept under its area ID as well as the zone", area and area.maxEscape == 58
 		and seen.maxEscape == 68 and ns.ZoneFishing() == area)
-	state.area = nil
-	state.fishingLoot = nil
 end
 
 -- The fishing level where the player stands: expected from the zone's levels, then fitted to what is seen.
@@ -910,7 +899,6 @@ do
 	estimate = ns.FishingEstimate()
 	check("Wetlands where a cast landed at 53: the 55 tier still fits, as casts land from 51",
 		estimate.minimum == 51 and estimate.noEscape == 150)
-	state.map = 1429
 end
 
 -- A zone with no built-in level (Forever's new zones) is settled by the player's own casts.
@@ -925,7 +913,6 @@ do
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
 	check("a refused cast there: the alert says impossible at that skill",
 		(state.chat or ""):find("Sensors detect crafty fish in Map 99999", 1, true) ~= nil)
-	state.map = 1429
 end
 
 -- The pole on in a new zone: one line on how its fish fare, once per zone each login.
@@ -994,7 +981,6 @@ do
 	check("Chat Alerts off: nothing said", Said() == "")
 	check("possible, and the best lure would make it easy: the lure is named with what it does",
 		lureLine:find("Sensors detect aquatic anomaly in Map 1442, Expert angling skill insufficient, some fish will snap the line and escape! Countermeasure available, recommending |cffffffff|Hitem:6529|h[Shiny Bauble]|h|r!", 1, true) ~= nil)
-	state.map = 1429
 end
 
 -- A pole on before Fishing is learned: no rank to name, and asking for its name was a Lua error.
@@ -1005,7 +991,6 @@ do
 	local ok = pcall(EquipPole)
 	check("a pole on without Fishing learned: no error and no line on the zone's fish",
 		ok and not (state.chat or ""):find("Sensors", 1, true))
-	state.map = 1429
 end
 
 -- Saved data upgrades in order; the cast bar's spot moves to the character's own save.
@@ -1041,8 +1026,6 @@ do
 	state.equipped[16] = 1001
 	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
 	check("weapons back mid-fight: sound comes back at once", lowered ~= nil and state.temp.Sound_MusicVolume == nil)
-	state.combat = false
-	Fire("PLAYER_REGEN_ENABLED")
 end
 
 -- Controller mode: Blizzard's gamepad code owns the soft-target CVars, so Tackletron writes none.
@@ -1184,7 +1167,6 @@ do
 	state.rank = 35
 	Fire("LOOT_OPENED")
 	check("a catch below a refused skill: the refusal is dropped as wrong", seen.maxRefused == nil)
-	state.fishingLoot = nil
 end
 
 do
@@ -1256,7 +1238,6 @@ do
 	down = true; Frames(1)
 	check("holding Back puts the weapons back once", state.equips and #state.equips == 2
 		and state.equips[1] == "item:1001>16" and state.equips[2] == "item:1002>17", state.equips and #state.equips)
-	state.gamepad, state.padBindings = nil, nil
 	IsKeyDown = keyDown
 end
 
@@ -1269,7 +1250,6 @@ do
 	ns.RefreshButton()
 	check("controller mode: the fishing button shows the pad button's picture, not its name",
 		ns.keyPicture.shown == true and ns.button.HotKey.shown == false)
-	state.gamepad = nil
 end
 
 -- What the fishing button does on the press and on the release.
@@ -1656,7 +1636,6 @@ do
 	Fire("INPUT_DEVICE_INTERFACE_TRANSITION")
 	check("each device's own key counts only there: X fishes beside a keyboard key, F beside a pad button",
 		pad and KeyAction("F") == "CLICK TackletronButton")
-	state.bindings.PAD1 = nil
 end
 
 do
@@ -1665,7 +1644,6 @@ do
 	state.bindings.PAD4 = "CLICK TackletronButton:LeftButton"
 	Fire("UPDATE_BINDINGS")
 	check("controller mode, own key on Y: it fishes, and never picks", KeyAction("PAD4") == "CLICK TackletronButton")
-	state.bindings.PAD4 = nil
 end
 
 do

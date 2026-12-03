@@ -1234,27 +1234,28 @@ do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	state.gamepad = true
 	state.padBindings = { PAD2 = "GAMEPADACTIONBUTTON7" }
-	local down, swaps = false, 0
+	local down = false
 	local keyDown = IsKeyDown
 	IsKeyDown = function(key) return key == "PAD2" and down end
 	EquipPole()
 	ns.RefreshButton()
-	ns.EquipWeapons = function() swaps = swaps + 1 end
+	state.equips = nil
 	local function Frames(seconds)
 		for _ = 1, seconds * 10 do ns.holdIcon.scripts.OnUpdate(ns.holdIcon, 0.1) end
 	end
 	Frames(0.2)
 	down = true; Frames(0.3); down = false; Frames(1)
-	check("a tap of Back keeps the pole on", swaps == 0)
+	check("a tap of Back keeps the pole on", state.equips == nil)
 	state.padMenu = true; Frames(0.2)
 	down, state.padMenu = true, false; Frames(1); down = false; Frames(0.2)
-	check("the press that closed a menu keeps the pole on however long it is held", swaps == 0)
+	check("the press that closed a menu keeps the pole on however long it is held", state.equips == nil)
 	state.combat = true
 	down = true; Frames(1); down = false; Frames(0.2)
 	state.combat = false
-	check("holding Back in combat does nothing", swaps == 0)
+	check("holding Back in combat does nothing", state.equips == nil)
 	down = true; Frames(1)
-	check("holding Back puts the weapons back once", swaps == 1)
+	check("holding Back puts the weapons back once", state.equips and #state.equips == 2
+		and state.equips[1] == "item:1001>16" and state.equips[2] == "item:1002>17", state.equips and #state.equips)
 	state.gamepad, state.padBindings = nil, nil
 	IsKeyDown = keyDown
 end

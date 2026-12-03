@@ -12,8 +12,8 @@ ns.loadStarted = debugprofilestop()
 ns.L = LibStub("AceLocale-3.0"):GetLocale(addonName)
 local L = ns.L
 
-ns.BUTTON_NAME = addonName .. "Button"
-ns.BINDING = "CLICK " .. ns.BUTTON_NAME .. ":LeftButton"
+local BUTTON_NAME = addonName .. "Button"
+ns.BINDING = "CLICK " .. BUTTON_NAME .. ":LeftButton"
 -- The first rank's spell; cast by its name, the game uses the highest rank known.
 ns.FISHING_SPELL_ID = 7620
 
@@ -23,7 +23,7 @@ _G["BINDING_NAME_" .. ns.BINDING] = L["Fish with %s"]:format(addonName)
 -- SecureActionButtonTemplate comes last, or the flyout template's OnClick replaces the secure click.
 -- "AnyDown", "AnyUp" follows the player's Cast on Key Down setting on mouse and keyboard.
 ns.holder = CreateFrame("Frame", nil, UIParent)
-local button = CreateFrame("CheckButton", ns.BUTTON_NAME, ns.holder, "ActionButtonTemplate, SecureActionButtonTemplate")
+local button = CreateFrame("CheckButton", BUTTON_NAME, ns.holder, "ActionButtonTemplate, SecureActionButtonTemplate")
 button:RegisterForClicks("AnyDown", "AnyUp")
 button:SetAttribute("type", "macro")
 ns.button = button
@@ -109,7 +109,7 @@ owner:SetAttribute("_onstate-fight", [[
 ]])
 
 -- Registered at login, when the pole's type name is known: [equipped] takes it in the game's language.
-function ns.WatchFights()
+local function WatchFights()
 	local pole = C_Item.GetItemSubClassInfo(Enum.ItemClass.Weapon, Enum.ItemWeaponSubclass.Fishingpole)
 	local armed = pole and ("[combat,equipped:%s]armed;"):format(pole) or ""
 	RegisterStateDriver(owner, "fight", armed .. "[combat]combat;peace")
@@ -427,7 +427,7 @@ local function ApplyBindings()
 		-- In controller mode the gamepad bars' bindings outrank the player's own, so those are raised too.
 		for _, keys in ipairs({ borrowed, IsGamepadUI() and own or {} }) do
 			for _, key in ipairs(keys) do
-				fishing[key] = ns.BUTTON_NAME
+				fishing[key] = BUTTON_NAME
 			end
 		end
 	end
@@ -488,7 +488,7 @@ local function ApplyBindings()
 	end
 	-- Whether the key's press fishes: Tackletron's casts, and either Interact hooks the bobber.
 	local elsewhere = IsGamepadUI() and #own == 0 and (ns.GamepadMenuOpen() or ns.BarTriggerHeld() or PadModifierHeld())
-	ns.fishes = wanted[ns.fishingKey] == ns.BUTTON_NAME or ns.hooking and ns.BobberTargeted() and not elsewhere
+	ns.fishes = wanted[ns.fishingKey] == BUTTON_NAME or ns.hooking and ns.BobberTargeted() and not elsewhere
 	ns.padKeys = bound
 	ns.UpdatePrompts()
 end
@@ -586,7 +586,7 @@ local handlers = {
 		ns.InitSettings()
 		-- Defined inside debug markers, which the checks' release build drops.
 		if ns.StartWorkingLog then ns.StartWorkingLog() end
-		ns.WatchFights()
+		WatchFights()
 		Refresh()
 	end,
 	PLAYER_REGEN_DISABLED = function()

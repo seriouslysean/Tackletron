@@ -15,7 +15,7 @@ Hate "fishing" for your gear instead of just enjoying yourself? Tackletron keeps
 - Warns you when fish will get away or your skill is too low
 - Works with a controller
 
-## Settings
+## Options
 
 You'll find these under AddOns, in Jig Boltgrip's Toolkit.
 

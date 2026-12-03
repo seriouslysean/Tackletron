@@ -108,13 +108,6 @@ end
 table.insert(ns.commands, { action = "probe", label = "Fishing Food and Lure Data", button = "List", description = "List what the game reports for your fishing food and lures",
 	troubleshooting = true, run = Probe })
 
--- What each fishing moment was decided from, as the log's pairs.
-local function Facts()
-	local info = ns.FishingSkillInfo()
-	return "skill", info and info.rank, "mod", info and info.modifier, "temp", info and info.tempPoints, "lure", ns.LureOn(),
-		"pole", ns.PoleEquipped(), "combat", InCombatLockdown(), toolkit:Place(ns.module)
-end
-
 -- question pad choice: does a direction pressed while the choice key is held use its square, and is either release lost?
 -- question pad bind: is a key rebound while it is held, or left to the game when it should be ours?
 -- question bobber reach: is the bobber the soft target on every cast with the controller's reach on mouse and keyboard?
@@ -141,40 +134,14 @@ end
 local LogPadNextFrame = toolkit:Coalesce(ns.module, LogPad, nil, "log pad")
 
 local handlers = {
-	UNIT_SPELLCAST_CHANNEL_START = function(unit)
-		if unit == "player" then
-			toolkit:Trace(ns.module, "line out", Facts())
-		end
-	end,
-	UNIT_SPELLCAST_CHANNEL_STOP = function(unit)
-		if unit == "player" then
-			toolkit:Trace(ns.module, "line in", "casts", ns.casts.total, "casts_far", ns.casts.outOfRange, Facts())
-		end
-	end,
-	LOOT_OPENED = function()
-		toolkit:Trace(ns.module, "loot", "fishing", IsFishingLoot(), Facts())
-	end,
-	UI_ERROR_MESSAGE = function(id, message)
-		toolkit:Trace(ns.module, "ui error", "id", id, "message", message, Facts())
-	end,
-	UI_INFO_MESSAGE = function(id, message)
-		toolkit:Trace(ns.module, "ui info", "id", id, "message", message, Facts())
-	end,
 	PLAYER_SOFT_INTERACT_CHANGED = function()
 		if ns.IsHooking() then
 			toolkit:Trace(ns.module, "bobber reach", "targeted", ns.BobberTargeted(), "range", GetCVar("SoftTargetInteractRange"),
 				"arc", GetCVar("SoftTargetInteractArc"), "casts", ns.casts.total, "casts_far", ns.casts.outOfRange)
 		end
 	end,
-	PLAYER_REGEN_DISABLED = function()
-		toolkit:Trace(ns.module, "combat start", Facts())
-	end,
-	PLAYER_REGEN_ENABLED = function()
-		toolkit:Trace(ns.module, "combat end", Facts())
-	end,
 	PLAYER_EQUIPMENT_CHANGED = function(slot)
 		if slot == INVSLOT_MAINHAND then
-			toolkit:Trace(ns.module, "main hand", "id", (GetInventoryItemID("player", INVSLOT_MAINHAND)), Facts())
 			-- A frame later, once Tackletron has set or removed its own values for the new hand.
 			LogPadNextFrame()
 		end

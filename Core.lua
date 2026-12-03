@@ -67,8 +67,7 @@ button:SetScript("PreClick", function(self, mouseButton, down)
 	if not ActsOn(self, down) then
 		return
 	end
-	local macro, step, item = ns.NextStep()
-	ns.toolkit:Trace(ns.module, "press", "step", step, "item", item)
+	local macro = ns.NextStep()
 	self:SetAttribute("macrotext", macro or "")
 end)
 
@@ -298,7 +297,7 @@ local function InteractKeys()
 	return keys, true
 end
 
-local interactBusy, modifierHeld, lastKeys, choiceFree, borrowing
+local interactBusy, modifierHeld, choiceFree, borrowing
 
 -- What each key of ours is bound to now, and the player's own bindings as last read.
 local applied, bound = {}, nil
@@ -398,16 +397,6 @@ local function ApplyBindings()
 	end
 	UpdateCVars()
 	local own, borrowed, combat = FishingKeys()
-	-- Written when it changes; built only while the log is taking lines.
-	if ns.toolkit:IsLogging(ns.module) then
-		local facts = { "own", table.concat(own, ","), "fishing", table.concat(borrowed, ","), "fight",
-			table.concat(combat, ","), "interact_busy", interactBusy, "trigger", ns.BarTriggerHeld(), "menu", ns.GamepadMenuOpen() }
-		local state = table.concat({ tostringall(unpack(facts, 1, 12)) }, " ")
-		if state ~= lastKeys then
-			lastKeys = state
-			ns.toolkit:Trace(ns.module, "keys", unpack(facts, 1, 12))
-		end
-	end
 	-- The phase that acts, where the fight's swap snippet can see it. The secure click reads the attribute
 	-- before the setting (SecureTemplates.lua).
 	button:SetAttribute("useOnKeyDown", ActsOnPress())

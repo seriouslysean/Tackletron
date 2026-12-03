@@ -19,7 +19,7 @@ button:SetPoint("CENTER", holder)
 -- The row's art and sizes follow the device, its places never do. Mouse and keyboard wear the templates' own
 -- art, so nothing is drawn over it until a controller has been used.
 local dressed
-local function Dress()
+local function DressForDevice()
 	local pad = ns.toolkit.IsGamepadUI() and true or false
 	if pad == dressed then
 		return
@@ -53,7 +53,7 @@ local function Place()
 	if InCombatLockdown() then
 		return
 	end
-	Dress()
+	DressForDevice()
 	holder:ClearAllPoints()
 	if pad then
 		-- The gap is the prompts', which hang below the row.
@@ -538,7 +538,7 @@ end
 
 -- Core.lua refreshes after equipment and key changes, once the fishing key is known. Login sends a
 -- burst of the events below in one frame, so they share one refresh.
-local Refresh = ns.toolkit:Coalesce(ns.module, function() ns.RefreshButton() end, nil, "row refresh")
+local RefreshSoon = ns.toolkit:Coalesce(ns.module, function() ns.RefreshButton() end, nil, "row refresh")
 
 local Entered = ns.toolkit:Coalesce(ns.module, function()
 	Place()
@@ -549,11 +549,11 @@ local handlers = {
 	PLAYER_LOGIN = Place,
 	-- The gamepad bars lay themselves out on entering the world, after login; place the row again then.
 	PLAYER_ENTERING_WORLD = Entered,
-	BAG_UPDATE_DELAYED = Refresh,
-	ZONE_CHANGED_NEW_AREA = Refresh,
-	ZONE_CHANGED = Refresh,
-	SKILL_LINES_CHANGED = Refresh,
-	UNIT_INVENTORY_CHANGED = Refresh,
+	BAG_UPDATE_DELAYED = RefreshSoon,
+	ZONE_CHANGED_NEW_AREA = RefreshSoon,
+	ZONE_CHANGED = RefreshSoon,
+	SKILL_LINES_CHANGED = RefreshSoon,
+	UNIT_INVENTORY_CHANGED = RefreshSoon,
 	CVAR_UPDATE = function(name)
 		if name == COUNTDOWN_NUMBERS then
 			UpdateNumbers()

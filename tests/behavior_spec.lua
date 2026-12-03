@@ -889,7 +889,7 @@ do
 	}) do
 		state.map, state.area = row[2], row[3]
 		estimate = ns.FishingEstimate()
-		check(row[1], estimate.minimum == row[4] and estimate.noEscape == row[5] and not estimate.seen)
+		check(row[1], estimate.minimum == row[4] and estimate.noEscape == row[5])
 	end
 	state.map, state.area = 1445, nil
 	state.equipped[16] = 6256
@@ -897,7 +897,7 @@ do
 	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
 	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
 	estimate = ns.FishingEstimate()
-	check("refused at 53 there: still from 126, now backed by what was seen", estimate.minimum == 126 and estimate.seen)
+	check("refused at 53 there: still from 126", estimate.minimum == 126)
 	ns.RefreshButton()
 	check("skill below the zone's level: the fishing button is dimmed", ns.button.icon.shade == 0.4)
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
@@ -906,7 +906,7 @@ do
 	Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
 	estimate = ns.FishingEstimate()
 	check("Wetlands where a cast landed at 53: the 55 tier still fits, as casts land from 51",
-		estimate.minimum == 51 and estimate.noEscape == 150 and estimate.seen)
+		estimate.minimum == 51 and estimate.noEscape == 150)
 	state.map = 1429
 end
 

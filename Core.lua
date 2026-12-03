@@ -560,7 +560,7 @@ local function StopHook()
 	end
 end
 
-local function Refresh()
+local function SyncChannel()
 	if IsFishingChannel() then
 		StartHook()
 	else
@@ -596,7 +596,7 @@ local handlers = {
 		-- Defined inside debug markers, which the checks' release build drops.
 		if ns.StartWorkingLog then ns.StartWorkingLog() end
 		WatchFights()
-		Refresh()
+		SyncChannel()
 	end,
 	PLAYER_REGEN_DISABLED = function()
 		-- Before lockdown; the restricted code runs on the next frame (SecureStateDriver.lua).
@@ -607,16 +607,16 @@ local handlers = {
 	PLAYER_REGEN_ENABLED = function()
 		bound, fighting = nil, false
 		button:SetButtonState("NORMAL")
-		Refresh()
+		SyncChannel()
 	end,
 	UNIT_SPELLCAST_CHANNEL_START = function()
-		Refresh()
+		SyncChannel()
 		-- Neither input shows tutorial tips, so the first line out ever says what happens next.
 		if IsFishingChannel() then
 			ns.toolkit:SayOnce(ns.module, ns.db, "firstCastTold", ns.voice.firstCast)
 		end
 	end,
-	UNIT_SPELLCAST_CHANNEL_STOP = Refresh,
+	UNIT_SPELLCAST_CHANNEL_STOP = SyncChannel,
 	PLAYER_SOFT_INTERACT_CHANGED = function()
 		if not ns.hooking then
 			TargetsChanged()

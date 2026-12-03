@@ -168,7 +168,7 @@ local function CommunityBase(zone, area)
 	return levels.zones[zone]
 end
 
--- Nil when nothing is known; seen is true when the player's own hooks confirm or placed the level.
+-- Nil when nothing is known.
 function ns.FishingEstimate()
 	local zone, area = Where()
 	if not zone then
@@ -199,8 +199,7 @@ function ns.FishingEstimate()
 	if not pick then
 		return nil
 	end
-	local confirmed = seen and (seen.maxRefused or seen.minLanded or seen.maxEscape) ~= nil
-	return { base = pick, minimum = CastFrom(pick), noEscape = pick + NO_ESCAPE_GAP, seen = confirmed }
+	return { base = pick, minimum = CastFrom(pick), noEscape = pick + NO_ESCAPE_GAP }
 end
 
 local function StateAt(skill, base)

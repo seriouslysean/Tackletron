@@ -239,7 +239,7 @@ end
 
 -- Steps 1 to 4 (docs/design.md, "Fishing skill and messages"). The rank's name (Journeyman) is the spell's subtext, in
 -- the player's language.
-local RANK_SPELLS = { 7620, 7731, 7732, 18248 }
+local RANK_SPELLS = { ns.FISHING_SPELL_ID, 7731, 7732, 18248 }
 function ns.RankSpell()
 	for step = #RANK_SPELLS, 1, -1 do
 		if C_SpellBook.IsSpellKnown(RANK_SPELLS[step], Enum.SpellBookSpellBank.Player) then

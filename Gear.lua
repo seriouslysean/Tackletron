@@ -3,6 +3,9 @@
 -- The step the key takes next: equip a pole, apply a lure where fish get away, or cast.
 local _, ns = ...
 
+-- The lowest lure, whose icon the row shows when none is in the bags.
+ns.SHINY_BAUBLE = 6529
+
 -- Best first: skill bonus, then the Fishing needed to use it. No API lists lures (docs/design.md,
 -- "Lures").
 local LURES = {
@@ -12,7 +15,7 @@ local LURES = {
 	{ id = 291005, bonus = 60, req = 50 }, -- Camper's Lure
 	{ id = 6811, bonus = 50, req = 50 }, -- Aquadynamic Fish Lens
 	{ id = 6530, bonus = 50, req = 50 }, -- Nightcrawlers
-	{ id = 6529, bonus = 25, req = 0 }, -- Shiny Bauble
+	{ id = ns.SHINY_BAUBLE, bonus = 25, req = 0 }, -- Shiny Bauble
 	{ id = 268880, bonus = 25, req = 0 }, -- "Secret" Bait
 }
 

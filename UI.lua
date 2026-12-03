@@ -385,7 +385,7 @@ end)
 
 -- Out of combat only, since the squares are secure. The lure square also stays while a lure is on the
 -- pole and none is in the bags, dimmed at 0 like an action button out of items, with the buff's icon.
-local PLACEHOLDER_LURE = 6529 -- Shiny Bauble: its icon only
+local PLACEHOLDER_LURE = ns.SHINY_BAUBLE -- its icon only
 
 local function LureForSquare()
 	local lure = ns.FindLure()

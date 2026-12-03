@@ -17,6 +17,12 @@ local BUTTON_NAME = addonName .. "Button"
 ns.BINDING = "CLICK " .. BUTTON_NAME .. ":LeftButton"
 -- The first rank's spell; cast by its name, the game uses the highest rank known.
 ns.FISHING_SPELL_ID = 7620
+-- Every rank's spell, lowest first (docs/design.md, "Fishing skill and messages").
+ns.FISHING_RANKS = { ns.FISHING_SPELL_ID, 7731, 7732, 18248 }
+local isFishingRank = {}
+for _, id in ipairs(ns.FISHING_RANKS) do
+	isFishingRank[id] = true
+end
 
 _G["BINDING_NAME_" .. ns.BINDING] = L["Fish with %s"]:format(addonName)
 
@@ -138,10 +144,10 @@ function ns.IsHooking()
 	return hooking or false
 end
 
--- Any rank of Fishing, by its name. A spell can be secret where casts are restricted; then it is not
+-- Any rank of Fishing, by its ID. A spell can be secret where casts are restricted; then it is not
 -- taken as fishing.
 function ns.IsFishingSpell(spellID)
-	return ns.toolkit.Readable(spellID) and C_Spell.GetSpellName(spellID) == fishingName
+	return ns.toolkit.Readable(spellID) and isFishingRank[spellID] or false
 end
 
 local function IsFishingChannel()
@@ -267,7 +273,7 @@ local function PadKeys(slot)
 	if not IsGamepadUI() or C_AddOns.IsAddOnLoaded("ConsolePort") then
 		return {}
 	end
-	return Unchorded(GetBindingKey("GAMEPADACTIONBUTTON" .. slot, false, GAMEPAD_BINDINGS))
+	return Unchorded(GetBindingKey("GAMEPADACTIONBUTTON" .. slot, nil, GAMEPAD_BINDINGS))
 end
 
 local function PadKey(slot)

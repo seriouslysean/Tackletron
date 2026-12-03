@@ -64,7 +64,7 @@ local function Place()
 	elseif bar:GetNumPoints() > 0 then
 		holder:SetPoint("BOTTOM", bar, "TOP", 0, CAST_BAR_GAP)
 	else
-		holder:SetPoint("BOTTOM", bar.layoutParent or BottomManagedFrameContainer, "TOP", 0, CAST_BAR_GAP)
+		holder:SetPoint("BOTTOM", bar.layoutParent or GetBottomManagedFrameContainer(), "TOP", 0, CAST_BAR_GAP)
 	end
 end
 
@@ -427,6 +427,8 @@ end
 -- Time left on a lure or Well Fed, as a buff's sweep. The client gives a lure's time
 -- left but not its length, so the sweep starts when the lure is first seen.
 local lureStart, lureLength, lureEnd
+-- Seconds the end time read from the client may wander between reads of the same lure.
+local LURE_END_SLACK = 2
 
 -- Blizzard's own updater reads the CVar through a cache its secure code shares, so it is read here.
 local COUNTDOWN_NUMBERS = "countdownForCooldowns"
@@ -443,7 +445,7 @@ local function UpdateActive()
 	if lure and ns.PoleEquipped() and msLeft then
 		local ends = GetTime() + msLeft / 1000
 		-- A new or refreshed lure ends at a different time.
-		if not lureEnd or math.abs(ends - lureEnd) > 2 then
+		if not lureEnd or math.abs(ends - lureEnd) > LURE_END_SLACK then
 			lureStart, lureLength, lureEnd = GetTime(), msLeft / 1000, ends
 		end
 		CooldownFrame_Set(lureSquare.cooldown, lureStart, lureLength, true)

@@ -115,7 +115,7 @@ table.insert(ns.commands, { action = "probe", label = "Fishing Food and Lure Dat
 local GAMEPAD_CONTEXT = Enum.BindingContext and Enum.BindingContext.GamepadModeInGameCore
 local function PadState()
 	local function Keys(action, context)
-		return table.concat({ tostringall(GetBindingKey(action, false, context)) }, ",")
+		return table.concat({ tostringall(GetBindingKey(action, nil, context)) }, ",")
 	end
 	return { "style", C_InputInterfaceStyle and C_InputInterfaceStyle.GetCurrentStyle(),
 		"consoleport", C_AddOns.IsAddOnLoaded("ConsolePort"), "x", Keys("GAMEPADACTIONBUTTON5"),

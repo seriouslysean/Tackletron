@@ -192,6 +192,7 @@ Each line: what to do in game, and what it settles. Remove a line once it is see
 ### Fishing
 
 - Fish with a pole that gives a bonus: does `modifier` show it?
+- Cast with your highest Fishing rank: does the line out still arm the key to hook (the channel's spell ID is one of `ns.FISHING_RANKS`)?
 - Let a fish get away: does `GetGameMessageInfo` answer `ERR_FISH_ESCAPED`?
 - Cast in water far above your skill: does the game ever say "Requires Fishing %d" (`SPELL_FAILED_FISHING_TOO_LOW`)?
 - Cast at exactly base - 4: does it land?

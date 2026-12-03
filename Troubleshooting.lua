@@ -53,7 +53,7 @@ table.insert(ns.commands, { action = "status", label = "Fishing Status", button 
 toolkit:Time(ns.module, "load files", ns.loadStarted)
 
 -- What the client reports for each usable consumable in the bags, to find game data that marks a lure
--- or Fishing food. Remove once detection is settled.
+-- or Fishing food.
 local function Fields(value)
 	local parts = {}
 	for key, field in pairs(value) do
@@ -146,12 +146,8 @@ local handlers = {
 			LogPadNextFrame()
 		end
 	end,
-	INPUT_DEVICE_INTERFACE_TRANSITION = function()
-		LogPadNextFrame()
-	end,
-	PLAYER_ENTERING_WORLD = function()
-		LogPad()
-	end,
+	INPUT_DEVICE_INTERFACE_TRANSITION = LogPadNextFrame,
+	PLAYER_ENTERING_WORLD = LogPad,
 }
 
 -- Core.lua starts it at login, once the saved data is ready.

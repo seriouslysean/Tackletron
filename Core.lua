@@ -11,6 +11,7 @@ ns.loadStarted = debugprofilestop()
 --@end-debug@
 ns.L = LibStub("AceLocale-3.0"):GetLocale(addonName)
 local L = ns.L
+local IsGamepadUI = ns.toolkit.IsGamepadUI
 
 local BUTTON_NAME = addonName .. "Button"
 ns.BINDING = "CLICK " .. BUTTON_NAME .. ":LeftButton"
@@ -48,7 +49,7 @@ end
 -- A pad's buttons always act on the press, as Blizzard's do (ActionBarButton.lua,
 -- GamepadActionBarStandardButtonMixin:OnLoad); a key follows the player's Cast on Key Down.
 local function ActsOnPress()
-	return ns.toolkit.IsGamepadUI() or GetCVarBool("ActionButtonUseKeyDown")
+	return IsGamepadUI() or GetCVarBool("ActionButtonUseKeyDown")
 end
 
 button:SetScript("PreClick", function(self, mouseButton, down)
@@ -130,8 +131,11 @@ SecureHandlerWrapScript(button, "OnClick", owner, [[
 	owner:GetFrameRef("holder"):Hide()
 ]])
 
+-- The line is out; the own keys last applied; the pad bindings last logged.
+local hooking, ownKeys, lastBinds
+
 function ns.IsHooking()
-	return ns.hooking or false
+	return hooking or false
 end
 
 -- Any rank of Fishing, by its name. A spell can be secret where casts are restricted; then it is not
@@ -153,8 +157,6 @@ function ns.BobberTargeted()
 	return kind == "GameObject" and id == BOBBER_ID
 end
 
-local IsGamepadUI = ns.toolkit.IsGamepadUI
-
 -- Blizzard's own values for a controller (Blizzard_Gamepad/Core.lua), which no API exposes.
 local INTERACT_RANGE, INTERACT_ARC = 20, 1
 
@@ -171,7 +173,7 @@ local function WantedCVars()
 		local interact = tonumber(GetCVar("SoftTargetInteract")) or 0
 		wanted.SoftTargetInteract = bit.bor(interact, Enum.SoftTargetEnableFlags.Kbm)
 	end
-	if ns.hooking then
+	if hooking then
 		wanted.SoftTargetIconGameObject = 1
 		wanted.SoftTargetInteractRange = INTERACT_RANGE
 		wanted.SoftTargetInteractArc = INTERACT_ARC
@@ -282,12 +284,17 @@ local function PadModifierHeld()
 	return GamepadMode ~= nil and (GamepadMode.IsTargetingModifierDown() or GamepadMode.IsHUDBindingModifierDown())
 end
 
+-- A gamepad menu, a bar trigger or a shoulder modifier holds the pad's buttons.
+local function PadBlocked()
+	return ns.GamepadMenuOpen() or ns.BarTriggerHeld() or PadModifierHeld()
+end
+
 -- Blizzard's Inspect button, slot 6, opens the target's menu on release and does nothing without a
 -- target (MainActionBarFrame.lua, SetupNonBindableInspect), so it is free only then.
 local fighting = false
 local function ChoiceFree()
 	return not fighting and IsGamepadUI() and ns.PoleEquipped() and not ns.IsHooking() and not ns.dismissed and not UnitExists("target")
-		and not ns.GamepadMenuOpen() and not ns.BarTriggerHeld() and not PadModifierHeld()
+		and not PadBlocked()
 		and (ns.FindLure() or ns.FindFood()) ~= nil
 end
 
@@ -392,8 +399,6 @@ local function WaitFor(key)
 	WaitForRelease()
 end
 
--- Line out: the Interact Key on the bobber, else the inert guard. Otherwise the default key presses
--- Tackletron's button, so it only fishes. In combat the overrides are gone and keys work as usual.
 local function ApplyBindings()
 	if InCombatLockdown() then
 		return
@@ -416,13 +421,13 @@ local function ApplyBindings()
 	owner:SetAttribute("combatmacro", swap)
 	owner:SetAttribute("combatkeys", swap and table.concat(combat, " ") or nil)
 	button:SetAttribute("combatswap", nil)
-	ns.ownKeys = table.concat(own, " ")
+	ownKeys = table.concat(own, " ")
 	local ownHere = OwnHere()
 	borrowing = #ownHere == 0
 	-- The key shown on the button, kept while overrides hide it.
 	ns.fishingKey = ownHere[1] or borrowed[1] or bound.interact[1]
 	local fishing, wanted = {}, {}
-	if ns.hooking then
+	if hooking then
 		local onBobber = ns.BobberTargeted()
 		-- On a pad, Blizzard's own Interact hooks the bobber itself.
 		for _, keys in ipairs({ own, borrowing and combat or {} }) do
@@ -476,8 +481,8 @@ local function ApplyBindings()
 		end
 		table.sort(binds)
 		local bindsText = table.concat(binds, " ")
-		if bindsText ~= ns.lastBinds then
-			ns.lastBinds = bindsText
+		if bindsText ~= lastBinds then
+			lastBinds = bindsText
 			ns.toolkit:Trace(ns.module, "pad bind", "to", bindsText)
 		end
 		--@end-debug@
@@ -498,12 +503,19 @@ local function ApplyBindings()
 		end
 	end
 	-- Whether the key's press fishes: Tackletron's casts, and either Interact hooks the bobber.
-	local elsewhere = IsGamepadUI() and #own == 0 and (ns.GamepadMenuOpen() or ns.BarTriggerHeld() or PadModifierHeld())
-	ns.fishes = wanted[ns.fishingKey] == BUTTON_NAME or ns.hooking and ns.BobberTargeted() and not elsewhere
+	local elsewhere = IsGamepadUI() and #own == 0 and PadBlocked()
+	ns.fishes = wanted[ns.fishingKey] == BUTTON_NAME or hooking and ns.BobberTargeted() and not elsewhere
 	ns.padKeys = bound
 	ns.UpdatePrompts()
 end
 ns.ApplyBindings = ApplyBindings
+
+-- A change to what the key does or what the row shows.
+local function Reapply()
+	ApplyBindings()
+	ns.RefreshButton()
+end
+ns.Reapply = Reapply
 
 choice:SetScript("OnClick", function(_, _, down)
 	if InCombatLockdown() then
@@ -534,35 +546,39 @@ EventRegistry:RegisterCallback("Gamepad.PreferredGamepadInteractTargetChanged", 
 	ApplyBindingsNextFrame()
 end, ns)
 
+--@debug@
 -- Casts whose bobber never became the soft target landed out of Interact Key range.
 ns.casts = { total = 0, outOfRange = 0 }
 local bobberSeen
+--@end-debug@
 
 local function StartHook()
+	--@debug@
 	bobberSeen = ns.BobberTargeted()
-	ns.hooking = true
-	ApplyBindings()
-	ns.RefreshButton()
+	--@end-debug@
+	hooking = true
+	Reapply()
 end
 
 local function StopHook()
-	if ns.hooking then
+	--@debug@
+	if hooking then
 		ns.casts.total = ns.casts.total + 1
 		if not bobberSeen then
 			ns.casts.outOfRange = ns.casts.outOfRange + 1
 		end
 	end
-	local wasHooking = ns.hooking
-	ns.hooking = false
-	ApplyBindings()
-	ns.RefreshButton()
+	--@end-debug@
+	local wasHooking = hooking
+	hooking = false
+	Reapply()
 	-- Mounting ends the cast, and the swap waited for the line to come in.
 	if wasHooking and IsMounted() and not InCombatLockdown() then
 		ns.EquipWeapons("mount")
 	end
 end
 
-local function Refresh()
+local function SyncChannel()
 	if IsFishingChannel() then
 		StartHook()
 	else
@@ -572,10 +588,10 @@ end
 
 -- Targets change constantly while moving, so the pad's buttons are reapplied only when an answer changes.
 local function TargetsChanged()
-	if not ns.ownKeys or not ns.PoleEquipped() then
+	if not ownKeys or not ns.PoleEquipped() then
 		return
 	end
-	if ns.hooking then
+	if hooking then
 		if PadModifierHeld() ~= modifierHeld then
 			ApplyBindings()
 		end
@@ -598,7 +614,7 @@ local handlers = {
 		-- Defined inside debug markers, which the checks' release build drops.
 		if ns.StartWorkingLog then ns.StartWorkingLog() end
 		WatchFights()
-		Refresh()
+		SyncChannel()
 	end,
 	PLAYER_REGEN_DISABLED = function()
 		-- Before lockdown; the restricted code runs on the next frame (SecureStateDriver.lua).
@@ -609,22 +625,24 @@ local handlers = {
 	PLAYER_REGEN_ENABLED = function()
 		bound, fighting = nil, false
 		button:SetButtonState("NORMAL")
-		Refresh()
+		SyncChannel()
 	end,
 	UNIT_SPELLCAST_CHANNEL_START = function()
-		Refresh()
+		SyncChannel()
 		-- Neither input shows tutorial tips, so the first line out ever says what happens next.
 		if IsFishingChannel() then
 			ns.toolkit:SayOnce(ns.module, ns.db, "firstCastTold", ns.voice.firstCast)
 		end
 	end,
-	UNIT_SPELLCAST_CHANNEL_STOP = Refresh,
+	UNIT_SPELLCAST_CHANNEL_STOP = SyncChannel,
 	PLAYER_SOFT_INTERACT_CHANGED = function()
-		if not ns.hooking then
+		if not hooking then
 			TargetsChanged()
 			return
 		end
+		--@debug@
 		bobberSeen = bobberSeen or ns.BobberTargeted()
+		--@end-debug@
 		ApplyBindings()
 	end,
 	PLAYER_SOFT_ENEMY_CHANGED = TargetsChanged,
@@ -669,23 +687,20 @@ local handlers = {
 	-- the overrides hide them).
 	UPDATE_BINDINGS = function()
 		local own = table.concat({ GetBindingKey(ns.BINDING) }, " ")
-		if not ns.hooking and own ~= ns.ownKeys then
-			ApplyBindings()
-			ns.RefreshButton()
+		if not hooking and own ~= ownKeys then
+			Reapply()
 		end
 	end,
 	PLAYER_EQUIPMENT_CHANGED = function(slot)
 		if slot == INVSLOT_MAINHAND then
-			ApplyBindings()
-			ns.RefreshButton()
+			Reapply()
 		end
 	end,
 	-- The interface style switches without a reload, and Blizzard has just set or removed its own
 	-- temporary values for it: apply again, after combat if in one.
 	INPUT_DEVICE_INTERFACE_TRANSITION = function()
 		bound = nil
-		ApplyBindings()
-		ns.RefreshButton()
+		Reapply()
 	end,
 }
 ns.toolkit:EventFrame(ns.module, handlers, { unit = { UNIT_SPELLCAST_CHANNEL_START = "player", UNIT_SPELLCAST_CHANNEL_STOP = "player" } })

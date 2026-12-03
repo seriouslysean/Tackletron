@@ -3,6 +3,12 @@
 -- The step the key takes next: equip a pole, apply a lure where fish get away, or cast.
 local _, ns = ...
 
+-- The game's slash words, in the player's language; the English command if the client lacks one.
+local USE, EQUIP_TO_SLOT = SLASH_USE1 or "/use", SLASH_EQUIP_TO_SLOT1 or "/equipslot"
+
+-- The lowest lure, whose icon the row shows when none is in the bags.
+ns.SHINY_BAUBLE = 6529
+
 -- Best first: skill bonus, then the Fishing needed to use it. No API lists lures (docs/design.md,
 -- "Lures").
 local LURES = {
@@ -12,7 +18,7 @@ local LURES = {
 	{ id = 291005, bonus = 60, req = 50 }, -- Camper's Lure
 	{ id = 6811, bonus = 50, req = 50 }, -- Aquadynamic Fish Lens
 	{ id = 6530, bonus = 50, req = 50 }, -- Nightcrawlers
-	{ id = 6529, bonus = 25, req = 0 }, -- Shiny Bauble
+	{ id = ns.SHINY_BAUBLE, bonus = 25, req = 0 }, -- Shiny Bauble
 	{ id = 268880, bonus = 25, req = 0 }, -- "Secret" Bait
 }
 
@@ -102,13 +108,12 @@ function ns.FindFood()
 end
 
 function ns.FoodMacro(food)
-	return ("%s item:%d"):format(SLASH_USE1 or "/use", food)
+	return ("%s item:%d"):format(USE, food)
 end
 
 -- Use the lure, then the pole in the main hand, which the lure's spell waits for as its target.
 function ns.LureMacro(lure)
-	local use = SLASH_USE1 or "/use"
-	return ("%s item:%d\n%s %d"):format(use, lure, use, INVSLOT_MAINHAND)
+	return ("%s item:%d\n%s %d"):format(USE, lure, USE, INVSLOT_MAINHAND)
 end
 
 local function KeyAppliesLure()
@@ -125,7 +130,7 @@ function ns.NextStep()
 	if not ns.PoleEquipped() then
 		local bag, slot = FindPole()
 		if bag then
-			local macro = ("%s %d %d %d"):format(SLASH_EQUIP_TO_SLOT1 or "/equipslot", INVSLOT_MAINHAND, bag, slot)
+			local macro = ("%s %d %d %d"):format(EQUIP_TO_SLOT, INVSLOT_MAINHAND, bag, slot)
 			return macro, "equip", C_Container.GetContainerItemID(bag, slot)
 		end
 	elseif KeyAppliesLure() then
@@ -150,11 +155,7 @@ end
 
 -- A two-handed pole changes both hands, one event each; read once both have landed, so a half-swapped
 -- moment (off hand gone, weapon still in the main hand) is never remembered.
-local function HandsLanded()
-	RememberWeapons()
-end
-
-local ReadHands = ns.toolkit:Coalesce(ns.module, HandsLanded, nil, "hands")
+local ReadHands = ns.toolkit:Coalesce(ns.module, RememberWeapons, nil, "hands")
 
 local equipmentHandlers = {
 	PLAYER_LOGIN = ns.toolkit:Coalesce(ns.module, RememberWeapons, nil, "remember weapons"),
@@ -199,7 +200,6 @@ function ns.AutoSwapWeapons()
 	return ns.charDB.swapInCombat and ns.charDB.autoSwapInCombat and ns.EquipWeapons("combat") or false
 end
 
--- The main hand's weapon the square puts back, or nil.
 function ns.WeaponToPutBack()
 	local weapons = Weapons()
 	return weapons and weapons.main
@@ -212,14 +212,13 @@ function ns.WeaponsMacro()
 	if not weapons then
 		return nil
 	end
-	local equip = SLASH_EQUIP_TO_SLOT1 or "/equipslot"
 	local lines = {}
 	if ns.IsHooking() then
 		table.insert(lines, SLASH_STOPCASTING1 or "/stopcasting")
 	end
-	table.insert(lines, ("%s %d item:%d"):format(equip, INVSLOT_MAINHAND, weapons.main))
+	table.insert(lines, ("%s %d item:%d"):format(EQUIP_TO_SLOT, INVSLOT_MAINHAND, weapons.main))
 	if weapons.off then
-		table.insert(lines, ("%s %d item:%d"):format(equip, INVSLOT_OFFHAND, weapons.off))
+		table.insert(lines, ("%s %d item:%d"):format(EQUIP_TO_SLOT, INVSLOT_OFFHAND, weapons.off))
 	end
 	return table.concat(lines, "\n")
 end

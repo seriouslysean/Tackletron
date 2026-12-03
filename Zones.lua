@@ -80,7 +80,6 @@ function ns.RecordHook(caught)
 	end
 end
 
--- The subzone's own record when there is one, else the zone's.
 function ns.ZoneFishing()
 	local zone, area = Where()
 	return area and ns.db.areaFishing[area] or zone and ns.db.zoneFishing[zone]
@@ -122,6 +121,7 @@ local NO_ESCAPE_GAP = 95
 local CAST_MARGIN = 4
 -- Hooks needed before the escape rate is trusted to place the base.
 local RATE_HOOKS = 10
+local CATCH_BONUS, PERCENT = 5, 100
 
 local function CastFrom(base)
 	return math.max(base - CAST_MARGIN, 1)
@@ -145,15 +145,14 @@ local function BaseFromRate(seen)
 	for bucket, counts in pairs(seen and seen.hooks or {}) do
 		local n = counts[1] + counts[2]
 		if counts[1] > 0 and counts[2] > 0 then
-			local skill = bucket + 2.5
-			sum = sum + n * (skill + 5 - 100 * counts[1] / n)
+			local skill = bucket + BUCKET / 2
+			sum = sum + n * (skill + CATCH_BONUS - PERCENT * counts[1] / n)
 			hooks = hooks + n
 		end
 	end
 	return hooks >= RATE_HOOKS and sum / hooks or nil
 end
 
--- The subzone's own value where it differs from its zone, else the zone's.
 local function CommunityBase(zone, area)
 	local levels = ns.FISHING_LEVELS
 	if area and levels.areas[area] then
@@ -162,15 +161,17 @@ local function CommunityBase(zone, area)
 	-- Unexplored spots give no area ID; the subzone's name, compared with each override's own name from
 	-- game data (both localized by the client), finds it instead.
 	local subzone = GetSubZoneText()
-	for id, base in pairs(levels.areas) do
-		if subzone ~= "" and C_Map.GetAreaInfo(id) == subzone then
-			return base
+	if subzone ~= "" then
+		for id, base in pairs(levels.areas) do
+			if C_Map.GetAreaInfo(id) == subzone then
+				return base
+			end
 		end
 	end
 	return levels.zones[zone]
 end
 
--- Nil when nothing is known; seen is true when the player's own hooks confirm or placed the level.
+-- Nil when nothing is known.
 function ns.FishingEstimate()
 	local zone, area = Where()
 	if not zone then
@@ -201,8 +202,7 @@ function ns.FishingEstimate()
 	if not pick then
 		return nil
 	end
-	local confirmed = seen and (seen.maxRefused or seen.minLanded or seen.maxEscape) ~= nil
-	return { base = pick, minimum = CastFrom(pick), noEscape = pick + NO_ESCAPE_GAP, seen = confirmed }
+	return { base = pick, minimum = CastFrom(pick), noEscape = pick + NO_ESCAPE_GAP }
 end
 
 local function StateAt(skill, base)
@@ -215,7 +215,7 @@ end
 -- How the zone's fish fare against a skill: "impossible" below the cast minimum, "easy" when none get
 -- away, else "possible"; nil while nothing known settles it. With no level to pick, every tier that fits
 -- what was seen must agree.
-function ns.FishingState(skill)
+local function FishingState(skill)
 	local estimate = ns.FishingEstimate()
 	if estimate then
 		return StateAt(skill, estimate.base)
@@ -239,7 +239,7 @@ end
 
 -- Steps 1 to 4 (docs/design.md, "Fishing skill and messages"). The rank's name (Journeyman) is the spell's subtext, in
 -- the player's language.
-local RANK_SPELLS = { 7620, 7731, 7732, 18248 }
+local RANK_SPELLS = { ns.FISHING_SPELL_ID, 7731, 7732, 18248 }
 function ns.RankSpell()
 	for step = #RANK_SPELLS, 1, -1 do
 		if C_SpellBook.IsSpellKnown(RANK_SPELLS[step], Enum.SpellBookSpellBank.Player) then
@@ -267,12 +267,12 @@ local function Announce()
 	end
 	told[zone] = true
 	local name = info.name
-	local state = ns.FishingState(skill)
+	local state = FishingState(skill)
 	local lure, bonus
 	if not ns.LureOn() then
 		lure, bonus = ns.FindLure()
 	end
-	local better = lure and ns.FishingState(skill + bonus)
+	local better = lure and FishingState(skill + bonus)
 	local helps = better and state and RANK[better] > RANK[state]
 	ns.toolkit:Trace(ns.module, "zone alert", "skill", skill, "state", state, "rank", rank,
 		"lure", helps and lure or nil, ns.toolkit:Place(ns.module))

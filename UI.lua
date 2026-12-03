@@ -4,6 +4,7 @@
 -- it puts the weapons back. Secure frames, so showing and hiding waits for combat to end.
 local addonName, ns = ...
 local L = ns.L
+local IsGamepadUI = ns.toolkit.IsGamepadUI
 
 local CAST_BAR_GAP = 12
 -- Every prompt is the template's own size, centered this far below its button.
@@ -19,8 +20,8 @@ button:SetPoint("CENTER", holder)
 -- The row's art and sizes follow the device, its places never do. Mouse and keyboard wear the templates' own
 -- art, so nothing is drawn over it until a controller has been used.
 local dressed
-local function Dress()
-	local pad = ns.toolkit.IsGamepadUI() and true or false
+local function DressForDevice()
+	local pad = IsGamepadUI() and true or false
 	if pad == dressed then
 		return
 	end
@@ -49,11 +50,11 @@ end
 local function Place()
 	local spot = ns.charDB.castBarSpot
 	local bar = PlayerCastingBarFrame
-	local pad = ns.toolkit.IsGamepadUI() and GamepadMainActionBarFrame
+	local pad = IsGamepadUI() and GamepadMainActionBarFrame
 	if InCombatLockdown() then
 		return
 	end
-	Dress()
+	DressForDevice()
 	holder:ClearAllPoints()
 	if pad then
 		-- The gap is the prompts', which hang below the row.
@@ -74,12 +75,11 @@ PlayerCastingBarFrame:HookScript("OnShow", function(bar)
 	end
 	local scale = bar:GetEffectiveScale() / UIParent:GetEffectiveScale()
 	-- From the bottom centre, as Blizzard's bottom frames are laid out, so a window or scale change keeps
-	-- the row over the bar (ManagedFrameSystem.lua). A spot saved with x, from the bottom-left, is left
-	-- for the bar's container until this first cast replaces it.
+	-- the row over the bar (ManagedFrameSystem.lua).
 	local dx = x * scale - UIParent:GetWidth() / 2
 	local spot = ns.charDB.castBarSpot or {}
 	if spot.dx ~= dx or spot.y ~= top * scale then
-		spot.x, spot.dx, spot.y = nil, dx, top * scale
+		spot.dx, spot.y = dx, top * scale
 		ns.charDB.castBarSpot = spot
 		Place()
 	end
@@ -164,8 +164,7 @@ end)
 -- comes off.
 local function Dismiss()
 	ns.dismissed = true
-	ns.ApplyBindings()
-	ns.RefreshButton()
+	ns.Reapply()
 end
 close:SetScript("PostClick", function(self)
 	self:SetChecked(false)
@@ -183,7 +182,7 @@ end
 
 -- The template fails on a key its controller has no picture for, such as a keyboard's.
 local function HasPicture(key)
-	return key ~= nil and ns.toolkit.IsGamepadUI()
+	return key ~= nil and IsGamepadUI()
 		and InputIconTextureSetUtility.GetActiveInputIconButtonTextures(key) ~= nil
 end
 
@@ -303,7 +302,6 @@ for _, frame in ipairs({ button, lureSquare, foodSquare, ns.closeButton }) do
 	ns.ReadStock(frame)
 end
 
--- What a click on the square does, or nil while it shows nothing usable.
 function ns.SquareMacro(square)
 	local macro = square:GetAttribute("macrotext")
 	return holder:IsShown() and square:IsShown() and macro ~= "" and macro or nil
@@ -387,7 +385,7 @@ end)
 
 -- Out of combat only, since the squares are secure. The lure square also stays while a lure is on the
 -- pole and none is in the bags, dimmed at 0 like an action button out of items, with the buff's icon.
-local PLACEHOLDER_LURE = 6529 -- Shiny Bauble: its icon only
+local PLACEHOLDER_LURE = ns.SHINY_BAUBLE -- its icon only
 
 local function LureForSquare()
 	local lure = ns.FindLure()
@@ -419,10 +417,10 @@ local function UpdateSquares()
 			square.Count:SetText("")
 		end
 		square:SetAttribute("macrotext", item and inBags and macro(item) or "")
-		if ns.toolkit.IsGamepadUI() then
+		if IsGamepadUI() then
 			square.SlotArt:SetShown(item == nil)
 		end
-		square:SetShown(item ~= nil or ns.toolkit.IsGamepadUI())
+		square:SetShown(item ~= nil or IsGamepadUI())
 	end
 end
 
@@ -539,7 +537,7 @@ end
 
 -- Core.lua refreshes after equipment and key changes, once the fishing key is known. Login sends a
 -- burst of the events below in one frame, so they share one refresh.
-local Refresh = ns.toolkit:Coalesce(ns.module, function() ns.RefreshButton() end, nil, "row refresh")
+local RefreshSoon = ns.toolkit:Coalesce(ns.module, function() ns.RefreshButton() end, nil, "row refresh")
 
 local Entered = ns.toolkit:Coalesce(ns.module, function()
 	Place()
@@ -550,11 +548,11 @@ local handlers = {
 	PLAYER_LOGIN = Place,
 	-- The gamepad bars lay themselves out on entering the world, after login; place the row again then.
 	PLAYER_ENTERING_WORLD = Entered,
-	BAG_UPDATE_DELAYED = Refresh,
-	ZONE_CHANGED_NEW_AREA = Refresh,
-	ZONE_CHANGED = Refresh,
-	SKILL_LINES_CHANGED = Refresh,
-	UNIT_INVENTORY_CHANGED = Refresh,
+	BAG_UPDATE_DELAYED = RefreshSoon,
+	ZONE_CHANGED_NEW_AREA = RefreshSoon,
+	ZONE_CHANGED = RefreshSoon,
+	SKILL_LINES_CHANGED = RefreshSoon,
+	UNIT_INVENTORY_CHANGED = RefreshSoon,
 	CVAR_UPDATE = function(name)
 		if name == COUNTDOWN_NUMBERS then
 			UpdateNumbers()

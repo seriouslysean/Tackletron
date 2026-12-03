@@ -50,8 +50,8 @@ end
 -- Volumes change in combat lockdown too, so weapons back mid-fight bring the sound back at once
 -- (docs/design.md, "Sound").
 local handlers = {
-	PLAYER_LOGIN = function() ns.UpdateSound() end,
-	PLAYER_REGEN_ENABLED = function() ns.UpdateSound() end,
+	PLAYER_LOGIN = ns.UpdateSound,
+	PLAYER_REGEN_ENABLED = ns.UpdateSound,
 	PLAYER_LOGOUT = Restore,
 	PLAYER_EQUIPMENT_CHANGED = function(slot)
 		if slot == INVSLOT_MAINHAND then

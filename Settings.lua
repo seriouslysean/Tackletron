@@ -88,7 +88,7 @@ local function LoadSaved()
 	ns.toolkit:Time(ns.module, "saved load", started)
 	--@end-debug@
 end
-EventUtil.ContinueOnAddOnLoaded(addonName, function() LoadSaved() end)
+EventUtil.ContinueOnAddOnLoaded(addonName, LoadSaved)
 
 -- Called at login, once the client has read Bindings.xml.
 function ns.InitSettings()

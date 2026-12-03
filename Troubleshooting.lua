@@ -146,12 +146,8 @@ local handlers = {
 			LogPadNextFrame()
 		end
 	end,
-	INPUT_DEVICE_INTERFACE_TRANSITION = function()
-		LogPadNextFrame()
-	end,
-	PLAYER_ENTERING_WORLD = function()
-		LogPad()
-	end,
+	INPUT_DEVICE_INTERFACE_TRANSITION = LogPadNextFrame,
+	PLAYER_ENTERING_WORLD = LogPad,
 }
 
 -- Core.lua starts it at login, once the saved data is ready.

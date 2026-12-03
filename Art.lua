@@ -43,7 +43,7 @@ local MASK_INSET, SHADOW_INSET = 3, -4
 -- ActionButtonTemplate.xml's, which the pad bars' buttons keep.
 local SWEEP_INSET, COUNT_X, COUNT_Y = 3, -5, 5
 
--- A controller's row: the art of each button, and the room between them. All round is CIRCLE for all three.
+-- A controller's row: the art of each button, and the room between them.
 ns.PAD_ROW = { fishing = CIRCLE, lure = SQUARE, food = SQUARE, exit = CIRCLE, gap = 8 }
 ns.MOUSE_GAP = 6
 

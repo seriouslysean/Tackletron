@@ -74,12 +74,11 @@ PlayerCastingBarFrame:HookScript("OnShow", function(bar)
 	end
 	local scale = bar:GetEffectiveScale() / UIParent:GetEffectiveScale()
 	-- From the bottom centre, as Blizzard's bottom frames are laid out, so a window or scale change keeps
-	-- the row over the bar (ManagedFrameSystem.lua). A spot saved with x, from the bottom-left, is left
-	-- for the bar's container until this first cast replaces it.
+	-- the row over the bar (ManagedFrameSystem.lua).
 	local dx = x * scale - UIParent:GetWidth() / 2
 	local spot = ns.charDB.castBarSpot or {}
 	if spot.dx ~= dx or spot.y ~= top * scale then
-		spot.x, spot.dx, spot.y = nil, dx, top * scale
+		spot.dx, spot.y = dx, top * scale
 		ns.charDB.castBarSpot = spot
 		Place()
 	end

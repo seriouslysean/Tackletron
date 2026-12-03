@@ -15,7 +15,7 @@ local DEFAULTS = { quietWhileFishing = true, lureMode = ns.LURE_NEEDED, swapInCo
 	autoSwapInCombat = true, chatAlerts = true }
 -- A save with no schema number is from before this list: every step runs, each safe on data it doesn't
 -- touch.
-local SCHEMA = 5
+local SCHEMA = 6
 local MIGRATIONS = {
 	-- 1: one lure switch became three lure settings.
 	function(db)
@@ -53,6 +53,15 @@ local MIGRATIONS = {
 		end
 	end,
 }
+-- Steps for each character's own table, run on that character's login.
+local CHARACTER_MIGRATIONS = {
+	-- 6: the cast bar's spot is kept from the bottom centre (dx); one saved from the bottom-left (x) is dropped.
+	[6] = function(charDB)
+		if type(charDB.castBarSpot) == "table" and charDB.castBarSpot.x ~= nil then
+			charDB.castBarSpot = nil
+		end
+	end,
+}
 
 local function LoadSaved()
 	--@debug@
@@ -60,7 +69,7 @@ local function LoadSaved()
 	--@end-debug@
 	-- ns.db keeps what the account learns (zone records, lines said once, the log); ns.charDB is this
 	-- character's options and gear.
-	ns.db, ns.charDB = ns.toolkit:LoadSaved(ns.module, addonName .. "DB", { schema = SCHEMA, migrations = MIGRATIONS,
+	ns.db, ns.charDB = ns.toolkit:LoadSaved(ns.module, addonName .. "DB", { schema = SCHEMA, migrations = MIGRATIONS, characterMigrations = CHARACTER_MIGRATIONS,
 		defaults = { zoneFishing = {}, areaFishing = {} }, character = addonName .. "CharDB",
 		legacy = function() return 0 end })
 	-- A character's save can predate its options (the cast bar's spot, the weapons), so each option is

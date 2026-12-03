@@ -755,8 +755,9 @@ do
 	check("a wider window: the row stays centred over the bar",
 		ns.holder.point[3] == "BOTTOM" and ns.holder.point[4] == 0)
 	TackletronCharDB.castBarSpot = { x = 500, y = 100 }
+	TackletronCharDB.schema = 5
 	ns = {}; Load()
-	check("a spot saved from the bottom-left: the row waits on the bar's container", ns.holder.point[2] == "container")
+	check("a spot saved from the bottom-left: it is dropped on load and the row waits on the bar's container", ns.holder.point[2] == "container")
 end
 
 -- Restricted snippets, run here as plain Lua against the stand-in frames.
@@ -1005,9 +1006,9 @@ end
 -- Saved data upgrades in order; the cast bar's spot moves to the character's own save.
 do
 	reset(); TackletronDB, TackletronCharDB = { useLures = false, fishingLevels = 3, castBarSpot = { dx = 1, y = 2 } }, nil; ns = {}; Load()
-	check("an old save upgrades in order: lures off on this character, the spot moved here too, schema 5",
+	check("an old save upgrades in order: lures off on this character, the spot moved here too, schema 6",
 		TackletronCharDB.lureMode == ns.LURE_NEVER and TackletronDB.lureMode == nil and TackletronDB.castBarSpot == nil
-			and TackletronCharDB.castBarSpot and TackletronCharDB.castBarSpot.dx == 1 and TackletronDB.schema == 5
+			and TackletronCharDB.castBarSpot and TackletronCharDB.castBarSpot.dx == 1 and TackletronDB.schema == 6
 			and TackletronDB.fishingLevels == nil)
 	local saved = ns.holder.point[2] == UIParent
 	EventRegistry.callbacks["EditMode.Exit"]()

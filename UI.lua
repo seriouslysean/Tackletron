@@ -58,7 +58,7 @@ local function Place()
 	if pad then
 		-- The gap is the prompts', which hang below the row.
 		holder:SetPoint("CENTER", pad.PageUnit.PageTracker, "TOP", 0, CAST_BAR_GAP + PROMPT_DROP + PROMPT_SIZE / 2)
-	elseif spot and spot.dx then
+	elseif spot and spot.dx and spot.y then
 		holder:SetPoint("BOTTOM", UIParent, "BOTTOM", spot.dx, spot.y + CAST_BAR_GAP)
 	elseif bar:GetNumPoints() > 0 then
 		holder:SetPoint("BOTTOM", bar, "TOP", 0, CAST_BAR_GAP)

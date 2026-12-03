@@ -166,7 +166,6 @@ Each gap: what is missing, who meets it, and what would make it matter.
 - Lures and food come from a fixed list, so a new one the list lacks is never offered. Every player can meet it, and it matters when a build adds one. `/tackletron probe` reads what an unlisted item says.
 - Riverglades and Zephras Isle start with no level. Players who fish there meet it, and it matters on a report of a wrong zone line.
 - On a controller the row stays shown and anchored to the pad bars' page markers through a fight, so the fishing button can swap weapons. Only the player's own session reaches it, and only once another addon has tainted the caller. It matters on a blocked action in `taint.log` that names `PageTracker` or Tackletron's row.
-- A hand-edited or damaged saved file raises Lua errors (`lureMode` not a number, `castBarSpot` without `y`, a zone record without `hooks`). Only someone editing their own `SavedVariables` meets it. It matters on a report from a file nobody edited.
 
 ## Not seen or measured
 

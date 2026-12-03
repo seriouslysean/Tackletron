@@ -9,9 +9,9 @@ ns.voice = {
 	-- The lure setting, by ns.LURE_ALWAYS, ns.LURE_NEEDED, ns.LURE_NEVER; a setting change ends with its
 	-- plain effect.
 	lureMode = {
-		{ noise = L["hums"], report = L["Lure feeder armed! A lure for every cast!"] },
-		{ noise = L["chirps"], report = L["Escape sensors armed! Lures on escape only!"] },
-		{ noise = L["clunks"], report = L["Lure feeder disabled! No lures on any cast!"] },
+		{ noise = L["whirs and clicks"], report = L["Lure feeder armed! A lure for every cast!"] },
+		{ noise = L["whirs and clicks"], report = L["Escape sensors armed! Lures on escape only!"] },
+		{ noise = L["whirs and clicks"], report = L["Lure feeder disabled! No lures on any cast!"] },
 	},
 	-- A fish got away and the next press will put a lure on.
 	lureNeeded = { noise = L["clicks rapidly"], report = L["Escape detected! Anti-escape countermeasures activated, lure application imminent!"] },
@@ -19,7 +19,7 @@ ns.voice = {
 	combatSwap = { noise = L["starts whirring and beeping"], report = L["Hostile contact detected! Pole retraction engaged!"] },
 	combat = { noise = L["starts whirring and beeping"], report = L["Hostile contact detected! Fishing pole still deployed!"] },
 	-- The first line out ever, on either input: neither shows tutorial tips.
-	firstCast = { noise = L["clicks into place"], report = L["Angling protocol active! Line extended, sensors monitoring bobber for splash coherence!"] },
+	firstCast = { noise = L["whirs and clicks"], report = L["Angling protocol active! Line extended, sensors monitoring bobber for splash coherence!"] },
 	-- The pole on in a new zone: its fish against the player's skill, and the best lure in the bags when it
 	-- would help. The zone's name, the player's own Fishing rank name, then the lure's.
 	zone = {
@@ -32,6 +32,6 @@ ns.voice = {
 		unknown = { noise = L["pings twice"], report = L["Sensors online, no readings for %s!"] },
 	},
 	-- Said once, the first time.
-	soundLowered = { noise = L["whirs softly"],
-		report = L["Splash amplifier enabled! Dampening world audio!"] },
+	soundLowered = { noise = L["whirs and clicks"],
+		report = L["Splash amplification modulator enabled! World audio dampened!"] },
 }

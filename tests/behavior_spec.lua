@@ -476,7 +476,7 @@ do
 	state.chat = nil
 	ns.lureSquare.scripts.PostClick(ns.lureSquare, "RightButton")
 	check("right-click on the lure steps never to always, lights on, and says so in chat: the gear, the name in the shaman color, the action, in the family's teal",
-		ns.charDB.lureMode == ns.LURE_ALWAYS and ns.lureSquare.autoOn == true and state.chat == "|TInterface\\WorldMap\\GEAR_64GREY:0|t Boltgrip's |cff178adeTackletron|r hums. Lure feeder armed! A lure for every cast!" and math.abs(state.chatRed - 0x5B / 255) < 1e-9)
+		ns.charDB.lureMode == ns.LURE_ALWAYS and ns.lureSquare.autoOn == true and state.chat == "|TInterface\\WorldMap\\GEAR_64GREY:0|t Boltgrip's |cff178adeTackletron|r whirs and clicks. Lure feeder armed! A lure for every cast!" and math.abs(state.chatRed - 0x5B / 255) < 1e-9)
 	ns.lureSquare.scripts.PostClick(ns.lureSquare, "RightButton")
 	check("right-click again: when fish get away, corner marks without lights",
 		ns.charDB.lureMode == ns.LURE_NEEDED and ns.lureSquare.autoMarks == true and ns.lureSquare.autoOn == false)
@@ -608,7 +608,7 @@ do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	state.chat = nil
 	EquipPole()
-	local first = state.chat and state.chat:find("Splash amplifier enabled!", 1, true) ~= nil
+	local first = state.chat and state.chat:find("Splash amplification modulator enabled!", 1, true) ~= nil
 	state.equipped[16] = 1001
 	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
 	state.chat = nil

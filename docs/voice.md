@@ -14,7 +14,7 @@ Every line lives in `Voice.lua`.
 - "Hostile contact detected! Pole retraction engaged!": a fight starts, and the next press puts the weapons back.
 - "Hostile contact detected! Fishing pole still deployed!": a fight starts, and the swap is off.
 - "Angling protocol active! Line extended, sensors monitoring bobber for splash coherence!": the first line out ever.
-- "Splash amplifier enabled! Dampening world audio!": the first time the sound is lowered.
+- "Splash amplification modulator enabled! World audio dampened!": the first time the sound is lowered.
 - The lure setting changes: "Lure feeder armed!", "Escape sensors armed!" or "Lure feeder disabled!", each with its plain effect.
 
 ## When lines are said

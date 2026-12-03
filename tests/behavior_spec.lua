@@ -282,7 +282,8 @@ GetCVarBool = function(n) return GetCVar(n) == "1" end
 C_CVar = {
 	GetCVar = GetCVar,
 	SetTempCVar = function(n, v) state.temp[n] = tostring(v) end,
-	RemoveTempCVar = function(n) state.temp[n] = nil end,
+	-- Refused in combat for a secure CVar, as the soft-target ones are (UNVERIFIED in game).
+	RemoveTempCVar = function(n) if not (state.combat and n:find("^SoftTarget")) then state.temp[n] = nil end end,
 	SetCVar = function(n, v) state.cvars[n] = tostring(v) end,
 }
 GetBindingKey = function(action, _, context)
@@ -572,6 +573,37 @@ do
 	StopChannel()
 	check("line out: interact reaches 20 yards and the whole front; line in: the player's own reach again", during
 		and state.temp.SoftTargetInteractRange == nil and state.temp.SoftTargetInteractArc == nil)
+end
+
+-- A reload in a fight with the line out left reach 20 until the game closed: the next load never knew the claim.
+do
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	state.cvars.SoftTargetInteractRange = "10.000000"
+	EquipPole(); StartChannel()
+	state.combat = true
+	Fire("PLAYER_LOGOUT")
+	state.frames = {}
+	ns = {}; Load()
+	Fire("PLAYER_ENTERING_WORLD", false, true)
+	state.combat = false
+	StopChannel()
+	state.equipped[16] = 1001
+	Fire("PLAYER_REGEN_ENABLED")
+	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
+	check("reload mid-fight with the line out: after the fight, the pole off gives the player's own reach back",
+		state.temp.SoftTargetInteractRange == nil)
+end
+
+-- Switching to a controller with the line out: Blizzard's pad reach was removed as if it were Tackletron's.
+do
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	EquipPole(); StartChannel()
+	state.gamepad = true
+	C_CVar.SetTempCVar("SoftTargetInteractRange", "20") -- Blizzard_Gamepad/Core.lua, before our transition handler
+	Fire("CVAR_UPDATE", "SoftTargetInteractRange", "20")
+	Fire("INPUT_DEVICE_INTERFACE_TRANSITION")
+	check("switching to a controller with the line out: the pad keeps Blizzard's reach of 20",
+		state.temp.SoftTargetInteractRange == "20")
 end
 
 -- Another addon setting the same temporary value replaces Tackletron's; it is asked for again.

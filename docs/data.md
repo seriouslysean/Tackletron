@@ -13,6 +13,7 @@ What Tackletron saves. It sends nothing: no addon messages, no sharing.
 - `newCharacter`: the options a new character starts from.
 - `firstCastTold`, `soundTold`: lines said once; `onceKeys` lists them.
 - `characters`: how many characters were numbered.
+- `heldCVars`: soft-target values Tackletron held at a reload, taken back by the next load; empty otherwise.
 - `devLog`, `devLogRun`, `devLogKind`, `watch`: the log.
 - `schema`: steps in `Settings.lua`.
 

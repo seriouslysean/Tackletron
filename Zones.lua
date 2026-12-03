@@ -121,6 +121,7 @@ local NO_ESCAPE_GAP = 95
 local CAST_MARGIN = 4
 -- Hooks needed before the escape rate is trusted to place the base.
 local RATE_HOOKS = 10
+local CATCH_BONUS, PERCENT = 5, 100
 
 local function CastFrom(base)
 	return math.max(base - CAST_MARGIN, 1)
@@ -144,8 +145,8 @@ local function BaseFromRate(seen)
 	for bucket, counts in pairs(seen and seen.hooks or {}) do
 		local n = counts[1] + counts[2]
 		if counts[1] > 0 and counts[2] > 0 then
-			local skill = bucket + 2.5
-			sum = sum + n * (skill + 5 - 100 * counts[1] / n)
+			local skill = bucket + BUCKET / 2
+			sum = sum + n * (skill + CATCH_BONUS - PERCENT * counts[1] / n)
 			hooks = hooks + n
 		end
 	end
@@ -160,9 +161,11 @@ local function CommunityBase(zone, area)
 	-- Unexplored spots give no area ID; the subzone's name, compared with each override's own name from
 	-- game data (both localized by the client), finds it instead.
 	local subzone = GetSubZoneText()
-	for id, base in pairs(levels.areas) do
-		if subzone ~= "" and C_Map.GetAreaInfo(id) == subzone then
-			return base
+	if subzone ~= "" then
+		for id, base in pairs(levels.areas) do
+			if C_Map.GetAreaInfo(id) == subzone then
+				return base
+			end
 		end
 	end
 	return levels.zones[zone]

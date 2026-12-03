@@ -191,4 +191,4 @@ Each line: what to do in game, and what it settles. Remove a line once it is see
 
 ### Taint
 
-- Change action bar slots in combat after a session with the row shown: does `/tackletron taint` find no `OverrideActionBarButton` block?
+- Change action bar slots in combat after a session with the row shown: does `taint.log` stay free of a blocked `OverrideActionBarButton`?

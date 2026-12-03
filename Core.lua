@@ -11,6 +11,7 @@ ns.loadStarted = debugprofilestop()
 --@end-debug@
 ns.L = LibStub("AceLocale-3.0"):GetLocale(addonName)
 local L = ns.L
+local IsGamepadUI = ns.toolkit.IsGamepadUI
 
 local BUTTON_NAME = addonName .. "Button"
 ns.BINDING = "CLICK " .. BUTTON_NAME .. ":LeftButton"
@@ -48,7 +49,7 @@ end
 -- A pad's buttons always act on the press, as Blizzard's do (ActionBarButton.lua,
 -- GamepadActionBarStandardButtonMixin:OnLoad); a key follows the player's Cast on Key Down.
 local function ActsOnPress()
-	return ns.toolkit.IsGamepadUI() or GetCVarBool("ActionButtonUseKeyDown")
+	return IsGamepadUI() or GetCVarBool("ActionButtonUseKeyDown")
 end
 
 button:SetScript("PreClick", function(self, mouseButton, down)
@@ -152,8 +153,6 @@ function ns.BobberTargeted()
 	local kind, id = ns.toolkit.GUID(UnitGUID("softinteract"))
 	return kind == "GameObject" and id == BOBBER_ID
 end
-
-local IsGamepadUI = ns.toolkit.IsGamepadUI
 
 -- Blizzard's own values for a controller (Blizzard_Gamepad/Core.lua), which no API exposes.
 local INTERACT_RANGE, INTERACT_ARC = 20, 1

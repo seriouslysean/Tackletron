@@ -4,6 +4,7 @@
 -- it puts the weapons back. Secure frames, so showing and hiding waits for combat to end.
 local addonName, ns = ...
 local L = ns.L
+local IsGamepadUI = ns.toolkit.IsGamepadUI
 
 local CAST_BAR_GAP = 12
 -- Every prompt is the template's own size, centered this far below its button.
@@ -20,7 +21,7 @@ button:SetPoint("CENTER", holder)
 -- art, so nothing is drawn over it until a controller has been used.
 local dressed
 local function DressForDevice()
-	local pad = ns.toolkit.IsGamepadUI() and true or false
+	local pad = IsGamepadUI() and true or false
 	if pad == dressed then
 		return
 	end
@@ -49,7 +50,7 @@ end
 local function Place()
 	local spot = ns.charDB.castBarSpot
 	local bar = PlayerCastingBarFrame
-	local pad = ns.toolkit.IsGamepadUI() and GamepadMainActionBarFrame
+	local pad = IsGamepadUI() and GamepadMainActionBarFrame
 	if InCombatLockdown() then
 		return
 	end
@@ -181,7 +182,7 @@ end
 
 -- The template fails on a key its controller has no picture for, such as a keyboard's.
 local function HasPicture(key)
-	return key ~= nil and ns.toolkit.IsGamepadUI()
+	return key ~= nil and IsGamepadUI()
 		and InputIconTextureSetUtility.GetActiveInputIconButtonTextures(key) ~= nil
 end
 
@@ -416,10 +417,10 @@ local function UpdateSquares()
 			square.Count:SetText("")
 		end
 		square:SetAttribute("macrotext", item and inBags and macro(item) or "")
-		if ns.toolkit.IsGamepadUI() then
+		if IsGamepadUI() then
 			square.SlotArt:SetShown(item == nil)
 		end
-		square:SetShown(item ~= nil or ns.toolkit.IsGamepadUI())
+		square:SetShown(item ~= nil or IsGamepadUI())
 	end
 end
 

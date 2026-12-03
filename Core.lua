@@ -180,6 +180,15 @@ end
 local raised = {}
 
 local function UpdateCVars()
+	-- A controller's soft-target values are Blizzard's: its gamepad code sets them on the switch and
+	-- removes them on leaving (Blizzard_Gamepad/Core.lua). The value is one, shared, so removing ours
+	-- now would remove the pad's.
+	if IsGamepadUI() then
+		for name in pairs(raised) do
+			raised[name] = nil
+		end
+		return
+	end
 	local wanted = WantedCVars()
 	for name in pairs(raised) do
 		if not wanted[name] then
@@ -632,7 +641,27 @@ local handlers = {
 			button:SetAttribute("useOnKeyDown", ActsOnPress())
 		end
 	end,
-	PLAYER_LOGOUT = RemoveTempCVars,
+	-- A reload keeps temporary values, and in combat the removal of a secure one may be refused, so
+	-- the claims are saved for the next load to take back.
+	PLAYER_LOGOUT = function()
+		local held = {}
+		for name in pairs(raised) do
+			held[name] = true
+		end
+		ns.db.heldCVars = next(held) and held or nil
+		RemoveTempCVars()
+	end,
+	PLAYER_ENTERING_WORLD = function(_, isReloadingUi)
+		if isReloadingUi and ns.db.heldCVars then
+			for name in pairs(ns.db.heldCVars) do
+				raised[name] = true
+			end
+			if not InCombatLockdown() then
+				ApplyBindings()
+			end
+		end
+		ns.db.heldCVars = nil
+	end,
 	-- A key bound in Keybindings: reapply when Tackletron's own keys changed. Overrides may fire this
 	-- event too, so it is acted on only when the own keys differ (and never while the line is out, when
 	-- the overrides hide them).
@@ -650,11 +679,8 @@ local handlers = {
 		end
 	end,
 	-- The interface style switches without a reload, and Blizzard has just set or removed its own
-	-- temporary values for it: forget Tackletron's claim and apply again, after combat if in one.
+	-- temporary values for it: apply again, after combat if in one.
 	INPUT_DEVICE_INTERFACE_TRANSITION = function()
-		for name in pairs(raised) do
-			raised[name] = nil
-		end
 		bound = nil
 		ApplyBindings()
 		ns.RefreshButton()

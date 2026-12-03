@@ -44,7 +44,7 @@ local MASK_INSET, SHADOW_INSET = 3, -4
 local SWEEP_INSET, COUNT_X, COUNT_Y = 3, -5, 5
 
 -- A controller's row: the art of each button, and the room between them.
-ns.PAD_ROW = { fishing = CIRCLE, lure = SQUARE, food = SQUARE, exit = CIRCLE, gap = 8 }
+ns.PAD_ROW = { fishing = CIRCLE, lure = SQUARE, food = SQUARE, dismiss = CIRCLE, gap = 8 }
 ns.MOUSE_GAP = 6
 
 local function Inset(region, inset)
@@ -145,7 +145,7 @@ end
 local VEHICLE_EXIT = "Interface\\Vehicles\\UI-Vehicles-Button-Exit-Up"
 local VEHICLE_EXIT_CROP = { 0.140625, 0.859375, 0.140625, 0.859375 }
 
-function ns.FillExitIcon(icon)
+function ns.FillDismissIcon(icon)
 	icon:SetTexture(VEHICLE_EXIT)
 	icon:SetTexCoord(unpack(VEHICLE_EXIT_CROP))
 	Inset(icon, 0)

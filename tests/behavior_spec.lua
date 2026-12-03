@@ -549,7 +549,7 @@ do
 	EquipPole() -- by hand: off hand changes first, then main hand
 	ns.RefreshButton()
 	check("the dismiss square after a hand equip is ready before any click, for combat: sword and shield come back",
-		TackletronPutBackButton.attributes.macrotext == "/equipslot 16 item:1001\n/equipslot 17 item:1002")
+		TackletronDismissButton.attributes.macrotext == "/equipslot 16 item:1001\n/equipslot 17 item:1002")
 	StartChannel()
 	check("dismiss with the line out: the cast stops first",
 		ns.WeaponsMacro() == "/stopcasting\n/equipslot 16 item:1001\n/equipslot 17 item:1002")
@@ -781,12 +781,12 @@ do
 	check("after the swap press: the button empties, F has its usual job, and the row hides", message == "swap"
 		and fishing.attributes.macrotext == "" and next(owner.bindings) == nil and ns.holder.shown == false)
 	ns.holder:Show()
-	local arrow = state.wraps[ns.closeButton]
-	local _, hide = RunSnippet(arrow.pre, { self = ns.closeButton, owner = owner, PlayerInCombat = function() return true end })
-	RunSnippet(arrow.post, { self = ns.closeButton, owner = owner, message = hide })
+	local dismiss = state.wraps[ns.dismissButton]
+	local _, hide = RunSnippet(dismiss.pre, { self = ns.dismissButton, owner = owner, PlayerInCombat = function() return true end })
+	RunSnippet(dismiss.post, { self = ns.dismissButton, owner = owner, message = hide })
 	local inCombat = hide == "hide" and ns.holder.shown == false
 	ns.holder:Show()
-	local _, calm = RunSnippet(arrow.pre, { self = ns.closeButton, owner = owner, PlayerInCombat = function() return false end })
+	local _, calm = RunSnippet(dismiss.pre, { self = ns.dismissButton, owner = owner, PlayerInCombat = function() return false end })
 	check("the dismiss square clicked in combat hides the row; out of combat it does not", inCombat and calm == nil)
 	TackletronCharDB.swapInCombat = false
 	ns.ApplyBindings()
@@ -1131,10 +1131,10 @@ do
 
 	-- Weapons sold or banked left the dismiss square dead and the row stuck.
 	state.bags[1] = {}
-	local arrow, shown = ns.closeButton, ns.holder.shown
-	arrow.scripts.PreClick(arrow)
-	local macro = arrow.attributes.macrotext
-	arrow.scripts.PostClick(arrow)
+	local dismiss, shown = ns.dismissButton, ns.holder.shown
+	dismiss.scripts.PreClick(dismiss)
+	local macro = dismiss.attributes.macrotext
+	dismiss.scripts.PostClick(dismiss)
 	check("remembered weapons gone from the bags: the dismiss square equips nothing and dismisses the row",
 		shown and macro == "" and ns.holder.shown == false)
 end
@@ -1321,7 +1321,7 @@ do
 	state.rightTrigger = false
 	GamepadMode.OnCrossBarModifierChanged("right", false)
 	TackletronCharDB.weapons = nil
-	TackletronPutBackButton.scripts.PostClick(TackletronPutBackButton)
+	TackletronDismissButton.scripts.PostClick(TackletronDismissButton)
 	local dismissed = KeyAction("PAD4")
 	ns.dismissed = nil
 	ns.ApplyBindings()
@@ -1499,7 +1499,7 @@ do
 	EquipPole()
 	local function Row()
 		return table.concat({ ns.lureSquare.point[1], ns.lureSquare.point[3], ns.foodSquare.point[1], ns.foodSquare.point[3] }, " "),
-			ns.lureSquare.point[2] == ns.button and ns.foodSquare.point[2] == ns.button and ns.closeButton.point[2] == ns.foodSquare
+			ns.lureSquare.point[2] == ns.button and ns.foodSquare.point[2] == ns.button and ns.dismissButton.point[2] == ns.foodSquare
 	end
 	local lureOnly, anchored = Row()
 	state.bags[0][2], state.bags[0][3] = nil, 4593

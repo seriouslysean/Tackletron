@@ -19,7 +19,7 @@ A module of Jig Boltgrip's Toolkit. Every module follows the toolkit's shared [s
 ## Rules
 
 - Keep friction extremely low: no journals, stats, HUDs or bars. Sound only makes the splash easier to hear.
-- Show one frame, the key's row above the cast bar, while a pole is equipped (button, leave arrow, lure and food squares, controller's hold ring).
+- Show one frame, the key's row above the cast bar, while a pole is equipped (button, dismiss square, lure and food squares, controller's hold ring).
 - Add only what answers one friction found in game.
 - Use Blizzard's own pieces: Keybindings, the Interact Key action, Settings initializers, global strings, enums. Copy a value only when no API exposes it, and mark the copy.
 - Identify things by ID or game data (item, spell, aura and skill line IDs, enums, global strings compared whole), never by words inside localized text.
@@ -31,7 +31,7 @@ A module of Jig Boltgrip's Toolkit. Every module follows the toolkit's shared [s
 - Comment only why, or a measurement with its build and device. Put what the client does in `docs/`, pointed to at most once a function.
 - Keep working notes and decision history out of the repository.
 - Write docs and comments imperatively in one voice: no third person, no attributions or quotes of who decided (toolkit decision 0081).
-- Globals: only those `.luacheckrc` lists, `TackletronButton`, `TackletronGuardButton`, `TackletronChoiceButton`, `TackletronPutBackButton`, `TackletronLureSquare`, `TackletronFoodSquare`, their template children, and the `BINDING_NAME_*` string.
+- Globals: only those `.luacheckrc` lists, `TackletronButton`, `TackletronGuardButton`, `TackletronChoiceButton`, `TackletronDismissButton`, `TackletronLureSquare`, `TackletronFoodSquare`, their template children, and the `BINDING_NAME_*` string.
 - Change `Libs/JigBoltgripToolkit` in the toolkit with a MINOR bump, then copy it here; never edit these copies.
 - One key setting, Tackletron's binding: bound, it is always active and equips the pole; unbound, F fishes while a pole is equipped. No checkboxes for keys, no key capture of our own.
 
@@ -47,7 +47,7 @@ A module of Jig Boltgrip's Toolkit. Every module follows the toolkit's shared [s
 - `tools/fishing_levels.py`: The generator; its inputs are downloaded by hand and not committed
 - `Art.lua`: The row's art and sizes on each device, one table for both
 - `Art/Icon.tga`: The TOC's `IconTexture`, for the AddOns list and the addon menu
-- `UI.lua`: The row: button, lure and food squares, leave button, hold ring, pad pictures, tooltips
+- `UI.lua`: The row: button, lure and food squares, dismiss square, hold ring, pad pictures, tooltips
 - `Sound.lua`: Music, ambience and dialog lowered while a pole is equipped (temporary CVars)
 - `Settings.lua`: Saved options and their migrations; the options page; the addon menu's functions
 - `Troubleshooting.lua`: The log: the state line and the lines a tester build keeps; status and probe commands

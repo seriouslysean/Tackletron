@@ -395,6 +395,11 @@ local function Load()
 end
 Load()
 
+-- A new player: no saved data, a fresh client, a login.
+local function Fresh()
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+end
+
 local function Press(key)
 	local action = KeyAction(key)
 	if action == "CLICK TackletronButton:LeftButton" or action == "CLICK TackletronButton" then
@@ -446,7 +451,7 @@ do
 		{ "own key G bound, pole on: F is left alone", function() state.bindings.G = "CLICK TackletronButton:LeftButton"; EquipPole() end, nil },
 	}
 	for _, row in ipairs(rows) do
-		reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+		Fresh()
 		row[2]()
 		check(row[1], Press(row[4] or "F") == row[3])
 	end
@@ -454,7 +459,7 @@ end
 
 -- The next step a press takes.
 do
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	state.bindings.G = "CLICK TackletronButton:LeftButton"
 	local _, macro = Press("G")
 	check("no pole in hand: the key equips the pole from its bag slot", macro == "/equipslot 16 0 1")
@@ -511,7 +516,7 @@ end
 
 -- A press in combat, where the step can't be picked, does nothing.
 do
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	state.bindings.G = "CLICK TackletronButton:LeftButton"
 	Press("G") -- equips the pole
 	TackletronButton.scripts.PostClick(TackletronButton)
@@ -522,7 +527,7 @@ end
 
 -- Combat with the pole in hand: one chat line.
 do
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	TackletronCharDB.autoSwapInCombat = false -- the fallback path: the key
 	EquipPole()
 	state.chat = nil
@@ -540,7 +545,7 @@ end
 
 -- The dismiss square puts back what was in hand before the pole, however the pole went on.
 do
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	EquipPole() -- by hand: off hand changes first, then main hand
 	ns.RefreshButton()
 	check("the dismiss square after a hand equip is ready before any click, for combat: sword and shield come back",
@@ -552,7 +557,7 @@ end
 
 -- Channel CVars: raised for the cast, put back after.
 do
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	state.cvars.SoftTargetInteract = "1" -- gamepad only
 	EquipPole(); StartChannel()
 	local during = GetCVar("SoftTargetInteract") == "3" and GetCVar("SoftTargetIconGameObject") == "1"
@@ -568,7 +573,7 @@ end
 
 -- A bobber past the default 10 yards, or off to one side, was never soft-targeted, so the key could not hook it.
 do
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	state.cvars.SoftTargetInteractRange, state.cvars.SoftTargetInteractArc = "10.000000", "0"
 	EquipPole(); StartChannel()
 	local during = tonumber(GetCVar("SoftTargetInteractRange")) == 20 and tonumber(GetCVar("SoftTargetInteractArc")) == 1
@@ -579,7 +584,7 @@ end
 
 -- A reload in a fight with the line out left reach 20 until the game closed: the next load never knew the claim.
 do
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	state.cvars.SoftTargetInteractRange = "10.000000"
 	EquipPole(); StartChannel()
 	state.combat = true
@@ -598,7 +603,7 @@ end
 
 -- Switching to a controller with the line out: Blizzard's pad reach was removed as if it were Tackletron's.
 do
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	EquipPole(); StartChannel()
 	state.gamepad = true
 	C_CVar.SetTempCVar("SoftTargetInteractRange", "20") -- Blizzard_Gamepad/Core.lua, before our transition handler
@@ -610,7 +615,7 @@ end
 
 -- Another addon setting the same temporary value replaces Tackletron's; it is asked for again.
 do
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	state.cvars.SoftTargetInteract = "1"
 	EquipPole()
 	C_CVar.SetTempCVar("SoftTargetInteract", "1")
@@ -621,7 +626,7 @@ end
 
 -- Sound: lower with the pole, back without; a volume the player moved stays; a reload doesn't compound.
 do
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	EquipPole()
 	check("pole on: music, ambience, dialog at 20%, effects untouched",
 		tonumber(GetCVar("Sound_MusicVolume")) == 0.1 and tonumber(GetCVar("Sound_AmbienceVolume")) == 0.1
@@ -640,7 +645,7 @@ end
 
 -- The first lowering says so once, never again.
 do
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	state.chat = nil
 	EquipPole()
 	local first = state.chat and state.chat:find("Splash amplification modulator enabled!", 1, true) ~= nil
@@ -653,7 +658,7 @@ end
 
 -- A fight ending with the pole still on keeps the sound lowered.
 do
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	EquipPole()
 	Fire("PLAYER_REGEN_ENABLED")
 	check("a fight ends with the pole on: other sounds stay lowered", tonumber(GetCVar("Sound_MusicVolume")) == 0.1)
@@ -678,7 +683,7 @@ end
 
 -- The lure square: the best lure in the bags, shown only when there is one.
 do
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	EquipPole()
 	check("a lure in the bags: its square shows, and a click puts it on the pole",
 		ns.lureSquare.shown and ns.lureSquare.item == 6529 and ns.lureSquare.attributes.macrotext == "/use item:6529\n/use 16")
@@ -695,7 +700,7 @@ end
 
 -- The food square: the best Fishing food the character can eat; plain food doesn't count.
 do
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	EquipPole()
 	state.bags[0][3], state.bags[0][4] = 4540, 4594 -- Tough Hunk of Bread, Rockscale Cod (level 25)
 	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
@@ -708,7 +713,7 @@ end
 
 -- A lure on the pole and Well Fed show as the time left on their squares.
 do
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	EquipPole()
 	state.lureOn = true
 	Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
@@ -725,14 +730,14 @@ end
 
 -- First login, bar never shown: the button sits on the bar's container, not on the pointless bar.
 do
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	check("first login, no cast yet: the button sits on the cast bar's container",
 		ns.holder.point and ns.holder.point[2] == "container")
 end
 
 -- The button stays where the cast bar shows, whether or not the bar is showing.
 do
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	castBar.x, castBar.top = 500, 100
 	castBar.hooks.OnShow(PlayerCastingBarFrame) -- cast starts, Blizzard places the bar
 	local holder = ns.holder
@@ -763,7 +768,7 @@ end
 
 -- Combat with the pole in hand: the next press puts the weapons back, from F too, then F is released.
 do
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	EquipPole()
 	local owner, fishing = state.wrap.header, state.wrap.frame
 	check("the fight state is armed in combat with a pole equipped, by its type name from game data",
@@ -802,7 +807,7 @@ end
 
 -- Combat starts with the pole on: the weapons go back by themselves, in the moment before lockdown.
 do
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	EquipPole()
 	state.equips = nil
 	Fire("PLAYER_REGEN_DISABLED")
@@ -826,7 +831,7 @@ end
 
 -- A pole put back on after the fight's automatic swap: once the fight ends, the row shows.
 do
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	EquipPole()
 	Fire("PLAYER_REGEN_DISABLED")
 	state.combat = true
@@ -843,7 +848,7 @@ end
 
 -- Zone fishing levels, learned from hooks: facts only.
 do
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	state.rank, state.modifier = 60, 8
 	Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
 	local seen = TackletronDB.zoneFishing and TackletronDB.zoneFishing[1429]
@@ -873,7 +878,7 @@ end
 
 -- The fishing level where the player stands: expected from the zone's levels, then fitted to what is seen.
 do
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	local estimate
 	for _, row in ipairs({
 		{ "Dustwallow with nothing seen: community data expects fishing from 126, no escapes from 225", 1445, nil, 126, 225 },
@@ -892,7 +897,7 @@ do
 	check("refused at 53 there: still from 126", estimate.minimum == 126)
 	ns.RefreshButton()
 	check("skill below the zone's level: the fishing button is dimmed", ns.button.icon.shade == 0.4)
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	state.map = 1437
 	state.rank, state.modifier = 28, 25
 	Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
@@ -903,7 +908,7 @@ end
 
 -- A zone with no built-in level (Forever's new zones) is settled by the player's own casts.
 do
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	state.map = 99999
 	state.rank, state.modifier = 140, 0
 	state.equipped[16] = 6256
@@ -917,7 +922,7 @@ end
 
 -- The pole on in a new zone: one line on how its fish fare, once per zone each login.
 do
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	local function Said() local text = state.chat; state.chat = nil; return text or "" end
 	state.rank, state.modifier = 140, 0
 	-- Just after login the map was still the continent, and the alert named Eastern Kingdoms (Deck, 2026-11-27).
@@ -985,7 +990,7 @@ end
 
 -- A pole on before Fishing is learned: no rank to name, and asking for its name was a Lua error.
 do
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	state.noFishing, state.rank, state.map = true, 0, 1434
 	state.chat = nil
 	local ok = pcall(EquipPole)
@@ -1136,7 +1141,7 @@ end
 
 do
 	-- Ten catches and no escape gave a point (skill minus 95) that overrode the zone's known level.
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	state.map, state.rank, state.modifier, state.fishingLoot = 1411, 300, 0, true
 	for _ = 1, 10 do
 		Fire("LOOT_OPENED")
@@ -1160,7 +1165,7 @@ end
 
 do
 	-- Another addon's temporary volume replaced the lowered music, and it was never asked for again.
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	EquipPole()
 	C_CVar.SetTempCVar("Sound_MusicVolume", "0.5")
 	Fire("CVAR_UPDATE", "Sound_MusicVolume", "0.5")
@@ -1178,7 +1183,7 @@ end
 
 do
 	-- Neither input shows tutorial tips, so a first-time angler was never told what the key does next.
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	TackletronDB.soundTold = true
 	EquipPole()
 	state.chat = nil
@@ -1196,13 +1201,13 @@ end
 do
 	-- Hooking the gamepad binding stack's methods left Blizzard's gamepad bars blocked on
 	-- SetPreferredGamepadInteractTarget when B closed the bags or a radial opened (Deck taint.log, 2026-11-27).
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	check("the gamepad binding stack's methods are left unhooked", unhooked[GamepadSharedUtility.InputBindingManager] == nil)
 end
 
 do
 	-- A tap of Back, or one that closed a menu, must never take the pole off; only a held press does.
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	state.gamepad = true
 	state.padBindings = { PAD2 = "GAMEPADACTIONBUTTON7" }
 	local down = false
@@ -1232,7 +1237,7 @@ end
 
 do
 	-- On a pad the fishing button showed "3", the game's short name for PAD3, not the button's picture.
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	state.gamepad = true
 	state.padBindings = { PAD3 = "GAMEPADACTIONBUTTON5" }
 	EquipPole()
@@ -1490,7 +1495,7 @@ end
 
 do
 	-- The squares closed up when one was absent, so left and right on the D-pad named the wrong one.
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
+	Fresh()
 	EquipPole()
 	local function Row()
 		return table.concat({ ns.lureSquare.point[1], ns.lureSquare.point[3], ns.foodSquare.point[1], ns.foodSquare.point[3] }, " "),

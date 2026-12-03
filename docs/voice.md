@@ -9,7 +9,7 @@ Every line lives in `Voice.lua`.
 - "Escape detected! Anti-escape countermeasures activated, lure application imminent!": a fish got away, and the next press puts a lure on.
 - "Sensors detect aquatic anomaly in Wetlands, Journeyman angling skill insufficient, some fish will snap the line and escape!": the pole goes on in water where some fish escape.
 - "Sensors detect crafty fish in Dustwallow Marsh, Journeyman angling skill insufficient!": the pole goes on in water below the player's skill.
-- Add "Countermeasure available, recommending [Nightcrawlers]!" when the best lure in the bags would help.
+- "Countermeasure available, recommending [Nightcrawlers]!" ends a zone line when the best lure in the bags would help.
 - "Sensors online, no readings for Riverglades!": nothing is known of the zone yet.
 - "Hostile contact detected! Pole retraction engaged!": a fight starts, and the next press puts the weapons back.
 - "Hostile contact detected! Fishing pole still deployed!": a fight starts, and the swap is off.

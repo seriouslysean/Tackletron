@@ -1,160 +1,9 @@
 # Design
 
-Tackletron's own rules and choices, each with the evidence behind it. What the game does for any addon is in the toolkit's [docs](https://github.com/seriouslysean/JigBoltgripToolkit/tree/main/docs).
+Rules and choices, each with its test or measurement.
 
-- Seen: in game, on build 71037 or a later 1.60.1 build; not measured again on 71139.
-- Source: read in [Blizzard's UI source](https://github.com/Gethe/wow-ui-source/tree/forever) at d9c22e3, build 71139, or in game data.
-- Not seen: open until checked in game.
-
-## Casting and hooking
-
-- Cast with a secure macro, `/cast` and the name of spell 7620: the game uses the highest rank known (seen).
-- Match the channel by that name: each rank has its own spell ID (source).
-- Hook with `INTERACTTARGET` on the soft-targeted bobber: it hooks and loots (seen).
-- Point the key at an inert button until the bobber is targeted: with nothing soft-targeted, `INTERACTTARGET` acts on the current target (source).
-- With the pole on, let F only fish: players nearby are soft interact targets, so F on Interact selected them (seen).
-- Fish with F when Interact has no key: Forever binds none (seen).
-- Leave the splash to the player: no event or API reports it (source, `Blizzard_APIDocumentationGenerated`).
-- Cast without a water check: no API says whether water is in range.
-
-## The bobber
-
-- Hook only game object 35591: the soft target on every cast (Deck working log, build 1.60.1, 2026-11-27). A chest or herb in reach is never taken for it.
-- On a controller, let go of Interact while anything is in reach; hold it inert while the line is out and nothing is targeted.
-- Beside an NPC, Interact hooks with the line out, the bobber being the soft target, and talks with it in (Deck, 2026-11-27, seen and logged).
-
-## Interact's reach
-
-- Mouse and keyboard: set `SoftTargetInteractRange` 20 and `SoftTargetInteractArc` 1 while the line is out, the controller's own values (source). The defaults are 10 and 0, directly ahead ([Ketho/BlizzardInterfaceResources, `forever`](https://github.com/Ketho/BlizzardInterfaceResources/tree/forever)).
-- Not seen: a bobber past 10 yards soft-targeted with them.
-- Controller: set nothing. Blizzard's targeting sets `SoftTargetInteract` (source), which covered a Deck with Enable Interact Key off, 2026-11-27.
-
-## Temporary CVars
-
-- Remove them on `PLAYER_LOGOUT`: a reload keeps temporary values, and fires it too (source).
-- Not seen: sound across a reload, with that removal.
-- Set a value again on `CVAR_UPDATE` while still wanted: the temporary value is one, shared by every addon.
-- A removal by other code was not seen to raise `CVAR_UPDATE`. Set soft interact again at the next `ApplyBindings`, a volume at the next main-hand change or fight's end.
-- Measured in `CVAR_UPDATE` counts (Deck and Mac working logs, build 71139, 2026-11-27 and 28, two frames listening):
-  - Pole on, three sets: 6 nearly every time.
-  - Pole off, three removals: none in 18 of 18 clean cases, 15 Deck and 3 Mac.
-  - Two more pole-offs in combat: one each, consistent with Blizzard's own `SoftTargetInteract` write. Two others overlap a pole-on within 2 s.
-
-## Sound
-
-- Lower music, ambience and dialog to a fifth: the splash is a sound effect and no setting singles it out.
-- Restore during combat lockdown: the music came back at once and `taint.log` held no blocked action (Mac, 2026-11-27, pole on, F mid-fight at 14:58:51).
-
-## Weapons
-
-- Put weapons back from the `PLAYER_REGEN_DISABLED` handler, before lockdown: `C_Item.EquipItemByName("item:<id>", slot)` equipped there and did not later in combat (seen, 2026-11-25).
-- In combat, swap through a secure button whose macro was set before the fight (seen).
-- Equip the pole and weapons through `/equipslot` and `/use` in a secure macro (seen).
-
-## Taint
-
-- Show no tutorial tip.
-  - `HelpTip:Show` writes `info` on a pooled Blizzard frame from our code (source, `HelpTip.lua`).
-  - The override bar walks every tip on each slot change (source, `OverrideActionBar.lua`).
-  - Likely cause of "ADDON_ACTION_BLOCKED Tackletron, OverrideActionBarButton3:SetAttribute()", 2026-11-25.
-  - The read taints the walk, so the next button's `pressAndHoldAction` set is blocked in combat (source, `ActionButton.lua`).
-  - Not confirmed by `taint.log`; `/tackletron taint` looks for it.
-  - Give first-use guidance as a once-only chat line: a controller never shows a tip.
-- Never hook `GamepadSharedUtility.InputBindingManager`. Hooks on `AddBindingSet`, `RemoveSet` and `ClearBindings` were followed by "Tackletron has been blocked" on `SetPreferredGamepadInteractTarget`.
-  - Where: `MainActionBarFrame.lua`, `UpdateInteractIcons`, through `RemoveSet` when B closed the bags and `AddBindingSet` when a radial opened (Deck `taint.log`, 2026-11-27).
-  - Wait for `Gamepad.PreferredGamepadInteractTargetChanged`, which fires after that protected call.
-  - Unconfirmed: that the hooks were the cause, until the same steps run clean.
-- Open options only by the toolkit's `OpenOptions`: under the Gamepad UI, where selecting a page is blocked, it says where the page is (toolkit `docs/game.md`, D14).
-- Keep `UpdateTooltip` on the lure square: with it, `GameTooltip_OnUpdate` runs ours and never `RefreshData`, so added lines stay (source, `GameTooltip.lua`).
-
-## Addon menu
-
-- A press opens the options page out of combat, hover shows the title (source, `AddonCompartment.lua`).
-- The game runs the three functions after `forceinsecure()`: touch nothing of Blizzard's in them.
-- Not seen: the entry, its icon, the menu under the Gamepad UI, and a press with no blocked action.
-
-## Row
-
-- Pin the row where the cast bar shows, read in an `OnShow` hook and saved: anchored to the bar, it vanishes and jumps with it (seen).
-- Read the mouse and keyboard art back from the buttons: which art the template has depends on files the client picks (source, `Blizzard_ActionBar.toc`, `ActionButtonOverrides.lua`).
-- On a controller, draw the fishing button round (38) and the squares square (40), with the pad bars' art (source, `ActionBarStyles.lua`, `ActionBarButton.lua`). An empty square shows its direction.
-- Not seen: that drawing on a controller.
-- Always show the fishing button's pad picture, as Blizzard's class action button does (source, `ClassActionFlyout.lua`). Bright while the press fishes; greyed, icon dimmed, while it does not.
-- Set the button state to normal when a held key is rebound: it stays drawn pressed (Deck capture 141759, 2026-12-01). Blizzard does the same (source, `GamepadActionBars/ActionBar.lua`, `CollapseActionButtons`).
-
-## Controller buttons
-
-- Act on the press whatever Cast on Key Down says, in the fight's swap too: Blizzard's pad buttons do (source, `ActionBarButton.lua`).
-- Use a square on the release of its direction: a secure button with `useOnKeyDown` false acts on release, a pad press included (source, `SecureTemplates.lua`).
-- Borrowed Interact hooks by Blizzard's own press: on release for a tap, at 0.5 s for a hold (source, `MainActionBarFrame.lua`, `InputButtonUtility.lua`). The player's own key hooks on the press.
-- Count the player's own key only on its device: a keyboard key leaves X to fish, and a pad button leaves F. A key binding belongs to its device (toolkit decision 0106). Seen: a keyboard own key took X, which then said there was no target (Deck, 2026-12-02, build 04eccd1).
-- Hold Y (Inspect, slot 6), then left for the lure or right for the food: Inspect does nothing without a target (source, `SetupNonBindableInspect`).
-- Blizzard also holds a button and picks with the D-pad (source, `GamepadPersistentInputLegend.lua`, `GamepadRadial.lua`).
-- Take a direction only while it is up. `SetOverrideBinding` with no action clears one key, so the D-pad comes and goes under a held Y (source, `RestrictedFrames.lua`).
-- Never rebind a held key of ours; take a key held from the game's own press only once it is let go.
-- An override click binding delivers the release as well as the press: 25 taps of Interact, acting on release, gave 25 casts, the bobber in reach on all (Deck, 2026-12-01, commit 7eeeb7d).
-- Ask `IsHUDBindingModifierDown` as well as `IsTargetingModifierDown`: the second is false while both shoulders are held (source, `HoldBindings.lua`).
-- Not seen: where a release goes when its binding changes while the button is down, such as Y let go before the direction.
-
-## Fishing skill and messages
-
-- Read Fishing from `C_SkillInfo.GetSkillLineInfoByID(356)`: its `modifier` is the bonus the Skills frame prints, 55 to 63 on eating Bristle Whisker Catfish (seen).
-- A lure shows in `modifier`: 27+0 before, 27+25 after a Shiny Bauble (working log, 2026-11-25, level 6). The basic pole adds nothing there.
-- Not measured: a pole with a bonus.
-- Count an escape by string ID, `GetGameMessageInfo(type)` as Blizzard does, against `ERR_FISH_ESCAPED`: the type is an index (418 in the working log, 2026-11-25).
-- Not seen: that it answers `ERR_FISH_ESCAPED` for an escape.
-- Count "Skill not high enough" (`SPELL_FAILED_LOW_CASTLEVEL`) only within a second of a Fishing `UNIT_SPELLCAST_SENT`: type 57 is every failed cast's (same log).
-- Not seen: `SPELL_FAILED_FISHING_TOO_LOW` ("Requires Fishing %d"), a string Forever has ([Ketho/BlizzardInterfaceResources, `forever`](https://github.com/Ketho/BlizzardInterfaceResources/tree/forever)).
-- Ranks 1 to 4 are spells 7620, 7731, 7732 and 18248: the `SpellEffect` rows with `Effect` 118 and skill line 356 (wago.tools, build 1.60.1.71091).
-
-## Lures
-
-- Keep the list in `Gear.lua` by ID, a stopgap: no API maps an item or spell to its effects, and item class and subclass do not separate lures or food.
-- Source, build 1.60.1.71139: `ItemSparse` `RequiredSkill` 356 and `RequiredSkillRank` (50 or 100; none for Shiny Bauble and "Secret" Bait); the use spell's enchant gives the bonus.
-- A lure's use spell (8087, 8088, 8089, 8090, 8532, 9092, 1331725) needs a Fishing Pole: `SpellEquippedItems` class 2, subclass mask 1048576.
-- Its effect 54 applies enchant 263 to 266, "Fishing Lure +25" to "+100", or 8773.
-- "Secret" Bait (268880) shares use spell 8087 and enchant 263: +25 for 10 minutes.
-- Camper's Lure (291005): 1331725 applies 8773 (`EffectPointsMin` 60) and buff 1331727 (`EffectAura` 30, skill 356): +60 for 5 minutes.
-- Leave out Wide-Brimmed Fishing Hat (259846): enchant 263, but worn.
-- Read the lure on the pole from `C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND)`: it gives `remainingTimeMs` and no total, so the sweep starts when first seen.
-- Known gap, the lure's frame: each lure put on took one frame of 89 to 124 ms that `C_AddOnProfiler` charged to Tackletron, by mouse and by pad, with 0.7 ms of it timed (Deck, 2026-12-02, build 41c38d3, `peak rose` lines). The rest is untimed: likely the game's own use of the item through the square's macro, unproven. Reach: one frame per lure, about every 10 minutes. Settled by putting a lure on from a Blizzard action bar on the Deck with Tackletron off and comparing the frame.
-
-## Fishing food
-
-- Keep the list in `Gear.lua` by ID, from build 1.60.1.71037, unchanged in 71139 (wago.tools, product `wowf`, `https://wago.tools/db2/<Table>/csv?build=1.60.1.71037`):
-  1. Buffs: `SpellEffect` rows with `EffectAura` 30 and `EffectMiscValue_0` 356.
-  2. Use spells: those whose `EffectTriggerSpell` is one of those buffs.
-  3. Items: `ItemEffect.SpellID` and `ItemXItemEffect`; level from `ItemSparse.RequiredLevel`.
-- Six items, one buff, Well Fed 1249521; the client printed the same six amounts.
-- The buff's amount is `C_UnitAuras.GetPlayerAuraBySpellID(1249521).points`, {8} for the catfish (seen).
-- `C_Item.GetFirstTriggeredSpellForItem(4593, 1)` returns 1249508, the use spell, not the buff (seen).
-- Left out: item 286732 (use spell 1321320, buff 1321323, +30), no `ItemSparse` row in the build.
-- Open, with `/tackletron probe`: recognize a lure or food with no list.
-  - `C_TooltipInfo` lines `UsageRequirement` (`EquippedItem`, `Skill`) and `ItemSpellTriggerOnUse`.
-  - `C_Item.IsUsableItem` and `C_Spell.IsSpellUsable` with and without a pole on.
-  - Else learn it: a rise in `modifier` after the player uses a bag item.
-
-## Zone levels
-
-- Keep facts, never a guessed level: the client has no table of them, and the server checks a subzone before its zone (toolkit decision 0061).
-- Catch chance is skill - base + 5 percent, as the Classic-era emulators rebuilt it (vmangos `GameObject.cpp`, `GAMEOBJECT_TYPE_FISHINGNODE`).
-- A catch bounds the minimum from above, an escape the no-escape level from below.
-- A refused cast puts the minimum above that skill: Forever refuses with `SPELL_FAILED_LOW_CASTLEVEL` and no number (Dustwallow Marsh, 1445, at 28+25). The emulators let it land and every fish escape.
-- Escapes: Darkshore (1439) at 27, Wetlands (1437) at 28+25 (working log, 2026-11-25).
-- Keep hooks under the zone when the area ID is nil: `GetExploredAreaIDsAtPosition` often gives none at the shore or on a dock.
-
-## The estimate
-
-- Pick one Classic tier: base -70, -20, 55, 130, 205 or 330; the expected base is built in, `Data/FishingLevels.lua` (toolkit decision 0063).
-- Casts land from base - 4: every refusal of 2026-11-25 is below it and every landed cast at or above, Wetlands at 53 against base 55 among them.
-- Not seen: a cast at the edge itself.
-- No escapes from base + 95.
-- Use a subzone's own base for the five that differ, by area ID, or by `C_Map.GetAreaInfo` name where unexplored.
-- Keep only tiers that fit what was seen. A landed cast at or below a refused skill drops that refusal.
-- With 10 or more hooks in buckets holding both catches and escapes, let the escape rate place the base, nearest fitting tier.
-- A one-sided bucket only bounds it: ten catches at 300 in a base -70 zone would read as base 207.
-- Without a base, every fitting tier must agree, else unknown.
-- Riverglades and Zephras Isle have no data anywhere: learn them from play. Skip instances, which have no uiMap.
+- What the game does for any addon: the toolkit's [docs](https://github.com/seriouslysean/JigBoltgripToolkit/tree/main/docs).
+- "Seen" means seen in game on a 1.60.1 build. "Source" means read in [Blizzard's UI source](https://github.com/Gethe/wow-ui-source/tree/forever) at d9c22e3, build 71139, or in game data.
 
 ## Departs from Blizzard
 
@@ -171,3 +20,175 @@ Every row is read in source and not measured. Approval is a toolkit decision, or
 | The D-pad's and the face buttons each sit in a cross (`ActionBarStyles.lua`) | Lure left of the fishing button, food right; then the dismiss square beside the food, the same on both devices | 2026-12-01; dismiss square, 2026-12-02 | The layout is reopened |
 | The pad bars draw button pictures only with Edit Mode's prompts on, off in the preset (`MainActionBarFrame.lua`) | The fishing, lure, food and leave buttons always draw theirs | 2026-12-01 | The row follows that setting |
 | A pad bar's button dims when its action is unusable (`ActionButton.lua`) | On a controller the icons also dim, under a greyed picture, while the press is the game's or does nothing | 2026-12-01 | The layout is reopened |
+
+## Casting and hooking
+
+- Cast with a secure macro: `/cast` and the name of spell 7620. The game uses the highest rank known (seen).
+- Match the channel by that name, since each rank has its own spell ID (source).
+- Hook with `INTERACTTARGET` on the soft-targeted bobber. It hooks and loots (seen).
+- Point the key at an inert button until the bobber is targeted. With nothing soft-targeted, `INTERACTTARGET` acts on the current target (source).
+- With the pole on, let F only fish. Players nearby are soft interact targets, so F on Interact selected them (seen).
+- Fish with F when Interact has no key. Forever binds none (seen).
+- Leave the splash to the player. No event or API reports it (source, `Blizzard_APIDocumentationGenerated`).
+- Cast without a water check. No API says whether water is in range.
+
+## The bobber
+
+- Hook only game object 35591. It was the soft target on every cast (Deck, 2026-11-27). A chest or herb in reach is never taken for it.
+- On a controller, let go of Interact while anything is in reach. Hold it inert while the line is out and nothing is targeted.
+- Beside an NPC, Interact hooks while the line is out and talks to the NPC once it is in (Deck, 2026-11-27).
+
+## Interact's reach
+
+- Mouse and keyboard: set `SoftTargetInteractRange` 20 and `SoftTargetInteractArc` 1 while the line is out. These are the controller's own values (source). The defaults are 10 and 0, straight ahead ([Ketho/BlizzardInterfaceResources, `forever`](https://github.com/Ketho/BlizzardInterfaceResources/tree/forever)).
+- Controller: set nothing. Blizzard's targeting sets `SoftTargetInteract` (source). That covered a Deck with Enable Interact Key off (2026-11-27).
+
+## Temporary CVars
+
+- Remove them on `PLAYER_LOGOUT`. A reload keeps temporary values and fires that event too (source).
+- Set a value again on `CVAR_UPDATE` while it is still wanted. The temporary value is one, shared by every addon.
+- A removal by other code was not seen to raise `CVAR_UPDATE`. So set soft interact again at the next `ApplyBindings`, and a volume at the next main-hand change or fight's end.
+- `CVAR_UPDATE` counts (Deck and Mac, build 71139, 2026-11-27 and 28, two frames listening):
+  - Pole on, three sets: 6 nearly every time.
+  - Pole off, three removals: none in 18 of 18 clean cases, 15 Deck and 3 Mac.
+  - Two more pole-offs in combat: one each, consistent with Blizzard's own `SoftTargetInteract` write. Two others overlap a pole-on within 2 s.
+
+## Sound
+
+- Lower music, ambience and dialog to a fifth. The splash is a sound effect, and no setting singles it out.
+- Restore them during combat lockdown. The music came back at once, and `taint.log` held no blocked action (Mac, 2026-11-27, pole on, F mid-fight).
+
+## Weapons
+
+- Put weapons back from the `PLAYER_REGEN_DISABLED` handler, before lockdown. `C_Item.EquipItemByName("item:<id>", slot)` equipped there and did not later in combat (seen, 2026-11-25).
+- In combat, swap through a secure button whose macro was set before the fight (seen).
+- Equip the pole and weapons through `/equipslot` and `/use` in a secure macro (seen).
+
+## Taint
+
+- Show no tutorial tip.
+  - `HelpTip:Show` writes `info` on a pooled Blizzard frame from our code (source, `HelpTip.lua`).
+  - The override bar walks every tip on each slot change (source, `OverrideActionBar.lua`). The read taints the walk, so the next button's `pressAndHoldAction` set is blocked in combat (source, `ActionButton.lua`).
+  - This is the likely cause of "ADDON_ACTION_BLOCKED Tackletron, OverrideActionBarButton3:SetAttribute()" (2026-11-25).
+  - Give first-use guidance as a once-only chat line instead. A controller never shows a tip.
+- Never hook `GamepadSharedUtility.InputBindingManager`.
+  - Hooks on `AddBindingSet`, `RemoveSet` and `ClearBindings` were followed by "Tackletron has been blocked" on `SetPreferredGamepadInteractTarget`.
+  - It came from `MainActionBarFrame.lua`, `UpdateInteractIcons`: through `RemoveSet` when B closed the bags, and through `AddBindingSet` when a radial opened (Deck `taint.log`, 2026-11-27).
+  - Wait for `Gamepad.PreferredGamepadInteractTargetChanged` instead. It fires after that protected call.
+- Open options only through the toolkit's `OpenOptions`. Under the Gamepad UI, where selecting a page is blocked, it says where the page is (toolkit `docs/game.md`, D14).
+- Keep `UpdateTooltip` on the lure square. With it, `GameTooltip_OnUpdate` runs ours and never `RefreshData`, so added lines stay (source, `GameTooltip.lua`).
+
+## Addon menu
+
+- A press opens the options page out of combat. Hover shows the title (source, `AddonCompartment.lua`).
+- The game runs the three functions after `forceinsecure()`, so touch nothing of Blizzard's in them.
+
+## Row
+
+- Pin the row where the cast bar shows, read in an `OnShow` hook and saved. Anchored to the bar, it vanished and jumped with it (seen).
+- Read the mouse and keyboard art back from the buttons. Which art the template has depends on files the client picks (source, `Blizzard_ActionBar.toc`, `ActionButtonOverrides.lua`).
+- On a controller, draw the fishing button round (38) and the squares square (40), with the pad bars' art (source, `ActionBarStyles.lua`, `ActionBarButton.lua`). An empty square shows its direction.
+- Always show the fishing button's pad picture, as Blizzard's class action button does (source, `ClassActionFlyout.lua`). It is bright while the press fishes, and greyed with the icon dimmed while it does not.
+- Set the button state to normal when a held key is rebound, or it stays drawn pressed (Deck, 2026-12-01). Blizzard does the same (source, `GamepadActionBars/ActionBar.lua`, `CollapseActionButtons`).
+
+## Controller buttons
+
+- Act on the press whatever Cast on Key Down says, in the fight's swap too. Blizzard's pad buttons do (source, `ActionBarButton.lua`).
+- Use a square on the release of its direction. A secure button with `useOnKeyDown` false acts on release, a pad press included (source, `SecureTemplates.lua`).
+- Borrowed Interact hooks on Blizzard's own timing: on release for a tap, at 0.5 s for a hold (source, `MainActionBarFrame.lua`, `InputButtonUtility.lua`). The player's own key hooks on the press.
+- Count the player's own key only on its device. A keyboard key leaves X to fish, and a pad button leaves F (toolkit decision 0106). A keyboard own key took X, which then said there was no target (Deck, 2026-12-02, build 04eccd1).
+- Hold Y (Inspect, slot 6), then press left for the lure or right for the food. Inspect does nothing without a target (source, `SetupNonBindableInspect`).
+- Blizzard also holds a button and picks with the D-pad (source, `GamepadPersistentInputLegend.lua`, `GamepadRadial.lua`).
+- Take a direction only while it is up. `SetOverrideBinding` with no action clears one key, so the D-pad comes and goes under a held Y (source, `RestrictedFrames.lua`).
+- Never rebind a held key of ours. Take a key held from the game's own press only once it is let go.
+- An override click binding delivers the release as well as the press. 25 taps of Interact, acting on release, gave 25 casts, with the bobber in reach every time (Deck, 2026-12-01, commit 7eeeb7d).
+- Ask `IsHUDBindingModifierDown` as well as `IsTargetingModifierDown`. The second is false while both shoulders are held (source, `HoldBindings.lua`).
+
+## Fishing skill and messages
+
+- Read Fishing from `C_SkillInfo.GetSkillLineInfoByID(356)`. Its `modifier` is the bonus the Skills frame prints: 55 to 63 on eating Bristle Whisker Catfish (seen).
+- A lure shows in `modifier`: 27+0 before, 27+25 after a Shiny Bauble (2026-11-25, level 6). The basic pole adds nothing there.
+- Count an escape by string ID, `GetGameMessageInfo(type)` as Blizzard does, against `ERR_FISH_ESCAPED`. The type is an index (418 in the 2026-11-25 log).
+- Count "Skill not high enough" (`SPELL_FAILED_LOW_CASTLEVEL`) only within a second of a Fishing `UNIT_SPELLCAST_SENT`. Type 57 is every failed cast's (same log).
+- Ranks 1 to 4 are spells 7620, 7731, 7732 and 18248: the `SpellEffect` rows with `Effect` 118 and skill line 356 (wago.tools, build 1.60.1.71091).
+
+## Lures
+
+- Keep the list in `Gear.lua` by ID. No API maps an item or spell to its effects, and item class and subclass do not separate lures or food.
+- Source, build 1.60.1.71139: `ItemSparse` `RequiredSkill` 356 and `RequiredSkillRank` (50 or 100; none for Shiny Bauble and "Secret" Bait). The use spell's enchant gives the bonus.
+- A lure's use spell (8087, 8088, 8089, 8090, 8532, 9092, 1331725) needs a Fishing Pole: `SpellEquippedItems` class 2, subclass mask 1048576.
+- Its effect 54 applies enchant 263 to 266, "Fishing Lure +25" to "+100", or 8773.
+- "Secret" Bait (268880) shares use spell 8087 and enchant 263: +25 for 10 minutes.
+- Camper's Lure (291005): 1331725 applies 8773 (`EffectPointsMin` 60) and buff 1331727 (`EffectAura` 30, skill 356): +60 for 5 minutes.
+- Leave out Wide-Brimmed Fishing Hat (259846): enchant 263, but worn.
+- Read the lure on the pole from `C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND)`. It gives `remainingTimeMs` and no total, so the sweep starts when first seen.
+
+## Fishing food
+
+- Keep the list in `Gear.lua` by ID, from build 1.60.1.71037, unchanged in 71139 (wago.tools, product `wowf`, `https://wago.tools/db2/<Table>/csv?build=1.60.1.71037`):
+  1. Buffs: `SpellEffect` rows with `EffectAura` 30 and `EffectMiscValue_0` 356.
+  2. Use spells: those whose `EffectTriggerSpell` is one of those buffs.
+  3. Items: `ItemEffect.SpellID` and `ItemXItemEffect`; level from `ItemSparse.RequiredLevel`.
+- Six items share one buff, Well Fed 1249521. The client printed the same six amounts.
+- The buff's amount is `C_UnitAuras.GetPlayerAuraBySpellID(1249521).points`: {8} for the catfish (seen).
+- `C_Item.GetFirstTriggeredSpellForItem(4593, 1)` returns 1249508, the use spell, not the buff (seen).
+- Left out: item 286732 (use spell 1321320, buff 1321323, +30). It has no `ItemSparse` row in the build.
+
+## Zone levels
+
+- Keep facts, never a guessed level. The client has no table of them, and the server checks a subzone before its zone (toolkit decision 0061).
+- Catch chance is skill - base + 5 percent, as the Classic-era emulators rebuilt it (vmangos `GameObject.cpp`, `GAMEOBJECT_TYPE_FISHINGNODE`).
+- A catch bounds the minimum from above. An escape bounds the no-escape level from below.
+- A refused cast puts the minimum above that skill. Forever refuses with `SPELL_FAILED_LOW_CASTLEVEL` and no number (Dustwallow Marsh, 1445, at 28+25). The emulators let it land and every fish escape.
+- Escapes: Darkshore (1439) at 27, Wetlands (1437) at 28+25 (2026-11-25).
+- Keep hooks under the zone when the area ID is nil. `GetExploredAreaIDsAtPosition` often gives none at the shore or on a dock.
+
+## The estimate
+
+- Pick one Classic tier: base -70, -20, 55, 130, 205 or 330. The expected base is built in, in `Data/FishingLevels.lua` (toolkit decision 0063).
+- Casts land from base - 4. Every refusal of 2026-11-25 is below it and every landed cast at or above, Wetlands at 53 against base 55 among them.
+- No escapes from base + 95.
+- Use a subzone's own base for the five that differ: by area ID, or by `C_Map.GetAreaInfo` name where unexplored.
+- Keep only tiers that fit what was seen. A landed cast at or below a refused skill drops that refusal.
+- With 10 or more hooks in buckets holding both catches and escapes, let the escape rate place the base at the nearest fitting tier.
+- A one-sided bucket only bounds it. Ten catches at 300 in a base -70 zone would read as base 207.
+- Without a base, every fitting tier must agree, or the level is unknown.
+- Riverglades and Zephras Isle have no data anywhere, so learn them from play. Skip instances, which have no uiMap.
+
+## Known gaps
+
+Each gap: what is missing, who meets it, and what would make it matter.
+
+- Each lure put on took one frame of 89 to 124 ms that `C_AddOnProfiler` charged to Tackletron, by mouse and by pad, with 0.7 ms of it timed (Deck, 2026-12-02, build 41c38d3). The rest is probably the game using the item through the square's macro. Every player who uses a lure meets it, about once every 10 minutes. It matters if a lure from a Blizzard action bar costs less.
+- Lures and food come from a fixed list, so a new one the list lacks is never offered. Every player can meet it, and it matters when a build adds one. `/tackletron probe` reads what an unlisted item says.
+- Riverglades and Zephras Isle start with no level. Players who fish there meet it, and it matters on a report of a wrong zone line.
+
+## Not seen or measured
+
+Each line: what to do in game, and what it settles. Remove a line once it is seen.
+
+### Mouse and keyboard
+
+- Cast with the bobber more than 10 yards away: does it get soft-targeted with reach 20 and arc 1?
+- Reload with the pole on and music at 0.4: does music read 0.08 after the reload, and come back when the pole comes off?
+
+### Addon menu
+
+- Press Tackletron's entry in the addon menu, with the mouse and under the Gamepad UI: does the options page open, with its icon shown and no blocked-action line?
+
+### Controller
+
+- Let go of Y before the direction: does the release still reach the square, or go to the game?
+- Look at the row with a controller: do the round button, the squares and their art match the pad bars?
+- Close the bags with B and open a radial, with Tackletron on: does `taint.log` stay free of `SetPreferredGamepadInteractTarget`?
+
+### Fishing
+
+- Fish with a pole that gives a bonus: does `modifier` show it?
+- Let a fish get away: does `GetGameMessageInfo` answer `ERR_FISH_ESCAPED`?
+- Cast in water far above your skill: does the game ever say "Requires Fishing %d" (`SPELL_FAILED_FISHING_TOO_LOW`)?
+- Cast at exactly base - 4: does it land?
+
+### Taint
+
+- Change action bar slots in combat after a session with the row shown: does `/tackletron taint` find no `OverrideActionBarButton` block?

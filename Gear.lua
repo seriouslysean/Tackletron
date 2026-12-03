@@ -151,9 +151,6 @@ end
 -- A two-handed pole changes both hands, one event each; read once both have landed, so a half-swapped
 -- moment (off hand gone, weapon still in the main hand) is never remembered.
 local function HandsLanded()
-	-- An empty slot returns no value at all, so each call is cut to one value before tostring.
-	ns.toolkit:Trace(ns.module, "hands", "main", (GetInventoryItemID("player", INVSLOT_MAINHAND)),
-		"off", (GetInventoryItemID("player", INVSLOT_OFFHAND)))
 	RememberWeapons()
 end
 

@@ -524,11 +524,6 @@ function ns.RefreshButton()
 	-- An automatic swap lands after lockdown starts, when the row can't be hidden; hide it now. It
 	-- comes back after the fight if the pole is still on.
 	local show = ns.PoleEquipped() and not ns.dismissed and not autoSwapped
-	if show ~= holder:IsShown() then
-		local point, anchor = holder:GetPoint(1)
-		ns.toolkit:Trace(ns.module, "row", "shown", show, "pole", ns.PoleEquipped(), "dismissed", ns.dismissed,
-			"swapped", autoSwapped, "point", point, "anchor", anchor and anchor:GetDebugName())
-	end
 	holder:SetShown(show)
 	-- A direction is offered for what its square holds now.
 	if ns.choosing then
@@ -545,8 +540,6 @@ local Refresh = ns.toolkit:Coalesce(ns.module, function() ns.RefreshButton() end
 local Entered = ns.toolkit:Coalesce(ns.module, function()
 	Place()
 	ns.RefreshButton()
-	ns.toolkit:Trace(ns.module, "row entered", "shown", holder:IsShown(), "visible", holder:IsVisible(),
-		"bottom", (holder:GetBottom()))
 end, nil, "row entered")
 
 local handlers = {

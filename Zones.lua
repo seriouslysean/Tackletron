@@ -251,7 +251,6 @@ local function Announce()
 	-- comes with the next ZONE_CHANGED_NEW_AREA.
 	local info = C_Map.GetMapInfo(zone)
 	if not (info and info.mapType and info.mapType >= Enum.UIMapType.Zone) then
-		ns.toolkit:Trace(ns.module, "zone alert wait", ns.toolkit:Place(ns.module))
 		return
 	end
 	told[zone] = true

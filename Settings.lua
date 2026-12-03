@@ -61,7 +61,7 @@ local function LoadSaved()
 	-- ns.db keeps what the account learns (zone records, lines said once, the log); ns.charDB is this
 	-- character's options and gear.
 	ns.db, ns.charDB = ns.toolkit:LoadSaved(ns.module, addonName .. "DB", { schema = SCHEMA, migrations = MIGRATIONS,
-		defaults = {}, character = addonName .. "CharDB",
+		defaults = { zoneFishing = {}, areaFishing = {} }, character = addonName .. "CharDB",
 		legacy = function() return 0 end })
 	-- A character's save can predate its options (the cast bar's spot, the weapons), so each option is
 	-- seeded on its own, from the account's options, else the default.

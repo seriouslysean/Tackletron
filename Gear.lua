@@ -241,10 +241,6 @@ end
 
 -- The message's own string ID, since its type is an index a new build can move.
 local FISH_ESCAPED_MESSAGE = "ERR_FISH_ESCAPED"
--- "Skill not high enough" (SPELL_FAILED_LOW_CASTLEVEL) comes with the game's one type for every failed
--- cast, so it counts only right after a Fishing cast was sent.
-local REFUSAL_WINDOW = 1
-local fishingSentAt
 
 local messageHandlers = {
 	-- A lure applied or worn off shows as the pole changing.
@@ -254,18 +250,6 @@ local messageHandlers = {
 			needsLure = {}
 		end
 		lureWasOn = lureOn
-	end,
-	UNIT_SPELLCAST_SENT = function(_, _, _, spellID)
-		if ns.toolkit.Readable(spellID) and C_Spell.GetSpellName(spellID) == ns.FishingName() then
-			fishingSentAt = GetTime()
-		end
-	end,
-	UI_ERROR_MESSAGE = function(_, message)
-		if fishingSentAt and GetTime() - fishingSentAt <= REFUSAL_WINDOW and ns.toolkit.Readable(message)
-			and message == SPELL_FAILED_LOW_CASTLEVEL then
-			fishingSentAt = nil
-			ns.RecordRefusal()
-		end
 	end,
 	UI_INFO_MESSAGE = function(messageType)
 		if GetGameMessageInfo(messageType) ~= FISH_ESCAPED_MESSAGE then
@@ -285,4 +269,4 @@ local messageHandlers = {
 		end
 	end,
 }
-ns.toolkit:EventFrame(ns.module, messageHandlers, { unit = { UNIT_INVENTORY_CHANGED = "player", UNIT_SPELLCAST_SENT = "player" } })
+ns.toolkit:EventFrame(ns.module, messageHandlers, { unit = { UNIT_INVENTORY_CHANGED = "player" } })

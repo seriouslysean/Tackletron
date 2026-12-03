@@ -213,7 +213,7 @@ GetLocale = function() return "enUS" end
 geterrorhandler = function() return error end
 EventRegistry = { callbacks = {} }
 function EventRegistry:RegisterCallback(name, fn) self.callbacks[name] = fn end
-GetBuildInfo = function() return "1.60.1", "71037", "", 16001 end
+GetBuildInfo = function() return "1.60.1", "71139", "", 16001 end
 date = os.date
 GetSubZoneText = function() return "" end
 UnitName = UnitName or function() return "Jig" end

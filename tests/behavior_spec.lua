@@ -1703,3 +1703,12 @@ do
 			ok and TackletronCharDB.lureMode == ns.LURE_NEEDED)
 	end
 end
+
+do
+	-- Fishing was recognized by its name; by ID, each rank's channel has to be known.
+	Fresh()
+	EquipPole()
+	state.channel = 18248
+	Fire("UNIT_SPELLCAST_CHANNEL_START", "player")
+	check("a Master's rank Fishing channel is taken as the line out", ns.IsHooking() == true)
+end

@@ -7,7 +7,7 @@ globals = { "TackletronDB", "TackletronCharDB", "SlashCmdList", "SLASH_BOLTGRIP1
 max_line_length = false
 ignore = { "21./self", "212" }
 read_globals = {
-	"ALWAYS", "AUDIO_LABEL", "BACKPACK_CONTAINER", "bit", "BottomManagedFrameContainer", "C_AddOns",
+	"ALWAYS", "AUDIO_LABEL", "BACKPACK_CONTAINER", "bit", "GetBottomManagedFrameContainer", "C_AddOns",
 	"C_Container", "C_CVar", "C_InputInterfaceStyle", "C_Item", "C_Map", "C_MapExplorationInfo",
 	"C_PaperDollInfo", "C_PetInfo", "C_SkillInfo", "C_Spell", "C_SpellBook", "C_TooltipInfo",
 	"C_UnitAuras", "ClearOverrideBindings", "COMBAT_LABEL", "CooldownFrame_Clear",

@@ -18,7 +18,7 @@ Every row is read in source and not measured. Approval is a toolkit decision, or
 | Interact reaches 10 and 0 on mouse and keyboard, 20 and 1 on a controller (`Blizzard_Gamepad/Core.lua`) | 20 and 1 on mouse and keyboard while the line is out, until the fight ends if one starts | 2026-12-01 | Blizzard's reach covers a cast |
 | An action button shows its tooltip under the cursor (`ActionButton.lua`) | On a pad the squares show none: a held button and the D-pad use them with no cursor, and the pictures say what to press | 2026-12-01 | A pad route to the tooltips is decided |
 | The D-pad's and the face buttons each sit in a cross (`ActionBarStyles.lua`) | Lure left of the fishing button, food right; then the dismiss square beside the food, the same on both devices | 2026-12-01; dismiss square, 2026-12-02 | The layout is reopened |
-| The pad bars draw button pictures only with Edit Mode's prompts on, off in the preset (`MainActionBarFrame.lua`) | The fishing, lure, food and leave buttons always draw theirs | 2026-12-01 | The row follows that setting |
+| The pad bars draw button pictures only with Edit Mode's prompts on, off in the preset (`MainActionBarFrame.lua`) | The fishing, lure and food squares and the dismiss square always draw theirs | 2026-12-01 | The row follows that setting |
 | A pad bar's button dims when its action is unusable (`ActionButton.lua`) | On a controller the icons also dim, under a greyed picture, while the press is the game's or does nothing | 2026-12-01 | The layout is reopened |
 
 ## Casting and hooking
@@ -176,7 +176,7 @@ Each line: what to do in game, and what it settles. Remove a line once it is see
 - Cast with the bobber more than 10 yards away: does it get soft-targeted with reach 20 and arc 1?
 - Reload with the pole on and music at 0.4: does music read 0.08 after the reload, and come back when the pole comes off?
 - Cast, then make the window or UI scale bigger and reload: does the row still sit over the cast bar?
-- With two of the same one-handed weapon, put the pole on, then press the leave arrow: are both hands filled?
+- With two of the same one-handed weapon, put the pole on, then press the dismiss square: are both hands filled?
 - Fight with the line out and reload mid-fight; after the fight, take the pole off: does `/dump GetCVar("SoftTargetInteractRange")` give back the value it had before the pole?
 
 ### Addon menu

@@ -30,10 +30,10 @@ local function DressForDevice()
 		ns.Dress(button, row.fishing)
 		ns.Dress(ns.lureSquare, row.lure, "left")
 		ns.Dress(ns.foodSquare, row.food, "right")
-		ns.Dress(ns.closeButton, row.exit)
+		ns.Dress(ns.dismissButton, row.dismiss)
 	end
 	dressed = pad
-	ns.FillExitIcon(ns.closeButton.icon)
+	ns.FillDismissIcon(ns.dismissButton.icon)
 	holder:SetSize(button:GetSize())
 	local gap = row.gap or ns.MOUSE_GAP
 	-- The fishing button in the middle, the lure left and the food right as the D-pad has them, then the
@@ -41,7 +41,7 @@ local function DressForDevice()
 	-- anchor to a texture; an absent item keeps its place.
 	ns.lureSquare:SetPoint("RIGHT", button, "LEFT", -gap, 0)
 	ns.foodSquare:SetPoint("LEFT", button, "RIGHT", gap, 0)
-	ns.closeButton:SetPoint("LEFT", ns.foodSquare, "RIGHT", gap, 0)
+	ns.dismissButton:SetPoint("LEFT", ns.foodSquare, "RIGHT", gap, 0)
 end
 
 -- The hidden cast bar has no position, so the row sits where it appears: saved per character, on the
@@ -127,9 +127,9 @@ end)
 button:SetScript("OnLeave", GameTooltip_Hide)
 
 -- Secure so its click can equip.
-local close = CreateFrame("CheckButton", addonName .. "PutBackButton", holder,
+local dismiss = CreateFrame("CheckButton", addonName .. "DismissButton", holder,
 	"SmallActionButtonTemplate, SecureActionButtonTemplate")
-close:SetScript("OnEnter", function(self)
+dismiss:SetScript("OnEnter", function(self)
 	AnchorTooltip(self)
 	local weapon = ns.WeaponsMacro() and ns.WeaponToPutBack()
 	-- Blizzard's word for sending a pet away: the row is Tackletron deployed, and this packs it up.
@@ -140,22 +140,22 @@ close:SetScript("OnEnter", function(self)
 	end
 	GameTooltip:Show()
 end)
-close:SetScript("OnLeave", GameTooltip_Hide)
+dismiss:SetScript("OnLeave", GameTooltip_Hide)
 -- Act on release, like Blizzard's buttons. Without useOnKeyDown false, SecureActionButton follows
 -- Cast on Key Down (on by default) and waits for a down click this button never gets.
-close:RegisterForClicks("AnyUp")
-close:SetAttribute("useOnKeyDown", false)
-close:SetAttribute("type", "macro")
-ns.closeButton = close
+dismiss:RegisterForClicks("AnyUp")
+dismiss:SetAttribute("useOnKeyDown", false)
+dismiss:SetAttribute("type", "macro")
+ns.dismissButton = dismiss
 -- Insecure code can't hide the row in combat, so the square's click hides it through secure code.
-SecureHandlerWrapScript(close, "OnClick", ns.secureOwner, [[
+SecureHandlerWrapScript(dismiss, "OnClick", ns.secureOwner, [[
 	if PlayerInCombat() then
 		return nil, "hide"
 	end
 ]], [[
 	owner:GetFrameRef("holder"):Hide()
 ]])
-close:SetScript("PreClick", function(self)
+dismiss:SetScript("PreClick", function(self)
 	if not InCombatLockdown() then
 		self:SetAttribute("macrotext", ns.WeaponsMacro() or "")
 	end
@@ -166,7 +166,7 @@ local function Dismiss()
 	ns.dismissed = true
 	ns.Reapply()
 end
-close:SetScript("PostClick", function(self)
+dismiss:SetScript("PostClick", function(self)
 	self:SetChecked(false)
 	if not ns.WeaponsMacro() then
 		Dismiss()
@@ -199,7 +199,7 @@ end
 -- events would block that press. Out of combat only, as the swap is no secure click. The time is
 -- PVPHelper.lua's.
 local HOLD_TIME = 0.5
-local hold = Prompt(close)
+local hold = Prompt(dismiss)
 hold:SetIsHoldAction(true)
 ns.holdIcon = hold
 local holdKey, heldFor
@@ -224,7 +224,7 @@ local function WatchHold(_, elapsed)
 	local blocked = menu or InCombatLockdown() or ns.BarTriggerHeld()
 	hold:SetEnabled(not blocked)
 	local shade = blocked and UNUSABLE_SHADE or 1
-	close.icon:SetVertexColor(shade, shade, shade)
+	dismiss.icon:SetVertexColor(shade, shade, shade)
 	if not down or blocked then
 		EndHold()
 	elseif pressed then
@@ -298,7 +298,7 @@ end
 
 local lureSquare, foodSquare = ItemSquare("LureSquare"), ItemSquare("FoodSquare")
 ns.lureSquare, ns.foodSquare = lureSquare, foodSquare
-for _, frame in ipairs({ button, lureSquare, foodSquare, ns.closeButton }) do
+for _, frame in ipairs({ button, lureSquare, foodSquare, ns.dismissButton }) do
 	ns.ReadStock(frame)
 end
 
@@ -520,7 +520,7 @@ function ns.RefreshButton()
 	end
 	-- Kept filled in, so the dismiss square still works once combat has started, when PreClick can no
 	-- longer set it.
-	ns.closeButton:SetAttribute("macrotext", ns.WeaponsMacro() or "")
+	ns.dismissButton:SetAttribute("macrotext", ns.WeaponsMacro() or "")
 	if not ns.PoleEquipped() then
 		ns.dismissed = nil
 	end

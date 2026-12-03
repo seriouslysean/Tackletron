@@ -158,6 +158,16 @@ local function CommunityBase(zone, area)
 	if area and levels.areas[area] then
 		return levels.areas[area]
 	end
+	-- Unexplored spots give no area ID; the subzone's name, compared with each override's own name from
+	-- game data (both localized by the client), finds it instead.
+	local subzone = GetSubZoneText()
+	if subzone ~= "" then
+		for id, base in pairs(levels.areas) do
+			if C_Map.GetAreaInfo(id) == subzone then
+				return base
+			end
+		end
+	end
 	return levels.zones[zone]
 end
 

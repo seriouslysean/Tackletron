@@ -117,6 +117,7 @@ Tackletron's own rules and choices, each with the evidence behind it. What the g
 - Camper's Lure (291005): 1331725 applies 8773 (`EffectPointsMin` 60) and buff 1331727 (`EffectAura` 30, skill 356): +60 for 5 minutes.
 - Leave out Wide-Brimmed Fishing Hat (259846): enchant 263, but worn.
 - Read the lure on the pole from `C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND)`: it gives `remainingTimeMs` and no total, so the sweep starts when first seen.
+- Known gap, the lure's frame: each lure put on took one frame of 89 to 124 ms that `C_AddOnProfiler` charged to Tackletron, by mouse and by pad, with 0.7 ms of it timed (Deck, 2026-12-02, build 41c38d3, `peak rose` lines). The rest is untimed: likely the game's own use of the item through the square's macro, unproven. Reach: one frame per lure, about every 10 minutes. Settled by putting a lure on from a Blizzard action bar on the Deck with Tackletron off and comparing the frame.
 
 ## Fishing food
 

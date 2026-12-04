@@ -78,7 +78,7 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 
 - Lower music, ambience and dialog to a fifth: the splash is a sound effect and no setting singles it out.
 - Restore them during combat lockdown. Seen: music returned at once, no blocked action in `taint.log` (Mac, 2026-11-27, pole on, F mid-fight).
-- Remember the player's volume when lowering it; put it back after removing the temporary value if the saved one moved. The options panel sets its Audio slider on `CVAR_UPDATE` (`SettingsPanelMixin:OnCVarChanged`); once opened, the slider snaps to 5% and saves (`SettingsSliderControlMixin:OnSliderValueChanged`). Seen, Mac, build 71139, 2026-12-04: Music 0.9 lowered to 0.18 saved as 0.2, 0.05, 0. With the put-back (8cf7783), eight pole and options cycles (Defaults, Escape, Close) each restored the last-set volumes; nothing in `taint.log`.
+- Remember the player's volume when lowering it; put it back after removing the temporary value if the saved one moved. The options panel sets its Audio slider on `CVAR_UPDATE` (`SettingsPanelMixin:OnCVarChanged`); once opened, the slider snaps to 5% and saves (`SettingsSliderControlMixin:OnSliderValueChanged`). Seen, Mac, build 71139, 2026-12-04: Music 0.9 lowered to 0.18 saved as 0.2, 0.05, 0. With the put-back (8cf7783), eight pole and options cycles (Defaults, Escape, Close) each restored the last-set volumes; nothing in `taint.log`. A crash keeps nothing: the game writes volumes to `WTF/Config.wtf` only at logout or reload, after the put-back. Seen, Mac, 2026-12-04: with the slider's save in memory, a force-quit left the file at 0.9, 0.7, 0.6.
 - Give the player's volumes back while the options panel is open; lower them again from what was set on close (`SettingsPanel` shown, `EventRegistry` "SettingsPanel.OnHide", `Blizzard_SettingsPanel.lua`). Seen, Mac, 2026-12-04: Defaults raised a Lua error in `GetVADSensitivity` (`Blizzard_SettingsDefinitions_Shared/Audio.lua`) with the pole on, none with weapons on.
 
 ## Weapons
@@ -188,7 +188,6 @@ Each gap matters when a player reports it.
 - Riverglades and Zephras Isle start with no level.
 - Unexplored spots in the five own-base subzones (Jaguero Isle, Bay of Storms, Jademir Lake, Hetaera's Clutch, Scalebeard's Cave) use the zone's base: only explored spots give an area ID (`C_MapExplorationInfo.GetExploredAreaIDsAtPosition`), and Blizzard's data has rectangles for two (`WorldMapOverlay`, build 71139). Catches and escapes still correct it.
 - Another addon's or a console command's volume change while lowered is replaced by the remembered volume when the pole comes off.
-- A crash with sound lowered, after the slider saved a lowered value, leaves it saved: the remembered volume lives until logout.
 - On a controller the row stays shown and anchored to the pad bars' page markers through a fight, so the fishing button can swap weapons. It takes another addon tainting the caller; it matters on a blocked action in `taint.log` naming `PageTracker` or the row.
 
 ## Not seen or measured

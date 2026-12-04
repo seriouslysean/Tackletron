@@ -30,4 +30,4 @@ What Tackletron saves. It sends nothing: no addon messages, no sharing.
 - Zone and weapon records hold IDs and numbers, no names.
 - A beta or release numbers the player's characters in the log and writes no character ID.
 - A message or error's own text can still hold another player's name.
-- A tester build lists no line that carries the game's message text. A Lua error's text stays.
+- A tester build lists no line that carries the game's message text. A Lua error's text stays in.

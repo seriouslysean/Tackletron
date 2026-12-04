@@ -9,7 +9,7 @@
 
 - `scripts/check` runs every check; `AGENTS.md` lists them.
 - The specs load the addon's real files against a stand-in client.
-- They cannot see protected actions, anchoring of protected frames or how a frame looks. Call work not seen in the client untested in game.
+- They cannot see protected actions, anchoring of protected frames or how a frame looks. Call unseen work untested in game.
 
 ## Steam Deck
 
@@ -30,10 +30,10 @@ Each also works as `/boltgrip tackletron <command>`.
 
 ## Working build
 
-- Code between `--@debug@` and `--@end-debug@` runs in a checkout and in every beta and release, which are tester builds (toolkit `docs/rules.md`, "Tester build").
+- Code between `--@debug@` and `--@end-debug@` runs in a checkout and in every beta and release (tester builds; toolkit `docs/rules.md`, "Tester build").
 - A tester build's log keeps only the lines the kit and `Troubleshooting.lua` list, and numbers characters.
 - In a checkout, `lib:StartLog` also turns on the game's Lua errors and taint log as temporary values, and a chat line naming any blocked action.
-- The log starts by itself and nothing turns it off; `/boltgrip log` shows it, with every toolkit addon's.
+- The log starts by itself and cannot be turned off. `/boltgrip log` shows it with every toolkit addon's.
 
 ## Fishing levels
 

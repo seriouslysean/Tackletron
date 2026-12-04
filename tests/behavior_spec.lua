@@ -110,11 +110,13 @@ local function Fire(event, ...)
 end
 
 -- One loot window: the events it raised, then its close.
+-- A catch: the cast, then the loot events the game raises for it.
 local function Loot(...)
+	Fire("UNIT_SPELLCAST_SENT", "player", nil, nil, 7620)
+	state.now = (state.now or 1000) + 20 -- the wait for a bite
 	for _, event in ipairs({ ... }) do
 		Fire(event, true)
 	end
-	Fire("LOOT_CLOSED")
 end
 
 local function FlushFrame()

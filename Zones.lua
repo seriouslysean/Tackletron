@@ -94,7 +94,7 @@ local REFUSAL_WINDOW = 1
 local fishingSentAt
 
 -- Auto loot can raise LOOT_READY and no LOOT_OPENED, and a window that raises both is one catch
--- (toolkit docs/game.md, "Names, loot and places").
+-- (toolkit docs/game.md, "Names, loot and places"). Each catch follows a cast, so the cast clears the count.
 local counted
 local function CountCatch()
 	if not counted and IsFishingLoot() then
@@ -106,11 +106,11 @@ end
 local catchHandlers = {
 	LOOT_READY = CountCatch,
 	LOOT_OPENED = CountCatch,
-	LOOT_CLOSED = function()
-		counted = false
-	end,
 	UNIT_SPELLCAST_SENT = function(_, _, _, spellID)
 		fishingSentAt = ns.IsFishingSpell(spellID) and GetTime() or nil
+		if fishingSentAt then
+			counted = false
+		end
 	end,
 	UI_ERROR_MESSAGE = function(_, message)
 		if fishingSentAt and GetTime() - fishingSentAt <= REFUSAL_WINDOW and ns.toolkit.Readable(message)

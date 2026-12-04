@@ -16,7 +16,7 @@ Every line lives in `Voice.lua`.
 - "Angling protocol active! Line extended, sensors monitoring bobber for splash coherence!": the first line out ever.
 - "Splash amplification modulator enabled! World audio dampened!": the first time a volume is lowered, never while music, ambience and dialog are all at 0.
 - "Splash amplification modulator disabled! World audio restored!": the first time Blizzard's options open while a volume is lowered.
-- The lure setting changes: "Lure feeder armed!", "Escape sensors armed!" or "Lure feeder disabled!", each with its plain effect.
+- A lure setting changes: "Lure feeder armed!", "Escape sensors armed!" or "Lure feeder disabled!", each with its plain effect.
 
 ## When lines are said
 
@@ -27,7 +27,7 @@ Every line lives in `Voice.lua`.
 
 ## Rules
 
-- Follow the toolkit's shape: the noise, then the report (kit rules, "Voice").
-- Keep facts exact: say what the next press does, never what Tackletron might do.
+- Follow the toolkit's shape: noise, then report (kit rules, "Voice").
+- Say what the next press does, never what Tackletron might do.
 - Keep settings labels and tooltips in Blizzard's wording.
 - Take words from the kit's word bank for Tackletron: anti-escape countermeasures, ripples, velocity quotient.

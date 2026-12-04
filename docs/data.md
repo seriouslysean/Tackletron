@@ -1,6 +1,6 @@
 # Data
 
-What Tackletron saves. It sends nothing: no addon messages, no sharing.
+What Tackletron saves. It sends nothing.
 
 ## Account, `TackletronDB`
 

@@ -165,7 +165,7 @@ Each row says why, and the kind of evidence: source (a Blizzard file), seen in g
 - A catch bounds the minimum from above. An escape bounds the no-escape level from below.
 - A refused cast puts the minimum above that skill. Forever refuses with `SPELL_FAILED_LOW_CASTLEVEL` and no number (Dustwallow Marsh, 1445, at 28+25). The emulators let it land and every fish escape.
 - Escapes: Darkshore (1439) at 27, Wetlands (1437) at 28+25 (2026-11-25).
-- Count a catch on `LOOT_READY` or `LOOT_OPENED` with `IsFishingLoot` true, once per loot window: auto loot can raise `LOOT_READY` alone (toolkit `docs/game.md`, "Names, loot and places").
+- Count a catch on `LOOT_READY` or `LOOT_OPENED` with `IsFishingLoot` true, once per cast: auto loot can raise `LOOT_READY` alone (toolkit `docs/game.md`, "Names, loot and places"). Blizzard's loot frame reads fishing loot on `LOOT_OPENED` only, to show its window (`LootFrame.lua`). Seen on the Mac, 2026-12-04, auto loot on: three catches, each counted once, each from `LOOT_READY` with no `LOOT_OPENED`.
 - Keep a fact under the zone and the subzone, except in a subzone with a base of its own: its facts say nothing of the zone. A refusal on Jaguero Isle (base 205) would raise Stranglethorn's minimum above its own 130.
 - Keep hooks under the zone when the area ID is nil. `GetExploredAreaIDsAtPosition` often gives none at the shore or on a dock.
 
@@ -222,7 +222,6 @@ Each line: what to do in game, and what it settles. Remove a line once it is see
 - Let a fish get away: does `GetGameMessageInfo` answer `ERR_FISH_ESCAPED`?
 - Cast in water far above your skill: does the game ever say "Requires Fishing %d" (`SPELL_FAILED_FISHING_TOO_LOW`)?
 - Cast at exactly base - 4: does it land?
-- Catch a fish with auto loot on: does the catch record through `LOOT_READY` with `IsFishingLoot` true, once, whether or not `LOOT_OPENED` follows? Blizzard's own loot frame reads fishing loot on `LOOT_OPENED` (`LootFrame.lua`).
 
 ### Taint
 

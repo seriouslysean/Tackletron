@@ -222,6 +222,8 @@ InputUtil = { IsGamepadUIEnabled = function() return state.gamepad or false end 
 GetLocale = function() return "enUS" end
 geterrorhandler = function() return error end
 EventRegistry = { callbacks = {} }
+-- Blizzard's options panel: its show is hooked, and its hide arrives through EventRegistry.
+SettingsPanel = { HookScript = function(_, script, fn) if script == "OnShow" then state.settingsShown = fn end end }
 function EventRegistry:RegisterCallback(name, fn) self.callbacks[name] = fn end
 GetBuildInfo = function() return "1.60.1", "71139", "", 16001 end
 date = os.date
@@ -684,6 +686,22 @@ do
 	EquipPole()
 	check("every volume already 0: the pole says nothing of lowering, and says it once a volume can be lowered",
 		silent and state.chat and state.chat:find("World audio dampened!", 1, true) ~= nil)
+end
+
+-- A slider moved in Blizzard's options while Tackletron's volume stood did not take (Mac, 2026-12-04), so the
+-- player's own volumes stand while the panel is open.
+do
+	Fresh()
+	EquipPole()
+	local lowered = tonumber(GetCVar("Sound_MusicVolume")) == 0.1
+	state.chat = nil
+	state.settingsShown()
+	local own = GetCVar("Sound_MusicVolume") == "0.5"
+	local told = state.chat and state.chat:find("World audio restored until it closes!", 1, true) ~= nil
+	state.cvars.Sound_MusicVolume = "0.8"
+	EventRegistry.callbacks["SettingsPanel.OnHide"]()
+	check("Blizzard's options open with the sound lowered: the player's volumes stand and it is said; on close, lowered from what was set",
+		lowered and own and told and math.abs(tonumber(GetCVar("Sound_MusicVolume")) - 0.16) < 0.0001, GetCVar("Sound_MusicVolume"))
 end
 
 -- A fight ending with the pole still on keeps the sound lowered.

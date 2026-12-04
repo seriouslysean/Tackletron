@@ -76,6 +76,7 @@ Each row says why, and the kind of evidence: source (a Blizzard file), seen in g
 
 - Lower music, ambience and dialog to a fifth. The splash is a sound effect, and no setting singles it out.
 - Restore them during combat lockdown. The music came back at once, and `taint.log` held no blocked action (Mac, 2026-11-27, pole on, F mid-fight).
+- Give the player's own volumes back while Blizzard's options panel is open, and lower them again from what was set when it closes (`SettingsPanel` shown, `EventRegistry` "SettingsPanel.OnHide", `Blizzard_SettingsPanel.lua`). With a volume lowered, Music moved to 50% did not take: it read 0.08 at once and 0.4 after the pole came off. Defaults raised a Lua error in Blizzard's voice settings (`Blizzard_SettingsDefinitions_Shared/Audio.lua`, `GetVADSensitivity`) with the pole on, and none with weapons on (Mac, 2026-12-04, build 71139).
 
 ## Weapons
 
@@ -186,6 +187,7 @@ Each gap: what is missing, who meets it, and what would make it matter.
 - Lures and food come from a fixed list, so a new one the list lacks is never offered. Every player can meet it, and it matters when a build adds one. `/tackletron probe` reads what an unlisted item says.
 - Riverglades and Zephras Isle start with no level. Players who fish there meet it, and it matters on a report of a wrong zone line.
 - An unexplored spot in one of the five subzones with their own base (Jaguero Isle, Bay of Storms, Jademir Lake, Hetaera's Clutch, Scalebeard's Cave) uses its zone's base. Only explored spots give an area ID (`C_MapExplorationInfo.GetExploredAreaIDsAtPosition`). No call gives one for an unexplored spot, and Blizzard's data has rectangles for only two of the five: the world map's hover boxes (`WorldMapOverlay`, build 71139). Players fishing there before exploring meet it, and catches and escapes still correct the pick. It matters on a report of a wrong zone line there.
+- Another addon or a console command that changes a volume while it is lowered changes the live value under Tackletron's, which the pole's removal throws away, as the options panel's slider did. Only the player's own setup reaches it; it matters on a report of a volume lost that way.
 - On a controller the row stays shown and anchored to the pad bars' page markers through a fight, so the fishing button can swap weapons. Only the player's own session reaches it, and only once another addon has tainted the caller. It matters on a blocked action in `taint.log` that names `PageTracker` or Tackletron's row.
 
 ## Not seen or measured

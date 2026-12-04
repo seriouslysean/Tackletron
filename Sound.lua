@@ -44,13 +44,31 @@ function ns.SoundLowered()
 	return next(lowered) ~= nil
 end
 
+-- A slider moved in Blizzard's options panel over a lowered volume does not take (docs/design.md, "Sound"), so
+-- while it is open the player's own volumes stand, and its close lowers them again from what was set.
+local settingsOpen = false
+
 function ns.UpdateSound()
-	if ns.charDB.quietWhileFishing and ns.PoleEquipped() then
+	if ns.charDB.quietWhileFishing and ns.PoleEquipped() and not settingsOpen then
 		Lower()
 	else
 		Restore()
 	end
 end
+
+if SettingsPanel then
+	SettingsPanel:HookScript("OnShow", function()
+		settingsOpen = true
+		if next(lowered) then
+			Restore()
+			ns.toolkit:SayOnce(ns.module, ns.db, "soundPanelTold", ns.voice.soundRestoredForOptions)
+		end
+	end)
+end
+EventRegistry:RegisterCallback("SettingsPanel.OnHide", function()
+	settingsOpen = false
+	ns.UpdateSound()
+end, ns.module)
 
 -- Volumes change in combat lockdown too, so weapons back mid-fight bring the sound back at once
 -- (docs/design.md, "Sound").

@@ -15,6 +15,7 @@ Every line lives in `Voice.lua`.
 - "Hostile contact detected! Fishing pole still deployed!": a fight starts, and the swap is off.
 - "Angling protocol active! Line extended, sensors monitoring bobber for splash coherence!": the first line out ever.
 - "Splash amplification modulator enabled! World audio dampened!": the first time a volume is lowered, never while music, ambience and dialog are all at 0.
+- "Options panel detected! World audio restored until it closes!": the first time Blizzard's options open while a volume is lowered.
 - The lure setting changes: "Lure feeder armed!", "Escape sensors armed!" or "Lure feeder disabled!", each with its plain effect.
 
 ## When lines are said

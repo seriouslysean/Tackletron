@@ -130,7 +130,7 @@ Each row says why, and the kind of evidence: source (a Blizzard file), seen in g
 - Read Fishing from `C_SkillInfo.GetSkillLineInfoByID(356)`. Its `modifier` is the bonus the Skills frame prints: 55 to 63 on eating Bristle Whisker Catfish (seen).
 - A lure shows in `modifier`: 27+0 before, 27+25 after a Shiny Bauble (2026-11-25, level 6). The basic pole adds nothing there.
 - Count an escape by string ID, `GetGameMessageInfo(type)` as Blizzard does, against `ERR_FISH_ESCAPED`. The type is an index (418 in the 2026-11-25 log).
-- Count "Skill not high enough" (`SPELL_FAILED_LOW_CASTLEVEL`) only within a second of a Fishing `UNIT_SPELLCAST_SENT`. Type 57 is every failed cast's (same log).
+- Count "Skill not high enough" (`SPELL_FAILED_LOW_CASTLEVEL`) only within a second of a Fishing `UNIT_SPELLCAST_SENT`, with no other spell sent since. Type 57 is every failed cast's (same log).
 - Ranks 1 to 4 are spells 7620, 7731, 7732 and 18248: the `SpellEffect` rows with `Effect` 118 and skill line 356 (wago.tools, build 1.60.1.71091).
 
 ## Lures

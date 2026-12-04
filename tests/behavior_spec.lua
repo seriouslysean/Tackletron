@@ -1216,6 +1216,10 @@ do
 	local seen = TackletronDB.zoneFishing[1411]
 	check("Skill not high enough with no Fishing cast sent: not a refusal", seen.maxRefused == nil)
 	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
+	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 133)
+	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
+	check("Skill not high enough after another spell was sent since Fishing: not a refusal", seen.maxRefused == nil)
+	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
 	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
 	state.rank = 35
 	Loot("LOOT_OPENED")

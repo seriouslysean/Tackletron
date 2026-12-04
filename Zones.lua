@@ -110,9 +110,7 @@ local catchHandlers = {
 		counted = false
 	end,
 	UNIT_SPELLCAST_SENT = function(_, _, _, spellID)
-		if ns.IsFishingSpell(spellID) then
-			fishingSentAt = GetTime()
-		end
+		fishingSentAt = ns.IsFishingSpell(spellID) and GetTime() or nil
 	end,
 	UI_ERROR_MESSAGE = function(_, message)
 		if fishingSentAt and GetTime() - fishingSentAt <= REFUSAL_WINDOW and ns.toolkit.Readable(message)

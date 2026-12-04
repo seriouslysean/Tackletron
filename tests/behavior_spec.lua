@@ -1640,6 +1640,29 @@ do
 end
 
 do
+	-- The line out, nothing soft-targeted: the guard took the pad's button even where the game owns it.
+	local rows = {
+		{ "nothing held", function() end, "CLICK TackletronGuardButton" },
+		{ "a gamepad menu open", function()
+			state.padMenu = true
+			EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"]() end, nil },
+		{ "a shoulder held", function() state.targetModifier = true; state.onModifier() end, nil },
+		{ "a bar trigger held", function()
+			state.rightTrigger = true; GamepadMode.OnCrossBarModifierChanged("right", true) end, nil },
+		{ "an NPC beside the line", function() state.units = { softinteract = "npc" }; Fire("PLAYER_SOFT_INTERACT_CHANGED") end,
+			"CLICK TackletronGuardButton" },
+	}
+	for _, row in ipairs(rows) do
+		PadLogin()
+		StartChannel()
+		row[2]()
+		FlushFrame()
+		check("controller mode, line out and no bobber yet, " .. row[1] .. ": the Interact button is "
+			.. (row[3] and "held inert" or "the game's"), KeyAction("PAD3") == row[3], KeyAction("PAD3"))
+	end
+end
+
+do
 	-- With Cast on Key Down off, a pad's button waited for the release, unlike the pad bars' own buttons.
 	PadLogin()
 	state.cvars.ActionButtonUseKeyDown = "0"

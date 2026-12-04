@@ -435,8 +435,10 @@ local function ApplyBindings()
 	local fishing, wanted = {}, {}
 	if hooking then
 		local onBobber = ns.BobberTargeted()
-		-- On a pad, Blizzard's own Interact hooks the bobber itself.
-		for _, keys in ipairs({ own, borrowing and combat or {} }) do
+		-- On a pad, Blizzard's own Interact hooks the bobber itself. Interact stays held beside an NPC, but
+		-- not where the game owns the pad's button.
+		local held = borrowing and not (IsGamepadUI() and PadBlocked()) and combat or {}
+		for _, keys in ipairs({ own, held }) do
 			for _, key in ipairs(keys) do
 				if not onBobber then
 					fishing[key] = guard:GetName()

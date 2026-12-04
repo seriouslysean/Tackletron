@@ -52,6 +52,7 @@ Each row says why, and the kind of evidence: source (a Blizzard file), seen in g
 
 - Hook only game object 35591. It was the soft target on every cast (Deck, 2026-11-27). A chest or herb in reach is never taken for it.
 - On a controller, let go of Interact while anything is in reach. Hold it inert while the line is out and nothing is targeted.
+- Hold the pad's Interact button inert only where it is free: a gamepad menu, a held bar trigger or a held shoulder leaves it to the game, line out or not.
 - Beside an NPC, Interact hooks while the line is out and talks to the NPC once it is in (Deck, 2026-11-27).
 
 ## Interact's reach

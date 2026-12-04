@@ -42,3 +42,4 @@ Regenerate `Data/FishingLevels.lua` with `tools/fishing_levels.py`; never edit i
 1. Download the three inputs its docstring names; never commit them. Current ones: cmangos classic-db commit 13e9337, and wago.tools `AreaTable` and `UiMapAssignment`, product `wowf`, build 1.60.1.71139 (byte-identical to 71037).
 2. Run `tools/fishing_levels.py <classicdb.sql.gz> <AreaTable.csv> <UiMapAssignment.csv>`.
 3. It refuses to drop or change an entry: check it, then add `--allow-changes`.
+4. It also refuses, naming both area IDs, when two areas with different bases map to one uiMap.

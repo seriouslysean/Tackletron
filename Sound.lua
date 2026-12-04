@@ -1,7 +1,8 @@
 -- GPL-3.0 with additional terms under section 7: README.md, "License".
 
 -- While a pole is on, music, ambience and dialog play lower so the splash stands out; no setting can
--- single out the splash. Temporary CVars are never saved, so a crash can't leave volumes lowered.
+-- single out the splash. Temporary CVars are never saved; Blizzard's options panel can save one as the
+-- player's own (docs/design.md, "Sound"), so the player's volume is remembered and put back.
 local _, ns = ...
 
 -- Share of each volume kept while fishing: lower, not muted.
@@ -10,42 +11,96 @@ local QUIET_CVARS = { "Sound_MusicVolume", "Sound_AmbienceVolume", "Sound_Dialog
 -- Volumes are read back as text, so a value counts as ours within this much.
 local SAME = 0.0001
 
--- The temporary volume Tackletron set for each name. RemoveTempCVar brings back the saved value,
--- including a slider the player moved meanwhile.
-local lowered = {}
+-- The temporary volume Tackletron set for each name, and the player's own volume it lowered.
+local lowered, own = {}, {}
+
+--@debug@
+-- The three volumes as the game reads them, after each step.
+local function TraceSound(step)
+	ns.toolkit:Trace(ns.module, "sound", "step", step, "music", GetCVar("Sound_MusicVolume"),
+		"ambience", GetCVar("Sound_AmbienceVolume"), "dialog", (GetCVar("Sound_DialogVolume")))
+end
+--@end-debug@
 
 -- The temporary value is shared with every addon, so a volume that is no longer Tackletron's is lowered
 -- again. Another addon's set raises CVAR_UPDATE; its removal raises no event and waits for the next equip
 -- or fight's end (docs/design.md, "Temporary CVars").
 local function Lower()
+	local quieter = false
 	for _, name in ipairs(QUIET_CVARS) do
 		local current = tonumber(GetCVar(name)) or 0
 		if not (lowered[name] and math.abs(current - lowered[name]) < SAME) then
+			own[name] = current
 			lowered[name] = current * QUIET_SHARE
 			C_CVar.SetTempCVar(name, tostring(lowered[name]))
+			quieter = quieter or lowered[name] < current
+			--@debug@
+			TraceSound("lowered " .. name)
+			--@end-debug@
 		end
 	end
-	ns.toolkit:SayOnce(ns.module, ns.db, "soundTold", ns.voice.soundLowered)
+	-- A volume already at 0 has nothing to lower, and the line says what the player hears.
+	if quieter then
+		ns.toolkit:SayOnce(ns.module, ns.db, "soundTold", ns.voice.soundLowered)
+	end
 end
 
 local function Restore()
+	--@debug@
+	local had = next(lowered) ~= nil
+	--@end-debug@
 	for name in pairs(lowered) do
-		C_CVar.RemoveTempCVar(name)
 		lowered[name] = nil
+		C_CVar.RemoveTempCVar(name)
+		-- Blizzard's Audio slider saves a lowered value it was shown, snapped to its steps; the player's own
+		-- volume goes back in its place.
+		if math.abs((tonumber(GetCVar(name)) or 0) - own[name]) >= SAME then
+			C_CVar.SetCVar(name, tostring(own[name]))
+		end
+		own[name] = nil
 	end
+	--@debug@
+	if had then
+		TraceSound("restored")
+	end
+	--@end-debug@
 end
 
 function ns.SoundLowered()
 	return next(lowered) ~= nil
 end
 
+-- A slider moved in Blizzard's options panel over a lowered volume does not take (docs/design.md, "Sound"), so
+-- while it is open the player's own volumes stand, and its close lowers them again from what was set.
+local settingsOpen = false
+
 function ns.UpdateSound()
-	if ns.charDB.quietWhileFishing and ns.PoleEquipped() then
+	if ns.charDB.quietWhileFishing and ns.PoleEquipped() and not settingsOpen then
 		Lower()
 	else
 		Restore()
 	end
 end
+
+if SettingsPanel then
+	SettingsPanel:HookScript("OnShow", function()
+		settingsOpen = true
+		--@debug@
+		TraceSound("options open")
+		--@end-debug@
+		if next(lowered) then
+			Restore()
+			ns.toolkit:SayOnce(ns.module, ns.db, "soundPanelTold", ns.voice.soundRestoredForOptions)
+		end
+	end)
+end
+EventRegistry:RegisterCallback("SettingsPanel.OnHide", function()
+	settingsOpen = false
+	--@debug@
+	TraceSound("options closed")
+	--@end-debug@
+	ns.UpdateSound()
+end, ns.module)
 
 -- Volumes change in combat lockdown too, so weapons back mid-fight bring the sound back at once
 -- (docs/design.md, "Sound").
@@ -60,6 +115,9 @@ local handlers = {
 	end,
 	CVAR_UPDATE = function(name)
 		if lowered[name] then
+			--@debug@
+			TraceSound("changed " .. name)
+			--@end-debug@
 			ns.UpdateSound()
 		end
 	end,

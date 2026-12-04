@@ -14,14 +14,15 @@ Every line lives in `Voice.lua`.
 - "Hostile contact detected! Pole retraction engaged!": a fight starts, and the next press puts the weapons back.
 - "Hostile contact detected! Fishing pole still deployed!": a fight starts, and the swap is off.
 - "Angling protocol active! Line extended, sensors monitoring bobber for splash coherence!": the first line out ever.
-- "Splash amplification modulator enabled! World audio dampened!": the first time the sound is lowered.
+- "Splash amplification modulator enabled! World audio dampened!": the first time a volume is lowered, never while music, ambience and dialog are all at 0.
+- "Splash amplification modulator disabled! World audio restored!": the first time Blizzard's options open while a volume is lowered.
 - The lure setting changes: "Lure feeder armed!", "Escape sensors armed!" or "Lure feeder disabled!", each with its plain effect.
 
 ## When lines are said
 
 - Say the zone line once per zone each login, with the pole on, and never in easy water.
 - Name the player's Fishing rank, never a number.
-- Silence the zone, escape and fight lines when Show Chat Alerts is off.
+- Silence the zone, escape and fight lines when Show Chat Alerts is off. Check again when a zone line waits on loading data: it is dropped if alerts went off or the pole came off meanwhile.
 
 ## Rules
 

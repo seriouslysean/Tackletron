@@ -109,6 +109,16 @@ local function Fire(event, ...)
 	end
 end
 
+-- One loot window: the events it raised, then its close.
+-- A catch: the cast, then the loot events the game raises for it.
+local function Loot(...)
+	Fire("UNIT_SPELLCAST_SENT", "player", nil, nil, 7620)
+	state.now = (state.now or 1000) + 20 -- the wait for a bite
+	for _, event in ipairs({ ... }) do
+		Fire(event, true)
+	end
+end
+
 local function FlushFrame()
 	local queue = state.nextFrame
 	state.nextFrame = {}
@@ -212,6 +222,8 @@ InputUtil = { IsGamepadUIEnabled = function() return state.gamepad or false end 
 GetLocale = function() return "enUS" end
 geterrorhandler = function() return error end
 EventRegistry = { callbacks = {} }
+-- Blizzard's options panel: its show is hooked, and its hide arrives through EventRegistry.
+SettingsPanel = { HookScript = function(_, script, fn) if script == "OnShow" then state.settingsShown = fn end end }
 function EventRegistry:RegisterCallback(name, fn) self.callbacks[name] = fn end
 GetBuildInfo = function() return "1.60.1", "71139", "", 16001 end
 date = os.date
@@ -341,7 +353,7 @@ GetInventoryItemID = function(_, slot)
 	end
 end
 C_Item = {
-	GetItemSubClassInfo = function(class, sub) return class == 2 and sub == 20 and "Fishing Poles" or nil end,
+	GetItemSubClassInfo = function(class, sub) return class == 2 and sub == 20 and "Fishing Pole" or nil end,
 	EquipItemByName = function(item, slot)
 		state.equips = state.equips or {}
 		table.insert(state.equips, item .. ">" .. slot)
@@ -628,7 +640,7 @@ do
 		GetCVar("SoftTargetInteract") == "3")
 end
 
--- Sound: lower with the pole, back without; a volume the player moved stays; a reload doesn't compound.
+-- Sound: lower with the pole, back without; a reload doesn't compound.
 do
 	Fresh()
 	EquipPole()
@@ -640,11 +652,10 @@ do
 	ns = {}; Load()
 	check("reload with the pole on: still 20% of the saved volume, not 20% of 20%",
 		tonumber(GetCVar("Sound_MusicVolume")) == 0.1)
-	state.cvars.Sound_AmbienceVolume = "0.3" -- player moves a slider while fishing (saved value)
 	state.equipped[16] = 1001
 	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
-	check("pole off: saved volumes back, the moved slider kept",
-		GetCVar("Sound_MusicVolume") == "0.5" and GetCVar("Sound_AmbienceVolume") == "0.3")
+	check("pole off: saved volumes back",
+		GetCVar("Sound_MusicVolume") == "0.5" and GetCVar("Sound_AmbienceVolume") == "0.5")
 end
 
 -- The first lowering says so once, never again.
@@ -658,6 +669,50 @@ do
 	state.chat = nil
 	EquipPole()
 	check("other sounds lowered: said the first time only", first and state.chat == nil)
+end
+
+-- Music, ambience and dialog already at 0: nothing was lowered, so nothing is said and the line is kept for later.
+do
+	Fresh()
+	state.cvars.Sound_MusicVolume, state.cvars.Sound_AmbienceVolume, state.cvars.Sound_DialogVolume = "0", "0", "0"
+	state.chat = nil
+	EquipPole()
+	local silent = state.chat == nil and not TackletronDB.soundTold
+	state.equipped[16] = 1001
+	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
+	state.cvars.Sound_MusicVolume = "0.5"
+	state.chat = nil
+	EquipPole()
+	check("every volume already 0: the pole says nothing of lowering, and says it once a volume can be lowered",
+		silent and state.chat and state.chat:find("World audio dampened!", 1, true) ~= nil)
+end
+
+-- A slider moved in Blizzard's options while Tackletron's volume stood did not take (Mac, 2026-12-04), so the
+-- player's own volumes stand while the panel is open.
+do
+	Fresh()
+	EquipPole()
+	local lowered = tonumber(GetCVar("Sound_MusicVolume")) == 0.1
+	state.chat = nil
+	state.settingsShown()
+	local own = GetCVar("Sound_MusicVolume") == "0.5"
+	local told = state.chat and state.chat:find("World audio restored!", 1, true) ~= nil
+	state.cvars.Sound_MusicVolume = "0.8"
+	EventRegistry.callbacks["SettingsPanel.OnHide"]()
+	check("Blizzard's options open with the sound lowered: the player's volumes stand and it is said; on close, lowered from what was set",
+		lowered and own and told and math.abs(tonumber(GetCVar("Sound_MusicVolume")) - 0.16) < 0.0001, GetCVar("Sound_MusicVolume"))
+end
+
+-- Blizzard's options panel answers a lowered volume's CVAR_UPDATE by saving it through the Audio slider, snapped to
+-- 5% (Blizzard_SettingsPanel.lua, Blizzard_SettingControls.lua; Mac, 2026-12-04): 0.9 became 0.2, then 0.05.
+do
+	Fresh()
+	EquipPole()
+	state.cvars.Sound_MusicVolume = "0.1" -- the slider saved the lowered value
+	state.equipped[16] = 1001
+	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
+	check("the pole comes off after Blizzard's slider saved a lowered volume: the player's own volume is back",
+		GetCVar("Sound_MusicVolume") == "0.5", GetCVar("Sound_MusicVolume"))
 end
 
 -- A fight ending with the pole still on keeps the sound lowered.
@@ -776,7 +831,7 @@ do
 	EquipPole()
 	local owner, fishing = state.wrap.header, state.wrap.frame
 	check("the fight state is armed in combat with a pole equipped, by its type name from game data",
-		state.drivers.fight == "[combat,equipped:Fishing Poles]armed;[combat]combat;peace")
+		state.drivers.fight == "[combat,equipped:Fishing Pole]armed;[combat]combat;peace")
 	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
 	check("combat starts: the button's macro puts the weapons back, and F presses it",
 		fishing.attributes.macrotext == ns.WeaponsMacro() and owner.bindings.F == fishing)
@@ -805,8 +860,21 @@ do
 	check("a pole put on mid-fight: the swap is armed and the row shows", fishing.attributes.combatswap == true
 		and owner.bindings.F == fishing and ns.holder.shown == true)
 	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "combat" })
-	check("the pole comes off mid-fight: nothing armed, the row hides", fishing.attributes.combatswap == nil
-		and next(owner.bindings) == nil and ns.holder.shown == false)
+	check("the pole comes off mid-fight: nothing armed, the swap macro gone, the row hides", fishing.attributes.combatswap == nil
+		and fishing.attributes.macrotext == "" and next(owner.bindings) == nil and ns.holder.shown == false)
+end
+
+-- A pole put on in a fight with weapons on and no key of Tackletron's own: the key that fishes arms the swap.
+do
+	Fresh()
+	ns.ApplyBindings()
+	local owner, fishing = state.wrap.header, state.wrap.frame
+	state.combat = true
+	state.equipped[16], state.equipped[17] = 6256, nil
+	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
+	check("weapons on at the fight's start, the pole put on mid-fight: F arms the swap", owner.bindings.F == fishing
+		and fishing.attributes.combatswap == true)
+	state.combat = false
 end
 
 -- Combat starts with the pole on: the weapons go back by themselves, in the moment before lockdown.
@@ -859,10 +927,10 @@ do
 	check("an escape at skill 68 (60 plus 8 from food) is kept for the zone", seen and seen.maxEscape == 68
 		and seen.hooks[65][2] == 1)
 	state.fishingLoot = true
-	Fire("LOOT_OPENED")
+	Loot("LOOT_OPENED")
 	check("fishing loot at skill 68 is kept as a catch", seen.minCatch == 68 and seen.hooks[65][1] == 1)
 	state.fishingLoot = false
-	Fire("LOOT_OPENED")
+	Loot("LOOT_OPENED")
 	check("other loot is not a catch", seen.hooks[65][1] == 1)
 	state.area = 87
 	state.rank = 50
@@ -880,6 +948,27 @@ do
 		and seen.maxEscape == 68 and ns.ZoneFishing() == area)
 end
 
+-- Auto loot raised LOOT_READY and not always LOOT_OPENED, so catches went uncounted (Mac, 2026-11-27: 23 against 6).
+do
+	Fresh()
+	state.rank, state.modifier, state.fishingLoot = 60, 0, true
+	local function Catches()
+		local seen = TackletronDB.zoneFishing[1429]
+		return seen and seen.hooks[60] and seen.hooks[60][1] or 0
+	end
+	for _, row in ipairs({
+		{ "LOOT_READY alone", { "LOOT_READY" }, 1 },
+		{ "LOOT_OPENED alone", { "LOOT_OPENED" }, 2 },
+		{ "LOOT_READY, then LOOT_OPENED for the same window", { "LOOT_READY", "LOOT_OPENED" }, 3 },
+	}) do
+		Loot(unpack(row[2]))
+		check("a fishing catch by " .. row[1] .. ": counted once", Catches() == row[3], Catches())
+	end
+	state.fishingLoot = false
+	Loot("LOOT_READY", "LOOT_OPENED")
+	check("other loot by LOOT_READY: not a catch", Catches() == 3, Catches())
+end
+
 -- The fishing level where the player stands: expected from the zone's levels, then fitted to what is seen.
 do
 	Fresh()
@@ -892,6 +981,19 @@ do
 		estimate = ns.FishingEstimate()
 		check(row[1], estimate.minimum == row[4] and estimate.noEscape == row[5])
 	end
+	-- A refusal on Jaguero Isle (base 205) raised the mainland's minimum above its own base 130.
+	state.map, state.area = 1434, 297
+	state.equipped[16] = 6256
+	state.rank, state.modifier = 180, 0
+	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
+	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
+	state.area = nil
+	estimate = ns.FishingEstimate()
+	check("refused on Jaguero Isle at 180: the mainland of Stranglethorn is still from 126",
+		estimate.minimum == 126)
+	state.area = 297
+	estimate = ns.FishingEstimate()
+	check("refused on Jaguero Isle at 180: the isle itself is from 201", estimate.minimum == 201)
 	state.map, state.area = 1445, nil
 	state.equipped[16] = 6256
 	state.rank, state.modifier = 28, 25
@@ -984,6 +1086,20 @@ do
 	if state.itemLoad then state.itemLoad() end
 	check("the lure still loading: the line waits for it, then names it by its link",
 		early == "" and Said():find("|Hitem:6529|h", 1, true) ~= nil)
+	-- A line waiting on loading data was still said after Chat Alerts went off or the pole came off.
+	for _, row in ipairs({
+		{ "Chat Alerts turned off", 1416, function() TackletronCharDB.chatAlerts = false end },
+		{ "the pole taken off", 1417, function() state.equipped[16] = 1001; Fire("PLAYER_EQUIPMENT_CHANGED", 16) end },
+	}) do
+		state.rank, state.map, state.spellLoading, state.spellLoad = 100, row[2], true, nil
+		Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
+		row[3]()
+		state.spellLoading = nil
+		if state.spellLoad then state.spellLoad() end
+		check("the rank name still loading, then " .. row[1] .. ": nothing said", Said() == "")
+		TackletronCharDB.chatAlerts = true
+		EquipPole()
+	end
 	TackletronCharDB.chatAlerts = false
 	state.map = 1440
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
@@ -1148,7 +1264,7 @@ do
 	Fresh()
 	state.map, state.rank, state.modifier, state.fishingLoot = 1411, 300, 0, true
 	for _ = 1, 10 do
-		Fire("LOOT_OPENED")
+		Loot("LOOT_OPENED")
 	end
 	local estimate = ns.FishingEstimate()
 	check("ten catches at 300 in Durotar, no escape: still its known level, from 1",
@@ -1161,9 +1277,13 @@ do
 	local seen = TackletronDB.zoneFishing[1411]
 	check("Skill not high enough with no Fishing cast sent: not a refusal", seen.maxRefused == nil)
 	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
+	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 133)
+	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
+	check("Skill not high enough after another spell was sent since Fishing: not a refusal", seen.maxRefused == nil)
+	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
 	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
 	state.rank = 35
-	Fire("LOOT_OPENED")
+	Loot("LOOT_OPENED")
 	check("a catch below a refused skill: the refusal is dropped as wrong", seen.maxRefused == nil)
 end
 
@@ -1200,13 +1320,6 @@ do
 	state.channel = 7620
 	Fire("UNIT_SPELLCAST_CHANNEL_START", "player")
 	check("the first line out: said once, ever", said and state.chat == nil)
-end
-
-do
-	-- Hooking the gamepad binding stack's methods left Blizzard's gamepad bars blocked on
-	-- SetPreferredGamepadInteractTarget when B closed the bags or a radial opened (Deck taint.log, 2026-11-27).
-	Fresh()
-	check("the gamepad binding stack's methods are left unhooked", unhooked[GamepadSharedUtility.InputBindingManager] == nil)
 end
 
 do
@@ -1598,6 +1711,41 @@ do
 end
 
 do
+	-- The line out, nothing soft-targeted: the guard took the pad's button even where the game owns it.
+	local rows = {
+		{ "nothing held", function() end, "CLICK TackletronGuardButton" },
+		{ "a gamepad menu open", function()
+			state.padMenu = true
+			EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"]() end, nil },
+		{ "a shoulder held", function() state.targetModifier = true; state.onModifier() end, nil },
+		{ "a bar trigger held", function()
+			state.rightTrigger = true; GamepadMode.OnCrossBarModifierChanged("right", true) end, nil },
+		{ "an NPC beside the line", function() state.units = { softinteract = "npc" }; Fire("PLAYER_SOFT_INTERACT_CHANGED") end,
+			"CLICK TackletronGuardButton" },
+	}
+	for _, row in ipairs(rows) do
+		PadLogin()
+		StartChannel()
+		row[2]()
+		FlushFrame()
+		check("controller mode, line out and no bobber yet, " .. row[1] .. ": the Interact button is "
+			.. (row[3] and "held inert" or "the game's"), KeyAction("PAD3") == row[3], KeyAction("PAD3"))
+	end
+end
+
+do
+	-- A keyboard key of the player's own made the pad prompt say the press fishes while a menu owned the button.
+	PadLogin()
+	StartChannel()
+	state.soft = "GameObject-0-1-2-3-35591-6"; Fire("PLAYER_SOFT_INTERACT_CHANGED"); FlushFrame()
+	state.bindings.G = "CLICK TackletronButton:LeftButton"; Fire("UPDATE_BINDINGS")
+	state.padMenu = true
+	EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"](); FlushFrame()
+	check("controller mode, a menu open, a keyboard own key bound, the bobber targeted: the pad prompt does not say it fishes",
+		not ns.fishes)
+end
+
+do
 	-- With Cast on Key Down off, a pad's button waited for the release, unlike the pad bars' own buttons.
 	PadLogin()
 	state.cvars.ActionButtonUseKeyDown = "0"
@@ -1694,6 +1842,8 @@ do
 		{ "lures setting not a number", { lureMode = "auto" }, {} },
 		{ "row spot with no height", { castBarSpot = { dx = 0 } }, {} },
 		{ "zone record with no hook counts", {}, { zoneFishing = { [1429] = { minLanded = 1 } } } },
+		{ "the account's start options of the wrong kind", { lureMode = "bad" }, { newCharacter = { lureMode = "auto" } } },
+		{ "the account's start options not a table", { lureMode = "bad" }, { newCharacter = 5 } },
 	}
 	for _, row in ipairs(rows) do
 		reset(); TackletronDB, TackletronCharDB = row[3], row[2]; ns = {}

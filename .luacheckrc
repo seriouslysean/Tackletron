@@ -21,7 +21,7 @@ read_globals = {
 	"INVSLOT_MAINHAND", "INVSLOT_OFFHAND", "IsFishingLoot", "IsKeyDown", "IsMounted",
 	"Item", "ItemLocation", "LibStub", "NEVER", "NORMAL_FONT_COLOR", "NUM_BAG_SLOTS",
 	"PET_DISMISS", "PlayerCastingBarFrame", "RegisterStateDriver", "SecureHandlerWrapScript",
-	"SetOverrideBinding", "SetOverrideBindingClick", "SETTINGS_KEYBINDINGS_LABEL", "SHOW", "SLASH_CAST1",
+	"SetOverrideBinding", "SetOverrideBindingClick", "SettingsPanel", "SETTINGS_KEYBINDINGS_LABEL", "SHOW", "SLASH_CAST1",
 	"SLASH_EQUIP_TO_SLOT1", "SLASH_STOPCASTING1", "SLASH_USE1", "Spell", "SPELL_FAILED_LOW_CASTLEVEL",
 	"tCompare", "tostringall", "UIParent", "UnitCanAttack", "UnitChannelInfo", "UnitExists", "UnitGUID",
 	"UnitHasLootInteraction", "UnitIsGameObject", "UnitIsInInteractRange", "UnitIsInteractable",

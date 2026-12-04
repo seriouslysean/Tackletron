@@ -14,13 +14,14 @@ ns.module.state = function()
 	return "key", table.concat({ GetBindingKey(ns.BINDING) }, ","), "fishing_key", ns.fishingKey, "pole", ns.PoleEquipped(),
 		"lure", ns.LureOn(), "lure_wanted", ns.ZoneNeedsLure(), "next", step, "line_out", ns.IsHooking(),
 		"bobber", ns.BobberTargeted(), "sound_lowered", ns.SoundLowered(), "casts", ns.casts.total,
-		"casts_far", ns.casts.outOfRange, "skill", skill and skill.rank, "mod", skill and skill.modifier
+		"casts_untargeted", ns.casts.neverTargeted, "skill", skill and skill.rank, "mod", skill and skill.modifier
 end
 ns.module.stateCVars = { "SoftTargetInteract", "SoftTargetInteractRange", "SoftTargetInteractArc", "ActionButtonUseKeyDown",
 	"Sound_SFXVolume", "Sound_MusicVolume", "Sound_AmbienceVolume", "Sound_DialogVolume" }
 -- A wrong fishing level is found from these lines with the zone; a weapon left off, from the swap lines.
 ns.module.testerFacts = { place = true }
-ns.module.testerKeep = { catch = true, escape = true, refused = true, ["zone alert"] = true, swap = true, ["swap skipped"] = true }
+ns.module.testerKeep = { catch = true, escape = true, refused = true, ["zone alert"] = true, swap = true, ["swap skipped"] = true,
+	sound = true }
 
 -- The values that decide whether one key can cast and hook, in a copyable window.
 local function Status()
@@ -37,7 +38,7 @@ local function Status()
 		"Line out (key hooks): " .. tostring(ns.IsHooking()),
 		"Bobber soft-targeted: " .. tostring(ns.BobberTargeted()),
 		"Sound lowered: " .. tostring(ns.SoundLowered()),
-		("Casts this session: %d, bobber never in Interact Key range: %d"):format(ns.casts.total, ns.casts.outOfRange),
+		("Casts this session: %d, bobber never soft-targeted: %d"):format(ns.casts.total, ns.casts.neverTargeted),
 		"Channel: " .. tostring((UnitChannelInfo("player"))),
 	}
 	for _, cvar in ipairs(ns.module.stateCVars) do
@@ -111,6 +112,7 @@ table.insert(ns.commands, { action = "probe", label = "Fishing Food and Lure Dat
 -- question pad choice: does a direction pressed while the choice key is held use its square, and is either release lost?
 -- question pad bind: is a key rebound while it is held, or left to the game when it should be ours?
 -- question bobber reach: is the bobber the soft target on every cast with the controller's reach on mouse and keyboard?
+-- question sound: does each lower, restore and options open and close leave the player's own volumes as set?
 -- question pad: can GetBindingKey skip Tackletron's own overrides, so Interact's keys are read without clearing them?
 local GAMEPAD_CONTEXT = Enum.BindingContext and Enum.BindingContext.GamepadModeInGameCore
 local function PadState()
@@ -137,7 +139,7 @@ local handlers = {
 	PLAYER_SOFT_INTERACT_CHANGED = function()
 		if ns.IsHooking() then
 			toolkit:Trace(ns.module, "bobber reach", "targeted", ns.BobberTargeted(), "range", GetCVar("SoftTargetInteractRange"),
-				"arc", GetCVar("SoftTargetInteractArc"), "casts", ns.casts.total, "casts_far", ns.casts.outOfRange)
+				"arc", GetCVar("SoftTargetInteractArc"), "casts", ns.casts.total, "casts_untargeted", ns.casts.neverTargeted)
 		end
 	end,
 	PLAYER_EQUIPMENT_CHANGED = function(slot)

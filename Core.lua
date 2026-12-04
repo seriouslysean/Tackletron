@@ -104,6 +104,7 @@ owner:SetAttribute("_onstate-fight", [[
 	local macro = self:GetAttribute("combatmacro")
 	if newstate ~= "armed" or not macro then
 		fishing:SetAttribute("combatswap", nil)
+		fishing:SetAttribute("macrotext", "")
 		holder:Hide()
 		return
 	end
@@ -361,14 +362,15 @@ end
 -- Tackletron's own binding is always active; with none for the device, Interact while a pole is on and it is free.
 -- The pad's button is not free while a gamepad menu holds the face buttons, nor beside ConsolePort.
 -- The fight's swap press is armed on these keys whatever Interact holds at the time, and on a pad on
--- the player's own keys too.
+-- the player's own keys too, with or without a pole yet: one put on mid-fight arms them.
 local function FishingKeys()
 	local own = bound.own
 	if #OwnHere() > 0 then
 		return own, {}, IsGamepadUI() and own or {}
 	end
 	if not ns.PoleEquipped() or (IsGamepadUI() and C_AddOns.IsAddOnLoaded("ConsolePort")) then
-		return own, {}, {}
+		-- ConsolePort leaves no pad keys to read (PadKeys).
+		return own, {}, bound.interact
 	end
 	local keys = bound.interact
 	interactBusy, modifierHeld = InteractBusy(), PadModifierHeld()
@@ -435,8 +437,10 @@ local function ApplyBindings()
 	local fishing, wanted = {}, {}
 	if hooking then
 		local onBobber = ns.BobberTargeted()
-		-- On a pad, Blizzard's own Interact hooks the bobber itself.
-		for _, keys in ipairs({ own, borrowing and combat or {} }) do
+		-- On a pad, Blizzard's own Interact hooks the bobber itself. Interact stays held beside an NPC, but
+		-- not where the game owns the pad's button.
+		local held = borrowing and ns.PoleEquipped() and not (IsGamepadUI() and PadBlocked()) and combat or {}
+		for _, keys in ipairs({ own, held }) do
 			for _, key in ipairs(keys) do
 				if not onBobber then
 					fishing[key] = guard:GetName()
@@ -509,7 +513,7 @@ local function ApplyBindings()
 		end
 	end
 	-- Whether the key's press fishes: Tackletron's casts, and either Interact hooks the bobber.
-	local elsewhere = IsGamepadUI() and #own == 0 and PadBlocked()
+	local elsewhere = IsGamepadUI() and #ownHere == 0 and PadBlocked()
 	ns.fishes = wanted[ns.fishingKey] == BUTTON_NAME or hooking and ns.BobberTargeted() and not elsewhere
 	ns.padKeys = bound
 	ns.UpdatePrompts()
@@ -553,8 +557,8 @@ EventRegistry:RegisterCallback("Gamepad.PreferredGamepadInteractTargetChanged", 
 end, ns)
 
 --@debug@
--- Casts whose bobber never became the soft target landed out of Interact Key range.
-ns.casts = { total = 0, outOfRange = 0 }
+-- Casts whose bobber never became the soft target: out of reach, or cancelled before it was.
+ns.casts = { total = 0, neverTargeted = 0 }
 local bobberSeen
 --@end-debug@
 
@@ -571,7 +575,7 @@ local function StopHook()
 	if hooking then
 		ns.casts.total = ns.casts.total + 1
 		if not bobberSeen then
-			ns.casts.outOfRange = ns.casts.outOfRange + 1
+			ns.casts.neverTargeted = ns.casts.neverTargeted + 1
 		end
 	end
 	--@end-debug@

@@ -22,6 +22,7 @@ Each row says why, and the kind of evidence: source (a Blizzard file), seen in g
 | An action button shows its tooltip under the cursor (`ActionButton.lua`) | On a pad the squares show none | Source: Smart Navigation reaches UI panels only, so a held button and the D-pad use the squares with no cursor; the pictures say what to press | 2026-12-01 | A pad route to the tooltips is decided |
 | The D-pad's and the face buttons each sit in a cross (`ActionBarStyles.lua`) | Lure left of the fishing button, food right; then the dismiss square beside the food, the same on both devices | Owner's look | 2026-12-01; dismiss square, 2026-12-02 | The layout is reopened |
 | The pad bars draw button pictures only with Edit Mode's prompts on, off in the preset (`MainActionBarFrame.lua`) | The fishing, lure and food squares and the dismiss square always draw theirs | Source: with no cursor and no tooltip, the picture is the only cue | 2026-12-01 | The row follows that setting |
+| A temporary CVar leaves the saved value as it was (`C_CVar.RemoveTempCVar`) | When the pole comes off, the player's remembered volume is written back if the saved one moved | Seen in game, 2026-12-04: Blizzard's Audio slider saves a lowered volume it is shown, snapped to 5% (`Blizzard_SettingsPanel.lua`, `Blizzard_SettingControls.lua`), so volumes fell 0.9, 0.2, 0.05, 0 | 2026-12-04 | The options panel stops saving a temporary value |
 | A pad bar's button dims when its action is unusable (`ActionButton.lua`) | On a controller the icons also dim, under a greyed picture, while the press is the game's or does nothing | Owner's look | 2026-12-01 | The layout is reopened |
 
 `[equipped:<weapon type>]` in the fight's state driver takes the game's own localized subtype name (`GetItemSubClassInfo`). It is Blizzard's form, not a departure: the macro conditional takes only a name, and the restricted environment has no equipment call.
@@ -52,6 +53,7 @@ Each row says why, and the kind of evidence: source (a Blizzard file), seen in g
 
 - Hook only game object 35591. It was the soft target on every cast (Deck, 2026-11-27). A chest or herb in reach is never taken for it.
 - On a controller, let go of Interact while anything is in reach. Hold it inert while the line is out and nothing is targeted.
+- Hold the pad's Interact button inert only where it is free: a gamepad menu, a held bar trigger or a held shoulder leaves it to the game, line out or not.
 - Beside an NPC, Interact hooks while the line is out and talks to the NPC once it is in (Deck, 2026-11-27).
 
 ## Interact's reach
@@ -75,11 +77,14 @@ Each row says why, and the kind of evidence: source (a Blizzard file), seen in g
 
 - Lower music, ambience and dialog to a fifth. The splash is a sound effect, and no setting singles it out.
 - Restore them during combat lockdown. The music came back at once, and `taint.log` held no blocked action (Mac, 2026-11-27, pole on, F mid-fight).
+- Remember the player's own volume when lowering it, and put it back after removing the temporary value if the saved one moved. Blizzard's options panel answers the temporary value's `CVAR_UPDATE` by setting its Audio slider (`SettingsPanelMixin:OnCVarChanged`), and once that page has been opened in the session the slider snaps the value to 5% and saves it (`SettingsSliderControlMixin:OnSliderValueChanged`). Traced on the Mac, 2026-12-04, build 71139: Music 0.9 lowered to 0.18 was saved as 0.2, then 0.05, then 0. With the put-back (8cf7783), eight pole and options cycles mixing Defaults, Escape and Close, with the Audio page opened, each restore gave back the volumes last set, lowered once each, and nothing in `taint.log` (Mac, 2026-12-04).
+- Give the player's own volumes back while Blizzard's options panel is open, and lower them again from what was set when it closes (`SettingsPanel` shown, `EventRegistry` "SettingsPanel.OnHide", `Blizzard_SettingsPanel.lua`), so its sliders show and change the player's own levels. Defaults raised a Lua error in Blizzard's voice settings (`Blizzard_SettingsDefinitions_Shared/Audio.lua`, `GetVADSensitivity`) with the pole on, and none with weapons on (Mac, 2026-12-04).
 
 ## Weapons
 
 - Put weapons back from the `PLAYER_REGEN_DISABLED` handler, before lockdown. `C_Item.EquipItemByName("item:<id>", slot)` equipped there and did not later in combat (seen, 2026-11-25).
 - In combat, swap through a secure button whose macro was set before the fight (seen).
+- Arm the fight's swap key from the keys that would fish, with or without a pole yet: the state driver binds them only once a pole is on, so one put on mid-fight is covered. Out of combat nothing more is borrowed.
 - Equip the pole and weapons through `/equipslot` and `/use` in a secure macro (seen).
 
 ## Taint
@@ -128,7 +133,7 @@ Each row says why, and the kind of evidence: source (a Blizzard file), seen in g
 - Read Fishing from `C_SkillInfo.GetSkillLineInfoByID(356)`. Its `modifier` is the bonus the Skills frame prints: 55 to 63 on eating Bristle Whisker Catfish (seen).
 - A lure shows in `modifier`: 27+0 before, 27+25 after a Shiny Bauble (2026-11-25, level 6). The basic pole adds nothing there.
 - Count an escape by string ID, `GetGameMessageInfo(type)` as Blizzard does, against `ERR_FISH_ESCAPED`. The type is an index (418 in the 2026-11-25 log).
-- Count "Skill not high enough" (`SPELL_FAILED_LOW_CASTLEVEL`) only within a second of a Fishing `UNIT_SPELLCAST_SENT`. Type 57 is every failed cast's (same log).
+- Count "Skill not high enough" (`SPELL_FAILED_LOW_CASTLEVEL`) only within a second of a Fishing `UNIT_SPELLCAST_SENT`, with no other spell sent since. Type 57 is every failed cast's (same log).
 - Ranks 1 to 4 are spells 7620, 7731, 7732 and 18248: the `SpellEffect` rows with `Effect` 118 and skill line 356 (wago.tools, build 1.60.1.71091).
 
 ## Lures
@@ -160,6 +165,8 @@ Each row says why, and the kind of evidence: source (a Blizzard file), seen in g
 - A catch bounds the minimum from above. An escape bounds the no-escape level from below.
 - A refused cast puts the minimum above that skill. Forever refuses with `SPELL_FAILED_LOW_CASTLEVEL` and no number (Dustwallow Marsh, 1445, at 28+25). The emulators let it land and every fish escape.
 - Escapes: Darkshore (1439) at 27, Wetlands (1437) at 28+25 (2026-11-25).
+- Count a catch on `LOOT_READY` or `LOOT_OPENED` with `IsFishingLoot` true, once per cast: auto loot can raise `LOOT_READY` alone (toolkit `docs/game.md`, "Names, loot and places"). Blizzard's loot frame reads fishing loot on `LOOT_OPENED` only, to show its window (`LootFrame.lua`). Seen on the Mac, 2026-12-04, auto loot on: three catches, each counted once, each from `LOOT_READY` with no `LOOT_OPENED`.
+- Keep a fact under the zone and the subzone, except in a subzone with a base of its own: its facts say nothing of the zone. A refusal on Jaguero Isle (base 205) would raise Stranglethorn's minimum above its own 130.
 - Keep hooks under the zone when the area ID is nil. `GetExploredAreaIDsAtPosition` often gives none at the shore or on a dock.
 
 ## The estimate
@@ -182,6 +189,8 @@ Each gap: what is missing, who meets it, and what would make it matter.
 - Lures and food come from a fixed list, so a new one the list lacks is never offered. Every player can meet it, and it matters when a build adds one. `/tackletron probe` reads what an unlisted item says.
 - Riverglades and Zephras Isle start with no level. Players who fish there meet it, and it matters on a report of a wrong zone line.
 - An unexplored spot in one of the five subzones with their own base (Jaguero Isle, Bay of Storms, Jademir Lake, Hetaera's Clutch, Scalebeard's Cave) uses its zone's base. Only explored spots give an area ID (`C_MapExplorationInfo.GetExploredAreaIDsAtPosition`). No call gives one for an unexplored spot, and Blizzard's data has rectangles for only two of the five: the world map's hover boxes (`WorldMapOverlay`, build 71139). Players fishing there before exploring meet it, and catches and escapes still correct the pick. It matters on a report of a wrong zone line there.
+- A volume changed by another addon or a console command while it is lowered is replaced by the remembered one when the pole comes off. Only the player's own setup reaches it; it matters on a report of a volume lost that way.
+- A crash with the sound lowered after Blizzard's slider saved a lowered value leaves it saved: the remembered volume lives until logout. Every player who opens Audio options and then crashes while fishing can meet it; it matters on such a report.
 - On a controller the row stays shown and anchored to the pad bars' page markers through a fight, so the fishing button can swap weapons. Only the player's own session reaches it, and only once another addon has tainted the caller. It matters on a blocked action in `taint.log` that names `PageTracker` or Tackletron's row.
 
 ## Not seen or measured

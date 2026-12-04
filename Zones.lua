@@ -4,7 +4,8 @@ local _, ns = ...
 
 -- What Tackletron has seen of each zone's fishing level; the client has no table of them (docs/design.md,
 -- "Zone levels"). A catch or escape bounds the level, and is kept under the zone's uiMapID and
--- the subzone's area ID, since the game checks a subzone's own level first.
+-- the subzone's area ID, since the game checks a subzone's own level first. A subzone with a base of its
+-- own keeps its facts to itself: they say nothing of its zone.
 local BUCKET = 5
 
 -- The modifier holds what food and a lure add; a pole with a bonus of its own is unmeasured.
@@ -56,15 +57,17 @@ local function Refused(seen, skill)
 	seen.maxRefused = math.max(seen.maxRefused or skill, skill)
 end
 
--- Each fact goes to the zone's record and, where the spot has one, the subzone's. Returns the skill, or
--- nil when there is no map or skill to file it under.
+-- Each fact goes to the zone's record and, where the spot has one, the subzone's; a subzone with its own
+-- base takes it alone. Returns the skill, or nil when there is no map or skill to file it under.
 local function Learn(fact, ...)
 	local zone, area = Where()
 	local skill = ns.EffectiveSkill()
 	if not (zone and skill) then
 		return nil
 	end
-	fact(Seen("zoneFishing", zone), skill, ...)
+	if not (area and ns.FISHING_LEVELS.areas[area]) then
+		fact(Seen("zoneFishing", zone), skill, ...)
+	end
 	if area then
 		fact(Seen("areaFishing", area), skill, ...)
 	end
@@ -90,15 +93,23 @@ end
 local REFUSAL_WINDOW = 1
 local fishingSentAt
 
+-- Auto loot can raise LOOT_READY and no LOOT_OPENED, and a window that raises both is one catch
+-- (toolkit docs/game.md, "Names, loot and places"). Each catch follows a cast, so the cast clears the count.
+local counted
+local function CountCatch()
+	if not counted and IsFishingLoot() then
+		counted = true
+		ns.RecordHook(true)
+	end
+end
+
 local catchHandlers = {
-	LOOT_OPENED = function()
-		if IsFishingLoot() then
-			ns.RecordHook(true)
-		end
-	end,
+	LOOT_READY = CountCatch,
+	LOOT_OPENED = CountCatch,
 	UNIT_SPELLCAST_SENT = function(_, _, _, spellID)
-		if ns.IsFishingSpell(spellID) then
-			fishingSentAt = GetTime()
+		fishingSentAt = ns.IsFishingSpell(spellID) and GetTime() or nil
+		if fishingSentAt then
+			counted = false
 		end
 	end,
 	UI_ERROR_MESSAGE = function(_, message)
@@ -276,13 +287,22 @@ local function Announce()
 	end
 	-- A spell's subtext or an item's link can still be loading, so the line waits for what it names;
 	-- already loaded, it runs at once.
+	-- The player can turn alerts off or take the pole off while it loads.
+	local function Wanted()
+		return ns.charDB.chatAlerts and ns.PoleEquipped()
+	end
 	local spell = Spell:CreateFromSpellID(rank)
 	spell:ContinueOnSpellLoad(function()
-		if not helps then
+		if not Wanted() then
+			return
+		elseif not helps then
 			ns.toolkit:Say(ns.module, voice[state], name, spell:GetSpellSubtext())
 			return
 		end
 		Item:CreateFromItemID(lure):ContinueOnItemLoad(function()
+			if not Wanted() then
+				return
+			end
 			ns.toolkit:Say(ns.module, voice[state .. "Lure"], name, spell:GetSpellSubtext(), ns.toolkit.ItemText(lure))
 		end)
 	end)

@@ -34,4 +34,7 @@ ns.voice = {
 	-- Said once, the first time.
 	soundLowered = { noise = L["whirs and clicks"],
 		report = L["Splash amplification modulator enabled! World audio dampened!"] },
+	-- Said once, the first time the options open with the sound lowered.
+	soundRestoredForOptions = { noise = L["whirs and clicks"],
+		report = L["Splash amplification modulator disabled! World audio restored!"] },
 }

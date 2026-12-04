@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.1.0-beta.2 (2026-12-04)
+
+### Fixed
+
+- Your music, ambience and dialog no longer get quieter each time you fish after opening Audio options. If yours dropped, set them once in Options.
+- Catches with Auto Loot on now count toward your zone's fishing level.
+- A spot with its own fishing level, like Jaguero Isle, no longer changes its zone's.
+- On a controller, menus, bar triggers and shoulder holds get the Interact button while your line is out.
+- Putting your pole on mid-fight lets X swap your weapons back.
+- Another spell's "skill too low" error no longer counts as fishing.
+- Turning off Chat Alerts, or taking your pole off, now also stops a zone alert that was about to appear.
+
+### Changed
+
+- Opening Options while fishing gives your real volumes back until you close it.
+- Fishing levels match the current client.
+
 ## v0.1.0-beta.1 (2026-12-02)
 
 ### Added

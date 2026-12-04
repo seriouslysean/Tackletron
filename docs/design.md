@@ -12,7 +12,7 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 | Blizzard | Tackletron | Why | Approved | Returns when |
 |---|---|---|---|---|
 | Soft interact follows Enable Interact Key on mouse and keyboard (`Controls.lua`); pad code holds it temporarily (`TargetLogic.lua`, `Blizzard_Gamepad/Core.lua`) | `SoftTargetInteract` raised temporarily while a pole is on | Seen, 2026-11-23: off by default, Forever binds no Interact key, F reached nothing. Source: `InteractUnit` is restricted (`PlayerInteractionManagerDocumentation.lua`) | 0050, 2026-11-23 | Soft interact defaults on for mouse and keyboard |
-| Interface switch via `InputUtil.RegisterInterfaceTransitionCallback` (`InputUtil.lua`) | Core.lua listens for `INPUT_DEVICE_INTERFACE_TRANSITION` | Source: that callback runs before Blizzard removes the shared `SoftTargetInteract`, losing ours. Seen, Deck, 2026-12-03: mouse and keyboard read 3 (ours), controller 1 | 2026-12-03 | Callbacks run in a fixed order after Blizzard's |
+| Interface switch via `InputUtil.RegisterInterfaceTransitionCallback` (`InputUtil.lua`) | Core.lua listens for `INPUT_DEVICE_INTERFACE_TRANSITION` | Source: it sits in the array part `next` walks first, so runs before Blizzard removes the shared `SoftTargetInteract`. Seen, Deck, 2026-12-03: mouse and keyboard read 3 (ours), controller 1 | 2026-12-03 | Callbacks run in a fixed order after Blizzard's |
 | Managed container places a bottom frame (`ManagedFrameSystem.lua`) | Row at the cast bar's saved spot, from the bottom centre | Seen, 2026-11-23: anchored to the bar, the row vanished and jumped (hidden bar has no points). Source: container misses a moved bar (`PlayerFrame.lua`) | 0060, 2026-11-23 | A frame follows the bar through a hide without a saved spot |
 | Mouse click acts on release; only keys follow Cast on Key Down (`SecureTemplates.lua`) | Fishing button takes both phases: click acts on press with Cast on Key Down on; squares act on release | Source: an addon's button never gets `isSecureAction`, so a click counts as a key. `AnyUp` alone makes keys act on release against the setting | 0048, 2026-11-23; mouse press 2026-12-01 | An addon's button can mark a click secure |
 | `NewActionTexture` marks a new action, clears on hover (`ActionButton.lua`) | Marks a needed lure and stays; hovered and needed look alike | Owner's look: spell alert glow too strong | 0054, 2026-11-23 | Blizzard has a steady suggestion mark |
@@ -44,7 +44,7 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 - Do not take over bar keys and clicks (built in 183afa5, dropped in 507c86c):
   - A click can never hook (no secure action interacts), so keys and clicks on one slot would differ.
   - A click needs a secure wrap on Blizzard's bar buttons; taint unmeasured.
-  - It cost about 180 lines of code and 135 of specs for one player's macro.
+  - It cost about 180 lines of code and 135 of specs for one player's macro, while Tackletron's key or button already does the loop in one press, and a click casting again is normal fishing.
   - Seen, Mac, 2026-12-03: keys cast and hooked, followed a bar page and a druid form, and returned to the macro in a fight and with the pole off; no blocked action.
 - A macro cannot hook: no Interact slash command (source, `SlashCommands.lua`), no secure button action interacts (source, `SecureTemplates.lua`).
 - A macro cannot `/click` Tackletron's button, which runs macro text (seen, Mac, 2026-12-03).

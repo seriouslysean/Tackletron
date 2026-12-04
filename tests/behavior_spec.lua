@@ -309,9 +309,13 @@ GetBindingText = function(k) return k end
 GetActionInfo = function(slot) local a = state.actions and state.actions[slot] if a then return unpack(a) end end
 NUM_ACTIONBAR_BUTTONS = 12
 ActionButtonUtil = { ActionBarButtonNames = { "ActionButton" } }
-for i = 1, NUM_ACTIONBAR_BUTTONS do
-	_G["ActionButton" .. i] = { action = i, bindingAction = "ACTIONBUTTON" .. i }
+local function BarButtons()
+	for i = 1, NUM_ACTIONBAR_BUTTONS do
+		local actionButton = NewFrame(nil, "ActionButton" .. i)
+		actionButton.action, actionButton.bindingAction = i, "ACTIONBUTTON" .. i
+	end
 end
+BarButtons()
 local padBar = { actionButtons = {} }
 for i = 1, 8 do
 	padBar.actionButtons[i] = { action = 120 + i }
@@ -819,6 +823,51 @@ local function RunSnippet(body, env)
 	local chunk = assert(loadstring(body))
 	setfenv(chunk, setmetatable(env, { __index = { string = string } }))
 	return chunk()
+end
+
+-- A click on a Fishing bar button runs the next step out of combat, and nothing while the line is out; in a fight,
+-- with the pole off or on another action, the player's own action runs.
+do
+	local function Setup(action)
+		Fresh(); BarButtons()
+		state.bindings["3"], state.actions = "ACTIONBUTTON3", { [3] = action }
+	end
+	local function Click()
+		local wrap = state.wraps and state.wraps[ActionButton3]
+		if not wrap then
+			return "unwrapped"
+		end
+		return RunSnippet(wrap.pre, { self = ActionButton3, button = "LeftButton",
+			PlayerInCombat = function() return state.combat end }) or "own action"
+	end
+	local fishing = { "macro", 7732, "spell" }
+	local rows = {
+		{ "pole on, out of combat: the click goes to Tackletron", fishing, function() EquipPole() end, "tackletron" },
+		{ "pole off: the click is the player's", fishing, function() end, "unwrapped" },
+		{ "pole taken off after a click was claimed: the click is the player's", fishing, function()
+			EquipPole(); state.equipped[16] = 1001; Fire("PLAYER_EQUIPMENT_CHANGED", 16); FlushFrame() end, "own action" },
+		{ "in a fight: the click is the player's", fishing, function() EquipPole(); state.combat = true end, "own action" },
+		{ "the slot casts another spell: the click is the player's", { "macro", 5189, "spell" }, function() EquipPole() end,
+			"unwrapped" },
+	}
+	for _, row in ipairs(rows) do
+		Setup(row[2])
+		row[3]()
+		local got = Click()
+		check(row[1], got == row[4], got)
+	end
+
+	Setup(fishing)
+	EquipPole()
+	local relay = ns.clickRelay
+	local routed = ActionButton3.attributes["type-tackletron"] == "click"
+		and ActionButton3.attributes["clickbutton-tackletron"] == relay
+	relay.scripts.PreClick(relay, "tackletron", false)
+	local casts = relay.attributes.macrotext == ns.CastMacro()
+	StartChannel()
+	relay.scripts.PreClick(relay, "tackletron", false)
+	check("a claimed click casts through the relay, and does nothing while the line is out",
+		routed and casts and relay.attributes.macrotext == "", tostring(relay.attributes.macrotext))
 end
 
 -- Combat with the pole in hand: the next press puts the weapons back, from F too, then F is released.

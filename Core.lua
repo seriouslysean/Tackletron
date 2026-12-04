@@ -287,6 +287,20 @@ local function CastsFishing(slot)
 	return (kind == "spell" or kind == "macro" and subType == "spell") and ns.IsFishingSpell(id)
 end
 
+-- Blizzard's mouse-and-keyboard bar buttons that cast Fishing now.
+local function FishingButtons()
+	local found = {}
+	for _, barName in ipairs(ActionButtonUtil.ActionBarButtonNames) do
+		for i = 1, NUM_ACTIONBAR_BUTTONS do
+			local actionButton = _G[barName .. i]
+			if actionButton and actionButton.action and actionButton.bindingAction and CastsFishing(actionButton.action) then
+				found[actionButton] = true
+			end
+		end
+	end
+	return found
+end
+
 -- The player's keys on bar buttons that cast Fishing now, found as Blizzard finds a button by its spell
 -- (ActionButtonUtil.lua, GetActionButtonBySpellID) and read as its hotkey is (ActionButton.lua). On a pad,
 -- the buttons of the gamepad bar's active page (MainActionBarFrame.lua, PressActionButton).
@@ -304,19 +318,54 @@ local function BarKeys()
 		end
 		return keys
 	end
-	for _, barName in ipairs(ActionButtonUtil.ActionBarButtonNames) do
-		for i = 1, NUM_ACTIONBAR_BUTTONS do
-			local actionButton = _G[barName .. i]
-			if actionButton and actionButton.action and actionButton.bindingAction and CastsFishing(actionButton.action) then
-				for _, key in ipairs({ GetBindingKey(actionButton.bindingAction) }) do
-					if not IsBindingForGamePad(key) then
-						table.insert(keys, key)
-					end
-				end
+	for actionButton in pairs(FishingButtons()) do
+		for _, key in ipairs({ GetBindingKey(actionButton.bindingAction) }) do
+			if not IsBindingForGamePad(key) then
+				table.insert(keys, key)
 			end
 		end
 	end
 	return keys
+end
+
+-- A click on a Fishing bar button runs the next step out of combat, as the key does, except the hook: no secure
+-- action interacts, so a click while the line is out does nothing rather than cast again. The bar button's
+-- secure wrap renames the click (SecureHandlers.lua, Wrapped_Click), so the button reads its action under
+-- that name (SecureTemplates.lua, SecureButton_GetModifiedAttribute) and passes the click to the relay. A
+-- passed click arrives as a release, so the relay acts on the release.
+local CLICK_NAME = "tackletron"
+local relay = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate")
+relay:RegisterForClicks("AnyUp")
+relay:SetAttribute("type", "macro")
+relay:SetAttribute("useOnKeyDown", false)
+relay:SetScript("PreClick", function(self)
+	if not InCombatLockdown() then
+		self:SetAttribute("macrotext", ns.NextStep() or "")
+	end
+end)
+ns.clickRelay = relay
+local CLICK_WRAP = ([[
+	if button == "LeftButton" and self:GetAttribute("tackletron-fishing") and not PlayerInCombat() then
+		return "%s"
+	end
+]]):format(CLICK_NAME)
+local wrapped = {}
+
+-- Out of combat: wraps a bar button the first time it casts Fishing, and marks which ones do now.
+local function ClaimClicks()
+	local fishing = ns.PoleEquipped() and FishingButtons() or {}
+	for actionButton in pairs(wrapped) do
+		actionButton:SetAttribute("tackletron-fishing", fishing[actionButton] or nil)
+	end
+	for actionButton in pairs(fishing) do
+		if not wrapped[actionButton] then
+			wrapped[actionButton] = true
+			actionButton:SetAttribute("type-" .. CLICK_NAME, "click")
+			actionButton:SetAttribute("clickbutton-" .. CLICK_NAME, relay)
+			SecureHandlerWrapScript(actionButton, "OnClick", owner, CLICK_WRAP)
+		end
+		actionButton:SetAttribute("tackletron-fishing", true)
+	end
 end
 
 function ns.BackKey()
@@ -561,6 +610,7 @@ local function ApplyBindings()
 	local elsewhere = IsGamepadUI() and #own == 0 and PadBlocked()
 	ns.fishes = wanted[ns.fishingKey] == BUTTON_NAME or hooking and ns.BobberTargeted() and not elsewhere
 	ns.padKeys = bound
+	ClaimClicks()
 	ns.UpdatePrompts()
 end
 ns.ApplyBindings = ApplyBindings

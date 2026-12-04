@@ -85,6 +85,7 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 
 - Put weapons back from the `PLAYER_REGEN_DISABLED` handler, before lockdown: `C_Item.EquipItemByName("item:<id>", slot)` equips there, not later in combat (seen, 2026-11-25).
 - In combat, swap through a secure button whose macro was set before the fight (seen).
+- On a controller, swap with X in a fight; holding B swaps only out of combat. A hold is read each frame, which can't equip in combat, and binding B for the fight would make its tap swap too.
 - Arm the fight's swap key from the keys that would fish, pole or not: the state driver binds them once a pole is on, so a pole put on mid-fight is covered. Out of combat nothing more is borrowed.
 - Equip the pole and weapons through `/equipslot` and `/use` in a secure macro (seen).
 

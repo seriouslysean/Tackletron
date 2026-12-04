@@ -817,6 +817,19 @@ do
 		and fishing.attributes.macrotext == "" and next(owner.bindings) == nil and ns.holder.shown == false)
 end
 
+-- A pole put on in a fight with weapons on and no key of Tackletron's own: the key that fishes arms the swap.
+do
+	Fresh()
+	ns.ApplyBindings()
+	local owner, fishing = state.wrap.header, state.wrap.frame
+	state.combat = true
+	state.equipped[16], state.equipped[17] = 6256, nil
+	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
+	check("weapons on at the fight's start, the pole put on mid-fight: F arms the swap", owner.bindings.F == fishing
+		and fishing.attributes.combatswap == true)
+	state.combat = false
+end
+
 -- Combat starts with the pole on: the weapons go back by themselves, in the moment before lockdown.
 do
 	Fresh()

@@ -81,6 +81,7 @@ Each row says why, and the kind of evidence: source (a Blizzard file), seen in g
 
 - Put weapons back from the `PLAYER_REGEN_DISABLED` handler, before lockdown. `C_Item.EquipItemByName("item:<id>", slot)` equipped there and did not later in combat (seen, 2026-11-25).
 - In combat, swap through a secure button whose macro was set before the fight (seen).
+- Arm the fight's swap key from the keys that would fish, with or without a pole yet: the state driver binds them only once a pole is on, so one put on mid-fight is covered. Out of combat nothing more is borrowed.
 - Equip the pole and weapons through `/equipslot` and `/use` in a secure macro (seen).
 
 ## Taint

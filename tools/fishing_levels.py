@@ -19,7 +19,7 @@ import re
 import sys
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Data", "FishingLevels.lua")
-SOURCE = "cmangos/classic-db 13e9337 skill_fishing_base_level; wago.tools wowf 1.60.1.71037 AreaTable, UiMapAssignment"
+SOURCE = "cmangos/classic-db 13e9337 skill_fishing_base_level; wago.tools wowf 1.60.1.71139 AreaTable, UiMapAssignment"
 
 
 def read_existing():

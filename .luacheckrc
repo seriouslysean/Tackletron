@@ -7,7 +7,7 @@ globals = { "TackletronDB", "TackletronCharDB", "SlashCmdList", "SLASH_BOLTGRIP1
 max_line_length = false
 ignore = { "21./self", "212" }
 read_globals = {
-	"ALWAYS", "AUDIO_LABEL", "BACKPACK_CONTAINER", "bit", "GetBottomManagedFrameContainer", "C_AddOns", "CVarCallbackRegistry",
+	"ActionButtonUtil", "ALWAYS", "AUDIO_LABEL", "BACKPACK_CONTAINER", "bit", "GetBottomManagedFrameContainer", "C_AddOns", "CVarCallbackRegistry",
 	"C_Container", "C_CVar", "C_InputInterfaceStyle", "C_Item", "C_Map", "C_MapExplorationInfo",
 	"C_PaperDollInfo", "C_PetInfo", "C_SkillInfo", "C_Spell", "C_SpellBook", "C_TooltipInfo",
 	"C_UnitAuras", "ClearOverrideBindings", "COMBAT_LABEL", "CooldownFrame_Clear",
@@ -16,10 +16,10 @@ read_globals = {
 	"GamepadSharedUtility", "GameTooltip", "GameTooltip_AddBlankLineToTooltip",
 	"GameTooltip_AddHighlightLine",
 	"GameTooltip_AddInstructionLine", "GameTooltip_AddNormalLine", "GameTooltip_Hide",
-	"GameTooltip_SetDefaultAnchor", "GameTooltip_SetTitle", "GetBindingKey", "GetBindingText", "GetBuildInfo", "GetCVar", "GetCVarBool",
+	"GameTooltip_SetDefaultAnchor", "GameTooltip_SetTitle", "GetActionInfo", "GetBindingKey", "GetBindingText", "GetBuildInfo", "GetCVar", "GetCVarBool",
 	"GetCVarDefault", "GetGameMessageInfo", "GetInventoryItemID", "GetSubZoneText", "GetTime", "hooksecurefunc", "InCombatLockdown", "InputIconTextureSetUtility", "IsBindingForGamePad",
 	"INVSLOT_MAINHAND", "INVSLOT_OFFHAND", "IsFishingLoot", "IsKeyDown", "IsMounted",
-	"Item", "ItemLocation", "LibStub", "NEVER", "NORMAL_FONT_COLOR", "NUM_BAG_SLOTS",
+	"Item", "ItemLocation", "LibStub", "NEVER", "NORMAL_FONT_COLOR", "NUM_ACTIONBAR_BUTTONS", "NUM_BAG_SLOTS",
 	"PET_DISMISS", "PlayerCastingBarFrame", "RegisterStateDriver", "SecureHandlerWrapScript",
 	"SetOverrideBinding", "SetOverrideBindingClick", "SETTINGS_KEYBINDINGS_LABEL", "SHOW", "SLASH_CAST1",
 	"SLASH_EQUIP_TO_SLOT1", "SLASH_STOPCASTING1", "SLASH_USE1", "Spell", "SPELL_FAILED_LOW_CASTLEVEL",

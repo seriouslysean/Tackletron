@@ -304,6 +304,23 @@ GetBindingKey = function(action, _, context)
 	return unpack(keys)
 end
 GetBindingText = function(k) return k end
+-- Action bars: what each slot casts now (a macro reports its resolved spell), Blizzard's main bar buttons,
+-- and in controller mode the gamepad bar's active page.
+GetActionInfo = function(slot) local a = state.actions and state.actions[slot] if a then return unpack(a) end end
+NUM_ACTIONBAR_BUTTONS = 12
+ActionButtonUtil = { ActionBarButtonNames = { "ActionButton" } }
+local function BarButtons()
+	for i = 1, NUM_ACTIONBAR_BUTTONS do
+		local actionButton = NewFrame(nil, "ActionButton" .. i)
+		actionButton.action, actionButton.bindingAction = i, "ACTIONBUTTON" .. i
+	end
+end
+BarButtons()
+local padBar = { actionButtons = {} }
+for i = 1, 8 do
+	padBar.actionButtons[i] = { action = 120 + i }
+end
+function padBar:GetActionButtonByIndex(i) return self.actionButtons[i] end
 IsBindingForGamePad = function(k) return k:find("PAD", 1, true) ~= nil end
 InputIconTextureSetUtility = { GetActiveInputIconButtonTextures = function(key)
 	return (key == "PAD3" or key == "PAD4" or key == "PADDLEFT" or key == "PADDRIGHT") and { "gamepad-xbox1-buttonx-normal" } or nil end }
@@ -459,6 +476,44 @@ do
 		row[2]()
 		check(row[1], Press(row[4] or "F") == row[3])
 	end
+end
+
+-- A bar key whose action casts Fishing now is Tackletron's key while a pole is on; F stands in only without one.
+do
+	local fishingMacro, otherMacro = { "macro", 7732, "spell" }, { "macro", 5189, "spell" }
+	local function Bobber() state.soft = "GameObject-0-1-2-3-35591-6"; Fire("PLAYER_SOFT_INTERACT_CHANGED") end
+	local rows = {
+		{ "Fishing macro on the bar, pole on: its key fishes and F is left alone", fishingMacro, function() EquipPole() end,
+			{ ["3"] = "macro", F = nil } },
+		{ "the macro resolves to another spell: its key is the player's and F fishes", otherMacro, function() EquipPole() end,
+			{ ["3"] = "ACTIONBUTTON3", F = "macro" } },
+		{ "pole off: the key is the player's", fishingMacro, function() end, { ["3"] = "ACTIONBUTTON3" } },
+		{ "line out, bobber targeted: the bar key hooks", fishingMacro, function() EquipPole(); StartChannel(); Bobber() end,
+			{ ["3"] = "INTERACTTARGET" } },
+		{ "own key G bound too: both fish", fishingMacro, function()
+			state.bindings.G = "CLICK TackletronButton:LeftButton"; EquipPole() end, { ["3"] = "macro", G = "macro" } },
+		{ "the slot becomes Fishing with the pole on: its key is taken", otherMacro, function()
+			EquipPole(); state.actions[3] = fishingMacro; Fire("ACTIONBAR_SLOT_CHANGED", 3); FlushFrame() end, { ["3"] = "macro" } },
+		{ "a key bound to the slot with the pole on: that key is taken too", fishingMacro, function()
+			EquipPole(); state.bindings.Q = "ACTIONBUTTON3"; Fire("UPDATE_BINDINGS") end, { ["3"] = "macro", Q = "macro" } },
+	}
+	for _, row in ipairs(rows) do
+		Fresh()
+		state.bindings["3"], state.actions = "ACTIONBUTTON3", { [3] = row[2] }
+		row[3]()
+		local ok, got = true, nil
+		for key, want in pairs(row[4]) do
+			local action = Press(key)
+			if action ~= want then
+				ok, got = false, key .. "=" .. tostring(action)
+			end
+		end
+		if row[4].F == nil and row[4]["3"] == "macro" and KeyAction("F") ~= nil then
+			ok, got = false, "F=" .. tostring(KeyAction("F"))
+		end
+		check(row[1], ok, got)
+	end
+
 end
 
 -- The next step a press takes.
@@ -770,6 +825,51 @@ local function RunSnippet(body, env)
 	return chunk()
 end
 
+-- A click on a Fishing bar button runs the next step out of combat, and nothing while the line is out; in a fight,
+-- with the pole off or on another action, the player's own action runs.
+do
+	local function Setup(action)
+		Fresh(); BarButtons()
+		state.bindings["3"], state.actions = "ACTIONBUTTON3", { [3] = action }
+	end
+	local function Click()
+		local wrap = state.wraps and state.wraps[ActionButton3]
+		if not wrap then
+			return "unwrapped"
+		end
+		return RunSnippet(wrap.pre, { self = ActionButton3, button = "LeftButton",
+			PlayerInCombat = function() return state.combat end }) or "own action"
+	end
+	local fishing = { "macro", 7732, "spell" }
+	local rows = {
+		{ "pole on, out of combat: the click goes to Tackletron", fishing, function() EquipPole() end, "tackletron" },
+		{ "pole off: the click is the player's", fishing, function() end, "unwrapped" },
+		{ "pole taken off after a click was claimed: the click is the player's", fishing, function()
+			EquipPole(); state.equipped[16] = 1001; Fire("PLAYER_EQUIPMENT_CHANGED", 16); FlushFrame() end, "own action" },
+		{ "in a fight: the click is the player's", fishing, function() EquipPole(); state.combat = true end, "own action" },
+		{ "the slot casts another spell: the click is the player's", { "macro", 5189, "spell" }, function() EquipPole() end,
+			"unwrapped" },
+	}
+	for _, row in ipairs(rows) do
+		Setup(row[2])
+		row[3]()
+		local got = Click()
+		check(row[1], got == row[4], got)
+	end
+
+	Setup(fishing)
+	EquipPole()
+	local relay = ns.clickRelay
+	local routed = ActionButton3.attributes["type-tackletron"] == "click"
+		and ActionButton3.attributes["clickbutton-tackletron"] == relay
+	relay.scripts.PreClick(relay, "tackletron", false)
+	local casts = relay.attributes.macrotext == ns.CastMacro()
+	StartChannel()
+	relay.scripts.PreClick(relay, "tackletron", false)
+	check("a claimed click casts through the relay, and does nothing while the line is out",
+		routed and casts and relay.attributes.macrotext == "", tostring(relay.attributes.macrotext))
+end
+
 -- Combat with the pole in hand: the next press puts the weapons back, from F too, then F is released.
 do
 	Fresh()
@@ -807,6 +907,17 @@ do
 	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "combat" })
 	check("the pole comes off mid-fight: nothing armed, the row hides", fishing.attributes.combatswap == nil
 		and next(owner.bindings) == nil and ns.holder.shown == false)
+end
+
+-- A Fishing bar key is never armed for the fight's swap, so the player's own macro runs in the fight.
+do
+	Fresh()
+	state.bindings["3"], state.actions = "ACTIONBUTTON3", { [3] = { "macro", 7732, "spell" } }
+	EquipPole()
+	local owner = state.wrap.header
+	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
+	check("a fight starts: the bar key goes back to the player's macro and only F is armed for the swap",
+		owner.bindings["3"] == nil and owner.bindings.F ~= nil, tostring(owner.attributes.combatkeys))
 end
 
 -- Combat starts with the pole on: the weapons go back by themselves, in the moment before lockdown.
@@ -1264,6 +1375,26 @@ local function Click(name, seconds)
 	state.now = (state.now or 1000) + seconds
 	return onPress, Phase(false)
 end
+do
+	-- Controller mode: a Fishing slot on the gamepad bar takes over, and the Interact button stays the player's.
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}
+	state.gamepad = true
+	state.padBindings = { PAD3 = "GAMEPADACTIONBUTTON5", PAD1 = "GAMEPADACTIONBUTTON2" }
+	state.actions = { [122] = { "spell", 7732 } }
+	GamepadMainActionBarFrame = { PageUnit = { PageTracker = {}, GetActiveBar = function() return padBar end } }
+	Load()
+	EquipPole()
+	local taken = KeyAction("PAD1") == "CLICK TackletronButton" and KeyAction("PAD3") == nil
+	state.rightTrigger = true
+	GamepadMode.OnCrossBarModifierChanged("right", true)
+	local letGo = state.overrides.PAD1 == nil
+	state.rightTrigger = false
+	GamepadMode.OnCrossBarModifierChanged("right", false)
+	check("controller mode, Fishing on a gamepad bar slot: its button fishes, Interact is left alone, and a bar trigger lets go",
+		taken and letGo and KeyAction("PAD1") == "CLICK TackletronButton")
+	GamepadMainActionBarFrame = nil
+end
+
 local function PadLogin()
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}
 	state.gamepad = true

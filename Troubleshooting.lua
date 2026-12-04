@@ -53,7 +53,7 @@ table.insert(ns.commands, { action = "status", label = "Fishing Status", button 
 
 toolkit:Time(ns.module, "load files", ns.loadStarted)
 
--- What the client reports for each usable consumable in the bags, to find game data that marks a lure
+-- What the client reports for each usable consumable in the bags: finds game data that marks a lure
 -- or Fishing food.
 local function Fields(value)
 	local parts = {}

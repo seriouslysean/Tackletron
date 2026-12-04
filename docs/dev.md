@@ -8,8 +8,7 @@
 ## Checks
 
 - `scripts/check` runs every check; `AGENTS.md` lists them.
-- The specs load the addon's real files against a stand-in client.
-- They cannot see protected actions, anchoring of protected frames or how a frame looks. Call work not seen in the client untested in game.
+- The specs load the real files against a stand-in client. They cannot see protected actions, protected-frame anchoring or how a frame looks: call such work untested in game.
 
 ## Steam Deck
 
@@ -24,16 +23,16 @@ Each also works as `/boltgrip tackletron <command>`.
 
 ## Development commands
 
-- `/tackletron help` lists them in a checkout, and the options page's Working Build section shows them as buttons. A beta or release has none.
-- A beta or release writes what `/tackletron status` shows in its log's state line.
+- `/tackletron help` lists them in a checkout; the options page's Working Build section shows them as buttons. A beta or release has none.
+- A beta or release writes what `/tackletron status` shows into its log's state line.
 - `/boltgrip log` shows each addon's run.
 
 ## Working build
 
-- Code between `--@debug@` and `--@end-debug@` runs in a checkout and in every beta and release, which are tester builds (toolkit `docs/rules.md`, "Tester build").
+- Code between `--@debug@` and `--@end-debug@` runs in a checkout and in every beta and release (tester builds; toolkit `docs/rules.md`, "Tester build").
 - A tester build's log keeps only the lines the kit and `Troubleshooting.lua` list, and numbers characters.
 - In a checkout, `lib:StartLog` also turns on the game's Lua errors and taint log as temporary values, and a chat line naming any blocked action.
-- The log starts by itself and nothing turns it off; `/boltgrip log` shows it, with every toolkit addon's.
+- The log starts by itself and cannot be turned off. `/boltgrip log` shows it with every toolkit addon's.
 
 ## Fishing levels
 
@@ -42,4 +41,4 @@ Regenerate `Data/FishingLevels.lua` with `tools/fishing_levels.py`; never edit i
 1. Download the three inputs its docstring names; never commit them. Current ones: cmangos classic-db commit 13e9337, and wago.tools `AreaTable` and `UiMapAssignment`, product `wowf`, build 1.60.1.71139 (byte-identical to 71037).
 2. Run `tools/fishing_levels.py <classicdb.sql.gz> <AreaTable.csv> <UiMapAssignment.csv>`.
 3. It refuses to drop or change an entry: check it, then add `--allow-changes`.
-4. It also refuses, naming both area IDs, when two areas with different bases map to one uiMap.
+4. It refuses, naming both area IDs, when two areas with different bases map to one uiMap.

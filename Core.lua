@@ -192,8 +192,8 @@ local raised = {}
 
 local function UpdateCVars()
 	-- A controller's soft-target values are Blizzard's: its gamepad code sets them on the switch and
-	-- removes them on leaving (Blizzard_Gamepad/Core.lua). The value is one, shared, so removing ours
-	-- now would remove the pad's.
+	-- removes them on leaving (Blizzard_Gamepad/Core.lua). The temporary value is shared, so removing ours
+	-- would remove the pad's.
 	if IsGamepadUI() then
 		for name in pairs(raised) do
 			raised[name] = nil
@@ -207,8 +207,8 @@ local function UpdateCVars()
 			raised[name] = nil
 		end
 	end
-	-- The temporary value is shared with every addon, so one that is no longer the wanted value is set
-	-- again. Another addon's set raises CVAR_UPDATE; its removal raises no event and waits for the next
+	-- The temporary value is shared with every addon: set one again when it is no longer the wanted value.
+	-- Another addon's set raises CVAR_UPDATE; its removal raises no event and waits for the next
 	-- ApplyBindings (docs/design.md, "Temporary CVars").
 	for name, value in pairs(wanted) do
 		if tonumber(GetCVar(name)) ~= value then
@@ -639,7 +639,7 @@ local handlers = {
 	end,
 	UNIT_SPELLCAST_CHANNEL_START = function()
 		SyncChannel()
-		-- Neither input shows tutorial tips, so the first line out ever says what happens next.
+		-- Neither input shows tutorial tips: the first line out says what happens next.
 		if IsFishingChannel() then
 			ns.toolkit:SayOnce(ns.module, ns.db, "firstCastTold", ns.voice.firstCast)
 		end

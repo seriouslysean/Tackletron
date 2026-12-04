@@ -699,7 +699,7 @@ do
 	local told = state.chat and state.chat:find("World audio restored!", 1, true) ~= nil
 	state.cvars.Sound_MusicVolume = "0.8"
 	EventRegistry.callbacks["SettingsPanel.OnHide"]()
-	check("Blizzard's options open with the sound lowered: the player's volumes stand and it is said; on close, lowered from what was set",
+	check("options open with sound lowered: the player's volumes stand and it is said; on close, lowered again",
 		lowered and own and told and math.abs(tonumber(GetCVar("Sound_MusicVolume")) - 0.16) < 0.0001, GetCVar("Sound_MusicVolume"))
 end
 
@@ -751,7 +751,7 @@ do
 	state.lureOn = true
 	Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
 	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
-	check("the last lure went on the pole: a square stays with the enchantment's own icon, dimmed at 0, using nothing, so the time left shows",
+	check("last lure on the pole: a dimmed square stays with the enchantment's icon and uses nothing",
 		ns.lureSquare.shown and rawget(ns.lureSquare, "item") == nil and ns.lureSquare.Count.text == 0
 			and ns.lureSquare.icon.texture == 136243
 			and ns.lureSquare.icon.shade == 0.4 and ns.lureSquare.attributes.macrotext == "")
@@ -779,7 +779,7 @@ do
 	local first = ns.lureSquare.cooldown.duration
 	state.now, state.lureMs = 1300, 300000
 	Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
-	check("lure on the pole: its square counts down ten minutes, and five minutes later it is the same sweep, not a new one",
+	check("lure on the pole: the square counts down ten minutes; five minutes later it is the same sweep",
 		first == 600 and ns.lureSquare.cooldown.start == 1000 and ns.lureSquare.cooldown.duration == 600)
 	state.fed = { duration = 900, expirationTime = 2100 }
 	Fire("UNIT_AURA", "player")

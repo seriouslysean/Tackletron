@@ -14,7 +14,7 @@ ns.module.state = function()
 	return "key", table.concat({ GetBindingKey(ns.BINDING) }, ","), "fishing_key", ns.fishingKey, "pole", ns.PoleEquipped(),
 		"lure", ns.LureOn(), "lure_wanted", ns.ZoneNeedsLure(), "next", step, "line_out", ns.IsHooking(),
 		"bobber", ns.BobberTargeted(), "sound_lowered", ns.SoundLowered(), "casts", ns.casts.total,
-		"casts_far", ns.casts.outOfRange, "skill", skill and skill.rank, "mod", skill and skill.modifier
+		"casts_untargeted", ns.casts.neverTargeted, "skill", skill and skill.rank, "mod", skill and skill.modifier
 end
 ns.module.stateCVars = { "SoftTargetInteract", "SoftTargetInteractRange", "SoftTargetInteractArc", "ActionButtonUseKeyDown",
 	"Sound_SFXVolume", "Sound_MusicVolume", "Sound_AmbienceVolume", "Sound_DialogVolume" }
@@ -37,7 +37,7 @@ local function Status()
 		"Line out (key hooks): " .. tostring(ns.IsHooking()),
 		"Bobber soft-targeted: " .. tostring(ns.BobberTargeted()),
 		"Sound lowered: " .. tostring(ns.SoundLowered()),
-		("Casts this session: %d, bobber never in Interact Key range: %d"):format(ns.casts.total, ns.casts.outOfRange),
+		("Casts this session: %d, bobber never soft-targeted: %d"):format(ns.casts.total, ns.casts.neverTargeted),
 		"Channel: " .. tostring((UnitChannelInfo("player"))),
 	}
 	for _, cvar in ipairs(ns.module.stateCVars) do
@@ -137,7 +137,7 @@ local handlers = {
 	PLAYER_SOFT_INTERACT_CHANGED = function()
 		if ns.IsHooking() then
 			toolkit:Trace(ns.module, "bobber reach", "targeted", ns.BobberTargeted(), "range", GetCVar("SoftTargetInteractRange"),
-				"arc", GetCVar("SoftTargetInteractArc"), "casts", ns.casts.total, "casts_far", ns.casts.outOfRange)
+				"arc", GetCVar("SoftTargetInteractArc"), "casts", ns.casts.total, "casts_untargeted", ns.casts.neverTargeted)
 		end
 	end,
 	PLAYER_EQUIPMENT_CHANGED = function(slot)

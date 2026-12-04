@@ -557,8 +557,8 @@ EventRegistry:RegisterCallback("Gamepad.PreferredGamepadInteractTargetChanged", 
 end, ns)
 
 --@debug@
--- Casts whose bobber never became the soft target landed out of Interact Key range.
-ns.casts = { total = 0, outOfRange = 0 }
+-- Casts whose bobber never became the soft target: out of reach, or cancelled before it was.
+ns.casts = { total = 0, neverTargeted = 0 }
 local bobberSeen
 --@end-debug@
 
@@ -575,7 +575,7 @@ local function StopHook()
 	if hooking then
 		ns.casts.total = ns.casts.total + 1
 		if not bobberSeen then
-			ns.casts.outOfRange = ns.casts.outOfRange + 1
+			ns.casts.neverTargeted = ns.casts.neverTargeted + 1
 		end
 	end
 	--@end-debug@

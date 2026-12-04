@@ -18,14 +18,19 @@ local lowered = {}
 -- again. Another addon's set raises CVAR_UPDATE; its removal raises no event and waits for the next equip
 -- or fight's end (docs/design.md, "Temporary CVars").
 local function Lower()
+	local quieter = false
 	for _, name in ipairs(QUIET_CVARS) do
 		local current = tonumber(GetCVar(name)) or 0
 		if not (lowered[name] and math.abs(current - lowered[name]) < SAME) then
 			lowered[name] = current * QUIET_SHARE
 			C_CVar.SetTempCVar(name, tostring(lowered[name]))
+			quieter = quieter or lowered[name] < current
 		end
 	end
-	ns.toolkit:SayOnce(ns.module, ns.db, "soundTold", ns.voice.soundLowered)
+	-- A volume already at 0 has nothing to lower, and the line says what the player hears.
+	if quieter then
+		ns.toolkit:SayOnce(ns.module, ns.db, "soundTold", ns.voice.soundLowered)
+	end
 end
 
 local function Restore()

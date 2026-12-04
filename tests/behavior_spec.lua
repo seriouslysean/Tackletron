@@ -668,6 +668,22 @@ do
 	check("other sounds lowered: said the first time only", first and state.chat == nil)
 end
 
+-- Music, ambience and dialog already at 0: nothing was lowered, so nothing is said and the line is kept for later.
+do
+	Fresh()
+	state.cvars.Sound_MusicVolume, state.cvars.Sound_AmbienceVolume, state.cvars.Sound_DialogVolume = "0", "0", "0"
+	state.chat = nil
+	EquipPole()
+	local silent = state.chat == nil and not TackletronDB.soundTold
+	state.equipped[16] = 1001
+	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
+	state.cvars.Sound_MusicVolume = "0.5"
+	state.chat = nil
+	EquipPole()
+	check("every volume already 0: the pole says nothing of lowering, and says it once a volume can be lowered",
+		silent and state.chat and state.chat:find("World audio dampened!", 1, true) ~= nil)
+end
+
 -- A fight ending with the pole still on keeps the sound lowered.
 do
 	Fresh()

@@ -40,6 +40,10 @@ Each row says why, and the kind of evidence: source (a Blizzard file), seen in g
 ## Macros
 
 - Fish from Tackletron's key; leave a player's own bar keys, clicks and macros as they are. No other fishing addon takes them over, and a click on a Fishing slot casting again is normal fishing.
+- Taking them over was built and tested, then dropped: 183afa5, reverted in 507c86c.
+  - Built: while a pole was on, a key on a bar button whose action cast Fishing (a spell, or a macro resolving to it, read with `GetActionInfo`) became Tackletron's key: lure, cast, hook. A left click on that button ran the next step through Blizzard's secure wrap and a relay, and did nothing while the line was out.
+  - Seen on the Mac, 2026-12-03: the keys cast and hooked, followed a bar page and a druid form, and went back to the macro in a fight and with the pole off; two Fishing keys both worked; no blocked action.
+  - Dropped because a click can never hook (no secure action interacts), so keys and clicks on the same slot behave differently; the click needs a secure wrap on Blizzard's own bar buttons, unmeasured for taint; and it cost about 180 lines of code and 135 of specs for one player's macro, where Tackletron's key or button already does the whole loop in one press.
 - A macro cannot hook: there is no Interact slash command (source, `SlashCommands.lua`), and no secure button action interacts (source, `SecureTemplates.lua`).
 - A macro cannot `/click` Tackletron's button, which runs macro text (seen, Mac, 2026-12-03).
 - On Forever the pole's subtype is `Fishing Pole`, so a macro's `[equipped:Fishing Poles]` never matches (seen, Mac, 2026-12-03).

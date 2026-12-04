@@ -8,7 +8,7 @@ local _, ns = ...
 -- own keeps its facts to itself: they say nothing of its zone.
 local BUCKET = 5
 
--- The modifier holds what food and a lure add; a pole with a bonus of its own is unmeasured.
+-- The modifier holds what food and a lure add. A pole's own bonus is unmeasured.
 function ns.EffectiveSkill()
 	local info = ns.FishingSkillInfo()
 	if not info then

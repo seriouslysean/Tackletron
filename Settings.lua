@@ -13,8 +13,7 @@ ns.LURE_MODE_LABEL = L["Lures: %s"]
 
 local DEFAULTS = { quietWhileFishing = true, lureMode = ns.LURE_NEEDED, swapInCombat = true,
 	autoSwapInCombat = true, chatAlerts = true }
--- A save with no schema number is from before this list: every step runs, each safe on data it doesn't
--- touch.
+-- A save with no schema number runs every step; each is safe on data it doesn't touch.
 local SCHEMA = 6
 local MIGRATIONS = {
 	-- 1: one lure switch became three lure settings.

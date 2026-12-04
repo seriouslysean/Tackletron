@@ -22,8 +22,8 @@ local function TraceSound(step)
 end
 --@end-debug@
 
--- The temporary value is shared with every addon, so a volume that is no longer Tackletron's is lowered
--- again. Another addon's set raises CVAR_UPDATE; its removal raises no event and waits for the next equip
+-- The temporary value is shared with every addon: lower a volume again when it is no longer Tackletron's.
+-- Another addon's set raises CVAR_UPDATE; its removal raises no event and waits for the next equip
 -- or fight's end (docs/design.md, "Temporary CVars").
 local function Lower()
 	local quieter = false

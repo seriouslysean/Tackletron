@@ -132,7 +132,7 @@ local dismiss = CreateFrame("CheckButton", addonName .. "DismissButton", holder,
 dismiss:SetScript("OnEnter", function(self)
 	AnchorTooltip(self)
 	local weapon = ns.WeaponsMacro() and ns.WeaponToPutBack()
-	-- Blizzard's word for sending a pet away: the row is Tackletron deployed, and this packs it up.
+	-- Blizzard's word for sending a pet away; the row is Tackletron deployed.
 	GameTooltip_SetTitle(GameTooltip, PET_DISMISS)
 	local name = weapon and C_Item.GetItemNameByID(weapon)
 	if name then

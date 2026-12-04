@@ -1,7 +1,8 @@
 -- GPL-3.0 with additional terms under section 7: README.md, "License".
 
 -- While a pole is on, music, ambience and dialog play lower so the splash stands out; no setting can
--- single out the splash. Temporary CVars are never saved, so a crash can't leave volumes lowered.
+-- single out the splash. Temporary CVars are never saved; Blizzard's options panel can save one as the
+-- player's own (docs/design.md, "Sound"), so the player's volume is remembered and put back.
 local _, ns = ...
 
 -- Share of each volume kept while fishing: lower, not muted.
@@ -10,9 +11,8 @@ local QUIET_CVARS = { "Sound_MusicVolume", "Sound_AmbienceVolume", "Sound_Dialog
 -- Volumes are read back as text, so a value counts as ours within this much.
 local SAME = 0.0001
 
--- The temporary volume Tackletron set for each name. RemoveTempCVar brings back the saved value,
--- including a slider the player moved meanwhile.
-local lowered = {}
+-- The temporary volume Tackletron set for each name, and the player's own volume it lowered.
+local lowered, own = {}, {}
 
 --@debug@
 -- The three volumes as the game reads them, after each step.
@@ -30,6 +30,7 @@ local function Lower()
 	for _, name in ipairs(QUIET_CVARS) do
 		local current = tonumber(GetCVar(name)) or 0
 		if not (lowered[name] and math.abs(current - lowered[name]) < SAME) then
+			own[name] = current
 			lowered[name] = current * QUIET_SHARE
 			C_CVar.SetTempCVar(name, tostring(lowered[name]))
 			quieter = quieter or lowered[name] < current
@@ -49,8 +50,14 @@ local function Restore()
 	local had = next(lowered) ~= nil
 	--@end-debug@
 	for name in pairs(lowered) do
-		C_CVar.RemoveTempCVar(name)
 		lowered[name] = nil
+		C_CVar.RemoveTempCVar(name)
+		-- Blizzard's Audio slider saves a lowered value it was shown, snapped to its steps; the player's own
+		-- volume goes back in its place.
+		if math.abs((tonumber(GetCVar(name)) or 0) - own[name]) >= SAME then
+			C_CVar.SetCVar(name, tostring(own[name]))
+		end
+		own[name] = nil
 	end
 	--@debug@
 	if had then

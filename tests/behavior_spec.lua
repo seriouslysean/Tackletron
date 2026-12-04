@@ -640,7 +640,7 @@ do
 		GetCVar("SoftTargetInteract") == "3")
 end
 
--- Sound: lower with the pole, back without; a volume the player moved stays; a reload doesn't compound.
+-- Sound: lower with the pole, back without; a reload doesn't compound.
 do
 	Fresh()
 	EquipPole()
@@ -652,11 +652,10 @@ do
 	ns = {}; Load()
 	check("reload with the pole on: still 20% of the saved volume, not 20% of 20%",
 		tonumber(GetCVar("Sound_MusicVolume")) == 0.1)
-	state.cvars.Sound_AmbienceVolume = "0.3" -- player moves a slider while fishing (saved value)
 	state.equipped[16] = 1001
 	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
-	check("pole off: saved volumes back, the moved slider kept",
-		GetCVar("Sound_MusicVolume") == "0.5" and GetCVar("Sound_AmbienceVolume") == "0.3")
+	check("pole off: saved volumes back",
+		GetCVar("Sound_MusicVolume") == "0.5" and GetCVar("Sound_AmbienceVolume") == "0.5")
 end
 
 -- The first lowering says so once, never again.
@@ -702,6 +701,18 @@ do
 	EventRegistry.callbacks["SettingsPanel.OnHide"]()
 	check("Blizzard's options open with the sound lowered: the player's volumes stand and it is said; on close, lowered from what was set",
 		lowered and own and told and math.abs(tonumber(GetCVar("Sound_MusicVolume")) - 0.16) < 0.0001, GetCVar("Sound_MusicVolume"))
+end
+
+-- Blizzard's options panel answers a lowered volume's CVAR_UPDATE by saving it through the Audio slider, snapped to
+-- 5% (Blizzard_SettingsPanel.lua, Blizzard_SettingControls.lua; Mac, 2026-12-04): 0.9 became 0.2, then 0.05.
+do
+	Fresh()
+	EquipPole()
+	state.cvars.Sound_MusicVolume = "0.1" -- the slider saved the lowered value
+	state.equipped[16] = 1001
+	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
+	check("the pole comes off after Blizzard's slider saved a lowered volume: the player's own volume is back",
+		GetCVar("Sound_MusicVolume") == "0.5", GetCVar("Sound_MusicVolume"))
 end
 
 -- A fight ending with the pole still on keeps the sound lowered.

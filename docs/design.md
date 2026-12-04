@@ -160,6 +160,7 @@ Each row says why, and the kind of evidence: source (a Blizzard file), seen in g
 - A catch bounds the minimum from above. An escape bounds the no-escape level from below.
 - A refused cast puts the minimum above that skill. Forever refuses with `SPELL_FAILED_LOW_CASTLEVEL` and no number (Dustwallow Marsh, 1445, at 28+25). The emulators let it land and every fish escape.
 - Escapes: Darkshore (1439) at 27, Wetlands (1437) at 28+25 (2026-11-25).
+- Keep a fact under the zone and the subzone, except in a subzone with a base of its own: its facts say nothing of the zone. A refusal on Jaguero Isle (base 205) would raise Stranglethorn's minimum above its own 130.
 - Keep hooks under the zone when the area ID is nil. `GetExploredAreaIDsAtPosition` often gives none at the shore or on a dock.
 
 ## The estimate

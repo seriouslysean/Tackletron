@@ -4,7 +4,8 @@ local _, ns = ...
 
 -- What Tackletron has seen of each zone's fishing level; the client has no table of them (docs/design.md,
 -- "Zone levels"). A catch or escape bounds the level, and is kept under the zone's uiMapID and
--- the subzone's area ID, since the game checks a subzone's own level first.
+-- the subzone's area ID, since the game checks a subzone's own level first. A subzone with a base of its
+-- own keeps its facts to itself: they say nothing of its zone.
 local BUCKET = 5
 
 -- The modifier holds what food and a lure add; a pole with a bonus of its own is unmeasured.
@@ -56,15 +57,17 @@ local function Refused(seen, skill)
 	seen.maxRefused = math.max(seen.maxRefused or skill, skill)
 end
 
--- Each fact goes to the zone's record and, where the spot has one, the subzone's. Returns the skill, or
--- nil when there is no map or skill to file it under.
+-- Each fact goes to the zone's record and, where the spot has one, the subzone's; a subzone with its own
+-- base takes it alone. Returns the skill, or nil when there is no map or skill to file it under.
 local function Learn(fact, ...)
 	local zone, area = Where()
 	local skill = ns.EffectiveSkill()
 	if not (zone and skill) then
 		return nil
 	end
-	fact(Seen("zoneFishing", zone), skill, ...)
+	if not (area and ns.FISHING_LEVELS.areas[area]) then
+		fact(Seen("zoneFishing", zone), skill, ...)
+	end
 	if area then
 		fact(Seen("areaFishing", area), skill, ...)
 	end

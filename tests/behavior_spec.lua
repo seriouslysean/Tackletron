@@ -892,6 +892,19 @@ do
 		estimate = ns.FishingEstimate()
 		check(row[1], estimate.minimum == row[4] and estimate.noEscape == row[5])
 	end
+	-- A refusal on Jaguero Isle (base 205) raised the mainland's minimum above its own base 130.
+	state.map, state.area = 1434, 297
+	state.equipped[16] = 6256
+	state.rank, state.modifier = 180, 0
+	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
+	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
+	state.area = nil
+	estimate = ns.FishingEstimate()
+	check("refused on Jaguero Isle at 180: the mainland of Stranglethorn is still from 126",
+		estimate.minimum == 126)
+	state.area = 297
+	estimate = ns.FishingEstimate()
+	check("refused on Jaguero Isle at 180: the isle itself is from 201", estimate.minimum == 201)
 	state.map, state.area = 1445, nil
 	state.equipped[16] = 6256
 	state.rank, state.modifier = 28, 25

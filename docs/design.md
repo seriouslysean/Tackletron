@@ -43,6 +43,7 @@ Each row says why, and the kind of evidence: source (a Blizzard file), seen in g
 - Take a bar key while its action casts Fishing now, a Fishing spell or a macro whose conditions resolve to it, and a pole is on. `GetActionInfo` on a macro slot gives `macro`, the resolved spell's ID and `spell`: 7732 with the pole on and 5189 with a staff, for `/cast [equipped:Fishing Pole] Fishing; Healing Touch` (seen, Mac, 2026-12-03).
 - Find the buttons as `ActionButtonUtil.GetActionButtonBySpellID` does, and their keys as the hotkey is read, from `bindingAction` (source, `ActionButtonUtil.lua`, `ActionButton.lua`). On a pad, the buttons of the gamepad bar's active page, pressed by `GAMEPADACTIONBUTTON<n>` (source, `MainActionBarFrame.lua`).
 - Keep Tackletron's own binding beside any bar key; let Interact or F stand in only with neither.
+- Seen on the Mac, 2026-12-03 (main 1dfafc9), with `/cast [combat] Healing Touch; [equipped:Fishing Pole] Fishing; Healing Touch` on key 5: the key cast and hooked with F left alone; it cast Healing Touch with the pole off and in a fight; it followed a bar page and a druid form; Fishing on key 6 as well, both keys cast and hooked; no blocked action in `taint.log`.
 - Never arm a bar key for the fight's swap. The fight's restricted code drops every override, so the macro's `[combat]` branch runs.
 - On Forever the pole's subtype is `Fishing Pole`, so `[equipped:Fishing Poles]` never matches (seen, 2026-12-03).
 - A macro cannot hook: there is no Interact slash command (source, `SlashCommands.lua`). A macro's `/click` presses on release, so a button acting on the press needs `LeftButton 1` (source), and a button running macro text cannot be clicked from a macro at all (seen, 2026-12-03).
@@ -181,7 +182,7 @@ Each gap: what is missing, who meets it, and what would make it matter.
 - Lures and food come from a fixed list, so a new one the list lacks is never offered. Every player can meet it, and it matters when a build adds one. `/tackletron probe` reads what an unlisted item says.
 - Riverglades and Zephras Isle start with no level. Players who fish there meet it, and it matters on a report of a wrong zone line.
 - An unexplored spot in one of the five subzones with their own base (Jaguero Isle, Bay of Storms, Jademir Lake, Hetaera's Clutch, Scalebeard's Cave) uses its zone's base. Only explored spots give an area ID (`C_MapExplorationInfo.GetExploredAreaIDsAtPosition`). No call gives one for an unexplored spot, and Blizzard's data has rectangles for only two of the five: the world map's hover boxes (`WorldMapOverlay`, build 71139). Players fishing there before exploring meet it, and catches and escapes still correct the pick. It matters on a report of a wrong zone line there.
-- A mouse click on a Fishing bar button runs the player's action as written: it casts but puts on no lure and does not hook. Every player who clicks the slot meets it; it matters if a click on the bar can be routed without a frame over Blizzard's button.
+- A mouse click on a Fishing bar button runs the player's action as written: it casts but puts on no lure and does not hook, so a click while the line is out casts again and loses the line (seen, Mac, 2026-12-03). Every player who clicks the slot meets it; it matters if a click on the bar can be routed without a frame over Blizzard's button.
 - A macro whose Fishing branch turns on a target or a held modifier changes without an event Tackletron watches, so the key follows at the next bar, binding, equipment or target change. Only players with such macros meet it; it matters on a report of a press that fished or did not.
 - On a controller the row stays shown and anchored to the pad bars' page markers through a fight, so the fishing button can swap weapons. Only the player's own session reaches it, and only once another addon has tainted the caller. It matters on a blocked action in `taint.log` that names `PageTracker` or Tackletron's row.
 
@@ -199,10 +200,6 @@ Each line: what to do in game, and what it settles. Remove a line once it is see
 - With two of the same one-handed weapon, put the pole on, then press the dismiss square: are both hands filled?
 - Fight with the line out and reload mid-fight; after the fight, take the pole off: does `/dump GetCVar("SoftTargetInteractRange")` give back the value it had before the pole?
 
-- With `/cast [equipped:Fishing Pole] Fishing` on a bar key: does the key put on a lure, cast and hook, and go back to its other branch in a fight and with the pole off?
-- With Fishing on a bar key, change bar page and, as a druid, take a form: does the key follow what the slot casts?
-- With Fishing on two bar keys: do both fish, and does F stay the player's?
-- Click the Fishing slot with the mouse: does it cast plainly, with no blocked-action line?
 
 ### Addon menu
 

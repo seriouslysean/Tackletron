@@ -20,7 +20,8 @@ ns.module.stateCVars = { "SoftTargetInteract", "SoftTargetInteractRange", "SoftT
 	"Sound_SFXVolume", "Sound_MusicVolume", "Sound_AmbienceVolume", "Sound_DialogVolume" }
 -- A wrong fishing level is found from these lines with the zone; a weapon left off, from the swap lines.
 ns.module.testerFacts = { place = true }
-ns.module.testerKeep = { catch = true, escape = true, refused = true, ["zone alert"] = true, swap = true, ["swap skipped"] = true }
+ns.module.testerKeep = { catch = true, escape = true, refused = true, ["zone alert"] = true, swap = true, ["swap skipped"] = true,
+	sound = true }
 
 -- The values that decide whether one key can cast and hook, in a copyable window.
 local function Status()
@@ -111,6 +112,7 @@ table.insert(ns.commands, { action = "probe", label = "Fishing Food and Lure Dat
 -- question pad choice: does a direction pressed while the choice key is held use its square, and is either release lost?
 -- question pad bind: is a key rebound while it is held, or left to the game when it should be ours?
 -- question bobber reach: is the bobber the soft target on every cast with the controller's reach on mouse and keyboard?
+-- question sound: does each lower, restore and options open and close leave the player's own volumes as set?
 -- question pad: can GetBindingKey skip Tackletron's own overrides, so Interact's keys are read without clearing them?
 local GAMEPAD_CONTEXT = Enum.BindingContext and Enum.BindingContext.GamepadModeInGameCore
 local function PadState()

@@ -14,6 +14,14 @@ local SAME = 0.0001
 -- including a slider the player moved meanwhile.
 local lowered = {}
 
+--@debug@
+-- The three volumes as the game reads them, after each step.
+local function TraceSound(step)
+	ns.toolkit:Trace(ns.module, "sound", "step", step, "music", GetCVar("Sound_MusicVolume"),
+		"ambience", GetCVar("Sound_AmbienceVolume"), "dialog", (GetCVar("Sound_DialogVolume")))
+end
+--@end-debug@
+
 -- The temporary value is shared with every addon, so a volume that is no longer Tackletron's is lowered
 -- again. Another addon's set raises CVAR_UPDATE; its removal raises no event and waits for the next equip
 -- or fight's end (docs/design.md, "Temporary CVars").
@@ -25,6 +33,9 @@ local function Lower()
 			lowered[name] = current * QUIET_SHARE
 			C_CVar.SetTempCVar(name, tostring(lowered[name]))
 			quieter = quieter or lowered[name] < current
+			--@debug@
+			TraceSound("lowered " .. name)
+			--@end-debug@
 		end
 	end
 	-- A volume already at 0 has nothing to lower, and the line says what the player hears.
@@ -34,10 +45,18 @@ local function Lower()
 end
 
 local function Restore()
+	--@debug@
+	local had = next(lowered) ~= nil
+	--@end-debug@
 	for name in pairs(lowered) do
 		C_CVar.RemoveTempCVar(name)
 		lowered[name] = nil
 	end
+	--@debug@
+	if had then
+		TraceSound("restored")
+	end
+	--@end-debug@
 end
 
 function ns.SoundLowered()
@@ -59,6 +78,9 @@ end
 if SettingsPanel then
 	SettingsPanel:HookScript("OnShow", function()
 		settingsOpen = true
+		--@debug@
+		TraceSound("options open")
+		--@end-debug@
 		if next(lowered) then
 			Restore()
 			ns.toolkit:SayOnce(ns.module, ns.db, "soundPanelTold", ns.voice.soundRestoredForOptions)
@@ -67,6 +89,9 @@ if SettingsPanel then
 end
 EventRegistry:RegisterCallback("SettingsPanel.OnHide", function()
 	settingsOpen = false
+	--@debug@
+	TraceSound("options closed")
+	--@end-debug@
 	ns.UpdateSound()
 end, ns.module)
 
@@ -83,6 +108,9 @@ local handlers = {
 	end,
 	CVAR_UPDATE = function(name)
 		if lowered[name] then
+			--@debug@
+			TraceSound("changed " .. name)
+			--@end-debug@
 			ns.UpdateSound()
 		end
 	end,

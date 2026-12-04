@@ -1039,6 +1039,20 @@ do
 	if state.itemLoad then state.itemLoad() end
 	check("the lure still loading: the line waits for it, then names it by its link",
 		early == "" and Said():find("|Hitem:6529|h", 1, true) ~= nil)
+	-- A line waiting on loading data was still said after Chat Alerts went off or the pole came off.
+	for _, row in ipairs({
+		{ "Chat Alerts turned off", 1416, function() TackletronCharDB.chatAlerts = false end },
+		{ "the pole taken off", 1417, function() state.equipped[16] = 1001; Fire("PLAYER_EQUIPMENT_CHANGED", 16) end },
+	}) do
+		state.rank, state.map, state.spellLoading, state.spellLoad = 100, row[2], true, nil
+		Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
+		row[3]()
+		state.spellLoading = nil
+		if state.spellLoad then state.spellLoad() end
+		check("the rank name still loading, then " .. row[1] .. ": nothing said", Said() == "")
+		TackletronCharDB.chatAlerts = true
+		EquipPole()
+	end
 	TackletronCharDB.chatAlerts = false
 	state.map = 1440
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()

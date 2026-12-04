@@ -21,7 +21,7 @@ Every line lives in `Voice.lua`.
 
 - Say the zone line once per zone each login, with the pole on, and never in easy water.
 - Name the player's Fishing rank, never a number.
-- Silence the zone, escape and fight lines when Show Chat Alerts is off.
+- Silence the zone, escape and fight lines when Show Chat Alerts is off. Check again when a zone line waits on loading data: it is dropped if alerts went off or the pole came off meanwhile.
 
 ## Rules
 

@@ -206,6 +206,9 @@ local holdKey, heldFor
 -- A press that closes a menu is the menu's, and the menu is already gone when this reads it, so a press
 -- counts only when no menu was open the frame before.
 local wasDown, wasMenu = true, true
+--@debug@
+local wasBlocked
+--@end-debug@
 
 local function EndHold()
 	if heldFor then
@@ -222,6 +225,13 @@ local function WatchHold(_, elapsed)
 	local pressed = down and not wasDown and not wasMenu
 	wasDown, wasMenu = down, menu
 	local blocked = menu or InCombatLockdown() or ns.BarTriggerHeld()
+	--@debug@
+	if blocked ~= wasBlocked then
+		wasBlocked = blocked
+		ns.toolkit:Trace(ns.module, "back hold", "blocked", blocked, "menu", menu, "combat", InCombatLockdown(),
+			"trigger", (ns.BarTriggerHeld()))
+	end
+	--@end-debug@
 	hold:SetEnabled(not blocked)
 	local shade = blocked and UNUSABLE_SHADE or 1
 	dismiss.icon:SetVertexColor(shade, shade, shade)

@@ -109,6 +109,14 @@ local function Fire(event, ...)
 	end
 end
 
+-- One loot window: the events it raised, then its close.
+local function Loot(...)
+	for _, event in ipairs({ ... }) do
+		Fire(event, true)
+	end
+	Fire("LOOT_CLOSED")
+end
+
 local function FlushFrame()
 	local queue = state.nextFrame
 	state.nextFrame = {}
@@ -859,10 +867,10 @@ do
 	check("an escape at skill 68 (60 plus 8 from food) is kept for the zone", seen and seen.maxEscape == 68
 		and seen.hooks[65][2] == 1)
 	state.fishingLoot = true
-	Fire("LOOT_OPENED")
+	Loot("LOOT_OPENED")
 	check("fishing loot at skill 68 is kept as a catch", seen.minCatch == 68 and seen.hooks[65][1] == 1)
 	state.fishingLoot = false
-	Fire("LOOT_OPENED")
+	Loot("LOOT_OPENED")
 	check("other loot is not a catch", seen.hooks[65][1] == 1)
 	state.area = 87
 	state.rank = 50
@@ -878,6 +886,27 @@ do
 	state.area = 87
 	check("in a subzone, a hook is kept under its area ID as well as the zone", area and area.maxEscape == 58
 		and seen.maxEscape == 68 and ns.ZoneFishing() == area)
+end
+
+-- Auto loot raised LOOT_READY and not always LOOT_OPENED, so catches went uncounted (Mac, 2026-11-27: 23 against 6).
+do
+	Fresh()
+	state.rank, state.modifier, state.fishingLoot = 60, 0, true
+	local function Catches()
+		local seen = TackletronDB.zoneFishing[1429]
+		return seen and seen.hooks[60] and seen.hooks[60][1] or 0
+	end
+	for _, row in ipairs({
+		{ "LOOT_READY alone", { "LOOT_READY" }, 1 },
+		{ "LOOT_OPENED alone", { "LOOT_OPENED" }, 2 },
+		{ "LOOT_READY, then LOOT_OPENED for the same window", { "LOOT_READY", "LOOT_OPENED" }, 3 },
+	}) do
+		Loot(unpack(row[2]))
+		check("a fishing catch by " .. row[1] .. ": counted once", Catches() == row[3], Catches())
+	end
+	state.fishingLoot = false
+	Loot("LOOT_READY", "LOOT_OPENED")
+	check("other loot by LOOT_READY: not a catch", Catches() == 3, Catches())
 end
 
 -- The fishing level where the player stands: expected from the zone's levels, then fitted to what is seen.
@@ -1161,7 +1190,7 @@ do
 	Fresh()
 	state.map, state.rank, state.modifier, state.fishingLoot = 1411, 300, 0, true
 	for _ = 1, 10 do
-		Fire("LOOT_OPENED")
+		Loot("LOOT_OPENED")
 	end
 	local estimate = ns.FishingEstimate()
 	check("ten catches at 300 in Durotar, no escape: still its known level, from 1",
@@ -1176,7 +1205,7 @@ do
 	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
 	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
 	state.rank = 35
-	Fire("LOOT_OPENED")
+	Loot("LOOT_OPENED")
 	check("a catch below a refused skill: the refusal is dropped as wrong", seen.maxRefused == nil)
 end
 

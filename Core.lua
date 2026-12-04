@@ -104,6 +104,7 @@ owner:SetAttribute("_onstate-fight", [[
 	local macro = self:GetAttribute("combatmacro")
 	if newstate ~= "armed" or not macro then
 		fishing:SetAttribute("combatswap", nil)
+		fishing:SetAttribute("macrotext", "")
 		holder:Hide()
 		return
 	end

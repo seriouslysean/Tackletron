@@ -813,8 +813,8 @@ do
 	check("a pole put on mid-fight: the swap is armed and the row shows", fishing.attributes.combatswap == true
 		and owner.bindings.F == fishing and ns.holder.shown == true)
 	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "combat" })
-	check("the pole comes off mid-fight: nothing armed, the row hides", fishing.attributes.combatswap == nil
-		and next(owner.bindings) == nil and ns.holder.shown == false)
+	check("the pole comes off mid-fight: nothing armed, the swap macro gone, the row hides", fishing.attributes.combatswap == nil
+		and fishing.attributes.macrotext == "" and next(owner.bindings) == nil and ns.holder.shown == false)
 end
 
 -- Combat starts with the pole on: the weapons go back by themselves, in the moment before lockdown.

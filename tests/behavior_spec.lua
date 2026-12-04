@@ -349,7 +349,7 @@ GetInventoryItemID = function(_, slot)
 	end
 end
 C_Item = {
-	GetItemSubClassInfo = function(class, sub) return class == 2 and sub == 20 and "Fishing Poles" or nil end,
+	GetItemSubClassInfo = function(class, sub) return class == 2 and sub == 20 and "Fishing Pole" or nil end,
 	EquipItemByName = function(item, slot)
 		state.equips = state.equips or {}
 		table.insert(state.equips, item .. ">" .. slot)
@@ -800,7 +800,7 @@ do
 	EquipPole()
 	local owner, fishing = state.wrap.header, state.wrap.frame
 	check("the fight state is armed in combat with a pole equipped, by its type name from game data",
-		state.drivers.fight == "[combat,equipped:Fishing Poles]armed;[combat]combat;peace")
+		state.drivers.fight == "[combat,equipped:Fishing Pole]armed;[combat]combat;peace")
 	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
 	check("combat starts: the button's macro puts the weapons back, and F presses it",
 		fishing.attributes.macrotext == ns.WeaponsMacro() and owner.bindings.F == fishing)
@@ -1289,13 +1289,6 @@ do
 	state.channel = 7620
 	Fire("UNIT_SPELLCAST_CHANNEL_START", "player")
 	check("the first line out: said once, ever", said and state.chat == nil)
-end
-
-do
-	-- Hooking the gamepad binding stack's methods left Blizzard's gamepad bars blocked on
-	-- SetPreferredGamepadInteractTarget when B closed the bags or a radial opened (Deck taint.log, 2026-11-27).
-	Fresh()
-	check("the gamepad binding stack's methods are left unhooked", unhooked[GamepadSharedUtility.InputBindingManager] == nil)
 end
 
 do

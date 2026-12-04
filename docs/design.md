@@ -37,6 +37,13 @@ Each row says why, and the kind of evidence: source (a Blizzard file), seen in g
 - Leave the splash to the player. No event or API reports it (source, `Blizzard_APIDocumentationGenerated`).
 - Cast without a water check. No API says whether water is in range.
 
+## Macros
+
+- Fish from Tackletron's key; leave a player's own bar keys, clicks and macros as they are. No other fishing addon takes them over, and a click on a Fishing slot casting again is normal fishing.
+- A macro cannot hook: there is no Interact slash command (source, `SlashCommands.lua`), and no secure button action interacts (source, `SecureTemplates.lua`).
+- A macro cannot `/click` Tackletron's button, which runs macro text (seen, Mac, 2026-12-03).
+- On Forever the pole's subtype is `Fishing Pole`, so a macro's `[equipped:Fishing Poles]` never matches (seen, Mac, 2026-12-03).
+
 ## The bobber
 
 - Hook only game object 35591. It was the soft target on every cast (Deck, 2026-11-27). A chest or herb in reach is never taken for it.

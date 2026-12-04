@@ -36,16 +36,17 @@ def main(argv):
     if len(paths) != 3:
         sys.exit(__doc__)
     sql = gzip.open(paths[0], "rt", errors="replace").read()
-    match = re.search(r"INSERT INTO `skill_fishing_base_level` VALUES (.*?);", sql)
-    if not match:
+    # A dump may split a table's rows over several INSERTs.
+    inserts = re.findall(r"INSERT INTO `skill_fishing_base_level` VALUES (.*?);", sql)
+    if not inserts:
         sys.exit("no skill_fishing_base_level rows in " + paths[0])
-    rows = {int(a): int(b) for a, b in re.findall(r"\((\d+),(-?\d+)\)", match.group(1))}
+    rows = {int(a): int(b) for insert in inserts for a, b in re.findall(r"\((\d+),(-?\d+)\)", insert)}
     areas = {int(r["ID"]): r for r in csv.DictReader(open(paths[1], encoding="utf-8"))}
     maps = {}
     for r in csv.DictReader(open(paths[2], encoding="utf-8")):
         maps.setdefault(int(r["AreaID"]), set()).add(int(r["UiMapID"]))
 
-    entries, skipped, zone_names = {}, [], {}
+    entries, skipped, zone_names, owners = {}, [], {}, {}
     for area, base in sorted(rows.items()):
         info = areas.get(area)
         if not info:
@@ -54,6 +55,11 @@ def main(argv):
             entries[("areas", area)] = base
         elif maps.get(area):
             for ui_map in maps[area]:
+                other = owners.get(ui_map)
+                if other and other[1] != base:
+                    sys.exit(f"refusing: areas {other[0]} and {area} map to uiMap {ui_map} with different bases "
+                             f"({other[1]}, {base})")
+                owners[ui_map] = (area, base)
                 entries[("zones", ui_map)] = base
                 zone_names[("zones", ui_map)] = info["AreaName_lang"]
         else:

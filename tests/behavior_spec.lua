@@ -1710,6 +1710,18 @@ do
 end
 
 do
+	-- A keyboard key of the player's own made the pad prompt say the press fishes while a menu owned the button.
+	PadLogin()
+	StartChannel()
+	state.soft = "GameObject-0-1-2-3-35591-6"; Fire("PLAYER_SOFT_INTERACT_CHANGED"); FlushFrame()
+	state.bindings.G = "CLICK TackletronButton:LeftButton"; Fire("UPDATE_BINDINGS")
+	state.padMenu = true
+	EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"](); FlushFrame()
+	check("controller mode, a menu open, a keyboard own key bound, the bobber targeted: the pad prompt does not say it fishes",
+		not ns.fishes)
+end
+
+do
 	-- With Cast on Key Down off, a pad's button waited for the release, unlike the pad bars' own buttons.
 	PadLogin()
 	state.cvars.ActionButtonUseKeyDown = "0"

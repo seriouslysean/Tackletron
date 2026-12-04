@@ -513,7 +513,7 @@ local function ApplyBindings()
 		end
 	end
 	-- Whether the key's press fishes: Tackletron's casts, and either Interact hooks the bobber.
-	local elsewhere = IsGamepadUI() and #own == 0 and PadBlocked()
+	local elsewhere = IsGamepadUI() and #ownHere == 0 and PadBlocked()
 	ns.fishes = wanted[ns.fishingKey] == BUTTON_NAME or hooking and ns.BobberTargeted() and not elsewhere
 	ns.padKeys = bound
 	ns.UpdatePrompts()

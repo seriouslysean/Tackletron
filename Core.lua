@@ -280,94 +280,6 @@ local function PadKey(slot)
 	return PadKeys(slot)[1]
 end
 
--- Whether an action slot casts Fishing now: a spell, or a macro whose conditions resolve to one, whose
--- resolved spell the game gives (docs/design.md, "Bar keys").
-local function CastsFishing(slot)
-	local kind, id, subType = GetActionInfo(slot)
-	return (kind == "spell" or kind == "macro" and subType == "spell") and ns.IsFishingSpell(id)
-end
-
--- Blizzard's mouse-and-keyboard bar buttons that cast Fishing now.
-local function FishingButtons()
-	local found = {}
-	for _, barName in ipairs(ActionButtonUtil.ActionBarButtonNames) do
-		for i = 1, NUM_ACTIONBAR_BUTTONS do
-			local actionButton = _G[barName .. i]
-			if actionButton and actionButton.action and actionButton.bindingAction and CastsFishing(actionButton.action) then
-				found[actionButton] = true
-			end
-		end
-	end
-	return found
-end
-
--- The player's keys on bar buttons that cast Fishing now, found as Blizzard finds a button by its spell
--- (ActionButtonUtil.lua, GetActionButtonBySpellID) and read as its hotkey is (ActionButton.lua). On a pad,
--- the buttons of the gamepad bar's active page (MainActionBarFrame.lua, PressActionButton).
-local function BarKeys()
-	local keys = {}
-	if IsGamepadUI() then
-		local bar = GamepadMainActionBarFrame and GamepadMainActionBarFrame.PageUnit:GetActiveBar()
-		for slot = 1, bar and #bar.actionButtons or 0 do
-			local action = bar:GetActionButtonByIndex(slot).action
-			if action and CastsFishing(action) then
-				for _, key in ipairs(PadKeys(slot)) do
-					table.insert(keys, key)
-				end
-			end
-		end
-		return keys
-	end
-	for actionButton in pairs(FishingButtons()) do
-		for _, key in ipairs({ GetBindingKey(actionButton.bindingAction) }) do
-			if not IsBindingForGamePad(key) then
-				table.insert(keys, key)
-			end
-		end
-	end
-	return keys
-end
-
--- A click on a Fishing bar button runs the next step out of combat, as the key does, except the hook: no secure
--- action interacts, so a click while the line is out does nothing rather than cast again. The bar button's
--- secure wrap renames the click (SecureHandlers.lua, Wrapped_Click), so the button reads its action under
--- that name (SecureTemplates.lua, SecureButton_GetModifiedAttribute) and passes the click to the relay. A
--- passed click arrives as a release, so the relay acts on the release.
-local CLICK_NAME = "tackletron"
-local relay = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate")
-relay:RegisterForClicks("AnyUp")
-relay:SetAttribute("type", "macro")
-relay:SetAttribute("useOnKeyDown", false)
-relay:SetScript("PreClick", function(self)
-	if not InCombatLockdown() then
-		self:SetAttribute("macrotext", ns.NextStep() or "")
-	end
-end)
-ns.clickRelay = relay
-local CLICK_WRAP = ([[
-	if button == "LeftButton" and self:GetAttribute("tackletron-fishing") and not PlayerInCombat() then
-		return "%s"
-	end
-]]):format(CLICK_NAME)
-local wrapped = {}
-
--- Out of combat: wraps a bar button the first time it casts Fishing, and marks which ones do now.
-local function ClaimClicks()
-	local fishing = ns.PoleEquipped() and FishingButtons() or {}
-	for actionButton in pairs(wrapped) do
-		actionButton:SetAttribute("tackletron-fishing", fishing[actionButton] or nil)
-	end
-	for actionButton in pairs(fishing) do
-		if not wrapped[actionButton] then
-			wrapped[actionButton] = true
-			actionButton:SetAttribute("type-" .. CLICK_NAME, "click")
-			actionButton:SetAttribute("clickbutton-" .. CLICK_NAME, relay)
-			SecureHandlerWrapScript(actionButton, "OnClick", owner, CLICK_WRAP)
-		end
-		actionButton:SetAttribute("tackletron-fishing", true)
-	end
-end
-
 function ns.BackKey()
 	return PadKey(7)
 end
@@ -409,7 +321,7 @@ local function InteractKeys()
 	return keys, true
 end
 
-local interactBusy, modifierHeld, choiceFree, borrowing, takingBar
+local interactBusy, modifierHeld, choiceFree, borrowing
 
 -- What each key of ours is bound to now, and the player's own bindings as last read.
 local applied, bound = {}, nil
@@ -417,7 +329,7 @@ local applied, bound = {}, nil
 local function ReadBound()
 	local interact, isInteract = InteractKeys()
 	return { own = { GetBindingKey(ns.BINDING) }, interact = interact, isInteract = isInteract, choice = PadKey(6),
-		left = PadKey(1), right = PadKey(3), bar = BarKeys() }
+		left = PadKey(1), right = PadKey(3) }
 end
 
 -- A chord is not one key, so it is never read as held.
@@ -446,32 +358,23 @@ local function OwnHere()
 	return keys
 end
 
--- Tackletron's own binding is always active. While a pole is on, so is a bar key whose action casts Fishing
--- now; only with neither for the device does Interact stand in, while it is free. The pad's buttons are not
--- free while a gamepad menu, a bar trigger or a shoulder modifier holds them, nor beside ConsolePort.
--- The fight's swap press is armed on Interact's keys whatever Interact holds at the time, and on a pad on
--- the player's own keys too; never on a bar key, so the player's own macro runs in the fight.
--- Returns the own keys, the keys taken to fish, the keys armed for the swap, and the bar keys taken.
+-- Tackletron's own binding is always active; with none for the device, Interact while a pole is on and it is free.
+-- The pad's button is not free while a gamepad menu holds the face buttons, nor beside ConsolePort.
+-- The fight's swap press is armed on these keys whatever Interact holds at the time, and on a pad on
+-- the player's own keys too.
 local function FishingKeys()
 	local own = bound.own
-	local bar = ns.PoleEquipped() and bound.bar or {}
-	modifierHeld = PadModifierHeld()
-	local barNow = IsGamepadUI() and #bar > 0 and PadBlocked() and {} or bar
-	takingBar = #bar > 0
 	if #OwnHere() > 0 then
-		return own, barNow, IsGamepadUI() and own or {}, barNow
+		return own, {}, IsGamepadUI() and own or {}
 	end
 	if not ns.PoleEquipped() or (IsGamepadUI() and C_AddOns.IsAddOnLoaded("ConsolePort")) then
-		return own, {}, {}, {}
+		return own, {}, {}
 	end
 	local keys = bound.interact
-	interactBusy = InteractBusy()
-	if takingBar then
-		return own, barNow, keys, barNow
-	end
+	interactBusy, modifierHeld = InteractBusy(), PadModifierHeld()
 	local taken = (bound.isInteract and interactBusy)
 		or (IsGamepadUI() and (ns.GamepadMenuOpen() or ns.BarTriggerHeld() or modifierHeld))
-	return own, taken and {} or keys, keys, {}
+	return own, taken and {} or keys, keys
 end
 
 -- Pad keys to look at again once they are let go: one to take once the game's own press of it ends, and
@@ -515,7 +418,7 @@ local function ApplyBindings()
 		bound = ReadBound()
 	end
 	UpdateCVars()
-	local own, borrowed, combat, bar = FishingKeys()
+	local own, borrowed, combat = FishingKeys()
 	-- The phase that acts, where the fight's swap snippet can see it. The secure click reads the attribute
 	-- before the setting (SecureTemplates.lua).
 	button:SetAttribute("useOnKeyDown", ActsOnPress())
@@ -526,19 +429,18 @@ local function ApplyBindings()
 	button:SetAttribute("combatswap", nil)
 	ownKeys = table.concat(own, " ")
 	local ownHere = OwnHere()
-	borrowing = #ownHere == 0 and not takingBar
+	borrowing = #ownHere == 0
 	-- The key shown on the button, kept while overrides hide it.
 	ns.fishingKey = ownHere[1] or borrowed[1] or bound.interact[1]
 	local fishing, wanted = {}, {}
 	if hooking then
 		local onBobber = ns.BobberTargeted()
 		-- On a pad, Blizzard's own Interact hooks the bobber itself.
-		local standIn = borrowing and combat or {}
-		for _, keys in ipairs({ own, bar, standIn }) do
+		for _, keys in ipairs({ own, borrowing and combat or {} }) do
 			for _, key in ipairs(keys) do
 				if not onBobber then
 					fishing[key] = guard:GetName()
-				elseif keys ~= standIn or not IsGamepadUI() then
+				elseif keys == own or not IsGamepadUI() then
 					fishing[key] = INTERACT
 				end
 			end
@@ -610,28 +512,9 @@ local function ApplyBindings()
 	local elsewhere = IsGamepadUI() and #own == 0 and PadBlocked()
 	ns.fishes = wanted[ns.fishingKey] == BUTTON_NAME or hooking and ns.BobberTargeted() and not elsewhere
 	ns.padKeys = bound
-	ClaimClicks()
 	ns.UpdatePrompts()
 end
 ns.ApplyBindings = ApplyBindings
-
--- A key the player bound to or took from a Fishing bar button. Overrides hide the keys taken, so those
--- are left out of the comparison.
-local function BarKeysChanged()
-	if not bound then
-		return false
-	end
-	local seen, expected = {}, {}
-	for _, key in ipairs(BarKeys()) do
-		seen[key] = true
-	end
-	for _, key in ipairs(bound.bar) do
-		if not applied[key] then
-			expected[key] = true
-		end
-	end
-	return not tCompare(seen, expected)
-end
 
 -- A change to what the key does or what the row shows.
 local function Reapply()
@@ -718,7 +601,7 @@ local function TargetsChanged()
 		if PadModifierHeld() ~= modifierHeld then
 			ApplyBindings()
 		end
-	elseif borrowing and InteractBusy() ~= interactBusy or (borrowing or takingBar) and PadModifierHeld() ~= modifierHeld
+	elseif borrowing and (InteractBusy() ~= interactBusy or PadModifierHeld() ~= modifierHeld)
 		or ChoiceFree() ~= choiceFree then
 		ApplyBindings()
 	end
@@ -729,13 +612,6 @@ EventUtil.ContinueOnAddOnLoaded("Blizzard_Gamepad", function()
 	GamepadMode.RegisterTargetModifierStateCancelled(TargetsChanged, ns)
 	GamepadMode.RegisterInputModifierStateChangeCallback(TargetsChanged, ns)
 end)
-
--- Only a pole in hand makes a bar key Tackletron's.
-local function BarChanged()
-	if ns.PoleEquipped() then
-		ApplyBindingsNextFrame()
-	end
-end
 
 local handlers = {
 	PLAYER_LOGIN = function()
@@ -817,15 +693,10 @@ local handlers = {
 	-- the overrides hide them).
 	UPDATE_BINDINGS = function()
 		local own = table.concat({ GetBindingKey(ns.BINDING) }, " ")
-		if not hooking and (own ~= ownKeys or BarKeysChanged()) then
+		if not hooking and own ~= ownKeys then
 			Reapply()
 		end
 	end,
-	-- What a bar button casts changes with its contents, the bar's page, a form's bar and the macros.
-	ACTIONBAR_SLOT_CHANGED = BarChanged,
-	ACTIONBAR_PAGE_CHANGED = BarChanged,
-	UPDATE_BONUS_ACTIONBAR = BarChanged,
-	UPDATE_MACROS = BarChanged,
 	PLAYER_EQUIPMENT_CHANGED = function(slot)
 		if slot == INVSLOT_MAINHAND then
 			Reapply()

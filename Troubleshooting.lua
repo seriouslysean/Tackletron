@@ -112,9 +112,6 @@ table.insert(ns.commands, { action = "probe", label = "Fishing Food and Lure Dat
 -- question pad bind: is a key rebound while it is held, or left to the game when it should be ours?
 -- question bobber reach: is the bobber the soft target on every cast with the controller's reach on mouse and keyboard?
 -- question pad: can GetBindingKey skip Tackletron's own overrides, so Interact's keys are read without clearing them?
--- question press: which Fishing casts started from Tackletron's button, and which from elsewhere (a bar click or a key left to the game)?
--- question cast: when, to the millisecond, was each Fishing cast sent?
--- question line: when did each line go out and come in, against the presses and casts around it?
 local GAMEPAD_CONTEXT = Enum.BindingContext and Enum.BindingContext.GamepadModeInGameCore
 local function PadState()
 	local function Keys(action, context)
@@ -130,16 +127,6 @@ local function PadState()
 		"interact_keys_override", table.concat({ tostringall(GetBindingKey("INTERACTTARGET", true)) }, ","),
 		"interact_keys_plain", Keys("INTERACTTARGET") }
 end
-
--- Times to the millisecond, so a press and the cast it started read in order within one second.
-local function Now()
-	return ("%.3f"):format(GetTime())
-end
-
-ns.button:HookScript("PreClick", function(_, mouseButton, down)
-	toolkit:Trace(ns.module, "press", "t", Now(), "button", mouseButton, "down", down and true or false,
-		"line_out", ns.IsHooking(), "bobber", (ns.BobberTargeted()))
-end)
 
 local function LogPad()
 	toolkit:Trace(ns.module, "pad", unpack(PadState(), 1, 26))
@@ -160,21 +147,6 @@ local handlers = {
 		end
 	end,
 	INPUT_DEVICE_INTERFACE_TRANSITION = LogPadNextFrame,
-	UNIT_SPELLCAST_SENT = function(unit, _, _, spellID)
-		if unit == "player" and ns.IsFishingSpell(spellID) then
-			toolkit:Trace(ns.module, "cast", "t", Now(), "spell", spellID, "line_out", (ns.IsHooking()))
-		end
-	end,
-	UNIT_SPELLCAST_CHANNEL_START = function(unit, _, spellID)
-		if unit == "player" and ns.IsFishingSpell(spellID) then
-			toolkit:Trace(ns.module, "line", "t", Now(), "state", "out")
-		end
-	end,
-	UNIT_SPELLCAST_CHANNEL_STOP = function(unit, _, spellID)
-		if unit == "player" and ns.IsFishingSpell(spellID) then
-			toolkit:Trace(ns.module, "line", "t", Now(), "state", "in")
-		end
-	end,
 	PLAYER_ENTERING_WORLD = LogPad,
 }
 

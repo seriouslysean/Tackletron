@@ -33,7 +33,7 @@ A module of Jig Boltgrip's Toolkit. Every module follows the toolkit's shared [s
 - Write docs and comments imperatively in one voice: no third person, no attributions or quotes of who decided (toolkit decision 0081).
 - Globals: only those `.luacheckrc` lists, `TackletronButton`, `TackletronGuardButton`, `TackletronChoiceButton`, `TackletronDismissButton`, `TackletronLureSquare`, `TackletronFoodSquare`, their template children, and the `BINDING_NAME_*` string.
 - Change `Libs/JigBoltgripToolkit` in the toolkit with a MINOR bump, then copy it here; never edit these copies.
-- One key setting, Tackletron's binding: bound, it is always active and equips the pole. While a pole is equipped, a bar key whose action casts Fishing acts as Tackletron's key too; with neither, F fishes. No checkboxes for keys, no key capture of our own.
+- One key setting, Tackletron's binding: bound, it is always active and equips the pole; unbound, F fishes while a pole is equipped. No checkboxes for keys, no key capture of our own.
 
 ## Layout
 

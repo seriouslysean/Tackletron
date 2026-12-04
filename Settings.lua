@@ -73,13 +73,14 @@ local function LoadSaved()
 		defaults = { zoneFishing = {}, areaFishing = {} }, character = addonName .. "CharDB",
 		legacy = function() return 0 end })
 	-- A character's save can predate its options (the cast bar's spot, the weapons), so each option is
-	-- seeded on its own, from the account's options, else the default. A value of the wrong kind, from a
-	-- hand-edited or damaged file, is seeded again.
+	-- seeded on its own, from the account's options, else the default. A value of the wrong kind, in the
+	-- character's save or the account's, from a hand-edited or damaged file, is seeded again.
 	for key, value in pairs(DEFAULTS) do
 		if type(ns.charDB[key]) ~= type(value) then
-			local start = ns.db.newCharacter and ns.db.newCharacter[key]
-			if start == nil then
-				start = value
+			local seeds = type(ns.db.newCharacter) == "table" and ns.db.newCharacter or {}
+			local start = value
+			if type(seeds[key]) == type(value) then
+				start = seeds[key]
 			end
 			ns.charDB[key] = start
 		end

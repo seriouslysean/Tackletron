@@ -1818,6 +1818,8 @@ do
 		{ "lures setting not a number", { lureMode = "auto" }, {} },
 		{ "row spot with no height", { castBarSpot = { dx = 0 } }, {} },
 		{ "zone record with no hook counts", {}, { zoneFishing = { [1429] = { minLanded = 1 } } } },
+		{ "the account's start options of the wrong kind", { lureMode = "bad" }, { newCharacter = { lureMode = "auto" } } },
+		{ "the account's start options not a table", { lureMode = "bad" }, { newCharacter = 5 } },
 	}
 	for _, row in ipairs(rows) do
 		reset(); TackletronDB, TackletronCharDB = row[3], row[2]; ns = {}

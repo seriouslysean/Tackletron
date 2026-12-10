@@ -1,5 +1,3 @@
--- GPL-3.0 with additional terms under section 7: README.md, "License".
-
 -- While a pole is on, music, ambience and dialog play lower so the splash stands out; no setting can
 -- single out the splash. Temporary CVars are never saved; Blizzard's options panel can save one as the
 -- player's own (docs/design.md, "Sound"), so the player's volume is remembered and put back.

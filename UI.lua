@@ -1,5 +1,3 @@
--- GPL-3.0 with additional terms under section 7: README.md, "License".
-
 -- While a pole is equipped, the key's button shows above the player's cast bar; the dismiss square beside
 -- it puts the weapons back. Secure frames, so showing and hiding waits for combat to end.
 local addonName, ns = ...

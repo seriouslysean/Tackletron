@@ -1,5 +1,3 @@
--- GPL-3.0 with additional terms under section 7: README.md, "License".
-
 -- The debug block is kept in every beta and release, whose log keeps only listed lines and which has
 -- none of these commands (toolkit docs/rules.md, "Tester build").
 local addonName, ns = ...

@@ -6,14 +6,36 @@
 
 Hate "fishing" for your gear instead of just enjoying yourself? Tackletron keeps your pole, your best lure and your food handy, so you can focus on relaxing.
 
-Part of [Jig Boltgrip's Toolkit](https://github.com/seriouslysean/JigBoltgripToolkit), the main repository: the shared library, the standards and the list of addons. What it does and how to use it: [docs/using.md](docs/using.md).
+![The row above the cast bar, with a mouse](docs/media/1-row-mouse.png)
+![The row above the cast bar, on a gamepad](docs/media/2-row-gamepad.png)
+
+> The name's Jig Boltgrip! I make gadgets to make my life easier. Why, you ask? It's simple. I may be smart, but I'm a warrior at heart. Every second saved is another for smashing!
+
+## Features
+
+- Casts and hooks with one key
+- Equips your pole with a hotkey
+- Puts your best lure on when a fish gets away
+- Keeps your best lure and Fishing food beside the button
+- Puts your weapons back on for a fight or a mount
+- Quiets music, ambience and dialog
+- Warns you when fish will get away or your skill is too low
+- Works with a controller
+
+## Settings
+
+You'll find these under AddOns, in Jig Boltgrip's Toolkit.
+
+**Fish with Tackletron** lets you bind your own key. Without one for the device you're on, your Interact key fishes while your pole is on, or F if it has none, or your Interact button on a controller.
 
 ## Install
 
 Get it from [CurseForge](https://www.curseforge.com/wow/addons/tackletron), or download the latest [release](https://github.com/seriouslysean/Tackletron/releases) and put the `Tackletron` folder in the game's `Interface/AddOns` folder.
 
-A copy of this repository in that folder, named `Tackletron`, runs as a working build: it logs and shows Lua errors.
+## Bugs, Suggestions?
 
-## License
+Open an issue on [GitHub](https://github.com/seriouslysean/Tackletron/issues) and attach your log.
 
-GPL-3.0; the full text is in `LICENSE`. As section 7 of that license allows, three terms are added: a modified version must be marked as changed and must not be presented as the original (7c); the authors' names may not be used to publicize a modified version (7d); and no trademark right is granted to the name Jig Boltgrip's Toolkit or to the name of any of its addons (7e).
+`_forever_\WTF\Account\<account>\SavedVariables\Tackletron.lua`
+
+Part of [Jig Boltgrip's Toolkit](https://github.com/seriouslysean/JigBoltgripToolkit).

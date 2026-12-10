@@ -1,5 +1,3 @@
--- GPL-3.0 with additional terms under section 7: README.md, "License".
-
 -- What the row's buttons wear: the action button's own art on mouse and keyboard, the gamepad bars' on a
 -- controller. Drawn on our own frames, since the bars' templates carry the bars' own code.
 local _, ns = ...

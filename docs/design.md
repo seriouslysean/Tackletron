@@ -111,6 +111,7 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 
 ## Row
 
+- Show a skill too low for the water as Blizzard shows an unusable action: the icon shaded 0.4, no reason line (source, `ActionBarActionButtonMixin:UpdateUsable`, `ActionButton.lua`). Blizzard's form wins over the kit's "color is never the only signal" where Blizzard's own buttons use colour alone.
 - Pin the row where the cast bar shows: read it in an `OnShow` hook and save it. Anchored to the bar, it vanished and jumped (seen).
 - Read the mouse and keyboard art back from the buttons: the template's art depends on files the client picks (source, `Blizzard_ActionBar.toc`, `ActionButtonOverrides.lua`).
 - On a controller, draw the fishing button round (38) and the squares square (40) with the pad bars' art (source, `ActionBarStyles.lua`, `ActionBarButton.lua`). An empty square shows its direction.

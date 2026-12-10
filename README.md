@@ -6,8 +6,17 @@
 
 Hate "fishing" for your gear instead of just enjoying yourself? Tackletron keeps your pole, your best lure and your food handy, so you can focus on relaxing.
 
+![The row above the cast bar, the zone alert and the lure line](docs/media/main.png)
+
+<details>
+<summary>More images</summary>
+
 ![The row above the cast bar, with a mouse](docs/media/1-row-mouse.png)
 ![The row above the cast bar, on a gamepad](docs/media/2-row-gamepad.png)
+![The lure line after a fish gets away](docs/media/3-lure-after-escape.png)
+![The zone alert](docs/media/4-zone-alert.png)
+
+</details>
 
 > The name's Jig Boltgrip! I make gadgets to make my life easier. Why, you ask? It's simple. I may be smart, but I'm a warrior at heart. Every second saved is another for smashing!
 >
@@ -27,6 +36,20 @@ Hate "fishing" for your gear instead of just enjoying yourself? Tackletron keeps
 ## Settings
 
 You'll find these under AddOns, in Jig Boltgrip's Toolkit.
+
+**Use Lures** picks when your fishing key puts a lure on your pole.
+
+- **Always** puts one on every cast without one
+- **Auto** puts one on after a fish gets away
+- **Never** never puts one on
+
+**Show Chat Alerts** says in chat when you need a lure, a fight starts or you reach new water.
+
+**Combat Weapon Swap** equips your weapons when you press your fishing key in combat.
+
+**Automatic Weapon Swap** equips them as soon as combat starts.
+
+**Lower Other Sounds** lowers music, ambience and dialog while your pole is on.
 
 **Fish with Tackletron** lets you bind your own key. Without one for the device you're on, your Interact key fishes while your pole is on, or F if it has none, or your Interact button on a controller.
 

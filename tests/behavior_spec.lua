@@ -437,6 +437,14 @@ local function StopChannel()
 	Fire("UNIT_SPELLCAST_CHANNEL_STOP", "player")
 end
 
+-- Stops the channel, which the game announces with its stop event.
+SpellStopCasting = function()
+	if state.channel then
+		StopChannel()
+		return true
+	end
+end
+
 local function EquipPole()
 	-- What was in hand goes to the bags, as in the client.
 	state.bags[1] = { [1] = state.equipped[16] ~= 6256 and state.equipped[16] or nil, [2] = state.equipped[17] }
@@ -1378,6 +1386,18 @@ do
 	down = true; Frames(1)
 	check("holding Back puts the weapons back once", state.equips and #state.equips == 2
 		and state.equips[1] == "item:1001>16" and state.equips[2] == "item:1002>17", state.equips and #state.equips)
+	down = false; Frames(0.2)
+	-- With the line out the cast stops first, as the dismiss square's macro does, and the swap lands once it is in.
+	state.equipped[16], state.equipped[17] = 1001, 1002
+	Fire("PLAYER_EQUIPMENT_CHANGED", 16); FlushFrame()
+	EquipPole()
+	ns.RefreshButton()
+	state.equips = nil
+	StartChannel()
+	down = true; Frames(1); down = false
+	check("holding Back with the line out: the cast stops, then the weapons go back",
+		state.channel == nil and state.equips and #state.equips == 2 and state.equips[1] == "item:1001>16",
+		state.equips and #state.equips)
 	IsKeyDown = keyDown
 end
 

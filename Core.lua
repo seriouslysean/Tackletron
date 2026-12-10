@@ -570,6 +570,8 @@ local function StartHook()
 	Reapply()
 end
 
+local swapAfterLine
+
 local function StopHook()
 	--@debug@
 	if hooking then
@@ -582,9 +584,20 @@ local function StopHook()
 	local wasHooking = hooking
 	hooking = false
 	Reapply()
-	-- Mounting ends the cast, and the swap waited for the line to come in.
-	if wasHooking and IsMounted() and not InCombatLockdown() then
-		ns.EquipWeapons("mount")
+	-- Mounting ends the cast, and the swap waited for the line to come in; so did the hold's.
+	local why = swapAfterLine or wasHooking and IsMounted() and "mount"
+	swapAfterLine = nil
+	if wasHooking and why and not InCombatLockdown() then
+		ns.EquipWeapons(why)
+	end
+end
+
+-- Stops the line for a swap that waits for the cast's stop event, as Blizzard's Back does (MainActionBarFrame.lua,
+-- SetupNonBindableBack). Out of combat only.
+function ns.StopLineThenEquip(why)
+	swapAfterLine = why
+	if not SpellStopCasting() then
+		swapAfterLine = nil
 	end
 end
 

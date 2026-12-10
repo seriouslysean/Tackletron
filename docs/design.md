@@ -87,6 +87,7 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 - Put weapons back from the `PLAYER_REGEN_DISABLED` handler, before lockdown: `C_Item.EquipItemByName("item:<id>", slot)` equips there, not later in combat (seen, 2026-11-25).
 - In combat, swap through a secure button whose macro was set before the fight (seen).
 - On a controller, swap with X in a fight; holding B swaps only out of combat. A hold is read each frame, which can't equip in combat, and binding B for the fight would make its tap swap too.
+- Holding B with the line out stops the cast with `SpellStopCasting`, then swaps once the channel's stop event arrives; the hold runs out of combat only. Blizzard's own insecure code calls it: the pad's Back (`Blizzard_GamepadActionBars/MainActionBarFrame.lua`, `SetupNonBindableBack`), the Escape handler (`Blizzard_Game/Shared/Game.lua`) and `/stopcasting` (`Blizzard_ChatFrameBase/Shared/SlashCommands.lua`). The API documentation lists it with no restriction.
 - Arm the fight's swap key from the keys that would fish, pole or not: the state driver binds them once a pole is on, so a pole put on mid-fight is covered. Out of combat nothing more is borrowed.
 - Equip the pole and weapons through `/equipslot` and `/use` in a secure macro (seen).
 
@@ -221,6 +222,8 @@ Each line: what to do in game, and what it settles. Remove a line once seen.
 - Let a fish get away: does `GetGameMessageInfo` answer `ERR_FISH_ESCAPED`?
 - Cast in water far above your skill: does the game ever say "Requires Fishing %d" (`SPELL_FAILED_FISHING_TOO_LOW`)?
 - Cast at exactly base - 4: does it land?
+
+- Hold B with the line out: does the cast stop and the weapons go back, with no blocked action in `taint.log`?
 
 ### Taint
 

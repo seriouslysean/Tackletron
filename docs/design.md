@@ -166,6 +166,7 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 - Escapes: Darkshore (1439) at 27, Wetlands (1437) at 28+25 (2026-11-25).
 - Count a catch on `LOOT_READY` or `LOOT_OPENED` with `IsFishingLoot` true, once per cast: auto loot can raise `LOOT_READY` alone (toolkit `docs/game.md`, "Names, loot and places"); Blizzard's loot frame reads fishing loot on `LOOT_OPENED` only (`LootFrame.lua`). Seen: three catches each counted once, each from `LOOT_READY` with no `LOOT_OPENED` (Mac, 2026-12-04, auto loot on).
 - Keep a fact under the zone and the subzone, except in a subzone with its own base, whose facts say nothing of the zone: a refusal on Jaguero Isle (base 205) would raise Stranglethorn's minimum above its own 130.
+- Read an own-base subzone's facts alone, never falling back to its zone's; say the zone line once for it as well as once for its zone, and look again on `ZONE_CHANGED`.
 - Keep hooks under the zone when the area ID is nil: `GetExploredAreaIDsAtPosition` often gives none at the shore or on a dock.
 
 ## The estimate

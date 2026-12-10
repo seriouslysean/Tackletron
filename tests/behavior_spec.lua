@@ -994,6 +994,15 @@ do
 	state.area = 297
 	estimate = ns.FishingEstimate()
 	check("refused on Jaguero Isle at 180: the isle itself is from 201", estimate.minimum == 201)
+	-- The mainland's facts say nothing of the isle: a fish that got away at 150 on the mainland cannot lower the isle's 201.
+	Fresh()
+	state.map, state.area = 1434, nil
+	state.rank, state.modifier = 150, 0
+	Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
+	state.area = 297
+	estimate = ns.FishingEstimate()
+	check("an escape at 150 on the mainland: Jaguero Isle with nothing seen there is still from 201",
+		estimate.minimum == 201, estimate.minimum)
 	state.map, state.area = 1445, nil
 	state.equipped[16] = 6256
 	state.rank, state.modifier = 28, 25
@@ -1045,6 +1054,15 @@ do
 	state.map = 1411 -- Durotar: no fish get away at 140
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
 	check("easy water: nothing said", Said() == "")
+	-- Jaguero Isle (area 297, base 205) is a place of its own: the mainland's line was no answer for it.
+	state.rank = 140
+	state.map, state.area = 1434, 297
+	Fire("ZONE_CHANGED"); FlushFrame()
+	check("the isle after the mainland in one login: its own line, crafty fish at 140",
+		Said():find("Sensors detect crafty fish in Map 1434", 1, true) ~= nil)
+	Fire("ZONE_CHANGED"); FlushFrame()
+	check("the isle again: nothing more", Said() == "")
+	state.area = nil
 	state.rank = 100
 	state.bags[2] = { [1] = 6529 }
 	state.map = 1445 -- Dustwallow Marsh, base 130: a Shiny Bauble lifts 100 to 125, still short of 126

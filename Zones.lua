@@ -62,12 +62,18 @@ local function Refused(seen, skill)
 	seen.maxRefused = math.max(seen.maxRefused or skill, skill)
 end
 
+-- Only a zone's own map or a smaller one names a place; a continent just after login is no zone.
+local function IsZoneMap(map)
+	local info = C_Map.GetMapInfo(map)
+	return info and info.mapType and info.mapType >= Enum.UIMapType.Zone
+end
+
 -- Each fact goes to the zone's record and, where the spot has one, the subzone's; a subzone with its own
 -- base takes it alone. Returns the skill, or nil when there is no map or skill to file it under.
 local function Learn(fact, ...)
 	local zone, area = Where()
 	local skill = ns.EffectiveSkill()
-	if not (zone and skill) then
+	if not (zone and skill and IsZoneMap(zone)) then
 		return nil
 	end
 	if not OwnBase(area) then
@@ -271,8 +277,7 @@ local function Announce()
 	end
 	-- Just after login the player's map can still be the continent; wait for the zone's own map, which
 	-- comes with the next ZONE_CHANGED_NEW_AREA.
-	local info = C_Map.GetMapInfo(zone)
-	if not (info and info.mapType and info.mapType >= Enum.UIMapType.Zone) then
+	if not IsZoneMap(zone) then
 		return
 	end
 	-- Text, so an area's key never equals a map's.
@@ -281,7 +286,7 @@ local function Announce()
 		return
 	end
 	told[place] = true
-	local name = info.name
+	local name = C_Map.GetMapInfo(zone).name
 	local state = FishingState(skill)
 	local lure, bonus
 	if not ns.LureOn() then

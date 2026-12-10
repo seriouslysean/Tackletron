@@ -1049,6 +1049,18 @@ do
 		estimate.minimum == 51 and estimate.noEscape == 150)
 end
 
+-- Just after login the player's map can still be the continent (Deck, 2026-11-27): a catch read there is no zone's fact.
+do
+	Fresh()
+	state.map = 1415
+	state.rank, state.modifier = 140, 0
+	Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
+	check("an escape while the map is the continent: nothing is kept under it", TackletronDB.zoneFishing[1415] == nil)
+	state.map = 1434
+	Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
+	check("the same escape in a zone: kept under it", TackletronDB.zoneFishing[1434] ~= nil)
+end
+
 -- A zone with no built-in level (Forever's new zones) is settled by the player's own casts.
 do
 	Fresh()

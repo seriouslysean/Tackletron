@@ -1688,7 +1688,7 @@ function Share:UpdateEvents()
 	for _, event in ipairs(SHARE_EVENTS) do
 		if self.enabled then self.frame:RegisterEvent(event) else self.frame:UnregisterEvent(event) end
 	end
-	-- Every addon's messages reach it, so only a working build listens, to count the ones on our prefixes.
+	-- Every addon's messages reach it, so it listens only while the log is on, to count the ones on our prefixes.
 	if self.enabled and work:IsLogging(self.module) then
 		self.frame:RegisterEvent("CHAT_MSG_ADDON")
 	else

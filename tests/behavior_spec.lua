@@ -1294,6 +1294,13 @@ do
 	TackletronButton.scripts.PreClick(TackletronButton, "RightButton", false)
 	check("a right-click on the fishing button opens the options once and casts nothing",
 		state.optionsOpened == 1 and TackletronButton.attributes.macrotext == "")
+	-- The click's action is its button's own attribute, else the plain one (SecureTemplates.lua,
+	-- SecureButton_GetModifiedAttribute): in a fight a right-click must not run the swap macro.
+	local function ActionOf(frame, number)
+		return frame.attributes["type" .. number] or frame.attributes.type
+	end
+	check("the fishing button runs its macro for the left button only, so a fight's right-click swaps nothing",
+		ActionOf(TackletronButton, 1) == "macro" and ActionOf(TackletronButton, 2) == nil)
 
 	-- Weapons sold or banked left the dismiss square dead and the row stuck.
 	state.bags[1] = {}

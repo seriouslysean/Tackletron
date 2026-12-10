@@ -32,7 +32,8 @@ _G["BINDING_NAME_" .. ns.BINDING] = L["Fish with %s"]:format(addonName)
 ns.holder = CreateFrame("Frame", nil, UIParent)
 local button = CreateFrame("CheckButton", BUTTON_NAME, ns.holder, "ActionButtonTemplate, SecureActionButtonTemplate")
 button:RegisterForClicks("AnyDown", "AnyUp")
-button:SetAttribute("type", "macro")
+-- The left button only: keys arrive as left clicks, and a right-click opens the options, never the macro.
+button:SetAttribute("type1", "macro")
 ns.button = button
 
 local fishingName

@@ -75,8 +75,9 @@ function ns.FindLure()
 	end
 end
 
+-- Only a pole's temporary enchantment is a lure: a poison or stone on another weapon is not.
 function ns.LureOn()
-	return C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND) ~= nil
+	return ns.PoleEquipped() and C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND) ~= nil
 end
 
 function ns.ZoneNeedsLure()

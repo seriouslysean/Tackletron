@@ -145,7 +145,7 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 - "Secret" Bait (268880) shares use spell 8087 and enchant 263: +25 for 10 minutes.
 - Camper's Lure (291005): 1331725 applies 8773 (`EffectPointsMin` 60) and buff 1331727 (`EffectAura` 30, skill 356): +60 for 5 minutes.
 - Leave out Wide-Brimmed Fishing Hat (259846): enchant 263, but worn.
-- Read the pole's lure from `C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND)`: it gives `remainingTimeMs` and no total, so the sweep starts when first seen.
+- Read the pole's lure from `C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND)`, only while a pole is in that hand (a weapon's poison or stone is no lure): it gives `remainingTimeMs` and no total, so the sweep starts when first seen.
 
 ## Fishing food
 

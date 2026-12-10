@@ -765,6 +765,15 @@ do
 			and ns.lureSquare.icon.shade == 0.4 and ns.lureSquare.attributes.macrotext == "")
 end
 
+-- A poison or stone on a fight's weapon is no lure, and must not clear the lure the next pole needs.
+do
+	Fresh()
+	state.lureOn = true
+	check("a temporary enchantment on the sword in hand: no lure on", ns.LureOn() == false)
+	EquipPole()
+	check("the same enchantment on the pole: a lure is on", ns.LureOn() == true)
+end
+
 -- The food square: the best Fishing food the character can eat; plain food doesn't count.
 do
 	Fresh()

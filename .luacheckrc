@@ -13,7 +13,7 @@ read_globals = {
 	"C_UnitAuras", "ClearOverrideBindings", "COMBAT_LABEL", "CooldownFrame_Clear",
 	"CooldownFrame_Set", "CreateFrame", "debugprofilestop", "Enum",
 	"EventRegistry", "EventUtil", "FISHING", "GamepadMainActionBarFrame", "GamepadMode",
-	"GamepadSharedUtility", "GameTooltip", "GameTooltip_AddBlankLineToTooltip", "GameTooltip_AddErrorLine",
+	"GamepadSharedUtility", "GameTooltip", "GameTooltip_AddBlankLineToTooltip",
 	"GameTooltip_AddHighlightLine",
 	"GameTooltip_AddInstructionLine", "GameTooltip_AddNormalLine", "GameTooltip_Hide",
 	"GameTooltip_SetDefaultAnchor", "GameTooltip_SetTitle", "GetBindingKey", "GetBindingText", "GetBuildInfo", "GetCVar", "GetCVarBool",

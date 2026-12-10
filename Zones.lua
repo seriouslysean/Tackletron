@@ -25,6 +25,11 @@ local function Where()
 	return zone, areas and areas[1]
 end
 
+-- A subzone with a base of its own is told apart from its zone.
+local function OwnBase(area)
+	return area and ns.FISHING_LEVELS.areas[area] and true or false
+end
+
 local function Seen(store, id)
 	local seen = ns.db[store][id] or {}
 	seen.hooks = seen.hooks or {}
@@ -57,15 +62,21 @@ local function Refused(seen, skill)
 	seen.maxRefused = math.max(seen.maxRefused or skill, skill)
 end
 
+-- Only a zone's own map or a smaller one names a place; a continent just after login is no zone.
+local function IsZoneMap(map)
+	local info = C_Map.GetMapInfo(map)
+	return info and info.mapType and info.mapType >= Enum.UIMapType.Zone
+end
+
 -- Each fact goes to the zone's record and, where the spot has one, the subzone's; a subzone with its own
 -- base takes it alone. Returns the skill, or nil when there is no map or skill to file it under.
 local function Learn(fact, ...)
 	local zone, area = Where()
 	local skill = ns.EffectiveSkill()
-	if not (zone and skill) then
+	if not (zone and skill and IsZoneMap(zone)) then
 		return nil
 	end
-	if not (area and ns.FISHING_LEVELS.areas[area]) then
+	if not OwnBase(area) then
 		fact(Seen("zoneFishing", zone), skill, ...)
 	end
 	if area then
@@ -85,6 +96,9 @@ end
 
 function ns.ZoneFishing()
 	local zone, area = Where()
+	if OwnBase(area) then
+		return ns.db.areaFishing[area]
+	end
 	return area and ns.db.areaFishing[area] or zone and ns.db.zoneFishing[zone]
 end
 
@@ -254,20 +268,25 @@ end
 local told = {}
 local RANK = { impossible = 1, possible = 2, easy = 3 }
 local function Announce()
-	local zone, skill = C_Map.GetBestMapForUnit("player"), ns.EffectiveSkill()
+	local zone, area = Where()
+	local skill = ns.EffectiveSkill()
 	local rank = ns.RankSpell()
 	-- A character can wear a pole before learning Fishing, and then has no rank.
-	if not (zone and skill and rank and ns.PoleEquipped()) or told[zone] then
+	if not (zone and skill and rank and ns.PoleEquipped()) then
 		return
 	end
 	-- Just after login the player's map can still be the continent; wait for the zone's own map, which
 	-- comes with the next ZONE_CHANGED_NEW_AREA.
-	local info = C_Map.GetMapInfo(zone)
-	if not (info and info.mapType and info.mapType >= Enum.UIMapType.Zone) then
+	if not IsZoneMap(zone) then
 		return
 	end
-	told[zone] = true
-	local name = info.name
+	-- Text, so an area's key never equals a map's.
+	local place = OwnBase(area) and "area" .. area or zone
+	if told[place] then
+		return
+	end
+	told[place] = true
+	local name = C_Map.GetMapInfo(zone).name
 	local state = FishingState(skill)
 	local lure, bonus
 	if not ns.LureOn() then
@@ -313,6 +332,8 @@ local AnnounceNextFrame = ns.toolkit:Coalesce(ns.module, Announce, nil, "zone al
 local zoneHandlers = {
 	PLAYER_ENTERING_WORLD = AnnounceNextFrame,
 	ZONE_CHANGED_NEW_AREA = AnnounceNextFrame,
+	-- A subzone with a base of its own is told apart from its zone.
+	ZONE_CHANGED = AnnounceNextFrame,
 	PLAYER_EQUIPMENT_CHANGED = function(slot)
 		if slot == INVSLOT_MAINHAND then
 			AnnounceNextFrame()

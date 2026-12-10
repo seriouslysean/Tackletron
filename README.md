@@ -6,7 +6,7 @@
 
 Hate "fishing" for your gear instead of just enjoying yourself? Tackletron keeps your pole, your best lure and your food handy, so you can focus on relaxing.
 
-Part of [Jig Boltgrip's Toolkit](https://github.com/seriouslysean/JigBoltgripToolkit) (the shared library, standards and addon list). Features and use: [docs/using.md](docs/using.md).
+Part of [Jig Boltgrip's Toolkit](https://github.com/seriouslysean/JigBoltgripToolkit), the main repository: the shared library, the standards and the list of addons. What it does and how to use it: [docs/using.md](docs/using.md).
 
 ## Install
 

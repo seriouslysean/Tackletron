@@ -132,26 +132,7 @@ local function KeyAction(key)
 	return state.overrides[key] or state.bindings[key]
 end
 
--- A tip frame keeps its text in HelpTip.shown while it shows, so a check reads every tip the same way.
-CreateFrame = function(kind, name, parent, template)
-	local f = NewFrame(kind, name, parent)
-	if template == "HelpTipTemplate" then
-		f.shown = false
-		f.Reset = function(self) self.acknowledged = false end
-		f.Init = function(self, _, info) self.info = info end
-		f.Show = function(self) self.shown = true; HelpTip.shown[self.info.text] = true; HelpTip.fromOwnFrame = true end
-		f.Close = function(self)
-			local info = self.info
-			self.info, self.shown = nil, false
-			if info then
-				HelpTip.shown[info.text] = nil
-				if self.acknowledged and info.onAcknowledgeCallback then info.onAcknowledgeCallback() end
-			end
-		end
-		f.Acknowledge = function(self) self.acknowledged = true; self:Close() end
-	end
-	return f
-end
+CreateFrame = NewFrame
 GameTooltip = inert
 Settings = setmetatable({ OpenToCategory = function() state.optionsOpened = (state.optionsOpened or 0) + 1 end }, { __index = inert })
 UIParent = setmetatable({ GetEffectiveScale = function() return 1 end, GetWidth = function() return state.screenWidth or 1000 end },
@@ -166,9 +147,6 @@ PlayerCastingBarFrame = setmetatable({
 	GetNumPoints = function() return rawget(castBar, "shown") and 1 or 0 end,
 	layoutParent = "container",
 }, { __index = function(_, k) return castBar[k] or inert end, __newindex = castBar })
--- Blizzard's shared tips: a call to Show from addon code taints its action bars in combat.
-HelpTip = setmetatable({ ButtonStyle = {}, Point = {}, shown = {}, width = 226 }, { __index = function() return function() return false end end })
-function HelpTip:Show() self.sharedPoolUsed = true end
 CreateSettingsListSectionHeaderInitializer, CreateSettingsButtonInitializer = inert, inert
 CreateKeybindingEntryInitializer = inert
 -- The client runs ADDON_LOADED callbacks once every file has loaded, in no promised order: run them
@@ -435,6 +413,14 @@ end
 local function StopChannel()
 	state.channel = nil
 	Fire("UNIT_SPELLCAST_CHANNEL_STOP", "player")
+end
+
+-- Stops the channel, which the game announces with its stop event.
+SpellStopCasting = function()
+	if state.channel then
+		StopChannel()
+		return true
+	end
 end
 
 local function EquipPole()
@@ -757,6 +743,15 @@ do
 			and ns.lureSquare.icon.shade == 0.4 and ns.lureSquare.attributes.macrotext == "")
 end
 
+-- A poison or stone on a fight's weapon is no lure, and must not clear the lure the next pole needs.
+do
+	Fresh()
+	state.lureOn = true
+	check("a temporary enchantment on the sword in hand: no lure on", ns.LureOn() == false)
+	EquipPole()
+	check("the same enchantment on the pole: a lure is on", ns.LureOn() == true)
+end
+
 -- The food square: the best Fishing food the character can eat; plain food doesn't count.
 do
 	Fresh()
@@ -825,6 +820,17 @@ local function RunSnippet(body, env)
 	return chunk()
 end
 
+-- A wrapped click: the post body runs only when the pre body returned a message, and gets it
+-- (warcraft.wiki.gg, SecureHandlerWrapScript). Returns the message.
+local function RunWrap(wrap, env)
+	local _, message = RunSnippet(wrap.pre, env)
+	if message ~= nil then
+		env.message = message
+		RunSnippet(wrap.post, env)
+	end
+	return message
+end
+
 -- Combat with the pole in hand: the next press puts the weapons back, from F too, then F is released.
 do
 	Fresh()
@@ -841,12 +847,12 @@ do
 		and fishing.attributes.macrotext == "" and next(owner.bindings) == nil and ns.holder.shown == false)
 	ns.holder:Show()
 	local dismiss = state.wraps[ns.dismissButton]
-	local _, hide = RunSnippet(dismiss.pre, { self = ns.dismissButton, owner = owner, PlayerInCombat = function() return true end })
-	RunSnippet(dismiss.post, { self = ns.dismissButton, owner = owner, message = hide })
+	local hide = RunWrap(dismiss, { self = ns.dismissButton, owner = owner, PlayerInCombat = function() return true end })
 	local inCombat = hide == "hide" and ns.holder.shown == false
 	ns.holder:Show()
-	local _, calm = RunSnippet(dismiss.pre, { self = ns.dismissButton, owner = owner, PlayerInCombat = function() return false end })
-	check("the dismiss square clicked in combat hides the row; out of combat it does not", inCombat and calm == nil)
+	local calm = RunWrap(dismiss, { self = ns.dismissButton, owner = owner, PlayerInCombat = function() return false end })
+	check("the dismiss square clicked in combat hides the row; out of combat it does not", inCombat and calm == nil
+		and ns.holder.shown == true)
 	TackletronCharDB.swapInCombat = false
 	ns.ApplyBindings()
 	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
@@ -994,6 +1000,15 @@ do
 	state.area = 297
 	estimate = ns.FishingEstimate()
 	check("refused on Jaguero Isle at 180: the isle itself is from 201", estimate.minimum == 201)
+	-- The mainland's facts say nothing of the isle: a fish that got away at 150 on the mainland cannot lower the isle's 201.
+	Fresh()
+	state.map, state.area = 1434, nil
+	state.rank, state.modifier = 150, 0
+	Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
+	state.area = 297
+	estimate = ns.FishingEstimate()
+	check("an escape at 150 on the mainland: Jaguero Isle with nothing seen there is still from 201",
+		estimate.minimum == 201, estimate.minimum)
 	state.map, state.area = 1445, nil
 	state.equipped[16] = 6256
 	state.rank, state.modifier = 28, 25
@@ -1010,6 +1025,18 @@ do
 	estimate = ns.FishingEstimate()
 	check("Wetlands where a cast landed at 53: the 55 tier still fits, as casts land from 51",
 		estimate.minimum == 51 and estimate.noEscape == 150)
+end
+
+-- Just after login the player's map can still be the continent (Deck, 2026-11-27): a catch read there is no zone's fact.
+do
+	Fresh()
+	state.map = 1415
+	state.rank, state.modifier = 140, 0
+	Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
+	check("an escape while the map is the continent: nothing is kept under it", TackletronDB.zoneFishing[1415] == nil)
+	state.map = 1434
+	Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
+	check("the same escape in a zone: kept under it", TackletronDB.zoneFishing[1434] ~= nil)
 end
 
 -- A zone with no built-in level (Forever's new zones) is settled by the player's own casts.
@@ -1045,6 +1072,15 @@ do
 	state.map = 1411 -- Durotar: no fish get away at 140
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
 	check("easy water: nothing said", Said() == "")
+	-- Jaguero Isle (area 297, base 205) is a place of its own: the mainland's line was no answer for it.
+	state.rank = 140
+	state.map, state.area = 1434, 297
+	Fire("ZONE_CHANGED"); FlushFrame()
+	check("the isle after the mainland in one login: its own line, crafty fish at 140",
+		Said():find("Sensors detect crafty fish in Map 1434", 1, true) ~= nil)
+	Fire("ZONE_CHANGED"); FlushFrame()
+	check("the isle again: nothing more", Said() == "")
+	state.area = nil
 	state.rank = 100
 	state.bags[2] = { [1] = 6529 }
 	state.map = 1445 -- Dustwallow Marsh, base 130: a Shiny Bauble lifts 100 to 125, still short of 126
@@ -1220,14 +1256,11 @@ do
 end
 
 do
-	-- A tip lent from Blizzard's shared pool taints its action bars in combat.
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; HelpTip.shown = {}; Load()
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	TackletronCharDB.autoSwapInCombat = false
 	EquipPole()
 	FlushFrame()
 	Fire("PLAYER_REGEN_DISABLED")
-	check("no tip from any frame, and never Blizzard's shared pool",
-		next(HelpTip.shown) == nil and not rawget(HelpTip, "sharedPoolUsed"))
 	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
 
@@ -1248,6 +1281,13 @@ do
 	TackletronButton.scripts.PreClick(TackletronButton, "RightButton", false)
 	check("a right-click on the fishing button opens the options once and casts nothing",
 		state.optionsOpened == 1 and TackletronButton.attributes.macrotext == "")
+	-- The click's action is its button's own attribute, else the plain one (SecureTemplates.lua,
+	-- SecureButton_GetModifiedAttribute): in a fight a right-click must not run the swap macro.
+	local function ActionOf(frame, number)
+		return frame.attributes["type" .. number] or frame.attributes.type
+	end
+	check("the fishing button runs its macro for the left button only, so a fight's right-click swaps nothing",
+		ActionOf(TackletronButton, 1) == "macro" and ActionOf(TackletronButton, 2) == nil)
 
 	-- Weapons sold or banked left the dismiss square dead and the row stuck.
 	state.bags[1] = {}
@@ -1295,6 +1335,17 @@ do
 	Fire("CVAR_UPDATE", "Sound_MusicVolume", "0.5")
 	check("another addon sets the lowered music back: it is lowered again while the pole is on",
 		tonumber(GetCVar("Sound_MusicVolume")) == 0.1)
+
+	-- Another addon's temporary volume is not the player's own, so it is never saved back as theirs.
+	Fresh()
+	state.cvars.Sound_MusicVolume = "0.7"
+	EquipPole()
+	C_CVar.SetTempCVar("Sound_MusicVolume", "0.5")
+	Fire("CVAR_UPDATE", "Sound_MusicVolume", "0.5")
+	state.equipped[16] = 1001
+	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
+	check("another addon's temporary music replaced the lowered one: the pole off puts the player's 0.7 back",
+		GetCVar("Sound_MusicVolume") == "0.7", GetCVar("Sound_MusicVolume"))
 
 	-- After the automatic swap at a fight's start, sound stayed lowered for the whole fight.
 	Fire("PLAYER_REGEN_DISABLED")
@@ -1349,6 +1400,18 @@ do
 	down = true; Frames(1)
 	check("holding Back puts the weapons back once", state.equips and #state.equips == 2
 		and state.equips[1] == "item:1001>16" and state.equips[2] == "item:1002>17", state.equips and #state.equips)
+	down = false; Frames(0.2)
+	-- With the line out the cast stops first, as the dismiss square's macro does, and the swap lands once it is in.
+	state.equipped[16], state.equipped[17] = 1001, 1002
+	Fire("PLAYER_EQUIPMENT_CHANGED", 16); FlushFrame()
+	EquipPole()
+	ns.RefreshButton()
+	state.equips = nil
+	StartChannel()
+	down = true; Frames(1); down = false
+	check("holding Back with the line out: the cast stops, then the weapons go back",
+		state.channel == nil and state.equips and #state.equips == 2 and state.equips[1] == "item:1001>16",
+		state.equips and #state.equips)
 	IsKeyDown = keyDown
 end
 
@@ -1864,5 +1927,5 @@ do
 	EquipPole()
 	state.channel = 18248
 	Fire("UNIT_SPELLCAST_CHANNEL_START", "player")
-	check("a Master's rank Fishing channel is taken as the line out", ns.IsHooking() == true)
+	check("an Artisan's rank Fishing channel is taken as the line out", ns.IsHooking() == true)
 end

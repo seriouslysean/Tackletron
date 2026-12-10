@@ -30,7 +30,7 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 ## Casting and hooking
 
 - Cast with a secure macro: `/cast` and the name of spell 7620; the game uses the highest rank known (seen).
-- Match the channel by that name: each rank has its own spell ID (source).
+- Match the channel by spell ID, never by name: each rank has its own, listed in `ns.FISHING_RANKS` (source).
 - Hook with `INTERACTTARGET` on the soft-targeted bobber; it hooks and loots (seen).
 - Point the key at an inert button until the bobber is targeted: with nothing soft-targeted, `INTERACTTARGET` acts on the current target (source).
 - With the pole on, let F only fish: F on Interact selected nearby players (seen).
@@ -78,6 +78,7 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 
 - Lower music, ambience and dialog to a fifth: the splash is a sound effect and no setting singles it out.
 - Restore them during combat lockdown. Seen: music returned at once, no blocked action in `taint.log` (Mac, 2026-11-27, pole on, F mid-fight).
+- Remember the player's volume once, when first lowering it: another addon's value set over ours is never saved as theirs.
 - Remember the player's volume when lowering it; put it back after removing the temporary value if the saved one moved. The options panel sets its Audio slider on `CVAR_UPDATE` (`SettingsPanelMixin:OnCVarChanged`); once opened, the slider snaps to 5% and saves (`SettingsSliderControlMixin:OnSliderValueChanged`). Seen, Mac, build 71139, 2026-12-04: Music 0.9 lowered to 0.18 saved as 0.2, 0.05, 0. With the put-back (8cf7783), eight pole and options cycles (Defaults, Escape, Close) each restored the last-set volumes; nothing in `taint.log`. A crash keeps nothing: the game writes volumes to `WTF/Config.wtf` only at logout or reload, after the put-back. Seen, Mac, 2026-12-04: with the slider's save in memory, a force-quit left the file at 0.9, 0.7, 0.6.
 - Give the player's volumes back while the options panel is open; lower them again from what was set on close (`SettingsPanel` shown, `EventRegistry` "SettingsPanel.OnHide", `Blizzard_SettingsPanel.lua`). Seen, Mac, 2026-12-04: Defaults raised a Lua error in `GetVADSensitivity` (`Blizzard_SettingsDefinitions_Shared/Audio.lua`) with the pole on, none with weapons on.
 
@@ -86,6 +87,8 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 - Put weapons back from the `PLAYER_REGEN_DISABLED` handler, before lockdown: `C_Item.EquipItemByName("item:<id>", slot)` equips there, not later in combat (seen, 2026-11-25).
 - In combat, swap through a secure button whose macro was set before the fight (seen).
 - On a controller, swap with X in a fight; holding B swaps only out of combat. A hold is read each frame, which can't equip in combat, and binding B for the fight would make its tap swap too.
+- Holding B with the line out stops the cast with `SpellStopCasting`, then swaps once the channel's stop event arrives; the hold runs out of combat only. Blizzard's own insecure code calls it: the pad's Back (`Blizzard_GamepadActionBars/MainActionBarFrame.lua`, `SetupNonBindableBack`), the Escape handler (`Blizzard_Game/Shared/Game.lua`) and `/stopcasting` (`Blizzard_ChatFrameBase/Shared/SlashCommands.lua`). The API documentation lists it with no restriction.
+- Run the fishing button's macro on the left button only (`type1`, as `SecureButton_GetModifiedAttribute` reads it, `SecureTemplates.lua`): a key arrives as a left click, a right-click opens the options out of combat and does nothing in a fight.
 - Arm the fight's swap key from the keys that would fish, pole or not: the state driver binds them once a pole is on, so a pole put on mid-fight is covered. Out of combat nothing more is borrowed.
 - Equip the pole and weapons through `/equipslot` and `/use` in a secure macro (seen).
 
@@ -108,6 +111,7 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 
 ## Row
 
+- Show a skill too low for the water as Blizzard shows an unusable action: the icon shaded 0.4, no reason line (source, `ActionBarActionButtonMixin:UpdateUsable`, `ActionButton.lua`). Blizzard's form wins over the kit's "color is never the only signal" where Blizzard's own buttons use colour alone.
 - Pin the row where the cast bar shows: read it in an `OnShow` hook and save it. Anchored to the bar, it vanished and jumped (seen).
 - Read the mouse and keyboard art back from the buttons: the template's art depends on files the client picks (source, `Blizzard_ActionBar.toc`, `ActionButtonOverrides.lua`).
 - On a controller, draw the fishing button round (38) and the squares square (40) with the pad bars' art (source, `ActionBarStyles.lua`, `ActionBarButton.lua`). An empty square shows its direction.
@@ -143,7 +147,7 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 - "Secret" Bait (268880) shares use spell 8087 and enchant 263: +25 for 10 minutes.
 - Camper's Lure (291005): 1331725 applies 8773 (`EffectPointsMin` 60) and buff 1331727 (`EffectAura` 30, skill 356): +60 for 5 minutes.
 - Leave out Wide-Brimmed Fishing Hat (259846): enchant 263, but worn.
-- Read the pole's lure from `C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND)`: it gives `remainingTimeMs` and no total, so the sweep starts when first seen.
+- Read the pole's lure from `C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND)`, only while a pole is in that hand (a weapon's poison or stone is no lure): it gives `remainingTimeMs` and no total, so the sweep starts when first seen.
 
 ## Fishing food
 
@@ -165,6 +169,8 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 - Escapes: Darkshore (1439) at 27, Wetlands (1437) at 28+25 (2026-11-25).
 - Count a catch on `LOOT_READY` or `LOOT_OPENED` with `IsFishingLoot` true, once per cast: auto loot can raise `LOOT_READY` alone (toolkit `docs/game.md`, "Names, loot and places"); Blizzard's loot frame reads fishing loot on `LOOT_OPENED` only (`LootFrame.lua`). Seen: three catches each counted once, each from `LOOT_READY` with no `LOOT_OPENED` (Mac, 2026-12-04, auto loot on).
 - Keep a fact under the zone and the subzone, except in a subzone with its own base, whose facts say nothing of the zone: a refusal on Jaguero Isle (base 205) would raise Stranglethorn's minimum above its own 130.
+- Read an own-base subzone's facts alone, never falling back to its zone's; say the zone line once for it as well as once for its zone, and look again on `ZONE_CHANGED`.
+- Keep nothing while the map is a continent or larger (`mapType` below Zone): just after login it can still be the continent, and a fact kept there belongs to no zone. The zone line waits the same way.
 - Keep hooks under the zone when the area ID is nil: `GetExploredAreaIDsAtPosition` often gives none at the shore or on a dock.
 
 ## The estimate
@@ -219,6 +225,10 @@ Each line: what to do in game, and what it settles. Remove a line once seen.
 - Let a fish get away: does `GetGameMessageInfo` answer `ERR_FISH_ESCAPED`?
 - Cast in water far above your skill: does the game ever say "Requires Fishing %d" (`SPELL_FAILED_FISHING_TOO_LOW`)?
 - Cast at exactly base - 4: does it land?
+
+- Hold B with the line out: does the cast stop and the weapons go back, with no blocked action in `taint.log`?
+
+- Right-click the fishing button in a fight with the pole on: nothing happens, and the weapons stay as they are?
 
 ### Taint
 

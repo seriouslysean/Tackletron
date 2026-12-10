@@ -244,7 +244,9 @@ local function WatchHold(_, elapsed)
 		heldFor = heldFor + elapsed
 		if heldFor >= HOLD_TIME then
 			EndHold()
-			if ns.WeaponsMacro() then
+			if ns.IsHooking() then
+				ns.StopLineThenEquip("hold")
+			elseif ns.WeaponsMacro() then
 				ns.EquipWeapons("hold")
 			else
 				Dismiss()

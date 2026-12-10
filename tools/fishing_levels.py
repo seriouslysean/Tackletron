@@ -8,7 +8,7 @@ Inputs (downloaded by hand, never committed):
 
 Zones (areas with no parent) are written by uiMapID; subzones by area ID. Areas with no map (instances)
 are skipped and listed. Refuses to drop or change an existing entry unless --allow-changes is given, so a
-cut-short input can't ship (toolkit docs/standards.md, "Data").
+cut-short input can't ship (toolkit docs/rules.md, "Data").
 
 Usage: tools/fishing_levels.py <classicdb.sql.gz> <AreaTable.csv> <UiMapAssignment.csv> [--allow-changes]
 """

@@ -30,7 +30,7 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 ## Casting and hooking
 
 - Cast with a secure macro: `/cast` and the name of spell 7620; the game uses the highest rank known (seen).
-- Match the channel by that name: each rank has its own spell ID (source).
+- Match the channel by spell ID, never by name: each rank has its own, listed in `ns.FISHING_RANKS` (source).
 - Hook with `INTERACTTARGET` on the soft-targeted bobber; it hooks and loots (seen).
 - Point the key at an inert button until the bobber is targeted: with nothing soft-targeted, `INTERACTTARGET` acts on the current target (source).
 - With the pole on, let F only fish: F on Interact selected nearby players (seen).

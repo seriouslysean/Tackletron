@@ -1029,6 +1029,17 @@ do
 	check("refused at 53 there: still from 126", estimate.minimum == 126)
 	ns.RefreshButton()
 	check("skill below the zone's level: the fishing button is dimmed", ns.button.icon.shade == 0.4)
+	local lines, addError = {}, GameTooltip_AddErrorLine
+	GameTooltip_AddErrorLine = function(_, text) table.insert(lines, text) end
+	ns.button.scripts.OnEnter(ns.button)
+	check("skill below the zone's level: the tooltip says so too, not the shade alone",
+		#lines == 1 and lines[1] == SPELL_FAILED_LOW_CASTLEVEL, lines[1])
+	state.rank = 200
+	ns.RefreshButton()
+	lines = {}
+	ns.button.scripts.OnEnter(ns.button)
+	GameTooltip_AddErrorLine = addError
+	check("skill enough for the water: no such line", #lines == 0)
 	Fresh()
 	state.map = 1437
 	state.rank, state.modifier = 28, 25

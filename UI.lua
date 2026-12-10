@@ -119,9 +119,15 @@ local function SetTooltip(frame, show)
 	frame.UpdateTooltip = show
 end
 
-button:SetScript("OnEnter", function(self)
+-- Whether the icon is shaded for a skill too low for this water; the tooltip says so in the game's own words,
+-- as Blizzard's disabled buttons give a reason as a red line (RaidFinder.lua, RaidFinderRoleButton_OnEnter).
+local skillTooLow = false
+SetTooltip(button, function(self)
 	AnchorTooltip(self)
 	GameTooltip:SetSpellByID(ns.RankSpell() or ns.FISHING_SPELL_ID)
+	if skillTooLow then
+		GameTooltip_AddErrorLine(GameTooltip, SPELL_FAILED_LOW_CASTLEVEL)
+	end
 	GameTooltip:Show()
 end)
 button:SetScript("OnLeave", GameTooltip_Hide)
@@ -518,6 +524,7 @@ function ns.RefreshButton()
 	local estimate, skill, seen = ns.FishingEstimate(), ns.EffectiveSkill(), ns.ZoneFishing()
 	local below = skill and (estimate and skill < estimate.minimum or seen and seen.maxRefused and skill <= seen.maxRefused)
 	shades[button] = below and UNUSABLE_SHADE or 1
+	skillTooLow = below and true or false
 	-- A needed lure gets the template's steady "new" frame, not the animated alert. Marked whether or not
 	-- the key applies lures; the setting only decides that.
 	local lure = LureForSquare() ~= nil

@@ -110,6 +110,7 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 
 ## Row
 
+- Say a skill too low for the water in words as well as the dimmed icon: the fishing button's tooltip ends with `SPELL_FAILED_LOW_CASTLEVEL`, the game's own refusal text, as a red line (`GameTooltip_AddErrorLine`, `Blizzard_SharedXML/SharedTooltipTemplates.lua`), the form Blizzard's disabled buttons use for a reason (`Blizzard_GroupFinder/Shared/RaidFinder.lua`, `RaidFinderRoleButton_OnEnter`). Blizzard's action buttons show an unusable action by colour only (`ActionButton.lua`): this goes beyond them, for the toolkit's "colour is never the only signal".
 - Pin the row where the cast bar shows: read it in an `OnShow` hook and save it. Anchored to the bar, it vanished and jumped (seen).
 - Read the mouse and keyboard art back from the buttons: the template's art depends on files the client picks (source, `Blizzard_ActionBar.toc`, `ActionButtonOverrides.lua`).
 - On a controller, draw the fishing button round (38) and the squares square (40) with the pad bars' art (source, `ActionBarStyles.lua`, `ActionBarButton.lua`). An empty square shows its direction.

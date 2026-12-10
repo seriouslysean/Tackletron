@@ -1296,6 +1296,17 @@ do
 	check("another addon sets the lowered music back: it is lowered again while the pole is on",
 		tonumber(GetCVar("Sound_MusicVolume")) == 0.1)
 
+	-- Another addon's temporary volume is not the player's own, so it is never saved back as theirs.
+	Fresh()
+	state.cvars.Sound_MusicVolume = "0.7"
+	EquipPole()
+	C_CVar.SetTempCVar("Sound_MusicVolume", "0.5")
+	Fire("CVAR_UPDATE", "Sound_MusicVolume", "0.5")
+	state.equipped[16] = 1001
+	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
+	check("another addon's temporary music replaced the lowered one: the pole off puts the player's 0.7 back",
+		GetCVar("Sound_MusicVolume") == "0.7", GetCVar("Sound_MusicVolume"))
+
 	-- After the automatic swap at a fight's start, sound stayed lowered for the whole fight.
 	Fire("PLAYER_REGEN_DISABLED")
 	state.combat = true

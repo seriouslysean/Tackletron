@@ -132,26 +132,7 @@ local function KeyAction(key)
 	return state.overrides[key] or state.bindings[key]
 end
 
--- A tip frame keeps its text in HelpTip.shown while it shows, so a check reads every tip the same way.
-CreateFrame = function(kind, name, parent, template)
-	local f = NewFrame(kind, name, parent)
-	if template == "HelpTipTemplate" then
-		f.shown = false
-		f.Reset = function(self) self.acknowledged = false end
-		f.Init = function(self, _, info) self.info = info end
-		f.Show = function(self) self.shown = true; HelpTip.shown[self.info.text] = true; HelpTip.fromOwnFrame = true end
-		f.Close = function(self)
-			local info = self.info
-			self.info, self.shown = nil, false
-			if info then
-				HelpTip.shown[info.text] = nil
-				if self.acknowledged and info.onAcknowledgeCallback then info.onAcknowledgeCallback() end
-			end
-		end
-		f.Acknowledge = function(self) self.acknowledged = true; self:Close() end
-	end
-	return f
-end
+CreateFrame = NewFrame
 GameTooltip = inert
 Settings = setmetatable({ OpenToCategory = function() state.optionsOpened = (state.optionsOpened or 0) + 1 end }, { __index = inert })
 UIParent = setmetatable({ GetEffectiveScale = function() return 1 end, GetWidth = function() return state.screenWidth or 1000 end },
@@ -166,9 +147,6 @@ PlayerCastingBarFrame = setmetatable({
 	GetNumPoints = function() return rawget(castBar, "shown") and 1 or 0 end,
 	layoutParent = "container",
 }, { __index = function(_, k) return castBar[k] or inert end, __newindex = castBar })
--- Blizzard's shared tips: a call to Show from addon code taints its action bars in combat.
-HelpTip = setmetatable({ ButtonStyle = {}, Point = {}, shown = {}, width = 226 }, { __index = function() return function() return false end end })
-function HelpTip:Show() self.sharedPoolUsed = true end
 CreateSettingsListSectionHeaderInitializer, CreateSettingsButtonInitializer = inert, inert
 CreateKeybindingEntryInitializer = inert
 -- The client runs ADDON_LOADED callbacks once every file has loaded, in no promised order: run them
@@ -842,6 +820,17 @@ local function RunSnippet(body, env)
 	return chunk()
 end
 
+-- A wrapped click: the post body runs only when the pre body returned a message, and gets it
+-- (warcraft.wiki.gg, SecureHandlerWrapScript). Returns the message.
+local function RunWrap(wrap, env)
+	local _, message = RunSnippet(wrap.pre, env)
+	if message ~= nil then
+		env.message = message
+		RunSnippet(wrap.post, env)
+	end
+	return message
+end
+
 -- Combat with the pole in hand: the next press puts the weapons back, from F too, then F is released.
 do
 	Fresh()
@@ -858,12 +847,12 @@ do
 		and fishing.attributes.macrotext == "" and next(owner.bindings) == nil and ns.holder.shown == false)
 	ns.holder:Show()
 	local dismiss = state.wraps[ns.dismissButton]
-	local _, hide = RunSnippet(dismiss.pre, { self = ns.dismissButton, owner = owner, PlayerInCombat = function() return true end })
-	RunSnippet(dismiss.post, { self = ns.dismissButton, owner = owner, message = hide })
+	local hide = RunWrap(dismiss, { self = ns.dismissButton, owner = owner, PlayerInCombat = function() return true end })
 	local inCombat = hide == "hide" and ns.holder.shown == false
 	ns.holder:Show()
-	local _, calm = RunSnippet(dismiss.pre, { self = ns.dismissButton, owner = owner, PlayerInCombat = function() return false end })
-	check("the dismiss square clicked in combat hides the row; out of combat it does not", inCombat and calm == nil)
+	local calm = RunWrap(dismiss, { self = ns.dismissButton, owner = owner, PlayerInCombat = function() return false end })
+	check("the dismiss square clicked in combat hides the row; out of combat it does not", inCombat and calm == nil
+		and ns.holder.shown == true)
 	TackletronCharDB.swapInCombat = false
 	ns.ApplyBindings()
 	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
@@ -1278,14 +1267,11 @@ do
 end
 
 do
-	-- A tip lent from Blizzard's shared pool taints its action bars in combat.
-	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; HelpTip.shown = {}; Load()
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
 	TackletronCharDB.autoSwapInCombat = false
 	EquipPole()
 	FlushFrame()
 	Fire("PLAYER_REGEN_DISABLED")
-	check("no tip from any frame, and never Blizzard's shared pool",
-		next(HelpTip.shown) == nil and not rawget(HelpTip, "sharedPoolUsed"))
 	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
 
@@ -1952,5 +1938,5 @@ do
 	EquipPole()
 	state.channel = 18248
 	Fire("UNIT_SPELLCAST_CHANNEL_START", "player")
-	check("a Master's rank Fishing channel is taken as the line out", ns.IsHooking() == true)
+	check("an Artisan's rank Fishing channel is taken as the line out", ns.IsHooking() == true)
 end

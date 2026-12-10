@@ -365,6 +365,7 @@ GetProfessions, GetProfessionInfo = function() end, function() end
 IsInInstance = function() return false end
 IsMounted = function() return state.mounted or false end
 GetTime = function() return state.now or 1000 end
+GetServerTime = os.time
 C_UnitAuras = { GetPlayerAuraBySpellID = function(id) return id == 1249521 and state.fed or nil end }
 CooldownFrame_Set = function(cooldown, start, duration) cooldown.start, cooldown.duration = start, duration end
 CooldownFrame_Clear = function(cooldown) cooldown.start, cooldown.duration = nil, nil end

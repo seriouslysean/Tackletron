@@ -57,7 +57,7 @@ A module of Jig Boltgrip's Toolkit. Every module follows the toolkit's shared [s
 
 ## Docs
 
-- `docs/using.md`: The project page's words
+- `README.md`: The player page; its short line is also the TOC Notes and the CurseForge summary
 - `docs/design.md`: Tackletron's rules and choices with their evidence, taint, open checks, departures from Blizzard
 - `docs/data.md`: What is saved, and privacy
 - `docs/voice.md`: The chat lines and when they are said

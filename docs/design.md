@@ -3,7 +3,7 @@
 Rules and choices, each with its test or measurement.
 
 - What the game does for any addon: the toolkit's [docs](https://github.com/seriouslysean/JigBoltgripToolkit/tree/main/docs).
-- "Seen" means seen in game on a 1.60.1 build. "Source" means read in [Blizzard's UI source](https://github.com/Gethe/wow-ui-source/tree/forever) at d9c22e3, build 71139, or in game data.
+- "Seen" means seen in game on a 1.60.1 build. "Source" means read in [Blizzard's UI source](https://github.com/Gethe/wow-ui-source/tree/forever) at 733304d, build 71346, or in game data.
 
 ## Departs from Blizzard
 
@@ -142,7 +142,7 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 ## Lures
 
 - Keep the list in `Gear.lua` by ID: no API maps an item or spell to its effects, and item class and subclass do not separate lures or food.
-- Source, build 1.60.1.71139: `ItemSparse` `RequiredSkill` 356 and `RequiredSkillRank` (50 or 100; none for Shiny Bauble and "Secret" Bait). The use spell's enchant gives the bonus.
+- Source, builds 1.60.1.71139 and 71346: `ItemSparse` `RequiredSkill` 356 and `RequiredSkillRank` (50 or 100; none for Shiny Bauble and "Secret" Bait). The use spell's enchant gives the bonus.
 - Use spells (8087, 8088, 8089, 8090, 8532, 9092, 1331725) need a Fishing Pole: `SpellEquippedItems` class 2, subclass mask 1048576. Effect 54 applies enchant 263 to 266 ("Fishing Lure +25" to "+100") or 8773.
 - "Secret" Bait (268880) shares use spell 8087 and enchant 263: +25 for 10 minutes.
 - Camper's Lure (291005): 1331725 applies 8773 (`EffectPointsMin` 60) and buff 1331727 (`EffectAura` 30, skill 356): +60 for 5 minutes.
@@ -151,7 +151,7 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 
 ## Fishing food
 
-- Keep the list in `Gear.lua` by ID, from build 1.60.1.71037, unchanged in 71139 (wago.tools, product `wowf`, `https://wago.tools/db2/<Table>/csv?build=1.60.1.71037`):
+- Keep the list in `Gear.lua` by ID, from build 1.60.1.71037, unchanged in 71139 and 71346 (wago.tools, product `wowf`, `https://wago.tools/db2/<Table>/csv?build=1.60.1.71037`):
   1. Buffs: `SpellEffect` rows with `EffectAura` 30 and `EffectMiscValue_0` 356.
   2. Use spells: those whose `EffectTriggerSpell` is one of those buffs.
   3. Items: `ItemEffect.SpellID` and `ItemXItemEffect`; level from `ItemSparse.RequiredLevel`.
@@ -192,7 +192,7 @@ Each gap matters when a player reports it.
 - Each lure put on takes one 89 to 124 ms frame that `C_AddOnProfiler` charges to Tackletron, 0.7 ms of it timed in our code (Deck, 2026-12-02, build 41c38d3), about once per 10 minutes of lure use. Probably the game using the item through the square's macro; it matters if a Blizzard bar's lure costs less.
 - A lure or food missing from the fixed list is never offered. `/tackletron probe` reads what an unlisted item says.
 - Riverglades and Zephras Isle start with no level.
-- Unexplored spots in the five own-base subzones (Jaguero Isle, Bay of Storms, Jademir Lake, Hetaera's Clutch, Scalebeard's Cave) use the zone's base: only explored spots give an area ID (`C_MapExplorationInfo.GetExploredAreaIDsAtPosition`), and Blizzard's data has rectangles for two (`WorldMapOverlay`, build 71139). Catches and escapes still correct it.
+- Unexplored spots in the five own-base subzones (Jaguero Isle, Bay of Storms, Jademir Lake, Hetaera's Clutch, Scalebeard's Cave) use the zone's base: only explored spots give an area ID (`C_MapExplorationInfo.GetExploredAreaIDsAtPosition`), and Blizzard's data has rectangles for two (`WorldMapOverlay`, builds 71139 and 71346). Catches and escapes still correct it.
 - Another addon's or a console command's volume change while lowered is replaced by the remembered volume when the pole comes off.
 - On a controller the row stays shown and anchored to the pad bars' page markers through a fight, so the fishing button can swap weapons. It takes another addon tainting the caller; it matters on a blocked action in `taint.log` naming `PageTracker` or the row.
 

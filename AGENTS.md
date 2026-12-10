@@ -2,8 +2,8 @@
 
 Hate "fishing" for your gear instead of just enjoying yourself? Tackletron keeps your pole, your best lure and your food handy, so you can focus on relaxing. A WoW Forever addon.
 
-- Client: WoW Forever 1.60.1 (build 71139, Interface 16001).
-- Blizzard's UI source: [Gethe/wow-ui-source, `forever`](https://github.com/Gethe/wow-ui-source/tree/forever), read at d9c22e3 (build 71139).
+- Client: WoW Forever 1.60.1 (build 71346, Interface 16001).
+- Blizzard's UI source: [Gethe/wow-ui-source, `forever`](https://github.com/Gethe/wow-ui-source/tree/forever), read at 733304d (build 71346).
 - Every toolkit addon's rules are the toolkit's `docs/rules.md` (`seriouslysean/JigBoltgripToolkit`); this file adds only Tackletron's.
 
 ## Toolkit

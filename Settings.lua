@@ -117,6 +117,7 @@ function ns.InitSettings()
 	}
 	toolkit:BuildOptions(module, ns.charDB, {
 		{ heading = FISHING, place = "features", rows = {
+			{ kind = "keybinding", binding = ns.BINDING },
 			{ kind = "choice", key = "lureMode", label = L["Use Lures"], default = DEFAULTS.lureMode, values = lureModes,
 				tooltip = L["Choose when your fishing key puts a lure on your fishing pole."],
 				onChange = ns.RefreshButton },
@@ -126,9 +127,6 @@ function ns.InitSettings()
 				tooltip = L["On a gamepad, hold %s, then press %s to put your fishing pole on."]:format(
 					ButtonText(ns.BackKey(), L["B"]), ButtonText(ns.UpKey(), L["up"])),
 				onChange = ns.RefreshButton },
-		} },
-		{ heading = SETTINGS_KEYBINDINGS_LABEL, place = "blizzard", rows = {
-			{ kind = "keybinding", binding = ns.BINDING },
 		} },
 		{ heading = COMBAT_LABEL, place = "blizzard", rows = {
 			{ kind = "checkbox", key = "swapInCombat", label = L["Combat Weapon Swap"], default = DEFAULTS.swapInCombat,

@@ -63,6 +63,8 @@ local function Place()
 		return
 	end
 	DressForDevice()
+	-- Also with no pole on, as a pole put on mid-fight shows the row from secure code.
+	Layout()
 	holder:ClearAllPoints()
 	if pad then
 		-- The gap is the prompts', which hang below the row.

@@ -918,6 +918,16 @@ do
 	state.combat = false
 end
 
+-- Logged in with no pole: a pole put on mid-fight shows the row from secure code, which can't place it.
+do
+	Fresh()
+	Fire("PLAYER_LOGIN")
+	Fire("PLAYER_ENTERING_WORLD")
+	FlushFrame()
+	check("logged in with no pole: the fishing button is already placed on the row",
+		not ns.PoleEquipped() and rawget(ns.button, "point") ~= nil and ns.button.point[2] == ns.holder)
+end
+
 -- Combat starts with the pole on: the weapons go back by themselves, in the moment before lockdown.
 do
 	Fresh()
@@ -1476,8 +1486,12 @@ do
 	down.PAD2 = false; Frames(0.2)
 	ns.charDB.padQuickEquip = true
 	ns.RefreshButton()
-	down.PAD2 = true; Frames(0.3); down.PAD2 = false; Frames(0.2)
-	check("a tap of Back offers nothing", KeyAction("PADDUP") == nil)
+	state.cvars.GamepadTargetingModifierVisualDelay = "0.25"
+	Frames(0.1)
+	down.PAD2 = true; Frames(0.2)
+	local tapBound = KeyAction("PADDUP")
+	down.PAD2 = false; Frames(0.2)
+	check("a tap of Back offers nothing", tapBound == nil and KeyAction("PADDUP") == nil)
 	state.units = { target = "friend" }
 	down.PAD2 = true; Frames(1)
 	check("with a target, holding Back offers nothing", KeyAction("PADDUP") == nil)

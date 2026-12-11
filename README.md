@@ -45,7 +45,7 @@ You'll find these under AddOns, in Jig Boltgrip's Toolkit.
 
 **Show Chat Alerts** says in chat when you need a lure, a fight starts or you reach new water.
 
-**Gamepad Quick Equip** lets you hold B, then press up to put your pole on.
+**Gamepad Quick Equip** lets you hold B (Circle on PlayStation), then press up to put your pole on.
 
 **Combat Weapon Swap** equips your weapons when you press your fishing key in combat.
 

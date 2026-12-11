@@ -285,6 +285,10 @@ function ns.BackKey()
 	return PadKey(7)
 end
 
+function ns.UpKey()
+	return PadKey(2)
+end
+
 -- Both shoulders held are the game's HUD modifier, and neither targeting modifier then reads as down
 -- (HoldBindings.lua).
 local function PadModifierHeld()

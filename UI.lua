@@ -547,6 +547,7 @@ local function ShowHold()
 		return
 	end
 	offer.icon:SetTexture(C_Item.GetItemIconByID(pole))
+	ns.poleRingShown = true
 	upPicture:Hide()
 	backPicture:SetShown(HasPicture(backKey))
 	if HasPicture(backKey) then
@@ -554,12 +555,17 @@ local function ShowHold()
 		backPicture:BeginHold(HOLD_TIME)
 	end
 	offer:Show()
+	ns.ApplyBindings()
 end
 
 local function SetOffering(on)
 	if not on and offer:IsShown() then
 		backPicture:EndHold()
 		offer:Hide()
+		ns.poleRingShown = false
+		if not ns.offeringPole then
+			ns.ApplyBindings()
+		end
 	end
 	if (ns.offeringPole or false) == on then
 		return
@@ -570,6 +576,7 @@ local function SetOffering(on)
 	end
 	ns.offeringPole = on
 	if on then
+		ns.poleRingShown = false
 		local up = ns.padKeys.up
 		backPicture:Hide()
 		upPicture:SetShown(HasPicture(up))

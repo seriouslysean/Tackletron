@@ -84,7 +84,7 @@ Skills are in `~/Developer/JigBoltgripToolkit/.claude/skills/<name>/SKILL.md`.
 - Write docs and comments imperatively in one voice: no third person, no attributions or quotes of who decided (toolkit decision 0081).
 - Globals: only those `.luacheckrc` lists, `TackletronButton`, `TackletronGuardButton`, `TackletronChoiceButton`, `TackletronDismissButton`, `TackletronLureSquare`, `TackletronFoodSquare`, their template children, and the `BINDING_NAME_*` string.
 - Change `Libs/JigBoltgripToolkit` in the toolkit with a MINOR bump, then copy it here; never edit these copies.
-- One key setting, Tackletron's binding: bound, it is always active and equips the pole; unbound, the Interact key fishes while a pole is equipped (F when Interact has none; the Interact button on a controller). No checkboxes for keys, no key capture of our own. One exception, Gamepad Quick Equip, off by default: idle with no pole on, Back held 0.5 s takes up to equip the pole.
+- One key setting, Tackletron's binding: bound, it is always active and equips the pole; unbound, the Interact key fishes while a pole is equipped (F when Interact has none; the Interact button on a controller). No checkboxes for keys, no key capture of our own. One exception, Gamepad Quick Equip, off by default: idle with no pole on, Back held past Blizzard's visual delay takes up, and up equips the pole once the 0.5 s ring is full.
 
 ## Layout
 

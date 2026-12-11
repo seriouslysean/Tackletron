@@ -1510,10 +1510,21 @@ do
 	down.PAD2 = true; Frames(0.4)
 	check("held past the delay: the pole shows with Back's ring filling for 0.5 s, up not yet taken",
 		square.shown and backRing.shown and backRing.inputKey == "PAD2" and backRing.holding == 0.5
-		and not upPic.shown and KeyAction("PADDUP") == nil)
+		and not upPic.shown and KeyAction("PADDUP") == "CLICK TackletronGuardButton")
 	Frames(0.3)
-	check("the ring runs its full 0.5 s from when it shows: up not yet taken", KeyAction("PADDUP") == nil)
+	check("the ring runs its full 0.5 s from when it shows: up still does nothing",
+		KeyAction("PADDUP") == "CLICK TackletronGuardButton")
 	Frames(0.2)
+	-- Up pressed early and held as the ring fills stays inert until let go, then puts the pole on.
+	local offeredAtFull = KeyAction("PADDUP")
+	down.PAD2 = false; Frames(0.1)
+	check("Back let go mid-ring: up is the bar's again", KeyAction("PADDUP") == nil and not square.shown)
+	down.PAD2 = true; Frames(0.4)
+	down.PADDUP = true; FlushFrame(); Frames(0.5)
+	local heldInert = KeyAction("PADDUP") == "CLICK TackletronGuardButton"
+	down.PADDUP = false; FlushFrame(); Frames(0.1)
+	check("up held from mid-ring past full: inert until let go, then it puts the pole on",
+		offeredAtFull == "CLICK TackletronButton" and heldInert and KeyAction("PADDUP") == "CLICK TackletronButton")
 	check("the ring full: the pole shows with up's picture instead", square.shown and not backRing.shown
 		and upPic.shown and upPic.inputKey == "PADDUP")
 	local offered = KeyAction("PADDUP") == "CLICK TackletronButton"

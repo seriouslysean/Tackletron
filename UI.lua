@@ -512,7 +512,82 @@ local function ShowKey(key)
 	hotkey:SetText(key and GetBindingText(key, 1) or "")
 end
 
+-- Gamepad Quick Equip: with no pole on, hold Back, then press up to put one on. Back is read each frame,
+-- as the dismiss hold reads it, so Blizzard's own press stands; up is taken only while the pole shows
+-- (Core.lua). Watched only while a pole could go on, and shown only while the player stands idle.
+local OFFER_FADE = 0.2
+local offer = CreateFrame("CheckButton", nil, UIParent, "SmallActionButtonTemplate")
+offer:EnableMouse(false)
+offer:SetPoint("CENTER", holder)
+offer:Hide()
+ns.ReadStock(offer)
+ns.Dress(offer, ns.PAD_ROW.fishing)
+local upPicture = Prompt(offer)
+local watch = CreateFrame("Frame")
+watch:Hide()
+local backKey, backFor
+local backWasDown, backWasMenu = true, true
+
+-- Back with a target clears it and with a cast stops it, so the hold is free only with neither.
+local function Idle()
+	return GetUnitSpeed("player") == 0 and not UnitExists("target") and not UnitCastingInfo("player")
+		and not UnitChannelInfo("player") and not IsMounted() and not IsSwimming() and not UnitOnTaxi("player")
+		and not ns.GamepadMenuOpen() and not ns.BarTriggerHeld()
+end
+
+local function SetOffering(on)
+	if not on then
+		offer:Hide()
+	end
+	if (ns.offeringPole or false) == on then
+		return
+	end
+	ns.offeringPole = on
+	if on then
+		local up = ns.padKeys and ns.padKeys.up
+		upPicture:SetShown(HasPicture(up))
+		if HasPicture(up) then
+			SetPictureKey(upPicture, up)
+		end
+		offer.icon:SetTexture(C_Item.GetItemIconByID(ns.PoleInBags()))
+		offer:SetAlpha(0)
+		offer:Show()
+	end
+	ns.ApplyBindings()
+end
+
+watch:SetScript("OnUpdate", function(_, elapsed)
+	local down, menu = IsKeyDown(backKey), ns.GamepadMenuOpen()
+	local pressed = down and not backWasDown and not backWasMenu
+	backWasDown, backWasMenu = down, menu
+	if not down or not Idle() then
+		backFor = nil
+		SetOffering(false)
+	elseif pressed then
+		backFor = 0
+	elseif backFor then
+		backFor = backFor + elapsed
+		if backFor >= HOLD_TIME then
+			SetOffering(true)
+			offer:SetAlpha(math.min(1, (backFor - HOLD_TIME) / OFFER_FADE))
+		end
+	end
+end)
+-- The bag scan runs last, so ordinary play with the option off costs nothing.
+local function UpdateWatch()
+	backKey = ns.BackKey()
+	local on = ns.charDB.padQuickEquip and backKey ~= nil and not inCombat and not InCombatLockdown()
+		and not ns.PoleEquipped() and ns.PoleInBags() ~= nil
+	watch:SetShown(on)
+	if not on then
+		backFor = nil
+		backWasDown, backWasMenu = true, true
+		SetOffering(false)
+	end
+end
+
 function ns.RefreshButton()
+	UpdateWatch()
 	-- No pole and nothing of the row showing: nothing to update, so ordinary play costs next to nothing.
 	if not ns.PoleEquipped() and not holder:IsShown() then
 		if not InCombatLockdown() then

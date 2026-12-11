@@ -130,6 +130,10 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 - Never rebind a held key of ours. Take a key held from the game's own press only once it is let go.
 - An override click binding delivers the release as well as the press. Seen: 25 taps of Interact, acting on release, gave 25 casts with the bobber in reach (Deck, 2026-12-01, commit 7eeeb7d).
 - Ask `IsHUDBindingModifierDown` as well as `IsTargetingModifierDown`, which is false while both shoulders are held (source, `HoldBindings.lua`).
+- Gamepad Quick Equip: with no pole on, hold Back 0.5 s, then press up (slot 2, `ActionBarTemplates.xml`) to equip the pole. Back acts on its press and does nothing with no target, cast or taxi (source, `MainActionBarFrame.lua`, `SetupNonBindableBack`), so the hold is read, never taken.
+- Offer it only while idle: still, no target, not casting, not mounted, swimming or on a taxi, no gamepad menu or held trigger. No zone check: no API says where water is, and a zone missing from the data would block the pole.
+- Watch Back only while the option is on, out of combat, with no pole on and one in the bags. The pole fades in over 0.2 s; Back's 0.5 s matches the dismiss hold.
+- Keep up until it is let go: its release would run the bar's own up.
 
 ## Fishing skill and messages
 

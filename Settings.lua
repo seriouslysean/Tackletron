@@ -10,7 +10,7 @@ ns.LURE_MODES = { ALWAYS, L["Auto"], NEVER }
 ns.LURE_MODE_LABEL = L["Lures: %s"]
 
 local DEFAULTS = { quietWhileFishing = true, lureMode = ns.LURE_NEEDED, swapInCombat = true,
-	autoSwapInCombat = true, chatAlerts = true }
+	autoSwapInCombat = true, chatAlerts = true, padQuickEquip = false }
 -- A save with no schema number runs every step; each is safe on data it doesn't touch.
 local SCHEMA = 6
 local MIGRATIONS = {
@@ -114,6 +114,9 @@ function ns.InitSettings()
 				onChange = ns.RefreshButton },
 			{ kind = "checkbox", key = "chatAlerts", label = L["Show Chat Alerts"], default = DEFAULTS.chatAlerts,
 				tooltip = L["Says in chat when you need a lure, a fight starts or you reach new water."] },
+			{ kind = "checkbox", key = "padQuickEquip", label = L["Gamepad Quick Equip"], default = DEFAULTS.padQuickEquip,
+				tooltip = L["On a gamepad, hold B, then press up to put your fishing pole on."],
+				onChange = ns.RefreshButton },
 		} },
 		{ heading = SETTINGS_KEYBINDINGS_LABEL, place = "blizzard", rows = {
 			{ kind = "keybinding", binding = ns.BINDING },

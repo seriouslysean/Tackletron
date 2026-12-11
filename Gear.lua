@@ -52,6 +52,12 @@ local function FindPole()
 	return bestBag, bestSlot
 end
 
+-- The pole the key would put on, for Gamepad Quick Equip (UI.lua).
+function ns.PoleInBags()
+	local bag, slot = FindPole()
+	return bag and C_Container.GetContainerItemID(bag, slot)
+end
+
 -- GetProfessions returns its professions in a different order on Forever, so read the skill line.
 local FISHING_SKILL_LINE = 356
 

@@ -330,7 +330,7 @@ local applied, bound = {}, nil
 local function ReadBound()
 	local interact, isInteract = InteractKeys()
 	return { own = { GetBindingKey(ns.BINDING) }, interact = interact, isInteract = isInteract, choice = PadKey(6),
-		left = PadKey(1), right = PadKey(3) }
+		left = PadKey(1), up = PadKey(2), right = PadKey(3) }
 end
 
 -- A chord is not one key, so it is never read as held.
@@ -476,6 +476,15 @@ local function ApplyBindings()
 	ns.choosing = ns.choosing and ns.choiceKey ~= nil
 	ns.lureKey = ns.choosing and ns.SquareMacro(ns.lureSquare) and Take(bound.left, ns.lureSquare:GetName()) or nil
 	ns.foodKey = ns.choosing and ns.SquareMacro(ns.foodSquare) and Take(bound.right, ns.foodSquare:GetName()) or nil
+	-- Gamepad Quick Equip: up puts the pole on while Back is held (UI.lua). Kept until it is let go, or its
+	-- release would run the bar's own up.
+	local upHeld = bound.up and last[bound.up] == BUTTON_NAME and PadKeyDown(bound.up)
+	if ns.offeringPole or upHeld then
+		Take(bound.up, BUTTON_NAME)
+	end
+	if upHeld then
+		WaitFor(bound.up)
+	end
 	-- The release goes with the key, so the button would stay drawn pressed (GamepadActionBars/ActionBar.lua,
 	-- CollapseActionButtons).
 	for key, target in pairs(last) do
@@ -641,7 +650,7 @@ local handlers = {
 	end,
 	PLAYER_REGEN_DISABLED = function()
 		-- Before lockdown; the restricted code runs on the next frame (SecureStateDriver.lua).
-		fighting, ns.choosing = true, false
+		fighting, ns.choosing, ns.offeringPole = true, false, false
 		ApplyBindings()
 	end,
 	-- After combat, the secure frame has dropped the overrides; put them back.

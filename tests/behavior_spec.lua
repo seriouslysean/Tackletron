@@ -364,6 +364,10 @@ UnitClass, UnitRace = function() return "Warrior", "WARRIOR", 1 end, function() 
 GetProfessions, GetProfessionInfo = function() end, function() end
 IsInInstance = function() return false end
 IsMounted = function() return state.mounted or false end
+GetUnitSpeed = function() return state.speed or 0 end
+IsSwimming = function() return state.swimming or false end
+UnitOnTaxi = function() return false end
+UnitCastingInfo = function() end
 GetTime = function() return state.now or 1000 end
 GetServerTime = os.time
 C_UnitAuras = { GetPlayerAuraBySpellID = function(id) return id == 1249521 and state.fed or nil end }
@@ -1438,6 +1442,59 @@ do
 	check("holding Back with the line out: the cast stops, then the weapons go back",
 		state.channel == nil and state.equips and #state.equips == 2 and state.equips[1] == "item:1001>16",
 		state.equips and #state.equips)
+	IsKeyDown = keyDown
+end
+
+do
+	-- Gamepad Quick Equip: with no pole on, a held Back offers the pole on up; a tap, a target or the option
+	-- off offers nothing, and up is the bar's again once Back is let go.
+	Fresh()
+	state.gamepad = true
+	state.padBindings = { PAD2 = "GAMEPADACTIONBUTTON7", PADDUP = "GAMEPADACTIONBUTTON2" }
+	local down = {}
+	local keyDown = IsKeyDown
+	IsKeyDown = function(key) return down[key] or false end
+	local function Frames(seconds)
+		for _ = 1, seconds * 10 do
+			for _, f in ipairs(state.frames) do
+				if f.shown and f.scripts.OnUpdate then f.scripts.OnUpdate(f, 0.1) end
+			end
+		end
+	end
+	ns.RefreshButton(); Fire("UPDATE_BINDINGS")
+	down.PAD2 = true; Frames(1)
+	check("option off: holding Back offers nothing", KeyAction("PADDUP") == nil)
+	down.PAD2 = false; Frames(0.2)
+	ns.charDB.padQuickEquip = true
+	ns.RefreshButton()
+	down.PAD2 = true; Frames(0.3); down.PAD2 = false; Frames(0.2)
+	check("a tap of Back offers nothing", KeyAction("PADDUP") == nil)
+	state.units = { target = "friend" }
+	down.PAD2 = true; Frames(1)
+	check("with a target, holding Back offers nothing", KeyAction("PADDUP") == nil)
+	down.PAD2 = false; Frames(0.2)
+	state.units = nil
+	state.speed = 7
+	down.PAD2 = true; Frames(1)
+	check("moving, holding Back offers nothing", KeyAction("PADDUP") == nil)
+	down.PAD2 = false; Frames(0.2)
+	state.speed = nil
+	down.PAD2 = true; Frames(0.6)
+	local offered = KeyAction("PADDUP") == "CLICK TackletronButton"
+	local macro = select(2, Press("PADDUP"))
+	check("held 0.5 s: up puts the pole on from its bag slot", offered and macro == "/equipslot 16 0 1")
+	down.PADDUP = true
+	EquipPole()
+	ns.RefreshButton(); Frames(0.1)
+	local kept = KeyAction("PADDUP") == "CLICK TackletronButton"
+	down.PADDUP = false; FlushFrame(); Frames(0.1)
+	check("up stays ours until it is let go, then is the bar's again", kept and KeyAction("PADDUP") == nil)
+	state.equipped[16] = nil
+	Fire("PLAYER_EQUIPMENT_CHANGED", 16); FlushFrame()
+	ns.RefreshButton()
+	down.PAD2, down.PADDUP = true, false; Frames(0.6)
+	down.PAD2 = false; Frames(0.1)
+	check("Back let go: up is the bar's again", KeyAction("PADDUP") == nil)
 	IsKeyDown = keyDown
 end
 

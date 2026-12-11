@@ -13,7 +13,6 @@ local UNUSABLE_SHADE = 0.4
 
 local holder, button = ns.holder, ns.button
 holder:Hide()
-button:SetPoint("CENTER", holder)
 
 -- The row's art and sizes follow the device, its places never do. Mouse and keyboard wear the templates' own
 -- art, so nothing is drawn over it until a controller has been used.
@@ -33,13 +32,24 @@ local function DressForDevice()
 	dressed = pad
 	ns.FillDismissIcon(ns.dismissButton.icon)
 	holder:SetSize(button:GetSize())
-	local gap = row.gap or ns.MOUSE_GAP
-	-- The fishing button in the middle, the lure left and the food right as the D-pad has them, then the
-	-- weapons beside the food, the same on both devices. Frame to frame, since a protected frame can't
-	-- anchor to a texture; an absent item keeps its place.
-	ns.lureSquare:SetPoint("RIGHT", button, "LEFT", -gap, 0)
-	ns.foodSquare:SetPoint("LEFT", button, "RIGHT", gap, 0)
-	ns.dismissButton:SetPoint("LEFT", ns.foodSquare, "RIGHT", gap, 0)
+end
+
+-- The lure left of the fishing button and the food right as the D-pad has them, then the weapons beside
+-- the food, the same on both devices. The squares shown sit centered on the holder, and an absent item
+-- closes up. Frame to frame, since a protected frame can't anchor to a texture. Out of combat only.
+local function Layout()
+	local gap = IsGamepadUI() and ns.PAD_ROW.gap or ns.MOUSE_GAP
+	local lure, food, dismiss = ns.lureSquare, ns.foodSquare, ns.dismissButton
+	local left = lure:IsShown() and lure:GetWidth() + gap or 0
+	local right = (food:IsShown() and food:GetWidth() + gap or 0) + dismiss:GetWidth() + gap
+	button:ClearAllPoints()
+	button:SetPoint("CENTER", holder, "CENTER", (left - right) / 2, 0)
+	lure:ClearAllPoints()
+	lure:SetPoint("RIGHT", button, "LEFT", -gap, 0)
+	food:ClearAllPoints()
+	food:SetPoint("LEFT", button, "RIGHT", gap, 0)
+	dismiss:ClearAllPoints()
+	dismiss:SetPoint("LEFT", food:IsShown() and food or button, "RIGHT", gap, 0)
 end
 
 -- The hidden cast bar has no position, so the row sits where it appears: saved per character, on the
@@ -432,6 +442,7 @@ local function UpdateSquares()
 		end
 		square:SetShown(item ~= nil or IsGamepadUI())
 	end
+	Layout()
 end
 
 -- Time left on a lure or Well Fed, as a buff's sweep. The client gives a lure's time

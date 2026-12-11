@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.1.0-beta.3 (2026-12-11)
+
+### Added
+
+- Hold B, then press up to put your pole on, with Gamepad Quick Equip in Options
+
+### Changed
+
+- Center the buttons above your cast bar, whichever ones are showing
+- Say "Press to retract pole!" when a fight starts and your weapons wait for your press
+- Stop your cast first when you hold B with your line out, then put your weapons back
+
+### Fixed
+
+- Right-clicking the fishing button in a fight no longer hides it or stops the weapon swap
+- Islands with their own fishing level, like Jaguero Isle, get their own zone alert
+- Taking your pole off now restores your volume to its original value
+- A temporary enchantment on a weapon no longer counts as a lure
+
 ## v0.1.0-beta.2 (2026-12-04)
 
 ### Fixed

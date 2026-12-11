@@ -295,6 +295,7 @@ end
 local function PadBlocked()
 	return ns.GamepadMenuOpen() or ns.BarTriggerHeld() or PadModifierHeld()
 end
+ns.PadBlocked = PadBlocked
 
 -- Blizzard's Inspect button, slot 6, opens the target's menu on release and does nothing without a
 -- target (MainActionBarFrame.lua, SetupNonBindableInspect), so it is free only then.

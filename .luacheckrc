@@ -22,7 +22,7 @@ read_globals = {
 	"Item", "ItemLocation", "LibStub", "NEVER", "NORMAL_FONT_COLOR", "NUM_BAG_SLOTS",
 	"PET_DISMISS", "PlayerCastingBarFrame", "RegisterStateDriver", "SecureHandlerWrapScript",
 	"SetOverrideBinding", "SetOverrideBindingClick", "SettingsPanel", "SETTINGS_KEYBINDINGS_LABEL", "SHOW", "SLASH_CAST1",
-	"SLASH_EQUIP_TO_SLOT1", "SpellStopCasting", "SLASH_STOPCASTING1", "SLASH_USE1", "Spell", "SPELL_FAILED_LOW_CASTLEVEL",
+	"SLASH_EQUIP_TO_SLOT1", "SpellIsTargeting", "SpellStopCasting", "SLASH_STOPCASTING1", "SLASH_USE1", "Spell", "SPELL_FAILED_LOW_CASTLEVEL",
 	"tCompare", "tostringall", "UIParent", "UnitCanAttack", "UnitCastingInfo", "UnitChannelInfo", "UnitExists", "UnitGUID",
 	"UnitHasLootInteraction", "UnitIsGameObject", "UnitIsInInteractRange", "UnitIsInteractable",
 	"UnitLevel", "UnitOnTaxi",

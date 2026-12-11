@@ -368,6 +368,7 @@ GetUnitSpeed = function() return state.speed or 0 end
 IsSwimming = function() return state.swimming or false end
 UnitOnTaxi = function() return false end
 UnitCastingInfo = function() end
+SpellIsTargeting = function() return false end
 GetTime = function() return state.now or 1000 end
 GetServerTime = os.time
 C_UnitAuras = { GetPlayerAuraBySpellID = function(id) return id == 1249521 and state.fed or nil end }
@@ -1483,6 +1484,11 @@ do
 	check("moving, holding Back offers nothing", KeyAction("PADDUP") == nil)
 	down.PAD2 = false; Frames(0.2)
 	state.speed = nil; Frames(0.1)
+	state.targetModifier = true; Frames(0.1)
+	down.PAD2 = true; Frames(1)
+	check("a shoulder modifier held: holding Back offers nothing", KeyAction("PADDUP") == nil)
+	down.PAD2 = false; Frames(0.2)
+	state.targetModifier = nil; Frames(0.1)
 	down.PAD2 = true; Frames(0.6)
 	local offered = KeyAction("PADDUP") == "CLICK TackletronButton"
 	local macro = select(2, Press("PADDUP"))

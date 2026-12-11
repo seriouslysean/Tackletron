@@ -528,12 +528,12 @@ watch:Hide()
 local backKey, backFor
 local backWasDown, backWasMenu, backWasIdle = true, true, false
 
--- Back with a target clears it and with a cast stops it, on its press and before this reads it, so a
+-- Back with a target clears it, with a cast or a targeting cursor stops it, on its press and before this reads it, so a
 -- press counts only when the frame before it was idle.
 local function Idle()
 	return GetUnitSpeed("player") == 0 and not UnitExists("target") and not UnitCastingInfo("player")
-		and not UnitChannelInfo("player") and not IsMounted() and not IsSwimming() and not UnitOnTaxi("player")
-		and not ns.GamepadMenuOpen() and not ns.BarTriggerHeld()
+		and not UnitChannelInfo("player") and not SpellIsTargeting() and not IsMounted() and not IsSwimming()
+		and not UnitOnTaxi("player") and not ns.PadBlocked()
 end
 
 local function SetOffering(on)

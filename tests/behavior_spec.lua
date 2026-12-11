@@ -842,8 +842,14 @@ do
 	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
 	check("combat starts: the button's macro puts the weapons back, and F presses it",
 		fishing.attributes.macrotext == ns.WeaponsMacro() and owner.bindings.F == fishing)
-	local _, message = RunSnippet(state.wrap.pre, { self = fishing, owner = owner, down = true })
-	RunSnippet(state.wrap.post, { self = fishing, owner = owner, message = message, down = true })
+	-- A right-click in a fight passed the check, ran the after-step and hid the row with the swap disarmed.
+	ns.holder:Show()
+	local right = RunWrap(state.wrap, { self = fishing, owner = owner, button = "RightButton", down = true })
+	check("a right-click in a fight neither swaps nor disarms the swap, and the row stays", right == nil
+		and fishing.attributes.combatswap == true and fishing.attributes.macrotext == ns.WeaponsMacro()
+		and owner.bindings.F == fishing and ns.holder.shown == true)
+	local _, message = RunSnippet(state.wrap.pre, { self = fishing, owner = owner, button = "LeftButton", down = true })
+	RunSnippet(state.wrap.post, { self = fishing, owner = owner, message = message, button = "LeftButton", down = true })
 	check("after the swap press: the button empties, F has its usual job, and the row hides", message == "swap"
 		and fishing.attributes.macrotext == "" and next(owner.bindings) == nil and ns.holder.shown == false)
 	ns.holder:Show()
@@ -857,7 +863,7 @@ do
 	TackletronCharDB.swapInCombat = false
 	ns.ApplyBindings()
 	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
-	local _, quiet = RunSnippet(state.wrap.pre, { self = fishing, owner = owner, down = true })
+	local _, quiet = RunSnippet(state.wrap.pre, { self = fishing, owner = owner, button = "LeftButton", down = true })
 	check("setting off: a press in combat is not a swap", quiet == nil)
 	TackletronCharDB.swapInCombat = true
 	ns.ApplyBindings()
@@ -1270,8 +1276,8 @@ do
 	ns.ApplyBindings()
 	local owner, fishing = state.wrap.header, state.wrap.frame
 	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
-	local _, onPress = RunSnippet(state.wrap.pre, { self = fishing, owner = owner, down = true })
-	local _, onRelease = RunSnippet(state.wrap.pre, { self = fishing, owner = owner, down = false })
+	local _, onPress = RunSnippet(state.wrap.pre, { self = fishing, owner = owner, button = "LeftButton", down = true })
+	local _, onRelease = RunSnippet(state.wrap.pre, { self = fishing, owner = owner, button = "LeftButton", down = false })
 	check("Cast on Key Down off: the press leaves the swap armed and the release swaps",
 		onPress == nil and onRelease == "swap" and fishing.attributes.macrotext == ns.WeaponsMacro())
 	state.cvars.ActionButtonUseKeyDown = "1"

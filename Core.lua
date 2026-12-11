@@ -123,9 +123,10 @@ local function WatchFights()
 end
 -- The swap press done, the default key goes back to its job for the rest of the fight. Only the phase
 -- that acts swaps: with Cast on Key Down off, the press would disarm the key and the release would
--- find nothing.
+-- find nothing. Only the left button swaps, as only it runs the macro; any other click would disarm
+-- the swap and hide the row.
 SecureHandlerWrapScript(button, "OnClick", owner, [[
-	if self:GetAttribute("combatswap")
+	if self:GetAttribute("combatswap") and button == "LeftButton"
 		and (down and true or false) == (self:GetAttribute("useOnKeyDown") and true or false) then
 		return nil, "swap"
 	end

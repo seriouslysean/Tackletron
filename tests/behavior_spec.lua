@@ -1461,7 +1461,7 @@ do
 			end
 		end
 	end
-	ns.RefreshButton(); Fire("UPDATE_BINDINGS")
+	ns.ApplyBindings(); ns.RefreshButton()
 	down.PAD2 = true; Frames(1)
 	check("option off: holding Back offers nothing", KeyAction("PADDUP") == nil)
 	down.PAD2 = false; Frames(0.2)
@@ -1473,12 +1473,16 @@ do
 	down.PAD2 = true; Frames(1)
 	check("with a target, holding Back offers nothing", KeyAction("PADDUP") == nil)
 	down.PAD2 = false; Frames(0.2)
+	-- Back clears the target on its own press, before the frame reads it.
 	state.units = nil
+	down.PAD2 = true; Frames(1)
+	check("the press that cleared a target offers nothing however long it is held", KeyAction("PADDUP") == nil)
+	down.PAD2 = false; Frames(0.2)
 	state.speed = 7
 	down.PAD2 = true; Frames(1)
 	check("moving, holding Back offers nothing", KeyAction("PADDUP") == nil)
 	down.PAD2 = false; Frames(0.2)
-	state.speed = nil
+	state.speed = nil; Frames(0.1)
 	down.PAD2 = true; Frames(0.6)
 	local offered = KeyAction("PADDUP") == "CLICK TackletronButton"
 	local macro = select(2, Press("PADDUP"))

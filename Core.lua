@@ -722,6 +722,7 @@ local handlers = {
 		if not hooking and own ~= ownKeys then
 			Reapply()
 		end
+		ns.UpdateWatch()
 	end,
 	PLAYER_EQUIPMENT_CHANGED = function(slot)
 		if slot == INVSLOT_MAINHAND then

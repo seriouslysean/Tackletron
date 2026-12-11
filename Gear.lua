@@ -52,10 +52,15 @@ local function FindPole()
 	return bestBag, bestSlot
 end
 
--- The pole the key would put on, for Gamepad Quick Equip (UI.lua).
+-- The pole the key would put on, for Gamepad Quick Equip (UI.lua). Read once per bag or hand change, since
+-- the row refreshes far more often than the bags change.
+local poleInBags
 function ns.PoleInBags()
-	local bag, slot = FindPole()
-	return bag and C_Container.GetContainerItemID(bag, slot)
+	if poleInBags == nil then
+		local bag, slot = FindPole()
+		poleInBags = bag and C_Container.GetContainerItemID(bag, slot) or false
+	end
+	return poleInBags or nil
 end
 
 -- GetProfessions returns its professions in a different order on Forever, so read the skill line.
@@ -166,8 +171,12 @@ local equipmentHandlers = {
 	PLAYER_LOGIN = ns.toolkit:Coalesce(ns.module, RememberWeapons, nil, "remember weapons"),
 	PLAYER_EQUIPMENT_CHANGED = function(slot)
 		if slot == INVSLOT_MAINHAND or slot == INVSLOT_OFFHAND then
+			poleInBags = nil
 			ReadHands()
 		end
+	end,
+	BAG_UPDATE_DELAYED = function()
+		poleInBags = nil
 	end,
 }
 ns.toolkit:EventFrame(ns.module, equipmentHandlers)

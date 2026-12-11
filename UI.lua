@@ -526,9 +526,10 @@ local upPicture = Prompt(offer)
 local watch = CreateFrame("Frame")
 watch:Hide()
 local backKey, backFor
-local backWasDown, backWasMenu = true, true
+local backWasDown, backWasMenu, backWasIdle = true, true, false
 
--- Back with a target clears it and with a cast stops it, so the hold is free only with neither.
+-- Back with a target clears it and with a cast stops it, on its press and before this reads it, so a
+-- press counts only when the frame before it was idle.
 local function Idle()
 	return GetUnitSpeed("player") == 0 and not UnitExists("target") and not UnitCastingInfo("player")
 		and not UnitChannelInfo("player") and not IsMounted() and not IsSwimming() and not UnitOnTaxi("player")
@@ -542,14 +543,18 @@ local function SetOffering(on)
 	if (ns.offeringPole or false) == on then
 		return
 	end
+	local pole = ns.PoleInBags()
+	if on and not pole then
+		return
+	end
 	ns.offeringPole = on
 	if on then
-		local up = ns.padKeys and ns.padKeys.up
+		local up = ns.padKeys.up
 		upPicture:SetShown(HasPicture(up))
 		if HasPicture(up) then
 			SetPictureKey(upPicture, up)
 		end
-		offer.icon:SetTexture(C_Item.GetItemIconByID(ns.PoleInBags()))
+		offer.icon:SetTexture(C_Item.GetItemIconByID(pole))
 		offer:SetAlpha(0)
 		offer:Show()
 	end
@@ -557,10 +562,10 @@ local function SetOffering(on)
 end
 
 watch:SetScript("OnUpdate", function(_, elapsed)
-	local down, menu = IsKeyDown(backKey), ns.GamepadMenuOpen()
-	local pressed = down and not backWasDown and not backWasMenu
-	backWasDown, backWasMenu = down, menu
-	if not down or not Idle() then
+	local down, menu, idle = IsKeyDown(backKey), ns.GamepadMenuOpen(), Idle()
+	local pressed = down and not backWasDown and not backWasMenu and backWasIdle
+	backWasDown, backWasMenu, backWasIdle = down, menu, idle
+	if not down or not idle then
 		backFor = nil
 		SetOffering(false)
 	elseif pressed then
@@ -573,11 +578,12 @@ watch:SetScript("OnUpdate", function(_, elapsed)
 		end
 	end
 end)
--- The bag scan runs last, so ordinary play with the option off costs nothing.
+-- Also on a key bound in Keybindings (Core.lua). Bag events can arrive before the saved settings load.
 local function UpdateWatch()
 	backKey = ns.BackKey()
-	local on = ns.charDB.padQuickEquip and backKey ~= nil and not inCombat and not InCombatLockdown()
-		and not ns.PoleEquipped() and ns.PoleInBags() ~= nil
+	local on = ns.charDB ~= nil and ns.charDB.padQuickEquip and backKey ~= nil and ns.padKeys ~= nil
+		and ns.padKeys.up ~= nil and not inCombat and not InCombatLockdown() and not ns.PoleEquipped()
+		and ns.PoleInBags() ~= nil
 	watch:SetShown(on)
 	if not on then
 		backFor = nil
@@ -585,6 +591,7 @@ local function UpdateWatch()
 		SetOffering(false)
 	end
 end
+ns.UpdateWatch = UpdateWatch
 
 function ns.RefreshButton()
 	UpdateWatch()

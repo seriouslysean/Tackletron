@@ -221,6 +221,7 @@ UISpecialFrames = {}
 -- Cooldown numbers read through Blizzard's cache; a change calls each registered function.
 CVarCallbackRegistry = { callbacks = {},
 	GetCVarValueBool = function(_, name) return GetCVar(name) ~= "0" and GetCVar(name) ~= nil end,
+	GetCVarNumberOrDefault = function(_, name) return tonumber(GetCVar(name)) or 0 end,
 	RegisterCallback = function(self, name, fn) self.callbacks[name] = fn end }
 SlashCmdList = {}
 CreateColor = function(r, g, b) return { r = r, g = g, b = b } end
@@ -1501,11 +1502,18 @@ do
 	for _, f in ipairs(state.frames) do
 		if rawget(f, "parent") == square and f ~= backRing then upPic = f end
 	end
-	down.PAD2 = true; Frames(0.1)
-	check("holding Back: the pole shows at once with Back's ring filling for 0.5 s, up not yet taken",
+	state.cvars.GamepadTargetingModifierVisualDelay = "0.25"
+	down.PAD2 = true; Frames(0.2)
+	local quiet = not square.shown
+	down.PAD2 = false; Frames(0.1)
+	check("a press shorter than Blizzard's visual delay shows nothing", quiet and not square.shown)
+	down.PAD2 = true; Frames(0.4)
+	check("held past the delay: the pole shows with Back's ring filling for 0.5 s, up not yet taken",
 		square.shown and backRing.shown and backRing.inputKey == "PAD2" and backRing.holding == 0.5
 		and not upPic.shown and KeyAction("PADDUP") == nil)
-	Frames(0.5)
+	Frames(0.3)
+	check("the ring runs its full 0.5 s from when it shows: up not yet taken", KeyAction("PADDUP") == nil)
+	Frames(0.2)
 	check("the ring full: the pole shows with up's picture instead", square.shown and not backRing.shown
 		and upPic.shown and upPic.inputKey == "PADDUP")
 	local offered = KeyAction("PADDUP") == "CLICK TackletronButton"

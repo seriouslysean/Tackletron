@@ -515,7 +515,9 @@ end
 -- Gamepad Quick Equip: with no pole on, hold Back, then press up to put one on. Back is read each frame,
 -- as the dismiss hold reads it, so Blizzard's own press stands; up is taken only while the pole shows
 -- (Core.lua). Watched only while a pole could go on, and shown only while the player stands idle. While
--- Back is held the pole shows with Back's hold ring, as the dismiss square does, then with up.
+-- Back is held past Blizzard's wait before a held modifier's legend shows (HoldBindings.lua), the pole
+-- shows with Back's hold ring, as the dismiss square does, then with up. A tap shows nothing.
+local VISUAL_DELAY = "GamepadTargetingModifierVisualDelay"
 local offer = CreateFrame("CheckButton", nil, UIParent, "SmallActionButtonTemplate")
 offer:EnableMouse(false)
 offer:SetPoint("CENTER", holder)
@@ -585,15 +587,23 @@ watch:SetScript("OnUpdate", function(_, elapsed)
 	local pressed = down and not backWasDown and not backWasMenu and backWasIdle
 	backWasDown, backWasMenu, backWasIdle = down, menu, idle
 	if not down or not idle then
+		--@debug@
+		if backFor then
+			ns.toolkit:Trace(ns.module, "back press", "held_s", ("%.2f"):format(backFor), "shown", offer:IsShown(),
+				"idle", idle, "delay_s", (CVarCallbackRegistry:GetCVarNumberOrDefault(VISUAL_DELAY)))
+		end
+		--@end-debug@
 		backFor = nil
 		SetOffering(false)
 	elseif pressed then
 		backFor = 0
-		ShowHold()
 	elseif backFor then
 		backFor = backFor + elapsed
-		if backFor >= HOLD_TIME then
+		local delay = CVarCallbackRegistry:GetCVarNumberOrDefault(VISUAL_DELAY)
+		if backFor >= delay + HOLD_TIME then
 			SetOffering(true)
+		elseif backFor >= delay and not offer:IsShown() then
+			ShowHold()
 		end
 	end
 end)

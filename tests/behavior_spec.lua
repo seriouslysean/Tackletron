@@ -766,6 +766,25 @@ do
 		ns.foodSquare.shown and ns.foodSquare.item == 4593 and ns.foodSquare.attributes.macrotext == "/use item:4593")
 end
 
+-- The squares shown sit centered over the cast bar; an absent one closes up. Every stand-in frame is 45 wide.
+do
+	local function ButtonX() return ns.button.point[4] end
+	local function DismissAfter() return ns.dismissButton.point[2] end
+	Fresh()
+	EquipPole()
+	local gap = ns.MOUSE_GAP
+	check("a lure and no food: the button is centered, the weapons beside it",
+		ns.lureSquare.shown and not ns.foodSquare.shown and ButtonX() == 0 and DismissAfter() == ns.button)
+	state.bags[0][3] = 4593 -- Bristle Whisker Catfish (level 15)
+	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
+	check("a lure and food: the row shifts left by half a square, the weapons beside the food",
+		ButtonX() == -(45 + gap) / 2 and DismissAfter() == ns.foodSquare)
+	state.bags[0][2] = nil
+	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
+	check("food and no lure: the gap closes and the row shifts left by a square",
+		not ns.lureSquare.shown and ButtonX() == -(45 + gap))
+end
+
 -- A lure on the pole and Well Fed show as the time left on their squares.
 do
 	Fresh()
@@ -1686,13 +1705,13 @@ do
 	EquipPole()
 	local function Row()
 		return table.concat({ ns.lureSquare.point[1], ns.lureSquare.point[3], ns.foodSquare.point[1], ns.foodSquare.point[3] }, " "),
-			ns.lureSquare.point[2] == ns.button and ns.foodSquare.point[2] == ns.button and ns.dismissButton.point[2] == ns.foodSquare
+			ns.lureSquare.point[2] == ns.button and ns.foodSquare.point[2] == ns.button
 	end
 	local lureOnly, anchored = Row()
 	state.bags[0][2], state.bags[0][3] = nil, 4593
 	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
 	local foodOnly, still = Row()
-	check("the row: lure left of the fishing button, food right, then the dismiss square, whichever items are there",
+	check("the row: lure left of the fishing button and food right, whichever items are there",
 		lureOnly == "RIGHT LEFT LEFT RIGHT" and foodOnly == lureOnly and anchored and still)
 end
 

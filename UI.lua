@@ -514,8 +514,8 @@ end
 
 -- Gamepad Quick Equip: with no pole on, hold Back, then press up to put one on. Back is read each frame,
 -- as the dismiss hold reads it, so Blizzard's own press stands; up is taken only while the pole shows
--- (Core.lua). Watched only while a pole could go on, and shown only while the player stands idle.
-local OFFER_FADE = 0.2
+-- (Core.lua). Watched only while a pole could go on, and shown only while the player stands idle. While
+-- Back is held the pole shows with Back's hold ring, as the dismiss square does, then with up.
 local offer = CreateFrame("CheckButton", nil, UIParent, "SmallActionButtonTemplate")
 offer:EnableMouse(false)
 offer:SetPoint("CENTER", holder)
@@ -523,6 +523,8 @@ offer:Hide()
 ns.ReadStock(offer)
 ns.Dress(offer, ns.PAD_ROW.fishing)
 local upPicture = Prompt(offer)
+local backPicture = Prompt(offer)
+backPicture:SetIsHoldAction(true)
 local watch = CreateFrame("Frame")
 watch:Hide()
 local backKey, backFor
@@ -536,8 +538,25 @@ local function Idle()
 		and not UnitOnTaxi("player") and not ns.PadBlocked()
 end
 
+-- The press: the pole shows with Back's ring filling.
+local function ShowHold()
+	local pole = ns.PoleInBags()
+	if not pole then
+		return
+	end
+	offer.icon:SetTexture(C_Item.GetItemIconByID(pole))
+	upPicture:Hide()
+	backPicture:SetShown(HasPicture(backKey))
+	if HasPicture(backKey) then
+		SetPictureKey(backPicture, backKey)
+		backPicture:BeginHold(HOLD_TIME)
+	end
+	offer:Show()
+end
+
 local function SetOffering(on)
-	if not on then
+	if not on and offer:IsShown() then
+		backPicture:EndHold()
 		offer:Hide()
 	end
 	if (ns.offeringPole or false) == on then
@@ -550,12 +569,12 @@ local function SetOffering(on)
 	ns.offeringPole = on
 	if on then
 		local up = ns.padKeys.up
+		backPicture:Hide()
 		upPicture:SetShown(HasPicture(up))
 		if HasPicture(up) then
 			SetPictureKey(upPicture, up)
 		end
 		offer.icon:SetTexture(C_Item.GetItemIconByID(pole))
-		offer:SetAlpha(0)
 		offer:Show()
 	end
 	ns.ApplyBindings()
@@ -570,11 +589,11 @@ watch:SetScript("OnUpdate", function(_, elapsed)
 		SetOffering(false)
 	elseif pressed then
 		backFor = 0
+		ShowHold()
 	elseif backFor then
 		backFor = backFor + elapsed
 		if backFor >= HOLD_TIME then
 			SetOffering(true)
-			offer:SetAlpha(math.min(1, (backFor - HOLD_TIME) / OFFER_FADE))
 		end
 	end
 end)

@@ -48,8 +48,8 @@ local itemLevel = { [6256] = 1 }
 local function Region(known)
 	return setmetatable(known or {}, { __index = function() return function() return inert end end })
 end
-local function NewFrame(_, name)
-	local f = { scripts = {}, attributes = {}, events = {}, shown = true, name = name }
+local function NewFrame(_, name, parent)
+	local f = { scripts = {}, attributes = {}, events = {}, shown = true, name = name, parent = parent }
 	for _, part in ipairs({ "IconMask", "SlotBackground", "SlotArt", "NormalTexture", "PushedTexture", "HighlightTexture",
 		"CheckedTexture" }) do
 		f[part] = Region({ atlas = "own " .. part, SetAtlas = function(self, atlas) self.atlas = atlas end,
@@ -67,6 +67,9 @@ local function NewFrame(_, name)
 		Corners = Region(), Mask = Region(), Shine = Region() })
 	function f:SetButtonState(v) self.buttonState = v end
 	function f:SetInputKey(key) self.inputKey = key end
+	function f:SetIsHoldAction(v) self.holdAction = v end
+	function f:BeginHold(seconds) self.holding = seconds end
+	function f:EndHold() self.holding = nil end
 	function f:CreateMaskTexture()
 		self.mask = Region({ SetShown = function(mask, v) mask.shown = v end })
 		return self.mask
@@ -296,7 +299,7 @@ end
 GetBindingText = function(k) return k end
 IsBindingForGamePad = function(k) return k:find("PAD", 1, true) ~= nil end
 InputIconTextureSetUtility = { GetActiveInputIconButtonTextures = function(key)
-	return (key == "PAD3" or key == "PAD4" or key == "PADDLEFT" or key == "PADDRIGHT") and { "gamepad-xbox1-buttonx-normal" } or nil end }
+	return (key == "PAD2" or key == "PAD3" or key == "PAD4" or key == "PADDUP" or key == "PADDLEFT" or key == "PADDRIGHT") and { "gamepad-xbox1-buttonx-normal" } or nil end }
 -- rebound counts every write of a key, as a write under a held key may lose its release.
 local function Override(key, action)
 	state.rebound = state.rebound or {}
@@ -1489,7 +1492,22 @@ do
 	check("a shoulder modifier held: holding Back offers nothing", KeyAction("PADDUP") == nil)
 	down.PAD2 = false; Frames(0.2)
 	state.targetModifier = nil; Frames(0.1)
-	down.PAD2 = true; Frames(0.6)
+	-- The pole's square holds two pictures: up's, then Back's, the hold one.
+	local backRing, upPic
+	for _, f in ipairs(state.frames) do
+		if rawget(f, "holdAction") and f.parent ~= ns.dismissButton then backRing = f end
+	end
+	local square = backRing.parent
+	for _, f in ipairs(state.frames) do
+		if rawget(f, "parent") == square and f ~= backRing then upPic = f end
+	end
+	down.PAD2 = true; Frames(0.1)
+	check("holding Back: the pole shows at once with Back's ring filling for 0.5 s, up not yet taken",
+		square.shown and backRing.shown and backRing.inputKey == "PAD2" and backRing.holding == 0.5
+		and not upPic.shown and KeyAction("PADDUP") == nil)
+	Frames(0.5)
+	check("the ring full: the pole shows with up's picture instead", square.shown and not backRing.shown
+		and upPic.shown and upPic.inputKey == "PADDUP")
 	local offered = KeyAction("PADDUP") == "CLICK TackletronButton"
 	local macro = select(2, Press("PADDUP"))
 	check("held 0.5 s: up puts the pole on from its bag slot", offered and macro == "/equipslot 16 0 1")

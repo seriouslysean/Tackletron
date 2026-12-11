@@ -11,7 +11,8 @@ Every line lives in `Voice.lua`.
 - "Sensors detect crafty fish in Dustwallow Marsh, Journeyman angling skill insufficient!": the pole goes on in water below the player's skill.
 - "Countermeasure available, recommending [Nightcrawlers]!" ends a zone line when the best lure in the bags would help.
 - "Sensors online, no readings for Riverglades!": nothing is known of the zone yet.
-- "Hostile contact detected! Pole retraction engaged!": a fight starts, and the next press puts the weapons back.
+- "Hostile contact detected! Pole retraction engaged!": a fight starts, and the weapons go on.
+- "Hostile contact detected! Press to retract pole!": a fight starts, and the next press puts the weapons on (Automatic Weapon Swap off, or the line out).
 - "Hostile contact detected! Fishing pole still deployed!": a fight starts, and the swap is off.
 - "Angling protocol active! Line extended, sensors monitoring bobber for splash coherence!": the first line out ever.
 - "Splash amplification modulator enabled! World audio dampened!": the first time a volume is lowered, never while music, ambience and dialog are all at 0.

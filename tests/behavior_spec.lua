@@ -536,8 +536,8 @@ do
 	state.chat = nil
 	Fire("PLAYER_REGEN_DISABLED")
 	state.combat = true
-	check("combat starts with the pole on: chat says so once",
-		state.chat and state.chat:find("starts whirring and beeping. Hostile contact detected! Pole retraction engaged!", 1, true) ~= nil)
+	check("combat starts with the pole on and the swap waiting for the key: chat says to press, once",
+		state.chat and state.chat:find("starts whirring and beeping. Hostile contact detected! Press to retract pole!", 1, true) ~= nil)
 	state.chat = nil
 	state.equipped[16] = 1001
 	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
@@ -913,10 +913,12 @@ end
 do
 	Fresh()
 	EquipPole()
-	state.equips = nil
+	state.equips, state.chat = nil, nil
 	Fire("PLAYER_REGEN_DISABLED")
 	check("combat starts with the pole on: the weapons are equipped by the addon and the row hides",
 		state.equips and state.equips[1] == "item:1001>16" and ns.holder.shown == false)
+	check("the automatic swap: chat says the pole is retracting",
+		state.chat and state.chat:find("Hostile contact detected! Pole retraction engaged!", 1, true) ~= nil)
 	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
 	TackletronCharDB.autoSwapInCombat = false
@@ -929,8 +931,10 @@ do
 	TackletronCharDB.autoSwapInCombat = true
 	StartChannel()
 	state.equips = nil
+	state.chat = nil
 	Fire("PLAYER_REGEN_DISABLED")
-	check("line out as combat starts: no automatic swap, the key does it", state.equips == nil)
+	check("line out as combat starts: no automatic swap, the key does it, and chat says to press", state.equips == nil
+		and state.chat and state.chat:find("Hostile contact detected! Press to retract pole!", 1, true) ~= nil)
 end
 
 -- A pole put back on after the fight's automatic swap: once the fight ends, the row shows.

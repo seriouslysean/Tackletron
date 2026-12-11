@@ -492,7 +492,9 @@ local function UpdateCombatLine()
 	if poleInFight and not combatSaid then
 		combatSaid = true
 		if ns.charDB.chatAlerts then
-			ns.toolkit:Say(ns.module, ns.charDB.swapInCombat and ns.voice.combatSwap or ns.voice.combat)
+			local voice = ns.voice
+			ns.toolkit:Say(ns.module, not ns.charDB.swapInCombat and voice.combat
+				or autoSwapped and voice.combatSwap or voice.combatPress)
 		end
 	end
 end

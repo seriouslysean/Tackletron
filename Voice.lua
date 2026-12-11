@@ -13,8 +13,10 @@ ns.voice = {
 	},
 	-- A fish got away and the next press will put a lure on.
 	lureNeeded = { noise = L["clicks rapidly"], report = L["Escape detected! Anti-escape countermeasures activated, lure application imminent!"] },
-	-- Combat started with the fishing pole in hand. combatSwap: the next press puts the weapons back.
+	-- Combat started with the fishing pole in hand. combatSwap: the weapons went on. combatPress: the next
+	-- press puts them on.
 	combatSwap = { noise = L["starts whirring and beeping"], report = L["Hostile contact detected! Pole retraction engaged!"] },
+	combatPress = { noise = L["starts whirring and beeping"], report = L["Hostile contact detected! Press to retract pole!"] },
 	combat = { noise = L["starts whirring and beeping"], report = L["Hostile contact detected! Fishing pole still deployed!"] },
 	-- The first line out ever, on either input: neither shows tutorial tips.
 	firstCast = { noise = L["whirs and clicks"], report = L["Angling protocol active! Line extended, sensors monitoring bobber for splash coherence!"] },

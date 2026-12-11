@@ -25,6 +25,7 @@ L["clicks rapidly"] = true
 L["Escape detected! Anti-escape countermeasures activated, lure application imminent!"] = true
 L["starts whirring and beeping"] = true
 L["Hostile contact detected! Pole retraction engaged!"] = true
+L["Hostile contact detected! Press to retract pole!"] = true
 L["Hostile contact detected! Fishing pole still deployed!"] = true
 L["Fish with %s"] = true
 L["Your fishing key puts a lure on every cast without one."] = true

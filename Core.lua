@@ -285,6 +285,10 @@ function ns.BackKey()
 	return PadKey(7)
 end
 
+function ns.UpKey()
+	return PadKey(2)
+end
+
 -- Both shoulders held are the game's HUD modifier, and neither targeting modifier then reads as down
 -- (HoldBindings.lua).
 local function PadModifierHeld()
@@ -295,6 +299,7 @@ end
 local function PadBlocked()
 	return ns.GamepadMenuOpen() or ns.BarTriggerHeld() or PadModifierHeld()
 end
+ns.PadBlocked = PadBlocked
 
 -- Blizzard's Inspect button, slot 6, opens the target's menu on release and does nothing without a
 -- target (MainActionBarFrame.lua, SetupNonBindableInspect), so it is free only then.
@@ -330,7 +335,7 @@ local applied, bound = {}, nil
 local function ReadBound()
 	local interact, isInteract = InteractKeys()
 	return { own = { GetBindingKey(ns.BINDING) }, interact = interact, isInteract = isInteract, choice = PadKey(6),
-		left = PadKey(1), right = PadKey(3) }
+		left = PadKey(1), up = PadKey(2), right = PadKey(3) }
 end
 
 -- A chord is not one key, so it is never read as held.
@@ -476,6 +481,18 @@ local function ApplyBindings()
 	ns.choosing = ns.choosing and ns.choiceKey ~= nil
 	ns.lureKey = ns.choosing and ns.SquareMacro(ns.lureSquare) and Take(bound.left, ns.lureSquare:GetName()) or nil
 	ns.foodKey = ns.choosing and ns.SquareMacro(ns.foodSquare) and Take(bound.right, ns.foodSquare:GetName()) or nil
+	-- Gamepad Quick Equip: up does nothing while Back's ring fills and puts the pole on once it is full
+	-- (UI.lua). Kept as it is until it is let go, or its release would run another target.
+	local upLast = bound.up and last[bound.up]
+	local upHeld = (upLast == BUTTON_NAME or upLast == guard:GetName()) and PadKeyDown(bound.up)
+	if upHeld then
+		Take(bound.up, upLast)
+		WaitFor(bound.up)
+	elseif ns.offeringPole then
+		Take(bound.up, BUTTON_NAME)
+	elseif ns.poleRingShown then
+		Take(bound.up, guard:GetName())
+	end
 	-- The release goes with the key, so the button would stay drawn pressed (GamepadActionBars/ActionBar.lua,
 	-- CollapseActionButtons).
 	for key, target in pairs(last) do
@@ -641,7 +658,7 @@ local handlers = {
 	end,
 	PLAYER_REGEN_DISABLED = function()
 		-- Before lockdown; the restricted code runs on the next frame (SecureStateDriver.lua).
-		fighting, ns.choosing = true, false
+		fighting, ns.choosing, ns.offeringPole, ns.poleRingShown = true, false, false, false
 		ApplyBindings()
 	end,
 	-- After combat, the secure frame has dropped the overrides; put them back.
@@ -713,6 +730,7 @@ local handlers = {
 		if not hooking and own ~= ownKeys then
 			Reapply()
 		end
+		ns.UpdateWatch()
 	end,
 	PLAYER_EQUIPMENT_CHANGED = function(slot)
 		if slot == INVSLOT_MAINHAND then

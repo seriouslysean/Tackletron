@@ -130,6 +130,10 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 - Never rebind a held key of ours. Take a key held from the game's own press only once it is let go.
 - An override click binding delivers the release as well as the press. Seen: 25 taps of Interact, acting on release, gave 25 casts with the bobber in reach (Deck, 2026-12-01, commit 7eeeb7d).
 - Ask `IsHUDBindingModifierDown` as well as `IsTargetingModifierDown`, which is false while both shoulders are held (source, `HoldBindings.lua`).
+- Gamepad Quick Equip: with no pole on, hold Back 0.5 s, then press up (slot 2, `Blizzard_GamepadActionBars/Bindings.xml`) to equip the pole. Back acts on its press and does nothing with no target, cast or taxi (source, `MainActionBarFrame.lua`, `SetupNonBindableBack`), so the hold is read, never taken.
+- Offer it only while idle: still, no target, cast or targeting cursor, not mounted, swimming or on a taxi, no gamepad menu, held trigger or shoulder modifier. A held shoulder turns up into a target-group key (`GamepadPersistentInputLegend.lua`). No zone check: no API says where water is, and a zone missing from the data would block the pole.
+- Watch Back only while the option is on, out of combat, with no pole on and one in the bags. Show nothing until `GamepadTargetingModifierVisualDelay` passes, Blizzard's wait before a held modifier's legend shows (`HoldBindings.lua`). Then show the pole with Back's hold ring (`InputIconTexture.lua`, `BeginHold`) for 0.5 s, the dismiss hold's time, then with up. No API says the player faces water.
+- Take up as soon as the ring shows, to the inert guard button, so the bar's up never runs during the hold. Keep up as it is until it is let go: its release would run another target.
 
 ## Fishing skill and messages
 

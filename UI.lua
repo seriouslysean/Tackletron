@@ -514,7 +514,125 @@ local function ShowKey(key)
 	hotkey:SetText(key and GetBindingText(key, 1) or "")
 end
 
+-- Gamepad Quick Equip: with no pole on, hold Back, then press up to put one on. Back is read each frame,
+-- as the dismiss hold reads it, so Blizzard's own press stands; up is taken only while the pole shows
+-- (Core.lua). Watched only while a pole could go on, and shown only while the player stands idle. While
+-- Back is held past Blizzard's wait before a held modifier's legend shows (HoldBindings.lua), the pole
+-- shows with Back's hold ring, as the dismiss square does, then with up. A tap shows nothing.
+local VISUAL_DELAY = "GamepadTargetingModifierVisualDelay"
+local offer = CreateFrame("CheckButton", nil, UIParent, "SmallActionButtonTemplate")
+offer:EnableMouse(false)
+offer:SetPoint("CENTER", holder)
+offer:Hide()
+ns.ReadStock(offer)
+ns.Dress(offer, ns.PAD_ROW.fishing)
+local upPicture = Prompt(offer)
+local backPicture = Prompt(offer)
+backPicture:SetIsHoldAction(true)
+local watch = CreateFrame("Frame")
+watch:Hide()
+local backKey, backFor
+local backWasDown, backWasMenu, backWasIdle = true, true, false
+
+-- Back with a target clears it, with a cast or a targeting cursor stops it, on its press and before this reads it, so a
+-- press counts only when the frame before it was idle.
+local function Idle()
+	return GetUnitSpeed("player") == 0 and not UnitExists("target") and not UnitCastingInfo("player")
+		and not UnitChannelInfo("player") and not SpellIsTargeting() and not IsMounted() and not IsSwimming()
+		and not UnitOnTaxi("player") and not ns.PadBlocked()
+end
+
+-- The press: the pole shows with Back's ring filling.
+local function ShowHold()
+	local pole = ns.PoleInBags()
+	if not pole then
+		return
+	end
+	offer.icon:SetTexture(C_Item.GetItemIconByID(pole))
+	ns.poleRingShown = true
+	upPicture:Hide()
+	backPicture:SetShown(HasPicture(backKey))
+	if HasPicture(backKey) then
+		SetPictureKey(backPicture, backKey)
+		backPicture:BeginHold(HOLD_TIME)
+	end
+	offer:Show()
+	ns.ApplyBindings()
+end
+
+local function SetOffering(on)
+	if not on and offer:IsShown() then
+		backPicture:EndHold()
+		offer:Hide()
+		ns.poleRingShown = false
+		if not ns.offeringPole then
+			ns.ApplyBindings()
+		end
+	end
+	if (ns.offeringPole or false) == on then
+		return
+	end
+	local pole = ns.PoleInBags()
+	if on and not pole then
+		return
+	end
+	ns.offeringPole = on
+	if on then
+		ns.poleRingShown = false
+		local up = ns.padKeys.up
+		backPicture:Hide()
+		upPicture:SetShown(HasPicture(up))
+		if HasPicture(up) then
+			SetPictureKey(upPicture, up)
+		end
+		offer.icon:SetTexture(C_Item.GetItemIconByID(pole))
+		offer:Show()
+	end
+	ns.ApplyBindings()
+end
+
+watch:SetScript("OnUpdate", function(_, elapsed)
+	local down, menu, idle = IsKeyDown(backKey), ns.GamepadMenuOpen(), Idle()
+	local pressed = down and not backWasDown and not backWasMenu and backWasIdle
+	backWasDown, backWasMenu, backWasIdle = down, menu, idle
+	if not down or not idle then
+		--@debug@
+		if backFor then
+			ns.toolkit:Trace(ns.module, "back press", "held_s", ("%.2f"):format(backFor), "shown", offer:IsShown(),
+				"idle", idle, "delay_s", (CVarCallbackRegistry:GetCVarNumberOrDefault(VISUAL_DELAY)))
+		end
+		--@end-debug@
+		backFor = nil
+		SetOffering(false)
+	elseif pressed then
+		backFor = 0
+	elseif backFor then
+		backFor = backFor + elapsed
+		local delay = CVarCallbackRegistry:GetCVarNumberOrDefault(VISUAL_DELAY)
+		if backFor >= delay + HOLD_TIME then
+			SetOffering(true)
+		elseif backFor >= delay and not offer:IsShown() then
+			ShowHold()
+		end
+	end
+end)
+-- Also on a key bound in Keybindings (Core.lua). Bag events can arrive before the saved settings load.
+local function UpdateWatch()
+	backKey = ns.BackKey()
+	local on = ns.charDB ~= nil and ns.charDB.padQuickEquip and backKey ~= nil and ns.padKeys ~= nil
+		and ns.padKeys.up ~= nil and not inCombat and not InCombatLockdown() and not ns.PoleEquipped()
+		and ns.PoleInBags() ~= nil
+	watch:SetShown(on)
+	if not on then
+		backFor = nil
+		backWasDown, backWasMenu = true, true
+		SetOffering(false)
+	end
+end
+ns.UpdateWatch = UpdateWatch
+
 function ns.RefreshButton()
+	UpdateWatch()
 	-- No pole and nothing of the row showing: nothing to update, so ordinary play costs next to nothing.
 	if not ns.PoleEquipped() and not holder:IsShown() then
 		if not InCombatLockdown() then

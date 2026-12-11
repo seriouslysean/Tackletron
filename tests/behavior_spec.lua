@@ -48,8 +48,8 @@ local itemLevel = { [6256] = 1 }
 local function Region(known)
 	return setmetatable(known or {}, { __index = function() return function() return inert end end })
 end
-local function NewFrame(_, name)
-	local f = { scripts = {}, attributes = {}, events = {}, shown = true, name = name }
+local function NewFrame(_, name, parent)
+	local f = { scripts = {}, attributes = {}, events = {}, shown = true, name = name, parent = parent }
 	for _, part in ipairs({ "IconMask", "SlotBackground", "SlotArt", "NormalTexture", "PushedTexture", "HighlightTexture",
 		"CheckedTexture" }) do
 		f[part] = Region({ atlas = "own " .. part, SetAtlas = function(self, atlas) self.atlas = atlas end,
@@ -67,6 +67,9 @@ local function NewFrame(_, name)
 		Corners = Region(), Mask = Region(), Shine = Region() })
 	function f:SetButtonState(v) self.buttonState = v end
 	function f:SetInputKey(key) self.inputKey = key end
+	function f:SetIsHoldAction(v) self.holdAction = v end
+	function f:BeginHold(seconds) self.holding = seconds end
+	function f:EndHold() self.holding = nil end
 	function f:CreateMaskTexture()
 		self.mask = Region({ SetShown = function(mask, v) mask.shown = v end })
 		return self.mask
@@ -218,6 +221,7 @@ UISpecialFrames = {}
 -- Cooldown numbers read through Blizzard's cache; a change calls each registered function.
 CVarCallbackRegistry = { callbacks = {},
 	GetCVarValueBool = function(_, name) return GetCVar(name) ~= "0" and GetCVar(name) ~= nil end,
+	GetCVarNumberOrDefault = function(_, name) return tonumber(GetCVar(name)) or 0 end,
 	RegisterCallback = function(self, name, fn) self.callbacks[name] = fn end }
 SlashCmdList = {}
 CreateColor = function(r, g, b) return { r = r, g = g, b = b } end
@@ -296,7 +300,7 @@ end
 GetBindingText = function(k) return k end
 IsBindingForGamePad = function(k) return k:find("PAD", 1, true) ~= nil end
 InputIconTextureSetUtility = { GetActiveInputIconButtonTextures = function(key)
-	return (key == "PAD3" or key == "PAD4" or key == "PADDLEFT" or key == "PADDRIGHT") and { "gamepad-xbox1-buttonx-normal" } or nil end }
+	return (key == "PAD2" or key == "PAD3" or key == "PAD4" or key == "PADDUP" or key == "PADDLEFT" or key == "PADDRIGHT") and { "gamepad-xbox1-buttonx-normal" } or nil end }
 -- rebound counts every write of a key, as a write under a held key may lose its release.
 local function Override(key, action)
 	state.rebound = state.rebound or {}
@@ -364,6 +368,11 @@ UnitClass, UnitRace = function() return "Warrior", "WARRIOR", 1 end, function() 
 GetProfessions, GetProfessionInfo = function() end, function() end
 IsInInstance = function() return false end
 IsMounted = function() return state.mounted or false end
+GetUnitSpeed = function() return state.speed or 0 end
+IsSwimming = function() return state.swimming or false end
+UnitOnTaxi = function() return false end
+UnitCastingInfo = function() end
+SpellIsTargeting = function() return false end
 GetTime = function() return state.now or 1000 end
 GetServerTime = os.time
 C_UnitAuras = { GetPlayerAuraBySpellID = function(id) return id == 1249521 and state.fed or nil end }
@@ -1442,6 +1451,101 @@ do
 	check("holding Back with the line out: the cast stops, then the weapons go back",
 		state.channel == nil and state.equips and #state.equips == 2 and state.equips[1] == "item:1001>16",
 		state.equips and #state.equips)
+	IsKeyDown = keyDown
+end
+
+do
+	-- Gamepad Quick Equip: with no pole on, a held Back offers the pole on up; a tap, a target or the option
+	-- off offers nothing, and up is the bar's again once Back is let go.
+	Fresh()
+	state.gamepad = true
+	state.padBindings = { PAD2 = "GAMEPADACTIONBUTTON7", PADDUP = "GAMEPADACTIONBUTTON2" }
+	local down = {}
+	local keyDown = IsKeyDown
+	IsKeyDown = function(key) return down[key] or false end
+	local function Frames(seconds)
+		for _ = 1, seconds * 10 do
+			for _, f in ipairs(state.frames) do
+				if f.shown and f.scripts.OnUpdate then f.scripts.OnUpdate(f, 0.1) end
+			end
+		end
+	end
+	ns.ApplyBindings(); ns.RefreshButton()
+	down.PAD2 = true; Frames(1)
+	check("option off: holding Back offers nothing", KeyAction("PADDUP") == nil)
+	down.PAD2 = false; Frames(0.2)
+	ns.charDB.padQuickEquip = true
+	ns.RefreshButton()
+	down.PAD2 = true; Frames(0.3); down.PAD2 = false; Frames(0.2)
+	check("a tap of Back offers nothing", KeyAction("PADDUP") == nil)
+	state.units = { target = "friend" }
+	down.PAD2 = true; Frames(1)
+	check("with a target, holding Back offers nothing", KeyAction("PADDUP") == nil)
+	down.PAD2 = false; Frames(0.2)
+	-- Back clears the target on its own press, before the frame reads it.
+	state.units = nil
+	down.PAD2 = true; Frames(1)
+	check("the press that cleared a target offers nothing however long it is held", KeyAction("PADDUP") == nil)
+	down.PAD2 = false; Frames(0.2)
+	state.speed = 7
+	down.PAD2 = true; Frames(1)
+	check("moving, holding Back offers nothing", KeyAction("PADDUP") == nil)
+	down.PAD2 = false; Frames(0.2)
+	state.speed = nil; Frames(0.1)
+	state.targetModifier = true; Frames(0.1)
+	down.PAD2 = true; Frames(1)
+	check("a shoulder modifier held: holding Back offers nothing", KeyAction("PADDUP") == nil)
+	down.PAD2 = false; Frames(0.2)
+	state.targetModifier = nil; Frames(0.1)
+	-- The pole's square holds two pictures: up's, then Back's, the hold one.
+	local backRing, upPic
+	for _, f in ipairs(state.frames) do
+		if rawget(f, "holdAction") and f.parent ~= ns.dismissButton then backRing = f end
+	end
+	local square = backRing.parent
+	for _, f in ipairs(state.frames) do
+		if rawget(f, "parent") == square and f ~= backRing then upPic = f end
+	end
+	state.cvars.GamepadTargetingModifierVisualDelay = "0.25"
+	down.PAD2 = true; Frames(0.2)
+	local quiet = not square.shown
+	down.PAD2 = false; Frames(0.1)
+	check("a press shorter than Blizzard's visual delay shows nothing", quiet and not square.shown)
+	down.PAD2 = true; Frames(0.4)
+	check("held past the delay: the pole shows with Back's ring filling for 0.5 s, up not yet taken",
+		square.shown and backRing.shown and backRing.inputKey == "PAD2" and backRing.holding == 0.5
+		and not upPic.shown and KeyAction("PADDUP") == "CLICK TackletronGuardButton")
+	Frames(0.3)
+	check("the ring runs its full 0.5 s from when it shows: up still does nothing",
+		KeyAction("PADDUP") == "CLICK TackletronGuardButton")
+	Frames(0.2)
+	-- Up pressed early and held as the ring fills stays inert until let go, then puts the pole on.
+	local offeredAtFull = KeyAction("PADDUP")
+	down.PAD2 = false; Frames(0.1)
+	check("Back let go mid-ring: up is the bar's again", KeyAction("PADDUP") == nil and not square.shown)
+	down.PAD2 = true; Frames(0.4)
+	down.PADDUP = true; FlushFrame(); Frames(0.5)
+	local heldInert = KeyAction("PADDUP") == "CLICK TackletronGuardButton"
+	down.PADDUP = false; FlushFrame(); Frames(0.1)
+	check("up held from mid-ring past full: inert until let go, then it puts the pole on",
+		offeredAtFull == "CLICK TackletronButton" and heldInert and KeyAction("PADDUP") == "CLICK TackletronButton")
+	check("the ring full: the pole shows with up's picture instead", square.shown and not backRing.shown
+		and upPic.shown and upPic.inputKey == "PADDUP")
+	local offered = KeyAction("PADDUP") == "CLICK TackletronButton"
+	local macro = select(2, Press("PADDUP"))
+	check("held 0.5 s: up puts the pole on from its bag slot", offered and macro == "/equipslot 16 0 1")
+	down.PADDUP = true
+	EquipPole()
+	ns.RefreshButton(); Frames(0.1)
+	local kept = KeyAction("PADDUP") == "CLICK TackletronButton"
+	down.PADDUP = false; FlushFrame(); Frames(0.1)
+	check("up stays ours until it is let go, then is the bar's again", kept and KeyAction("PADDUP") == nil)
+	state.equipped[16] = nil
+	Fire("PLAYER_EQUIPMENT_CHANGED", 16); FlushFrame()
+	ns.RefreshButton()
+	down.PAD2, down.PADDUP = true, false; Frames(0.6)
+	down.PAD2 = false; Frames(0.1)
+	check("Back let go: up is the bar's again", KeyAction("PADDUP") == nil)
 	IsKeyDown = keyDown
 end
 

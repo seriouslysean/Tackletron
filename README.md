@@ -37,6 +37,8 @@ Hate "fishing" for your gear instead of just enjoying yourself? Tackletron keeps
 
 You'll find these under AddOns, in Jig Boltgrip's Toolkit.
 
+**Fish with Tackletron** lets you bind your own key. Without one for the device you're on, your Interact key fishes while your pole is on, or F if it has none, or your Interact button on a controller.
+
 **Use Lures** picks when your fishing key puts a lure on your pole.
 
 - **Always** puts one on every cast without one
@@ -52,8 +54,6 @@ You'll find these under AddOns, in Jig Boltgrip's Toolkit.
 **Automatic Weapon Swap** equips them as soon as combat starts.
 
 **Lower Other Sounds** lowers music, ambience and dialog while your pole is on.
-
-**Fish with Tackletron** lets you bind your own key. Without one for the device you're on, your Interact key fishes while your pole is on, or F if it has none, or your Interact button on a controller.
 
 ## Install
 

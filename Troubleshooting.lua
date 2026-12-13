@@ -134,6 +134,20 @@ local function LogPad()
 end
 local LogPadNextFrame = toolkit:Coalesce(ns.module, LogPad, nil, "log pad")
 
+-- question taint scan: does a B hold leave Blizzard's gamepad tables written by an addon?
+-- The scan takes about 40 ms (Deck, build 71346), so only out of combat.
+local TAINT_LINES = 5
+function ns.LogTaint(after)
+	if InCombatLockdown() then
+		return
+	end
+	local fields = toolkit:ScanTaint()
+	toolkit:Trace(ns.module, "taint scan", "after", after, "count", #fields)
+	for index = 1, math.min(#fields, TAINT_LINES) do
+		toolkit:Trace(ns.module, "taint scan", "field", fields[index])
+	end
+end
+
 local handlers = {
 	PLAYER_SOFT_INTERACT_CHANGED = function()
 		if ns.IsHooking() then

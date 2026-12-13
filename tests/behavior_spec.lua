@@ -199,6 +199,7 @@ GamepadSharedUtility = { InputBindingManager = {
 } }
 GetPhysicalScreenSize = function() return 1280, 800 end
 debugprofilestop = function() return 0 end
+issecurevariable = function() return true end
 -- A zero delay runs on the next frame, as in the client; longer timers never come due in a spec.
 C_Timer = { After = function(delay, fn) if delay == 0 then table.insert(state.nextFrame, fn) end end }
 strsplit = function(sep, text)

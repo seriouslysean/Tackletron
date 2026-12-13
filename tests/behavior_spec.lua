@@ -70,6 +70,11 @@ local function NewFrame(_, name, parent)
 	function f:SetIsHoldAction(v) self.holdAction, self.isHoldAction = v, v end
 	function f:BeginHold(seconds) self.holding = seconds end
 	function f:EndHold() self.holding = nil end
+	function f:CreateTexture()
+		local texture = Region()
+		texture.SetShown = function(_, v) texture.shown = v end
+		return texture
+	end
 	function f:CreateMaskTexture()
 		self.mask = Region({ SetShown = function(mask, v) mask.shown = v end })
 		return self.mask
@@ -1117,6 +1122,24 @@ do
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
 	check("a refused cast there: the alert says impossible at that skill",
 		(state.chat or ""):find("Sensors detect crafty fish in Map 99999", 1, true) ~= nil)
+end
+
+-- The fishing button warns only where some of the zone's fish get away, and dims where a cast is refused.
+do
+	for _, zone in ipairs({
+		{ "easy", 1411, 140, false, 1 },
+		{ "some get away", 1434, 140, true, 1 },
+		{ "refused", 1434, 100, false, 0.4 },
+		{ "no data", 99999, 140, false, 1 },
+	}) do
+		local name, map, rank, marked, shade = unpack(zone)
+		Fresh()
+		state.map, state.rank, state.modifier = map, rank, 0
+		EquipPole()
+		ns.RefreshButton()
+		check("the fishing button's warning, " .. name, ns.escapeMark.shown == marked and ns.button.icon.shade == shade,
+			tostring(ns.escapeMark.shown) .. " " .. tostring(ns.button.icon.shade))
+	end
 end
 
 -- The pole on in a new zone: one line on how its fish fare, once per zone each login.

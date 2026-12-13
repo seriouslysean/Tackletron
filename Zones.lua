@@ -249,6 +249,7 @@ local function FishingState(skill)
 	end
 	return state
 end
+ns.FishingState = FishingState
 
 -- Steps 1 to 4 (docs/design.md, "Fishing skill and messages"). The rank's name (Journeyman) is the spell's subtext, in
 -- the player's language.

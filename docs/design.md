@@ -188,6 +188,7 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 - With 10 or more hooks in buckets holding both catches and escapes, let the escape rate place the base at the nearest fitting tier.
 - A one-sided bucket only bounds it: ten catches at 300 in a base -70 zone would read as base 207.
 - Without a base, every fitting tier must agree, or the level is unknown.
+- Show the state on the Fishing button: nothing when easy or unknown, Blizzard's warning (`Professions_Icon_Warning`) when some fish get away, dimmed when a cast is refused. The skill counts food and the lure on the pole.
 - Riverglades and Zephras Isle have no data anywhere: learn them from play. Skip instances (no uiMap).
 
 ## Known gaps

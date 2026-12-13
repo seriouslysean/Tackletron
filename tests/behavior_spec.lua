@@ -67,7 +67,7 @@ local function NewFrame(_, name, parent)
 		Corners = Region(), Mask = Region(), Shine = Region() })
 	function f:SetButtonState(v) self.buttonState = v end
 	function f:SetInputKey(key) self.inputKey = key end
-	function f:SetIsHoldAction(v) self.holdAction = v end
+	function f:SetIsHoldAction(v) self.holdAction, self.isHoldAction = v, v end
 	function f:BeginHold(seconds) self.holding = seconds end
 	function f:EndHold() self.holding = nil end
 	function f:CreateMaskTexture()
@@ -1756,10 +1756,20 @@ do
 	state.bags[0][3] = 4593
 	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
 	local before, rebound = GameHasDpad(), state.rebound.PAD4
+	local pictures = { ns.lurePicture, ns.foodPicture }
+	local function Pictures(left, right, ring)
+		return pictures[1].inputKey == left and pictures[2].inputKey == right
+			and pictures[1].holdAction == ring and pictures[2].holdAction == ring
+	end
+	local asks = Pictures("PAD4", "PAD4", true)
 	Y(true); FlushFrame()
+	local picks = Pictures("PADDLEFT", "PADDRIGHT", false)
 	local lure, food = Picks()
 	local steady = state.rebound.PAD4 == rebound
 	Y(false); FlushFrame()
+	check("controller mode: Y shows the hold ring under the lure and the food", asks)
+	check("controller mode, Y held: the directions show no hold ring", picks)
+	check("controller mode, Y let go: the hold ring is back", Pictures("PAD4", "PAD4", true))
 	check("controller mode: the D-pad is the game's before Y is held", before)
 	check("controller mode, Y held: left is the lure square's", lure)
 	check("controller mode, Y held: right is the food square's", food)

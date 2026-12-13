@@ -117,18 +117,16 @@ function ns.InitSettings()
 	}
 	toolkit:BuildOptions(module, ns.charDB, {
 		{ heading = FISHING, place = "features", rows = {
+			{ kind = "keybinding", binding = ns.BINDING },
 			{ kind = "choice", key = "lureMode", label = L["Use Lures"], default = DEFAULTS.lureMode, values = lureModes,
 				tooltip = L["Choose when your fishing key puts a lure on your fishing pole."],
 				onChange = ns.RefreshButton },
 			{ kind = "checkbox", key = "chatAlerts", label = L["Show Chat Alerts"], default = DEFAULTS.chatAlerts,
-				tooltip = L["Says in chat when you need a lure, a fight starts or you reach new water."] },
+				tooltip = L["Shows a message in chat when you need a lure, enter combat or reach new water."] },
 			{ kind = "checkbox", key = "padQuickEquip", label = L["Gamepad Quick Equip"], default = DEFAULTS.padQuickEquip,
-				tooltip = L["On a gamepad, hold %s, then press %s to put your fishing pole on."]:format(
+				tooltip = L["Hold %s, then press %s to equip your fishing pole with a gamepad."]:format(
 					ButtonText(ns.BackKey(), L["B"]), ButtonText(ns.UpKey(), L["up"])),
 				onChange = ns.RefreshButton },
-		} },
-		{ heading = SETTINGS_KEYBINDINGS_LABEL, place = "blizzard", rows = {
-			{ kind = "keybinding", binding = ns.BINDING },
 		} },
 		{ heading = COMBAT_LABEL, place = "blizzard", rows = {
 			{ kind = "checkbox", key = "swapInCombat", label = L["Combat Weapon Swap"], default = DEFAULTS.swapInCombat,
@@ -138,11 +136,11 @@ function ns.InitSettings()
 				end },
 			{ kind = "checkbox", key = "autoSwapInCombat", label = L["Automatic Weapon Swap"], default = DEFAULTS.autoSwapInCombat,
 				under = "swapInCombat",
-				tooltip = L["Equips your weapons as soon as combat starts."] },
+				tooltip = L["Equips your weapons as soon as you enter combat, without pressing your fishing key."] },
 		} },
 		{ heading = AUDIO_LABEL, place = "blizzard", rows = {
 			{ kind = "checkbox", key = "quietWhileFishing", label = L["Lower Other Sounds"], default = DEFAULTS.quietWhileFishing,
-				tooltip = L["Lowers music, ambience and dialog while your fishing pole is equipped."],
+				tooltip = L["Lowers the music, ambient and dialog volume while your fishing pole is equipped. The bobber's splash is easier to hear."],
 				onChange = ns.UpdateSound },
 		} },
 	})

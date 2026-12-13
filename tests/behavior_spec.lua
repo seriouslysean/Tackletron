@@ -138,8 +138,7 @@ end
 CreateFrame = NewFrame
 -- The options page's headings, Blizzard's own strings; the kit asserts every section but the lead has one.
 local blizzardStrings = dofile(repo .. "/Libs/JigBoltgripToolkit/tests/globalstrings.lua")
-FISHING, COMBAT_LABEL, AUDIO_LABEL, SETTINGS_KEYBINDINGS_LABEL = blizzardStrings.FISHING, blizzardStrings.COMBAT_LABEL,
-	blizzardStrings.AUDIO_LABEL, blizzardStrings.SETTINGS_KEYBINDINGS_LABEL
+FISHING, COMBAT_LABEL, AUDIO_LABEL = blizzardStrings.FISHING, blizzardStrings.COMBAT_LABEL, blizzardStrings.AUDIO_LABEL
 GameTooltip = inert
 Settings = setmetatable({ OpenToCategory = function() state.optionsOpened = (state.optionsOpened or 0) + 1 end }, { __index = inert })
 UIParent = setmetatable({ GetEffectiveScale = function() return 1 end, GetWidth = function() return state.screenWidth or 1000 end },

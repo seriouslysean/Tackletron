@@ -214,7 +214,14 @@ geterrorhandler = function() return error end
 EventRegistry = { callbacks = {} }
 -- Blizzard's options panel: its show is hooked, and its hide arrives through EventRegistry.
 SettingsPanel = { HookScript = function(_, script, fn) if script == "OnShow" then state.settingsShown = fn end end }
-function EventRegistry:RegisterCallback(name, fn) self.callbacks[name] = fn end
+-- Every owner's callback runs, as in the client; the kit listens to the panel's hide too.
+EventRegistry.owners = {}
+function EventRegistry:RegisterCallback(name, fn, owner)
+	local owners = self.owners[name] or {}
+	self.owners[name] = owners
+	owners[owner or {}] = fn
+	self.callbacks[name] = function(...) for _, each in pairs(owners) do each(...) end end
+end
 GetBuildInfo = function() return "1.60.1", "71139", "", 16001 end
 date = os.date
 GetSubZoneText = function() return "" end
@@ -393,6 +400,7 @@ C_Map = { GetAreaInfo = function() return nil end, GetMapInfo = function(id) ret
 local ns = {}
 local function Load()
 	LibStub = nil -- a login starts with no libraries; kept ones would hold the last login's module record
+	EventRegistry.owners = {} -- nor with the last login's callbacks
 	for line in io.lines(repo .. "/Tackletron.toc") do
 		if line:match("%.lua$") then
 			assert(loadfile(repo .. "/" .. line:gsub("\\", "/")))("Tackletron", ns)

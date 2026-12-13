@@ -6,7 +6,7 @@
 
 -- The module record's fields this file reads: addon, title, short, workingSection, tester, once, state and stateCVars. It
 -- writes category and layout (RegisterModule). A field it reads is part of the contract between the files.
-local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 139
+local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 141
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then
 	return
@@ -253,7 +253,10 @@ local function BlameFromStack(stack, gameAddon)
 	return lib.logOrder[1], Tag("owner", "unknown", "blamed", gameAddon)
 end
 
+-- Returns the module whose log took the line, if one did.
 local function LogBlamed(line, stack, gameAddon, extra)
+	-- The client hands a stack that holds a secret back as a secret string, and any read of one is an error.
+	if stack and not lib.Readable(stack) then stack = "stack hidden by the game" end
 	local owner, tag = BlameFromStack(stack, gameAddon)
 	local log = owner and lib.logs[owner]
 	if log and log.tester then
@@ -265,7 +268,7 @@ local function LogBlamed(line, stack, gameAddon, extra)
 			if folder and lib.logs[folder] then lib:Log(log.module, Scrub(part)) end
 		end
 		lib:LogState(log.module)
-		return
+		return log.module
 	end
 	lib:Debug(("%s%s"):format(line, tag))
 	if not log then return end
@@ -273,15 +276,56 @@ local function LogBlamed(line, stack, gameAddon, extra)
 	if stack then lib:Log(log.module, stack) end
 	for _, more in ipairs(extra or {}) do lib:Log(log.module, more) end
 	lib:LogState(log.module)
+	return log.module
 end
+
+-- One fault blocks hundreds of calls in a few seconds. A full report of each froze the game and pushed the lines before
+-- the fault out of the log, so a burst gets one, then a count each time its number doubles. A burst ends after this
+-- long without a block.
+local BURST_SECONDS = 10
+lib.blockBursts = lib.blockBursts or {} -- by the addon the game blamed
 
 -- Methods, so a newer copy's handler replaces an older copy's on the one listener.
 function lib:OnBlocked(event, addon, action)
+	local key, now = tostring(addon), GetTime()
+	local burst = self.blockBursts[key]
+	if burst and now - burst.at < BURST_SECONDS then
+		burst.at, burst.count = now, burst.count + 1
+		if burst.module and burst.count == burst.nextLine then
+			burst.nextLine = burst.nextLine * 2
+			self:Log(burst.module, Scrub(lib.LogLine("blocked again", "count", burst.count, "addon", addon, "call", action)))
+		end
+		return
+	end
+	burst = { at = now, count = 1, nextLine = 2 }
+	self.blockBursts[key] = burst
 	local line = lib.LogLine("blocked", "event", event, "addon", addon, "call", action)
 	local fields = lib.fullBuild and self:ScanTaint() or {}
 	local extra = { lib.LogLine("tainted fields", "count", #fields, "capped", #fields >= TAINT_MAX) }
 	for _, field in ipairs(fields) do extra[#extra + 1] = field end
-	LogBlamed(line, debugstack(3, 12, 0), addon, extra)
+	burst.module = LogBlamed(line, debugstack(3, 12, 0), addon, extra)
+end
+
+-- A field an addon wrote does no harm until a fight blocks what reads it, so a full build also looks while nothing is
+-- wrong: as the options close and as the interface style switches. Never in a fight: the scan costs a frame.
+local SCAN_PATHS = 5
+function lib:WatchTaint(why)
+	if not lib.fullBuild or InCombatLockdown() then return end
+	local fields = self:ScanTaint()
+	local counts, order = {}, {}
+	for _, field in ipairs(fields) do
+		local addon = field:match("addon=(%S+)$") or "?"
+		if not counts[addon] then order[#order + 1] = addon end
+		counts[addon] = (counts[addon] or 0) + 1
+	end
+	for index, addon in ipairs(order) do order[index] = addon .. ":" .. counts[addon] end
+	self:LogAll("taint scan", "why", why, "fields", #fields, "capped", #fields >= TAINT_MAX, "by", table.concat(order, ","))
+	for index = 1, math.min(#fields, SCAN_PATHS) do self:LogAll("taint scan field", "n", index, "is", fields[index]) end
+end
+
+-- A frame later, once Blizzard's own handlers of the same moment have run.
+local function WatchTaintLater(why)
+	C_Timer.After(0, function() lib:WatchTaint(why) end)
 end
 
 function lib:OnInterfaceBlocked(text, stack)
@@ -305,7 +349,10 @@ local function EnableWorkingBuild(tester)
 		lib.blockedListener:RegisterEvent("ADDON_ACTION_FORBIDDEN")
 		lib.blockedListener:RegisterEvent("CVAR_UPDATE")
 	end
+	-- Outside `first`: an older copy's listener does not have this event.
+	if not tester then lib.blockedListener:RegisterEvent("INPUT_DEVICE_INTERFACE_TRANSITION") end
 	lib.blockedListener:SetScript("OnEvent", function(_, event, addon, action)
+		if event == "INPUT_DEVICE_INTERFACE_TRANSITION" then return WatchTaintLater("interface_switch") end
 		if event == "CVAR_UPDATE" then
 			if lib.fullBuild and WORKING_CVARS[addon] then ApplyWorkingCVars() end -- another addon reverted one
 			return
@@ -333,6 +380,10 @@ local function EnableWorkingBuild(tester)
 			end)
 		end)
 	end
+	if not tester and not lib.optionsWatched then
+		lib.optionsWatched = true
+		EventRegistry:RegisterCallback("SettingsPanel.OnHide", function() WatchTaintLater("options_closed") end, lib)
+	end
 	if tester then
 		if first then lib.padHooked = false end
 		return
@@ -356,10 +407,13 @@ function lib:PadMove(nav, isDown, direction)
 		for name, value in pairs(SMART_NAV_INPUT_DIRECTION) do self.padDirections[value] = name end
 	end
 	local button = nav.currentButton
-	local data = button and button.GetElementData and button:GetElementData()
+	-- The trade window has buttons the game forbids to addons: any other method on one raises an error.
+	local forbidden = button and button:IsForbidden()
+	local data = button and not forbidden and button.GetElementData and button:GetElementData()
 	local recipe = type(data) == "table" and data.recipeInfo and data.recipeInfo.recipeID
 	local secure, by = issecurevariable(nav, "currentButton")
-	local facts = { "dir", self.padDirections[direction] or "?", "to", button and button.GetDebugName and button:GetDebugName() or "nothing" }
+	local target = forbidden and "forbidden" or button and button.GetDebugName and button:GetDebugName() or "nothing"
+	local facts = { "dir", self.padDirections[direction] or "?", "to", target }
 	if recipe then facts[#facts + 1], facts[#facts + 2] = "recipe", recipe end
 	if not secure then facts[#facts + 1], facts[#facts + 2] = "cursor", "tainted" end
 	if not secure and by ~= nil then facts[#facts + 1], facts[#facts + 2] = "tainted_by", by end

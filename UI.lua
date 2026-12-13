@@ -609,7 +609,7 @@ watch:SetScript("OnUpdate", function(_, elapsed)
 		SetOffering(false)
 		--@debug@
 		if shown then
-			ns.LogTaint("back hold")
+			ns.LogTaintAfterHold()
 		end
 		--@end-debug@
 	elseif pressed then

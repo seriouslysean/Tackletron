@@ -122,11 +122,16 @@ local function Loot(...)
 	end
 end
 
+-- One frame as the client runs it: the timers due, then each shown frame's OnUpdate, where the kit runs delayed work.
+-- It passes no time, so a hold's count moves only in the specs that count it.
 local function FlushFrame()
 	local queue = state.nextFrame
 	state.nextFrame = {}
 	for _, fn in ipairs(queue) do
 		fn()
+	end
+	for _, f in ipairs(state.frames) do
+		if f.shown and f.scripts.OnUpdate then f.scripts.OnUpdate(f, 0) end
 	end
 end
 

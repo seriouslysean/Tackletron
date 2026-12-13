@@ -289,10 +289,11 @@ local function ItemSquare(name)
 	square:RegisterForClicks("AnyUp")
 	square:SetAttribute("useOnKeyDown", false)
 	square:SetAttribute("type", "macro")
-	-- The time left on the player's own buff, as the Cooldown Manager draws one: reversed, in its aura gold
-	-- (copied, ITEM_AURA_COLOR, CooldownViewer.lua), numbers in aura form. A dark sweep means not ready.
+	-- The time left on the player's own buff, as the Cooldown Manager's buff icons draw one: its dark fill
+	-- (copied, ITEM_COOLDOWN_COLOR, CooldownViewer.lua), numbers in aura form. Reversed, as a target's buffs
+	-- are, so the icon darkens as the time runs out.
 	square.cooldown:SetReverse(true)
-	square.cooldown:SetSwipeColor(1, 0.95, 0.57, 0.7)
+	square.cooldown:SetSwipeColor(0, 0, 0, 0.7)
 	square.cooldown:SetUseAuraDisplayTime(true)
 	-- The outlined font Blizzard gives an arena debuff's countdown, an icon this size (CompactArenaFrame.lua).
 	square.cooldown:SetCountdownFont("GameFontHighlightOutline")

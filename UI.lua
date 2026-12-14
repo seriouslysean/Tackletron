@@ -613,7 +613,6 @@ watch:SetScript("OnUpdate", function(_, elapsed)
 	backWasDown, backWasMenu, backWasIdle = down, menu, idle
 	if not down or not idle then
 		--@debug@
-		local shown = offer:IsShown()
 		if backFor then
 			ns.toolkit:Trace(ns.module, "back press", "held_s", ("%.2f"):format(backFor), "shown", offer:IsShown(),
 				"idle", idle, "delay_s", (CVarCallbackRegistry:GetCVarNumberOrDefault(VISUAL_DELAY)))
@@ -621,11 +620,6 @@ watch:SetScript("OnUpdate", function(_, elapsed)
 		--@end-debug@
 		backFor = nil
 		SetOffering(false)
-		--@debug@
-		if shown then
-			ns.LogTaintAfterHold()
-		end
-		--@end-debug@
 	elseif pressed then
 		backFor = 0
 	elseif backFor then

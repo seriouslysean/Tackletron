@@ -138,8 +138,8 @@ SecureHandlerWrapScript(button, "OnClick", owner, [[
 	owner:GetFrameRef("holder"):Hide()
 ]])
 
--- The line is out; the own keys last applied; the pad bindings last logged.
-local hooking, ownKeys, lastBinds
+-- The line is out; Keybindings' answer when last read; the pad bindings last logged.
+local hooking, keybinds, lastBinds
 
 function ns.IsHooking()
 	return hooking or false
@@ -281,7 +281,7 @@ local function InteractKeys()
 	if IsGamepadUI() then
 		keys = PadKeys(5)
 	else
-		keys = Unchorded(GetBindingKey(INTERACT))
+		keys = Unchorded(unpack(ns.toolkit.KeysHere(GetBindingKey(INTERACT))))
 	end
 	if #keys == 0 and not IsGamepadUI() then
 		return { DEFAULT_KEY }, false
@@ -314,16 +314,21 @@ local function HeldOnPad()
 	return false
 end
 
--- The player's own keys for the device in use: a keyboard key does not take X from the pad, nor a pad
--- button F from the keyboard, as the gamepad's bindings are a set of their own (Blizzard_Gamepad/Core.lua).
+-- The player's own keys for the device in use.
 local function OwnHere()
-	local keys = {}
-	for _, key in ipairs(bound.own) do
-		if (not IsBindingForGamePad(key)) == (not IsGamepadUI()) then
-			table.insert(keys, key)
+	return ns.toolkit.KeysHere(unpack(bound.own))
+end
+
+-- The player's own and Interact's keys as Keybindings has them. An override hides its key from GetBindingKey,
+-- so each key Tackletron may hold is also asked for the binding saved under it.
+local function KeybindsNow()
+	local text = { table.concat({ GetBindingKey(ns.BINDING) }, " "), table.concat({ GetBindingKey(INTERACT) }, " ") }
+	for _, keys in ipairs({ bound.own, bound.interact, { bound.choice }, { bound.left }, { bound.up }, { bound.right } }) do
+		for _, key in ipairs(keys) do
+			table.insert(text, GetBindingAction(key) or "")
 		end
 	end
-	return keys
+	return table.concat(text, ";")
 end
 
 -- Tackletron's own binding is always active; with none for the device, Interact while a pole is on and it is free.
@@ -381,7 +386,10 @@ local function ApplyBindings()
 	-- Overrides hide keys from GetBindingKey, so they are cleared to read it; not under a held pad key,
 	-- whose release may be lost with its binding, where the last reading stands.
 	local last = applied
-	if not (bound and (ns.choosing or HeldOnPad())) then
+	local read = not (bound and (ns.choosing or HeldOnPad()))
+	if read then
+		-- No answer to compare with until these writes end, as each may fire UPDATE_BINDINGS.
+		keybinds = nil
 		ClearOverrideBindings(owner)
 		applied = {}
 		bound = ReadBound()
@@ -399,7 +407,6 @@ local function ApplyBindings()
 	button:SetAttribute("combatswap", nil)
 	-- The dismiss square's PreClick can't set it once combat has started.
 	ns.dismissButton:SetAttribute("macrotext", weapons or "")
-	ownKeys = table.concat(own, " ")
 	local ownHere = OwnHere()
 	borrowing = #ownHere == 0
 	-- The key shown on the button, kept while overrides hide it.
@@ -493,6 +500,10 @@ local function ApplyBindings()
 				SetOverrideBindingClick(owner, true, key, target)
 			end
 		end
+	end
+	-- Taken with the overrides in place, as UPDATE_BINDINGS finds them.
+	if read then
+		keybinds = KeybindsNow()
 	end
 	-- Whether the key's press fishes: Tackletron's casts, and either Interact hooks the bobber.
 	local elsewhere = IsGamepadUI() and #ownHere == 0 and PadBlocked()
@@ -602,7 +613,7 @@ end
 
 -- Targets change constantly while moving, so the pad's buttons are reapplied only when an answer changes.
 local function TargetsChanged()
-	if not ownKeys or not ns.PoleEquipped() then
+	if not bound or not ns.PoleEquipped() then
 		return
 	end
 	if hooking then
@@ -670,12 +681,11 @@ local handlers = {
 			button:SetAttribute("useOnKeyDown", ActsOnPress())
 		end
 	end,
-	-- A key bound in Keybindings: reapply when Tackletron's own keys changed. Overrides may fire this
-	-- event too, so it is acted on only when the own keys differ (and never while the line is out, when
-	-- the overrides hide them).
+	-- A key bound in Keybindings: reapply when Tackletron's own keys or Interact's changed. Overrides may
+	-- fire this event too, so it is acted on only when the saved bindings differ. With the line out, its
+	-- end reads them again.
 	UPDATE_BINDINGS = function()
-		local own = table.concat({ GetBindingKey(ns.BINDING) }, " ")
-		if not hooking and own ~= ownKeys then
+		if not hooking and bound and keybinds and KeybindsNow() ~= keybinds then
 			Reapply()
 		end
 		ns.UpdateWatch()

@@ -123,6 +123,7 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 - Act on the press whatever Cast on Key Down says, in the fight's swap too (source, `ActionBarButton.lua`).
 - Use a square on the release of its direction: a secure button with `useOnKeyDown` false acts on release, a pad press included (source, `SecureTemplates.lua`).
 - Hook a borrowed Interact on Blizzard's timing: release for a tap, 0.5 s for a hold (source, `MainActionBarFrame.lua`, `InputButtonUtility.lua`). Hook the player's own key on the press.
+- Read the keys again when Keybindings changes Tackletron's own or Interact's: compare `GetBindingKey` and, for a key an override may hide, `GetBindingAction` (source, `Blizzard_Keybindings.lua`). Unmeasured: whether an override write fires `UPDATE_BINDINGS` at once.
 - Count the player's own key only on its device: a keyboard key leaves X to fish, a pad button leaves F (toolkit decision 0106). Seen: a keyboard own key took X, which then said there was no target (Deck, 2026-12-02, build 04eccd1).
 - Hold Y (Inspect, slot 6), then press left for the lure or right for the food. Inspect does nothing without a target (source, `SetupNonBindableInspect`).
 - Show Y with Blizzard's hold ring under each square, and the direction without it while Y is held (source, `InputIconTexture.lua`).

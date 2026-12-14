@@ -213,7 +213,14 @@ geterrorhandler = function() return error end
 EventRegistry = { callbacks = {} }
 -- Blizzard's options panel: its show is hooked, and its hide arrives through EventRegistry.
 SettingsPanel = { HookScript = function(_, script, fn) if script == "OnShow" then state.settingsShown = fn end end }
-function EventRegistry:RegisterCallback(name, fn) self.callbacks[name] = fn end
+-- Every owner's callback runs, as in the client; the kit listens to the panel's hide too.
+EventRegistry.owners = {}
+function EventRegistry:RegisterCallback(name, fn, owner)
+	local owners = self.owners[name] or {}
+	self.owners[name] = owners
+	owners[owner or {}] = fn
+	self.callbacks[name] = function(...) for _, each in pairs(owners) do each(...) end end
+end
 GetBuildInfo = function() return "1.60.1", "71139", "", 16001 end
 date = os.date
 GetSubZoneText = function() return "" end
@@ -293,6 +300,8 @@ C_CVar = {
 	-- Refused in combat for a secure CVar, as the soft-target ones are (UNVERIFIED in game).
 	RemoveTempCVar = function(n) if not (state.combat and n:find("^SoftTarget")) then state.temp[n] = nil end end,
 	SetCVar = function(n, v) state.cvars[n] = tostring(v) end,
+	-- The sixth value says whether combat locks it.
+	GetCVarInfo = function(n) return GetCVar(n), state.cvars[n], false, false, false, n:find("^SoftTarget") ~= nil, false end,
 }
 GetBindingKey = function(action, _, context)
 	local keys = {}
@@ -396,6 +405,7 @@ C_Map = { GetAreaInfo = function() return nil end, GetMapInfo = function(id) ret
 local ns = {}
 local function Load()
 	LibStub = nil -- a login starts with no libraries; kept ones would hold the last login's module record
+	EventRegistry.owners = {} -- nor with the last login's callbacks
 	for line in io.lines(repo .. "/Tackletron.toc") do
 		if line:match("%.lua$") then
 			assert(loadfile(repo .. "/" .. line:gsub("\\", "/")))("Tackletron", ns)
@@ -621,6 +631,7 @@ do
 	state.equipped[16] = 1001
 	Fire("PLAYER_REGEN_ENABLED")
 	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
+	FlushFrame()
 	check("reload mid-fight with the line out: after the fight, the pole off gives the player's own reach back",
 		state.temp.SoftTargetInteractRange == nil)
 end

@@ -169,60 +169,22 @@ local INTERACT_RANGE, INTERACT_ARC = 20, 1
 
 -- Temporary CVars are never saved, so no setting of the player's is changed: soft interact while a
 -- pole is on, so the Interact Key reaches the bobber, and the game object icon and the longer reach
--- while the line is out, since a cast can land past the default reach. In controller mode Blizzard's
--- gamepad code owns them and rewrites them as targets change.
-local function WantedCVars()
-	local wanted = {}
-	if IsGamepadUI() then
-		return wanted
+-- while the line is out, since a cast can land past the default reach. The toolkit holds each for every
+-- module that wants it, and leaves them to Blizzard's code on a controller.
+local function Hold(name, value)
+	if value then
+		ns.toolkit:HoldCVar(ns.module, name, value)
+	else
+		ns.toolkit:ReleaseCVar(ns.module, name)
 	end
-	if ns.PoleEquipped() then
-		local interact = tonumber(GetCVar("SoftTargetInteract")) or 0
-		wanted.SoftTargetInteract = bit.bor(interact, Enum.SoftTargetEnableFlags.Kbm)
-	end
-	if hooking then
-		wanted.SoftTargetIconGameObject = 1
-		wanted.SoftTargetInteractRange = INTERACT_RANGE
-		wanted.SoftTargetInteractArc = INTERACT_ARC
-	end
-	return wanted
 end
--- Names of the CVars Tackletron holds a temporary value for.
-local raised = {}
 
 local function UpdateCVars()
-	-- A controller's soft-target values are Blizzard's: its gamepad code sets them on the switch and
-	-- removes them on leaving (Blizzard_Gamepad/Core.lua). The temporary value is shared, so removing ours
-	-- would remove the pad's.
-	if IsGamepadUI() then
-		for name in pairs(raised) do
-			raised[name] = nil
-		end
-		return
-	end
-	local wanted = WantedCVars()
-	for name in pairs(raised) do
-		if not wanted[name] then
-			C_CVar.RemoveTempCVar(name)
-			raised[name] = nil
-		end
-	end
-	-- The temporary value is shared with every addon: set one again when it is no longer the wanted value.
-	-- Another addon's set raises CVAR_UPDATE; its removal raises no event and waits for the next
-	-- ApplyBindings (docs/design.md, "Temporary CVars").
-	for name, value in pairs(wanted) do
-		if tonumber(GetCVar(name)) ~= value then
-			C_CVar.SetTempCVar(name, tostring(value))
-			raised[name] = true
-		end
-	end
-end
-
-local function RemoveTempCVars()
-	for name in pairs(raised) do
-		C_CVar.RemoveTempCVar(name)
-		raised[name] = nil
-	end
+	Hold("SoftTargetInteract",
+		ns.PoleEquipped() and bit.bor(tonumber(GetCVar("SoftTargetInteract")) or 0, Enum.SoftTargetEnableFlags.Kbm))
+	Hold("SoftTargetIconGameObject", hooking and 1)
+	Hold("SoftTargetInteractRange", hooking and INTERACT_RANGE)
+	Hold("SoftTargetInteractArc", hooking and INTERACT_ARC)
 end
 
 local GAMEPAD_BINDINGS = Enum.BindingContext and Enum.BindingContext.GamepadModeInGameCore
@@ -310,18 +272,6 @@ local function ChoiceFree()
 		and (ns.FindLure() or ns.FindFood()) ~= nil
 end
 
--- The keys for the device in use: a keyboard key does not take X from the pad, nor a pad button F from the
--- keyboard, as the gamepad's bindings are a set of their own (Blizzard_Gamepad/Core.lua).
-local function KeysHere(keys)
-	local here = {}
-	for _, key in ipairs(keys) do
-		if (not IsBindingForGamePad(key)) == (not IsGamepadUI()) then
-			table.insert(here, key)
-		end
-	end
-	return here
-end
-
 -- Gamepad bar slot 5 in controller mode. Forever binds no key to Interact, so a keyboard without one
 -- fishes with F.
 local DEFAULT_KEY = "F"
@@ -331,7 +281,7 @@ local function InteractKeys()
 	if IsGamepadUI() then
 		keys = PadKeys(5)
 	else
-		keys = KeysHere(Unchorded(GetBindingKey(INTERACT)))
+		keys = Unchorded(unpack(ns.toolkit.KeysHere(GetBindingKey(INTERACT))))
 	end
 	if #keys == 0 and not IsGamepadUI() then
 		return { DEFAULT_KEY }, false
@@ -366,7 +316,7 @@ end
 
 -- The player's own keys for the device in use.
 local function OwnHere()
-	return KeysHere(bound.own)
+	return ns.toolkit.KeysHere(unpack(bound.own))
 end
 
 -- The player's own and Interact's keys as Keybindings has them. An override hides its key from GetBindingKey,
@@ -715,35 +665,9 @@ local handlers = {
 	-- The last lure or Fishing food used, or the first one picked up.
 	BAG_UPDATE_DELAYED = TargetsChanged,
 	CVAR_UPDATE = function(name)
-		if InCombatLockdown() then
-			return
-		end
-		if raised[name] then
-			UpdateCVars()
-		elseif name == "ActionButtonUseKeyDown" then
+		if name == "ActionButtonUseKeyDown" and not InCombatLockdown() then
 			button:SetAttribute("useOnKeyDown", ActsOnPress())
 		end
-	end,
-	-- A reload keeps temporary values, and in combat the removal of a secure one may be refused, so
-	-- the claims are saved for the next load to take back.
-	PLAYER_LOGOUT = function()
-		local held = {}
-		for name in pairs(raised) do
-			held[name] = true
-		end
-		ns.db.heldCVars = next(held) and held or nil
-		RemoveTempCVars()
-	end,
-	PLAYER_ENTERING_WORLD = function(_, isReloadingUi)
-		if isReloadingUi and ns.db.heldCVars then
-			for name in pairs(ns.db.heldCVars) do
-				raised[name] = true
-			end
-			if not InCombatLockdown() then
-				ApplyBindings()
-			end
-		end
-		ns.db.heldCVars = nil
 	end,
 	-- A key bound in Keybindings: reapply when Tackletron's own keys or Interact's changed. Overrides may
 	-- fire this event too, so it is acted on only when the saved bindings differ. With the line out, its
@@ -759,8 +683,7 @@ local handlers = {
 			Reapply()
 		end
 	end,
-	-- The interface style switches without a reload, and Blizzard has just set or removed its own
-	-- temporary values for it: apply again, after combat if in one.
+	-- The interface style switches without a reload: read the keys again, after combat if in one.
 	INPUT_DEVICE_INTERFACE_TRANSITION = function()
 		bound = nil
 		Reapply()

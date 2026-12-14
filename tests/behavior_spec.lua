@@ -298,13 +298,16 @@ GetBindingKey = function(action, _, context)
 	local keys = {}
 	local bindings = context == 9 and state.padBindings or state.bindings
 	for key, a in pairs(bindings or {}) do
-		if a == action then
+		-- An override hides the key it stands on.
+		if a == action and not state.overrides[key] then
 			table.insert(keys, key)
 		end
 	end
 	table.sort(keys)
 	return unpack(keys)
 end
+-- The saved binding; overrides count only when asked for.
+GetBindingAction = function(key, checkOverride) return checkOverride and state.overrides[key] or state.bindings[key] or "" end
 GetBindingText = function(k) return k end
 IsBindingForGamePad = function(k) return k:find("PAD", 1, true) ~= nil end
 InputIconTextureSetUtility = { GetActiveInputIconButtonTextures = function(key)
@@ -742,6 +745,29 @@ do
 	state.bindings.J = "CLICK TackletronButton:LeftButton"
 	Fire("UPDATE_BINDINGS")
 	check("bound in Keybindings: F is released right away, J fishes", Press("F") == nil and Press("J") == "macro")
+end
+
+-- With the pole on, a new Interact key was not read until the next target or swap, so the old one kept fishing.
+do
+	Fresh()
+	EquipPole()
+	state.bindings.E = "INTERACTTARGET"
+	Fire("UPDATE_BINDINGS")
+	check("Interact bound to E with the pole on: F is let go and E fishes", Press("F") == nil and Press("E") == "macro")
+	state.bindings.E, state.bindings.R = nil, "INTERACTTARGET"
+	Fire("UPDATE_BINDINGS")
+	check("Interact moved to R: E is let go and R fishes", Press("E") == nil and Press("R") == "macro")
+	state.rebound = {}
+	Fire("UPDATE_BINDINGS")
+	check("another key bound: the fishing key is not written again", next(state.rebound) == nil)
+	state.bindings.R = nil
+	Fire("UPDATE_BINDINGS")
+	check("Interact unbound: F fishes again", Press("R") == nil and Press("F") == "macro")
+	-- A pad's button on Interact took F from the keyboard.
+	state.bindings.PAD3 = "INTERACTTARGET"
+	Fire("UPDATE_BINDINGS")
+	ns.ApplyBindings()
+	check("Interact on a pad's button only: F still fishes on the keyboard", Press("F") == "macro" and state.overrides.PAD3 == nil)
 end
 
 -- The lure square: the best lure in the bags, shown only when there is one.

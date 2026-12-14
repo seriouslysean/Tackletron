@@ -340,12 +340,14 @@ local inCombat = false
 -- Each button's own shade, under the one for a press that is the game's.
 local shades = {}
 
+local holdRings = {}
 local function UpdatePrompt(picture, frame, key, ours, isHold)
 	local shown = HasPicture(key)
 	if shown then
 		SetPictureKey(picture, key)
 		-- Setting it redraws the picture, so only on a change.
-		if picture.isHoldAction ~= isHold then
+		if holdRings[picture] ~= isHold then
+			holdRings[picture] = isHold
 			picture:SetIsHoldAction(isHold)
 		end
 		picture:SetEnabled(ours)

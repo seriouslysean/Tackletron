@@ -67,7 +67,7 @@ local function NewFrame(_, name, parent)
 		Corners = Region(), Mask = Region(), Shine = Region() })
 	function f:SetButtonState(v) self.buttonState = v end
 	function f:SetInputKey(key) self.inputKey = key end
-	function f:SetIsHoldAction(v) self.holdAction, self.isHoldAction = v, v end
+	function f:SetIsHoldAction(v) self.holdAction = v end
 	function f:BeginHold(seconds) self.holding = seconds end
 	function f:EndHold() self.holding = nil end
 	function f:CreateMaskTexture()

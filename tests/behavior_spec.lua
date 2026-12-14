@@ -1428,6 +1428,19 @@ do
 	state.channel = 7620
 	Fire("UNIT_SPELLCAST_CHANNEL_START", "player")
 	check("the first line out: said once, ever", said and state.chat == nil)
+
+	-- It spoke with Show Chat Alerts off.
+	Fresh()
+	TackletronDB.soundTold, TackletronCharDB.chatAlerts = true, false
+	EquipPole()
+	state.chat = nil
+	StartChannel()
+	local quiet = state.chat == nil
+	StopChannel()
+	TackletronCharDB.chatAlerts = true
+	StartChannel()
+	check("Chat Alerts off: the first line out says nothing, and is said once they are on", quiet
+		and (state.chat or ""):find("Angling protocol active!", 1, true) ~= nil, state.chat)
 end
 
 do

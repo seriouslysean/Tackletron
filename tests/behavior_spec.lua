@@ -627,6 +627,7 @@ do
 	state.equipped[16] = 1001
 	Fire("PLAYER_REGEN_ENABLED")
 	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
+	FlushFrame()
 	check("reload mid-fight with the line out: after the fight, the pole off gives the player's own reach back",
 		state.temp.SoftTargetInteractRange == nil)
 end

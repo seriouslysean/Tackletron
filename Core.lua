@@ -138,8 +138,8 @@ SecureHandlerWrapScript(button, "OnClick", owner, [[
 	owner:GetFrameRef("holder"):Hide()
 ]])
 
--- The line is out; the saved bindings last applied; the pad bindings last logged.
-local hooking, saved, lastBinds
+-- The line is out; Keybindings' answer when last read; the pad bindings last logged.
+local hooking, keybinds, lastBinds
 
 function ns.IsHooking()
 	return hooking or false
@@ -370,11 +370,13 @@ local function OwnHere()
 end
 
 -- The player's own and Interact's keys as Keybindings has them. An override hides its key from GetBindingKey,
--- so each key held is also asked for the binding saved under it.
-local function Saved()
+-- so each key Tackletron may hold is also asked for the binding saved under it.
+local function KeybindsNow()
 	local text = { table.concat({ GetBindingKey(ns.BINDING) }, " "), table.concat({ GetBindingKey(INTERACT) }, " ") }
-	for key in pairs(applied) do
-		table.insert(text, key .. ">" .. (GetBindingAction(key) or ""))
+	for _, keys in ipairs({ bound.own, bound.interact, { bound.choice }, { bound.left }, { bound.up }, { bound.right } }) do
+		for _, key in ipairs(keys) do
+			table.insert(text, GetBindingAction(key) or "")
+		end
 	end
 	return table.concat(text, ";")
 end
@@ -436,6 +438,8 @@ local function ApplyBindings()
 	local last = applied
 	local read = not (bound and (ns.choosing or HeldOnPad()))
 	if read then
+		-- No answer to compare with until these writes end, as each may fire UPDATE_BINDINGS.
+		keybinds = nil
 		ClearOverrideBindings(owner)
 		applied = {}
 		bound = ReadBound()
@@ -546,7 +550,7 @@ local function ApplyBindings()
 	end
 	-- Taken with the overrides in place, as UPDATE_BINDINGS finds them.
 	if read then
-		saved = Saved()
+		keybinds = KeybindsNow()
 	end
 	-- Whether the key's press fishes: Tackletron's casts, and either Interact hooks the bobber.
 	local elsewhere = IsGamepadUI() and #ownHere == 0 and PadBlocked()
@@ -647,7 +651,7 @@ end
 
 -- Targets change constantly while moving, so the pad's buttons are reapplied only when an answer changes.
 local function TargetsChanged()
-	if not saved or not ns.PoleEquipped() then
+	if not bound or not ns.PoleEquipped() then
 		return
 	end
 	if hooking then
@@ -745,7 +749,7 @@ local handlers = {
 	-- fire this event too, so it is acted on only when the saved bindings differ. With the line out, its
 	-- end reads them again.
 	UPDATE_BINDINGS = function()
-		if not hooking and Saved() ~= saved then
+		if not hooking and bound and keybinds and KeybindsNow() ~= keybinds then
 			Reapply()
 		end
 		ns.UpdateWatch()

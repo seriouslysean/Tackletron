@@ -317,10 +317,11 @@ local function Override(key, action)
 	state.rebound = state.rebound or {}
 	state.rebound[key] = (state.rebound[key] or 0) + 1
 	state.overrides[key] = action
+	Fire("UPDATE_BINDINGS") -- at its worst, inside the write (UNVERIFIED in game)
 end
 SetOverrideBinding = function(_, _, key, action) Override(key, action) end -- no action clears the key
 SetOverrideBindingClick = function(_, _, key, name) Override(key, "CLICK " .. name) end
-ClearOverrideBindings = function() state.overrides = {} end
+ClearOverrideBindings = function() state.overrides = {} Fire("UPDATE_BINDINGS") end
 IsKeyDown = function(key) return state.down ~= nil and state.down[key] or false end
 tCompare = function(a, b)
 	for key, value in pairs(a) do if b[key] ~= value then return false end end
@@ -766,7 +767,6 @@ do
 	-- A pad's button on Interact took F from the keyboard.
 	state.bindings.PAD3 = "INTERACTTARGET"
 	Fire("UPDATE_BINDINGS")
-	ns.ApplyBindings()
 	check("Interact on a pad's button only: F still fishes on the keyboard", Press("F") == "macro" and state.overrides.PAD3 == nil)
 end
 

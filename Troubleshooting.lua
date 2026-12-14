@@ -9,7 +9,10 @@ local toolkit = ns.toolkit
 ns.module.state = function()
 	local skill = ns.FishingSkillInfo()
 	local _, step = ns.NextStep()
-	return "key", table.concat({ GetBindingKey(ns.BINDING) }, ","), "fishing_key", ns.fishingKey, "pole", ns.PoleEquipped(),
+	local options = ns.charDB
+	return "lures", options.lureMode, "swap_in_combat", options.swapInCombat, "auto_swap", options.autoSwapInCombat,
+		"quiet", options.quietWhileFishing, "chat_alerts", options.chatAlerts, "quick_equip", options.padQuickEquip,
+		"key", table.concat({ GetBindingKey(ns.BINDING) }, ","), "fishing_key", ns.fishingKey, "pole", ns.PoleEquipped(),
 		"lure", ns.LureOn(), "lure_wanted", ns.ZoneNeedsLure(), "next", step, "line_out", ns.IsHooking(),
 		"bobber", ns.BobberTargeted(), "sound_lowered", ns.SoundLowered(), "casts", ns.casts.total,
 		"casts_untargeted", ns.casts.neverTargeted, "skill", skill and skill.rank, "mod", skill and skill.modifier
@@ -19,6 +22,7 @@ ns.module.stateCVars = { "SoftTargetInteract", "SoftTargetInteractRange", "SoftT
 -- A wrong fishing level is found from these lines with the zone; a weapon left off, from the swap lines.
 ns.module.testerFacts = { place = true }
 ns.module.testerKeep = { catch = true, escape = true, refused = true, ["zone alert"] = true, swap = true, ["swap skipped"] = true,
+	["swap landed"] = true,
 	sound = true }
 
 -- The values that decide whether one key can cast and hook, in a copyable window.

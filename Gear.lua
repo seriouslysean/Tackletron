@@ -94,15 +94,15 @@ function ns.ZoneNeedsLure()
 	return zone ~= nil and needsLure[zone] or false
 end
 
--- Best first: Fishing gained, then the level needed to eat it. No API says what a food gives
+-- Best first, by the Fishing gained (+18 to +3), with the level needed to eat it. No API says what a food gives
 -- (docs/design.md, "Fishing food").
 local FOODS = {
-	{ id = 13930, bonus = 18, level = 35 }, -- Filet of Redgill
-	{ id = 8957, bonus = 18, level = 45 }, -- Spinefin Halibut
-	{ id = 4594, bonus = 12, level = 25 }, -- Rockscale Cod
-	{ id = 4593, bonus = 8, level = 15 }, -- Bristle Whisker Catfish
-	{ id = 5476, bonus = 5, level = 5 }, -- Fillet of Frenzy
-	{ id = 6316, bonus = 3, level = 5 }, -- Loch Frenzy Delight
+	{ id = 13930, level = 35 }, -- Filet of Redgill
+	{ id = 8957, level = 45 }, -- Spinefin Halibut
+	{ id = 4594, level = 25 }, -- Rockscale Cod
+	{ id = 4593, level = 15 }, -- Bristle Whisker Catfish
+	{ id = 5476, level = 5 }, -- Fillet of Frenzy
+	{ id = 6316, level = 5 }, -- Loch Frenzy Delight
 }
 
 -- The one buff every Fishing food gives.
@@ -152,9 +152,17 @@ function ns.NextStep()
 	return ns.CastMacro(), "cast", ns.FISHING_SPELL_ID
 end
 
+-- Tackletron asked for the weapons; the hands have not changed since.
+local swapAsked
+
 -- Remember the weapons in hand whenever no pole is, so the dismiss square can put them back however the
 -- pole went on.
 local function RememberWeapons()
+	if swapAsked then
+		swapAsked = nil
+		ns.toolkit:Trace(ns.module, "swap landed", "main", GetInventoryItemID("player", INVSLOT_MAINHAND) or 0,
+			"off", GetInventoryItemID("player", INVSLOT_OFFHAND) or 0)
+	end
 	if not ns.PoleEquipped() then
 		ns.charDB.weapons = {
 			main = GetInventoryItemID("player", INVSLOT_MAINHAND),
@@ -202,6 +210,7 @@ function ns.EquipWeapons(why)
 		return false
 	end
 	ns.toolkit:Trace(ns.module, "swap", "why", why, "main", weapons.main, "off", weapons.off)
+	swapAsked = true
 	C_Item.EquipItemByName("item:" .. weapons.main, INVSLOT_MAINHAND)
 	if weapons.off then
 		C_Item.EquipItemByName("item:" .. weapons.off, INVSLOT_OFFHAND)

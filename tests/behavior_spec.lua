@@ -1417,12 +1417,14 @@ do
 		state.cvars.Sound_MusicVolume)
 
 	-- After the automatic swap at a fight's start, sound stayed lowered for the whole fight.
+	EquipPole()
+	local dampened = state.temp.Sound_MusicVolume ~= nil
 	Fire("PLAYER_REGEN_DISABLED")
 	state.combat = true
 	state.equipped[16] = 1001
 	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
 	check("the automatic swap at a fight's start: sound comes back when the weapons land",
-		state.temp.Sound_MusicVolume == nil)
+		dampened and state.temp.Sound_MusicVolume == nil)
 end
 
 do

@@ -28,9 +28,11 @@ local function Lower()
 	for _, name in ipairs(QUIET_CVARS) do
 		local current = tonumber(GetCVar(name)) or 0
 		if not (lowered[name] and math.abs(current - lowered[name]) < SAME) then
-			-- Only the player's own volume is remembered: a value another addon set over ours is not theirs.
+			-- Only the player's own volume is remembered, so another addon's temporary value is dropped before the
+			-- read; ours replaces it anyway.
 			if not lowered[name] then
-				own[name] = current
+				C_CVar.RemoveTempCVar(name)
+				own[name] = tonumber(GetCVar(name)) or 0
 			end
 			lowered[name] = current * QUIET_SHARE
 			C_CVar.SetTempCVar(name, tostring(lowered[name]))

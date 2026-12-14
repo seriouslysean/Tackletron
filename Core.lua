@@ -434,6 +434,8 @@ local function ApplyBindings()
 	owner:SetAttribute("combatmacro", swap)
 	owner:SetAttribute("combatkeys", swap and table.concat(combat, " ") or nil)
 	button:SetAttribute("combatswap", nil)
+	-- The dismiss square's PreClick can't set it once combat has started.
+	ns.dismissButton:SetAttribute("macrotext", ns.WeaponsMacro() or "")
 	ownKeys = table.concat(own, " ")
 	local ownHere = OwnHere()
 	borrowing = #ownHere == 0

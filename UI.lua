@@ -330,19 +330,26 @@ function ns.SquareMacro(square)
 end
 
 -- Under each square the choice key, swapped in place for the direction that uses it while the key is
--- held, as Blizzard's radial shows one for each choice (GamepadRadial.lua).
+-- held, as Blizzard's radial shows one for each choice (GamepadRadial.lua). The choice key wears the
+-- hold ring; a direction is a press and does not.
 local keyPicture, lurePicture, foodPicture = Prompt(button), Prompt(lureSquare), Prompt(foodSquare)
-ns.keyPicture, ns.lurePicture = keyPicture, lurePicture
+ns.keyPicture, ns.lurePicture, ns.foodPicture = keyPicture, lurePicture, foodPicture
 
 local inCombat = false
 
 -- Each button's own shade, under the one for a press that is the game's.
 local shades = {}
 
-local function UpdatePrompt(picture, frame, key, ours)
+local holdRings = {}
+local function UpdatePrompt(picture, frame, key, ours, isHold)
 	local shown = HasPicture(key)
 	if shown then
 		SetPictureKey(picture, key)
+		-- Setting it redraws the picture, so only on a change.
+		if holdRings[picture] ~= isHold then
+			holdRings[picture] = isHold
+			picture:SetIsHoldAction(isHold)
+		end
 		picture:SetEnabled(ours)
 	end
 	picture:SetShown(shown)
@@ -358,7 +365,7 @@ function ns.UpdatePrompts()
 	if fight then
 		fishing = ns.charDB.swapInCombat and ns.PoleEquipped() and ns.WeaponsMacro() ~= nil
 	end
-	UpdatePrompt(keyPicture, button, ns.fishingKey, fishing or false)
+	UpdatePrompt(keyPicture, button, ns.fishingKey, fishing or false, false)
 	local keys = ns.padKeys or {}
 	for _, entry in ipairs({
 		{ lurePicture, lureSquare, keys.left, ns.lureKey },
@@ -369,7 +376,7 @@ function ns.UpdatePrompts()
 		if ns.choosing then
 			key, ours = direction, taken ~= nil
 		end
-		UpdatePrompt(picture, square, ns.SquareMacro(square) and key or nil, ours)
+		UpdatePrompt(picture, square, ns.SquareMacro(square) and key or nil, ours, not ns.choosing)
 	end
 end
 

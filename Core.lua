@@ -170,12 +170,9 @@ local INTERACT_RANGE, INTERACT_ARC = 20, 1
 -- Temporary CVars are never saved, so no setting of the player's is changed: soft interact while a
 -- pole is on, so the Interact Key reaches the bobber, and the game object icon and the longer reach
 -- while the line is out, since a cast can land past the default reach. In controller mode Blizzard's
--- gamepad code owns them and rewrites them as targets change.
+-- gamepad code owns them and rewrites them as targets change (UpdateCVars).
 local function WantedCVars()
 	local wanted = {}
-	if IsGamepadUI() then
-		return wanted
-	end
 	if ns.PoleEquipped() then
 		local interact = tonumber(GetCVar("SoftTargetInteract")) or 0
 		wanted.SoftTargetInteract = bit.bor(interact, Enum.SoftTargetEnableFlags.Kbm)
@@ -558,10 +555,17 @@ choice:SetScript("OnClick", function(_, _, down)
 	ApplyBindings()
 end)
 
+-- With no pole on, no ring and no offer, nothing on the pad changes with its menus and triggers.
+local function PadMatters()
+	return ns.PoleEquipped() or ns.poleRingShown or ns.offeringPole
+end
+
 -- A bar trigger pressed or released: let go of the pad's button at once, or take it back.
 EventUtil.ContinueOnAddOnLoaded("Blizzard_Gamepad", function()
 	hooksecurefunc(GamepadMode, "OnCrossBarModifierChanged", function()
-		ApplyBindings()
+		if PadMatters() then
+			ApplyBindings()
+		end
 	end)
 end)
 
@@ -570,7 +574,9 @@ local ApplyBindingsNextFrame = ns.toolkit:Coalesce(ns.module, ApplyBindings, nil
 -- A gamepad menu opening or closing changes who may hold the pad's buttons; the gamepad bars announce
 -- it. Never hook the binding stack itself (docs/design.md, "Taint").
 EventRegistry:RegisterCallback("Gamepad.PreferredGamepadInteractTargetChanged", function()
-	ApplyBindingsNextFrame()
+	if PadMatters() then
+		ApplyBindingsNextFrame()
+	end
 end, ns)
 
 --@debug@

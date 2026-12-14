@@ -141,7 +141,7 @@ local dismiss = CreateFrame("CheckButton", addonName .. "DismissButton", holder,
 	"SmallActionButtonTemplate, SecureActionButtonTemplate")
 dismiss:SetScript("OnEnter", function(self)
 	AnchorTooltip(self)
-	local weapon = ns.WeaponsMacro() and ns.WeaponToPutBack()
+	local weapon = ns.WeaponToPutBack()
 	-- Blizzard's word for sending a pet away; the row is Tackletron deployed.
 	GameTooltip_SetTitle(GameTooltip, PET_DISMISS)
 	local name = weapon and C_Item.GetItemNameByID(weapon)
@@ -178,7 +178,7 @@ local function Dismiss()
 end
 dismiss:SetScript("PostClick", function(self)
 	self:SetChecked(false)
-	if not ns.WeaponsMacro() then
+	if not ns.WeaponToPutBack() then
 		Dismiss()
 	end
 end)

@@ -300,6 +300,8 @@ C_CVar = {
 	-- Refused in combat for a secure CVar, as the soft-target ones are (UNVERIFIED in game).
 	RemoveTempCVar = function(n) if not (state.combat and n:find("^SoftTarget")) then state.temp[n] = nil end end,
 	SetCVar = function(n, v) state.cvars[n] = tostring(v) end,
+	-- The sixth value says whether combat locks it.
+	GetCVarInfo = function(n) return GetCVar(n), state.cvars[n], false, false, false, n:find("^SoftTarget") ~= nil, false end,
 }
 GetBindingKey = function(action, _, context)
 	local keys = {}

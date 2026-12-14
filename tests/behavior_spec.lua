@@ -400,7 +400,7 @@ GetServerTime = os.time
 C_UnitAuras = { GetPlayerAuraBySpellID = function(id) return id == 1249521 and state.fed or nil end }
 CooldownFrame_Set = function(cooldown, start, duration) cooldown.start, cooldown.duration = start, duration end
 CooldownFrame_Clear = function(cooldown) cooldown.start, cooldown.duration = nil, nil end
-C_Map = { GetAreaInfo = function() return nil end, GetMapInfo = function(id) return { name = "Map " .. tostring(id), mapType = id == 1415 and 2 or 3 } end, GetPlayerMapPosition = function() return state.area and { GetXY = function() return 0.5, 0.5 end } or nil end, GetBestMapForUnit = function() return state.map end }
+C_Map = { GetAreaInfo = function(id) return "Area " .. id end, GetMapInfo = function(id) return { name = "Map " .. tostring(id), mapType = id == 1415 and 2 or 3 } end, GetPlayerMapPosition = function() return state.area and { GetXY = function() return 0.5, 0.5 end } or nil end, GetBestMapForUnit = function() return state.map end }
 
 -- Load the addon as the client does: TOC order, shared namespace.
 local ns = {}
@@ -1182,7 +1182,7 @@ do
 	state.map, state.area = 1434, 297
 	Fire("ZONE_CHANGED"); FlushFrame()
 	check("the isle after the mainland in one login: its own line, crafty fish at 140",
-		Said():find("Sensors detect crafty fish in Map 1434", 1, true) ~= nil)
+		Said():find("Sensors detect crafty fish in Area 297", 1, true) ~= nil)
 	Fire("ZONE_CHANGED"); FlushFrame()
 	check("the isle again: nothing more", Said() == "")
 	state.area = nil
@@ -1227,9 +1227,22 @@ do
 	if state.itemLoad then state.itemLoad() end
 	check("the lure still loading: the line waits for it, then names it by its link",
 		early == "" and Said():find("|Hitem:6529|h", 1, true) ~= nil)
+	-- A line waiting on loading data was said in the next zone, and never in its own again.
+	state.map, state.spellLoading, state.spellLoad = 1416, true, nil
+	state.rank = 100
+	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
+	state.map = 1411
+	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
+	state.spellLoading = nil
+	if state.spellLoad then state.spellLoad() end
+	local late = Said()
+	state.map = 1416
+	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
+	check("the zone left while its line loads: nothing said there, and said once back", late == ""
+		and Said():find("in Map 1416", 1, true) ~= nil, late)
 	-- A line waiting on loading data was still said after Chat Alerts went off or the pole came off.
 	for _, row in ipairs({
-		{ "Chat Alerts turned off", 1416, function() TackletronCharDB.chatAlerts = false end },
+		{ "Chat Alerts turned off", 1424, function() TackletronCharDB.chatAlerts = false end },
 		{ "the pole taken off", 1417, function() state.equipped[16] = 1001; Fire("PLAYER_EQUIPMENT_CHANGED", 16) end },
 	}) do
 		state.rank, state.map, state.spellLoading, state.spellLoad = 100, row[2], true, nil
@@ -1240,6 +1253,7 @@ do
 		check("the rank name still loading, then " .. row[1] .. ": nothing said", Said() == "")
 		TackletronCharDB.chatAlerts = true
 		EquipPole()
+		Said()
 	end
 	TackletronCharDB.chatAlerts = false
 	state.map = 1440
@@ -1430,6 +1444,16 @@ do
 	state.rank = 35
 	Loot("LOOT_OPENED")
 	check("a catch below a refused skill: the refusal is dropped as wrong", seen.maxRefused == nil)
+
+	-- A cast refused where no level is known left the button bright until something else redrew it.
+	Fresh()
+	state.map, state.rank = 99999, 40
+	EquipPole()
+	local bright = ns.button.icon.shade
+	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
+	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
+	check("a cast refused for low skill: the fishing button dims at once", bright == 1 and ns.button.icon.shade == 0.4,
+		ns.button.icon.shade)
 end
 
 do

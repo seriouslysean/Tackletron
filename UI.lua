@@ -256,7 +256,7 @@ local function WatchHold(_, elapsed)
 			EndHold()
 			if ns.IsHooking() then
 				ns.StopLineThenEquip("hold")
-			elseif ns.WeaponsMacro() then
+			elseif ns.WeaponToPutBack() then
 				ns.EquipWeapons("hold")
 			else
 				Dismiss()
@@ -356,7 +356,7 @@ function ns.UpdatePrompts()
 	-- In a fight the key is armed to put the weapons back.
 	local fishing = ns.fishes
 	if fight then
-		fishing = ns.charDB.swapInCombat and ns.PoleEquipped() and ns.WeaponsMacro() ~= nil
+		fishing = ns.charDB.swapInCombat and ns.PoleEquipped() and ns.WeaponToPutBack() ~= nil
 	end
 	UpdatePrompt(keyPicture, button, ns.fishingKey, fishing or false)
 	local keys = ns.padKeys or {}
@@ -490,7 +490,7 @@ end
 local combatSaid, autoSwapped = false, false
 
 local function UpdateCombatLine()
-	local poleInFight = inCombat and not ns.dismissed and ns.PoleEquipped() and ns.WeaponsMacro() ~= nil
+	local poleInFight = inCombat and not ns.dismissed and ns.PoleEquipped() and ns.WeaponToPutBack() ~= nil
 	if poleInFight and not combatSaid then
 		combatSaid = true
 		if ns.charDB.chatAlerts then

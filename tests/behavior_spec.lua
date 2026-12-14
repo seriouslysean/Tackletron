@@ -1013,7 +1013,7 @@ do
 	check("a cast refused for low skill is kept: the zone's minimum is above 53", seen.maxRefused == 53)
 	state.area = 87
 	check("in a subzone, a hook is kept under its area ID as well as the zone", area and area.maxEscape == 58
-		and seen.maxEscape == 68 and ns.ZoneFishing() == area)
+		and seen.maxEscape == 68 and ns.ZoneFishing(state.map, 87) == area)
 end
 
 -- Auto loot raised LOOT_READY and not always LOOT_OPENED, so catches went uncounted (Mac, 2026-11-27: 23 against 6).
@@ -1131,6 +1131,20 @@ do
 		check("the fishing button's warning, " .. name, ns.escapeMark.shown == marked and ns.button.icon.shade == shade,
 			tostring(ns.escapeMark.shown) .. " " .. tostring(ns.button.icon.shade))
 	end
+end
+
+-- Where no level is known, a skill a little over a refused one was told it is too low, with the button bright.
+do
+	Fresh()
+	SPELL_FAILED_LOW_CASTLEVEL = "Skill not high enough"
+	state.map, state.rank = 99999, 40
+	EquipPole()
+	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
+	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
+	state.rank = 45
+	ns.RefreshButton()
+	check("a cast refused at 40, the skill now 45, the next level from 51: the button stays dim", ns.button.icon.shade == 0.4,
+		ns.button.icon.shade)
 end
 
 -- The pole on in a new zone: one line on how its fish fare, once per zone each login.

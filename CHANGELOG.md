@@ -1,5 +1,28 @@
 # Changelog
 
+## v0.1.0-beta.4 (2026-12-15)
+
+### Added
+
+- See a warning on the fishing button where some fish get away at your skill
+
+### Changed
+
+- Show the hold ring on Y under your lure and food
+- Match the countdown on your lure and food to Blizzard's dark one
+- Turning off Show Chat Alerts now also silences the first cast's line
+
+### Fixed
+
+- Putting your pole on mid-fight no longer leaves the dismiss button doing nothing
+- Changing your Interact key with your pole on now takes effect right away
+- Binding Interact to a controller button no longer stops F from fishing on your keyboard
+- Another addon that changes the Interact settings no longer undoes Tackletron's
+- Jaguero Isle's zone alert names the isle, not Stranglethorn
+- A zone alert no longer appears after you've left the zone
+- The fishing button dims as soon as a cast fails for low skill
+- Another addon's temporary volume is no longer saved as your own
+
 ## v0.1.0-beta.3 (2026-12-11)
 
 ### Added

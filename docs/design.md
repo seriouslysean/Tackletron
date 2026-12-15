@@ -65,11 +65,9 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 
 ## Temporary CVars
 
-- Remove them on `PLAYER_LOGOUT`: a reload keeps temporary values and fires that event too (source).
-- Save the names still held at `PLAYER_LOGOUT`; take them back after a reload (`PLAYER_ENTERING_WORLD`, `isReloadingUi`). Combat may refuse a secure removal, and no API says whether a temporary value is set.
-- Hold none on a controller: Blizzard's gamepad code sets its own soft-target values on the switch and removes them on leaving (`Blizzard_Gamepad/Core.lua`). The value is shared; removing ours would remove the pad's.
-- Set a value again on `CVAR_UPDATE` while it is still wanted; every addon shares the value.
-- Another addon's removal was not seen to raise `CVAR_UPDATE`: set soft interact again at the next `ApplyBindings`, a volume at the next main-hand change or fight's end.
+- Hold the soft-target values through the toolkit, which shares them with its other addons (toolkit decision 0127): it waits out a fight, keeps a claim through a reload, and holds none on a controller. Not seen in game.
+- Keep the volumes in `Sound.lua`: the toolkit's highest value wins, and a lowered volume needs the lowest.
+- Another addon's removal was not seen to raise `CVAR_UPDATE`: ask for soft interact again at the next `ApplyBindings`, a volume at the next main-hand change or fight's end.
 - `CVAR_UPDATE` counts (Deck and Mac, build 71139, 2026-11-27 and 28, two frames listening):
   - Pole on, three sets: 6 nearly every time.
   - Pole off, three removals: none in 18 of 18 clean cases (15 Deck, 3 Mac).

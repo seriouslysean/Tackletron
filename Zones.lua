@@ -92,8 +92,7 @@ function ns.RecordHook(caught)
 	end
 end
 
-function ns.ZoneFishing()
-	local zone, area = Where()
+function ns.ZoneFishing(zone, area)
 	if OwnBase(area) then
 		return ns.db.areaFishing[area]
 	end
@@ -190,7 +189,7 @@ function ns.FishingEstimate()
 	if not zone then
 		return nil
 	end
-	local seen = ns.ZoneFishing()
+	local seen = ns.ZoneFishing(zone, area)
 	local expected = CommunityBase(zone, area)
 	local byRate = BaseFromRate(seen)
 	local fitting = {}
@@ -233,7 +232,7 @@ local function FishingState(skill)
 	if estimate then
 		return StateAt(skill, estimate.base)
 	end
-	local seen = ns.ZoneFishing()
+	local seen = ns.ZoneFishing(Where())
 	if not seen then
 		return nil
 	end
@@ -249,6 +248,7 @@ local function FishingState(skill)
 	end
 	return state
 end
+ns.FishingState = FishingState
 
 -- Steps 1 to 4 (docs/design.md, "Fishing skill and messages"). The rank's name (Journeyman) is the spell's subtext, in
 -- the player's language.

@@ -136,6 +136,14 @@ button:SetScript("OnEnter", function(self)
 end)
 button:SetScript("OnLeave", GameTooltip_Hide)
 
+-- Some of the zone's fish get away at the player's skill: Blizzard's warning, at two thirds of its size, on
+-- the corner where an action button wears its item's quality (ActionButton.lua). The key's text has the other.
+local escapeMark = button:CreateTexture(nil, "OVERLAY", nil, 7)
+escapeMark:SetAtlas("Professions_Icon_Warning")
+escapeMark:SetSize(16, 14)
+escapeMark:SetPoint("CENTER", button, "TOPLEFT", 5, -5)
+ns.escapeMark = escapeMark
+
 -- Secure so its click can equip.
 local dismiss = CreateFrame("CheckButton", addonName .. "DismissButton", holder,
 	"SmallActionButtonTemplate, SecureActionButtonTemplate")
@@ -652,11 +660,11 @@ function ns.RefreshButton()
 	end
 	-- Fishing's icon even while the key hooks; the cast bar shows the line is out.
 	button.icon:SetTexture(C_Spell.GetSpellTexture(ns.FISHING_SPELL_ID))
-	-- Dimmed when the player's skill is below this zone's fishing level, or no higher than a skill the
-	-- game refused here.
-	local estimate, skill, seen = ns.FishingEstimate(), ns.EffectiveSkill(), ns.ZoneFishing()
-	local below = skill and (estimate and skill < estimate.minimum or seen and seen.maxRefused and skill <= seen.maxRefused)
-	shades[button] = below and UNUSABLE_SHADE or 1
+	-- The zone line's answer: dimmed where a cast is refused, marked where some fish get away.
+	local skill = ns.EffectiveSkill()
+	local state = skill and ns.FishingState(skill)
+	shades[button] = state == "impossible" and UNUSABLE_SHADE or 1
+	escapeMark:SetShown(state == "possible")
 	-- A needed lure gets the template's steady "new" frame, not the animated alert. Marked whether or not
 	-- the key applies lures; the setting only decides that.
 	local lure = LureForSquare() ~= nil

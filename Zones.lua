@@ -130,6 +130,7 @@ local catchHandlers = {
 			local skill = Learn(Refused)
 			if skill then
 				ns.toolkit:Trace(ns.module, "refused", "skill", skill, ns.toolkit:Place(ns.module))
+				ns.RefreshButton()
 			end
 		end
 	end,
@@ -264,6 +265,16 @@ end
 -- With the pole on in a zone, once per zone each login, one line says how its fish fare, and whether the
 -- best lure in the bags would help. Easy water is not worth a line.
 local told = {}
+
+-- The place a line is about: a subzone with a base of its own, else the zone. The key is text for an area, so
+-- it never equals a map's.
+local function Spot(zone, area)
+	if OwnBase(area) then
+		return "area" .. area, C_Map.GetAreaInfo(area)
+	end
+	return zone, C_Map.GetMapInfo(zone).name
+end
+
 local RANK = { impossible = 1, possible = 2, easy = 3 }
 local function Announce()
 	local zone, area = Where()
@@ -278,13 +289,10 @@ local function Announce()
 	if not IsZoneMap(zone) then
 		return
 	end
-	-- Text, so an area's key never equals a map's.
-	local place = OwnBase(area) and "area" .. area or zone
+	local place, name = Spot(zone, area)
 	if told[place] then
 		return
 	end
-	told[place] = true
-	local name = C_Map.GetMapInfo(zone).name
 	local state = FishingState(skill)
 	local lure, bonus
 	if not ns.LureOn() then
@@ -295,24 +303,29 @@ local function Announce()
 	ns.toolkit:Trace(ns.module, "zone alert", "skill", skill, "state", state, "rank", rank,
 		"lure", helps and lure or nil, ns.toolkit:Place(ns.module))
 	if state == "easy" or not ns.charDB.chatAlerts then
+		told[place] = true
 		return
 	end
 	local voice = ns.voice.zone
 	if not state then
+		told[place] = true
 		ns.toolkit:Say(ns.module, voice.unknown, name)
 		return
 	end
 	-- A spell's subtext or an item's link can still be loading, so the line waits for what it names;
 	-- already loaded, it runs at once.
-	-- The player can turn alerts off or take the pole off while it loads.
+	-- The player can turn alerts off, take the pole off or leave while it loads. The place counts as told
+	-- only once the line is said, so it is still said on the way back.
 	local function Wanted()
-		return ns.charDB.chatAlerts and ns.PoleEquipped()
+		local zoneNow, areaNow = Where()
+		return not told[place] and ns.charDB.chatAlerts and ns.PoleEquipped() and zoneNow and Spot(zoneNow, areaNow) == place
 	end
 	local spell = Spell:CreateFromSpellID(rank)
 	spell:ContinueOnSpellLoad(function()
 		if not Wanted() then
 			return
 		elseif not helps then
+			told[place] = true
 			ns.toolkit:Say(ns.module, voice[state], name, spell:GetSpellSubtext())
 			return
 		end
@@ -320,6 +333,7 @@ local function Announce()
 			if not Wanted() then
 				return
 			end
+			told[place] = true
 			ns.toolkit:Say(ns.module, voice[state .. "Lure"], name, spell:GetSpellSubtext(), ns.toolkit.ItemText(lure))
 		end)
 	end)

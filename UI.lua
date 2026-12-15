@@ -136,6 +136,14 @@ button:SetScript("OnEnter", function(self)
 end)
 button:SetScript("OnLeave", GameTooltip_Hide)
 
+-- Some of the zone's fish get away at the player's skill: Blizzard's warning, at two thirds of its size, on
+-- the corner where an action button wears its item's quality (ActionButton.lua). The key's text has the other.
+local escapeMark = button:CreateTexture(nil, "OVERLAY", nil, 7)
+escapeMark:SetAtlas("Professions_Icon_Warning")
+escapeMark:SetSize(16, 14)
+escapeMark:SetPoint("CENTER", button, "TOPLEFT", 5, -5)
+ns.escapeMark = escapeMark
+
 -- Secure so its click can equip.
 local dismiss = CreateFrame("CheckButton", addonName .. "DismissButton", holder,
 	"SmallActionButtonTemplate, SecureActionButtonTemplate")
@@ -289,10 +297,11 @@ local function ItemSquare(name)
 	square:RegisterForClicks("AnyUp")
 	square:SetAttribute("useOnKeyDown", false)
 	square:SetAttribute("type", "macro")
-	-- The time left on the player's own buff, as the Cooldown Manager draws one: reversed, in its aura gold
-	-- (copied, ITEM_AURA_COLOR, CooldownViewer.lua), numbers in aura form. A dark sweep means not ready.
+	-- The time left on the player's own buff, as the Cooldown Manager's buff icons draw one: its dark fill
+	-- (copied, ITEM_COOLDOWN_COLOR, CooldownViewer.lua), numbers in aura form. Reversed, as a target's buffs
+	-- are, so the icon darkens as the time runs out.
 	square.cooldown:SetReverse(true)
-	square.cooldown:SetSwipeColor(1, 0.95, 0.57, 0.7)
+	square.cooldown:SetSwipeColor(0, 0, 0, 0.7)
 	square.cooldown:SetUseAuraDisplayTime(true)
 	-- The outlined font Blizzard gives an arena debuff's countdown, an icon this size (CompactArenaFrame.lua).
 	square.cooldown:SetCountdownFont("GameFontHighlightOutline")
@@ -330,19 +339,26 @@ function ns.SquareMacro(square)
 end
 
 -- Under each square the choice key, swapped in place for the direction that uses it while the key is
--- held, as Blizzard's radial shows one for each choice (GamepadRadial.lua).
+-- held, as Blizzard's radial shows one for each choice (GamepadRadial.lua). The choice key wears the
+-- hold ring; a direction is a press and does not.
 local keyPicture, lurePicture, foodPicture = Prompt(button), Prompt(lureSquare), Prompt(foodSquare)
-ns.keyPicture, ns.lurePicture = keyPicture, lurePicture
+ns.keyPicture, ns.lurePicture, ns.foodPicture = keyPicture, lurePicture, foodPicture
 
 local inCombat = false
 
 -- Each button's own shade, under the one for a press that is the game's.
 local shades = {}
 
-local function UpdatePrompt(picture, frame, key, ours)
+local holdRings = {}
+local function UpdatePrompt(picture, frame, key, ours, isHold)
 	local shown = HasPicture(key)
 	if shown then
 		SetPictureKey(picture, key)
+		-- Setting it redraws the picture, so only on a change.
+		if holdRings[picture] ~= isHold then
+			holdRings[picture] = isHold
+			picture:SetIsHoldAction(isHold)
+		end
 		picture:SetEnabled(ours)
 	end
 	picture:SetShown(shown)
@@ -358,7 +374,7 @@ function ns.UpdatePrompts()
 	if fight then
 		fishing = ns.charDB.swapInCombat and ns.PoleEquipped() and ns.WeaponsMacro() ~= nil
 	end
-	UpdatePrompt(keyPicture, button, ns.fishingKey, fishing or false)
+	UpdatePrompt(keyPicture, button, ns.fishingKey, fishing or false, false)
 	local keys = ns.padKeys or {}
 	for _, entry in ipairs({
 		{ lurePicture, lureSquare, keys.left, ns.lureKey },
@@ -369,7 +385,7 @@ function ns.UpdatePrompts()
 		if ns.choosing then
 			key, ours = direction, taken ~= nil
 		end
-		UpdatePrompt(picture, square, ns.SquareMacro(square) and key or nil, ours)
+		UpdatePrompt(picture, square, ns.SquareMacro(square) and key or nil, ours, not ns.choosing)
 	end
 end
 
@@ -644,11 +660,11 @@ function ns.RefreshButton()
 	end
 	-- Fishing's icon even while the key hooks; the cast bar shows the line is out.
 	button.icon:SetTexture(C_Spell.GetSpellTexture(ns.FISHING_SPELL_ID))
-	-- Dimmed when the player's skill is below this zone's fishing level, or no higher than a skill the
-	-- game refused here.
-	local estimate, skill, seen = ns.FishingEstimate(), ns.EffectiveSkill(), ns.ZoneFishing()
-	local below = skill and (estimate and skill < estimate.minimum or seen and seen.maxRefused and skill <= seen.maxRefused)
-	shades[button] = below and UNUSABLE_SHADE or 1
+	-- The zone line's answer: dimmed where a cast is refused, marked where some fish get away.
+	local skill = ns.EffectiveSkill()
+	local state = skill and ns.FishingState(skill)
+	shades[button] = state == "impossible" and UNUSABLE_SHADE or 1
+	escapeMark:SetShown(state == "possible")
 	-- A needed lure gets the template's steady "new" frame, not the animated alert. Marked whether or not
 	-- the key applies lures; the setting only decides that.
 	local lure = LureForSquare() ~= nil
@@ -663,9 +679,6 @@ function ns.RefreshButton()
 		ns.UpdatePrompts()
 		return
 	end
-	-- Kept filled in, so the dismiss square still works once combat has started, when PreClick can no
-	-- longer set it.
-	ns.dismissButton:SetAttribute("macrotext", ns.WeaponsMacro() or "")
 	if not ns.PoleEquipped() then
 		ns.dismissed = nil
 	end

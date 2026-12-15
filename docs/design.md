@@ -23,6 +23,7 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 | D-pad and face buttons each sit in a cross (`ActionBarStyles.lua`) | Lure left of fishing, food right, dismiss beside food, both devices | Owner's look | 2026-12-01; dismiss 2026-12-02 | Layout reopened |
 | Pad bars draw button pictures only with Edit Mode prompts on, off in the preset (`MainActionBarFrame.lua`) | Fishing, lure, food and dismiss squares always draw theirs | Source: no cursor, no tooltip, so the picture is the only cue | 2026-12-01 | The row follows that setting |
 | A temporary CVar leaves the saved value as it was (`C_CVar.RemoveTempCVar`) | Pole off writes the remembered volume back if the saved one moved | Seen, 2026-12-04: Audio slider saves a lowered volume snapped to 5% (`Blizzard_SettingsPanel.lua`, `Blizzard_SettingControls.lua`): 0.9, 0.2, 0.05, 0 | 2026-12-04 | Options panel stops saving a temporary value |
+| An action button wears no warning (`ActionButton.lua`); the icon marks crafting orders (`Blizzard_ProfessionsCrafterOrderView.lua`) | Fishing button wears it where some fish get away | Owner's pick: a readout of the zone line on the device | 2026-12-13; its look pending | Blizzard marks a risky action on its button |
 | Pad bar button dims when its action is unusable (`ActionButton.lua`) | Controller icons also dim, under a greyed picture, while the press is the game's or does nothing | Owner's look | 2026-12-01 | Layout reopened |
 
 `[equipped:<weapon type>]` in the fight's state driver takes the game's localized subtype name (`GetItemSubClassInfo`). Blizzard's form, not a departure: the conditional takes only a name, and the restricted environment has no equipment call.
@@ -77,6 +78,7 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 - Lower music, ambience and dialog to a fifth: the splash is a sound effect and no setting singles it out.
 - Restore them during combat lockdown. Seen: music returned at once, no blocked action in `taint.log` (Mac, 2026-11-27, pole on, F mid-fight).
 - Remember the player's volume once, when first lowering it: another addon's value set over ours is never saved as theirs.
+- Drop another addon's temporary volume before reading the player's own: no API says whether a value is temporary (a spec covers it, not seen in game).
 - Remember the player's volume when lowering it; put it back after removing the temporary value if the saved one moved. The options panel sets its Audio slider on `CVAR_UPDATE` (`SettingsPanelMixin:OnCVarChanged`); once opened, the slider snaps to 5% and saves (`SettingsSliderControlMixin:OnSliderValueChanged`). Seen, Mac, build 71139, 2026-12-04: Music 0.9 lowered to 0.18 saved as 0.2, 0.05, 0. With the put-back (8cf7783), eight pole and options cycles (Defaults, Escape, Close) each restored the last-set volumes; nothing in `taint.log`. A crash keeps nothing: the game writes volumes to `WTF/Config.wtf` only at logout or reload, after the put-back. Seen, Mac, 2026-12-04: with the slider's save in memory, a force-quit left the file at 0.9, 0.7, 0.6.
 - Give the player's volumes back while the options panel is open; lower them again from what was set on close (`SettingsPanel` shown, `EventRegistry` "SettingsPanel.OnHide", `Blizzard_SettingsPanel.lua`). Seen, Mac, 2026-12-04: Defaults raised a Lua error in `GetVADSensitivity` (`Blizzard_SettingsDefinitions_Shared/Audio.lua`) with the pole on, none with weapons on.
 
@@ -124,6 +126,7 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 - Read the keys again when Keybindings changes Tackletron's own or Interact's: compare `GetBindingKey` and, for a key an override may hide, `GetBindingAction` (source, `Blizzard_Keybindings.lua`). Unmeasured: whether an override write fires `UPDATE_BINDINGS` at once.
 - Count the player's own key only on its device: a keyboard key leaves X to fish, a pad button leaves F (toolkit decision 0106). Seen: a keyboard own key took X, which then said there was no target (Deck, 2026-12-02, build 04eccd1).
 - Hold Y (Inspect, slot 6), then press left for the lure or right for the food. Inspect does nothing without a target (source, `SetupNonBindableInspect`).
+- Show Y with Blizzard's hold ring under each square, and the direction without it while Y is held (source, `InputIconTexture.lua`).
 - Blizzard also holds a button and picks with the D-pad (source, `GamepadPersistentInputLegend.lua`, `GamepadRadial.lua`).
 - Take a direction only while it is up: `SetOverrideBinding` with no action clears one key, so the D-pad comes and goes under a held Y (source, `RestrictedFrames.lua`).
 - Never rebind a held key of ours. Take a key held from the game's own press only once it is let go.
@@ -186,6 +189,8 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 - With 10 or more hooks in buckets holding both catches and escapes, let the escape rate place the base at the nearest fitting tier.
 - A one-sided bucket only bounds it: ten catches at 300 in a base -70 zone would read as base 207.
 - Without a base, every fitting tier must agree, or the level is unknown.
+- Show the state on the Fishing button: nothing when easy or unknown, Blizzard's warning (`Professions_Icon_Warning`) when some fish get away, dimmed when a cast is refused. The skill counts food and the lure on the pole.
+- Not seen in game: the warning's size and place on the button, on either device.
 - Riverglades and Zephras Isle have no data anywhere: learn them from play. Skip instances (no uiMap).
 
 ## Known gaps

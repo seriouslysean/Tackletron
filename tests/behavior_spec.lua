@@ -70,6 +70,11 @@ local function NewFrame(_, name, parent)
 	function f:SetIsHoldAction(v) self.holdAction = v end
 	function f:BeginHold(seconds) self.holding = seconds end
 	function f:EndHold() self.holding = nil end
+	function f:CreateTexture()
+		local texture = Region()
+		texture.SetShown = function(_, v) texture.shown = v end
+		return texture
+	end
 	function f:CreateMaskTexture()
 		self.mask = Region({ SetShown = function(mask, v) mask.shown = v end })
 		return self.mask
@@ -955,11 +960,16 @@ do
 	Fresh()
 	ns.ApplyBindings()
 	local owner, fishing = state.wrap.header, state.wrap.frame
+	Fire("PLAYER_REGEN_DISABLED")
 	state.combat = true
 	state.equipped[16], state.equipped[17] = 6256, nil
 	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
 	check("weapons on at the fight's start, the pole put on mid-fight: F arms the swap", owner.bindings.F == fishing
 		and fishing.attributes.combatswap == true)
+	-- The square had no macro, so its click hid the row and left the pole on.
+	check("the pole put on mid-fight: the dismiss square puts the weapons back too",
+		ns.dismissButton.attributes.macrotext == "/equipslot 16 item:1001\n/equipslot 17 item:1002",
+		ns.dismissButton.attributes.macrotext)
 	state.combat = false
 end
 
@@ -1045,7 +1055,7 @@ do
 	check("a cast refused for low skill is kept: the zone's minimum is above 53", seen.maxRefused == 53)
 	state.area = 87
 	check("in a subzone, a hook is kept under its area ID as well as the zone", area and area.maxEscape == 58
-		and seen.maxEscape == 68 and ns.ZoneFishing() == area)
+		and seen.maxEscape == 68 and ns.ZoneFishing(state.map, 87) == area)
 end
 
 -- Auto loot raised LOOT_READY and not always LOOT_OPENED, so catches went uncounted (Mac, 2026-11-27: 23 against 6).
@@ -1145,6 +1155,38 @@ do
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
 	check("a refused cast there: the alert says impossible at that skill",
 		(state.chat or ""):find("Sensors detect crafty fish in Map 99999", 1, true) ~= nil)
+end
+
+-- The fishing button warns only where some of the zone's fish get away, and dims where a cast is refused.
+do
+	for _, zone in ipairs({
+		{ "easy", 1411, 140, false, 1 },
+		{ "some get away", 1434, 140, true, 1 },
+		{ "refused", 1434, 100, false, 0.4 },
+		{ "no data", 99999, 140, false, 1 },
+	}) do
+		local name, map, rank, marked, shade = unpack(zone)
+		Fresh()
+		state.map, state.rank, state.modifier = map, rank, 0
+		EquipPole()
+		ns.RefreshButton()
+		check("the fishing button's warning, " .. name, ns.escapeMark.shown == marked and ns.button.icon.shade == shade,
+			tostring(ns.escapeMark.shown) .. " " .. tostring(ns.button.icon.shade))
+	end
+end
+
+-- Where no level is known, a skill a little over a refused one was told it is too low, with the button bright.
+do
+	Fresh()
+	SPELL_FAILED_LOW_CASTLEVEL = "Skill not high enough"
+	state.map, state.rank = 99999, 40
+	EquipPole()
+	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
+	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
+	state.rank = 45
+	ns.RefreshButton()
+	check("a cast refused at 40, the skill now 45, the next level from 51: the button stays dim", ns.button.icon.shade == 0.4,
+		ns.button.icon.shade)
 end
 
 -- The pole on in a new zone: one line on how its fish fare, once per zone each login.
@@ -1441,13 +1483,27 @@ do
 	check("another addon's temporary music replaced the lowered one: the pole off puts the player's 0.7 back",
 		GetCVar("Sound_MusicVolume") == "0.7", GetCVar("Sound_MusicVolume"))
 
+	-- One already standing when the pole went on was taken for the player's own, and saved as theirs.
+	Fresh()
+	state.cvars.Sound_MusicVolume = "0.7"
+	C_CVar.SetTempCVar("Sound_MusicVolume", "0.25")
+	EquipPole()
+	local quiet = tonumber(GetCVar("Sound_MusicVolume"))
+	state.equipped[16] = 1001
+	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
+	check("another addon's temporary music before the pole went on: lowered from it, and the player's 0.7 stays saved",
+		quiet == 0.05 and state.cvars.Sound_MusicVolume == "0.7" and GetCVar("Sound_MusicVolume") == "0.7",
+		state.cvars.Sound_MusicVolume)
+
 	-- After the automatic swap at a fight's start, sound stayed lowered for the whole fight.
+	EquipPole()
+	local dampened = state.temp.Sound_MusicVolume ~= nil
 	Fire("PLAYER_REGEN_DISABLED")
 	state.combat = true
 	state.equipped[16] = 1001
 	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
 	check("the automatic swap at a fight's start: sound comes back when the weapons land",
-		state.temp.Sound_MusicVolume == nil)
+		dampened and state.temp.Sound_MusicVolume == nil)
 end
 
 do
@@ -1784,10 +1840,20 @@ do
 	state.bags[0][3] = 4593
 	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
 	local before, rebound = GameHasDpad(), state.rebound.PAD4
+	local pictures = { ns.lurePicture, ns.foodPicture }
+	local function Pictures(left, right, ring)
+		return pictures[1].inputKey == left and pictures[2].inputKey == right
+			and pictures[1].holdAction == ring and pictures[2].holdAction == ring
+	end
+	local asks = Pictures("PAD4", "PAD4", true)
 	Y(true); FlushFrame()
+	local picks = Pictures("PADDLEFT", "PADDRIGHT", false)
 	local lure, food = Picks()
 	local steady = state.rebound.PAD4 == rebound
 	Y(false); FlushFrame()
+	check("controller mode: Y shows the hold ring under the lure and the food", asks)
+	check("controller mode, Y held: the directions show no hold ring", picks)
+	check("controller mode, Y let go: the hold ring is back", Pictures("PAD4", "PAD4", true))
 	check("controller mode: the D-pad is the game's before Y is held", before)
 	check("controller mode, Y held: left is the lure square's", lure)
 	check("controller mode, Y held: right is the food square's", food)

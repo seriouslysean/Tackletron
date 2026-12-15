@@ -392,10 +392,13 @@ local function ApplyBindings()
 	-- before the setting (SecureTemplates.lua).
 	button:SetAttribute("useOnKeyDown", ActsOnPress())
 	-- Kept ready even without a pole on, since one can be put on mid-fight.
-	local swap = ns.charDB.swapInCombat and ns.WeaponsMacro() or nil
+	local weapons = ns.WeaponsMacro()
+	local swap = ns.charDB.swapInCombat and weapons or nil
 	owner:SetAttribute("combatmacro", swap)
 	owner:SetAttribute("combatkeys", swap and table.concat(combat, " ") or nil)
 	button:SetAttribute("combatswap", nil)
+	-- The dismiss square's PreClick can't set it once combat has started.
+	ns.dismissButton:SetAttribute("macrotext", weapons or "")
 	ownKeys = table.concat(own, " ")
 	local ownHere = OwnHere()
 	borrowing = #ownHere == 0

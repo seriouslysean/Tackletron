@@ -679,9 +679,6 @@ function ns.RefreshButton()
 		ns.UpdatePrompts()
 		return
 	end
-	-- Kept filled in, so the dismiss square still works once combat has started, when PreClick can no
-	-- longer set it.
-	ns.dismissButton:SetAttribute("macrotext", ns.WeaponsMacro() or "")
 	if not ns.PoleEquipped() then
 		ns.dismissed = nil
 	end

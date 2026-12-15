@@ -934,11 +934,16 @@ do
 	Fresh()
 	ns.ApplyBindings()
 	local owner, fishing = state.wrap.header, state.wrap.frame
+	Fire("PLAYER_REGEN_DISABLED")
 	state.combat = true
 	state.equipped[16], state.equipped[17] = 6256, nil
 	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
 	check("weapons on at the fight's start, the pole put on mid-fight: F arms the swap", owner.bindings.F == fishing
 		and fishing.attributes.combatswap == true)
+	-- The square had no macro, so its click hid the row and left the pole on.
+	check("the pole put on mid-fight: the dismiss square puts the weapons back too",
+		ns.dismissButton.attributes.macrotext == "/equipslot 16 item:1001\n/equipslot 17 item:1002",
+		ns.dismissButton.attributes.macrotext)
 	state.combat = false
 end
 

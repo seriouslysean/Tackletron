@@ -136,12 +136,12 @@ button:SetScript("OnEnter", function(self)
 end)
 button:SetScript("OnLeave", GameTooltip_Hide)
 
--- Some of the zone's fish get away at the player's skill: Blizzard's warning, at two thirds of its size, on
--- the corner where an action button wears its item's quality (ActionButton.lua). The key's text has the other.
+-- Some of the zone's fish get away at the player's skill: Blizzard's warning, at two thirds of its size, inside
+-- the top-left corner where a bag item wears its junk coin (ContainerFrame.xml). The key's text has the other.
 local escapeMark = button:CreateTexture(nil, "OVERLAY", nil, 7)
 escapeMark:SetAtlas("Professions_Icon_Warning")
 escapeMark:SetSize(16, 14)
-escapeMark:SetPoint("CENTER", button, "TOPLEFT", 5, -5)
+escapeMark:SetPoint("TOPLEFT", button, "TOPLEFT", 1, 0)
 ns.escapeMark = escapeMark
 
 -- Secure so its click can equip.

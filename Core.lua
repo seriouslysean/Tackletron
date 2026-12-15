@@ -138,8 +138,8 @@ SecureHandlerWrapScript(button, "OnClick", owner, [[
 	owner:GetFrameRef("holder"):Hide()
 ]])
 
--- The line is out; the own keys last applied; the pad bindings last logged.
-local hooking, ownKeys, lastBinds
+-- The line is out; Keybindings' answer when last read; the pad bindings last logged.
+local hooking, keybinds, lastBinds
 
 function ns.IsHooking()
 	return hooking or false
@@ -169,60 +169,22 @@ local INTERACT_RANGE, INTERACT_ARC = 20, 1
 
 -- Temporary CVars are never saved, so no setting of the player's is changed: soft interact while a
 -- pole is on, so the Interact Key reaches the bobber, and the game object icon and the longer reach
--- while the line is out, since a cast can land past the default reach. In controller mode Blizzard's
--- gamepad code owns them and rewrites them as targets change.
-local function WantedCVars()
-	local wanted = {}
-	if IsGamepadUI() then
-		return wanted
+-- while the line is out, since a cast can land past the default reach. The toolkit holds each for every
+-- module that wants it, and leaves them to Blizzard's code on a controller.
+local function Hold(name, value)
+	if value then
+		ns.toolkit:HoldCVar(ns.module, name, value)
+	else
+		ns.toolkit:ReleaseCVar(ns.module, name)
 	end
-	if ns.PoleEquipped() then
-		local interact = tonumber(GetCVar("SoftTargetInteract")) or 0
-		wanted.SoftTargetInteract = bit.bor(interact, Enum.SoftTargetEnableFlags.Kbm)
-	end
-	if hooking then
-		wanted.SoftTargetIconGameObject = 1
-		wanted.SoftTargetInteractRange = INTERACT_RANGE
-		wanted.SoftTargetInteractArc = INTERACT_ARC
-	end
-	return wanted
 end
--- Names of the CVars Tackletron holds a temporary value for.
-local raised = {}
 
 local function UpdateCVars()
-	-- A controller's soft-target values are Blizzard's: its gamepad code sets them on the switch and
-	-- removes them on leaving (Blizzard_Gamepad/Core.lua). The temporary value is shared, so removing ours
-	-- would remove the pad's.
-	if IsGamepadUI() then
-		for name in pairs(raised) do
-			raised[name] = nil
-		end
-		return
-	end
-	local wanted = WantedCVars()
-	for name in pairs(raised) do
-		if not wanted[name] then
-			C_CVar.RemoveTempCVar(name)
-			raised[name] = nil
-		end
-	end
-	-- The temporary value is shared with every addon: set one again when it is no longer the wanted value.
-	-- Another addon's set raises CVAR_UPDATE; its removal raises no event and waits for the next
-	-- ApplyBindings (docs/design.md, "Temporary CVars").
-	for name, value in pairs(wanted) do
-		if tonumber(GetCVar(name)) ~= value then
-			C_CVar.SetTempCVar(name, tostring(value))
-			raised[name] = true
-		end
-	end
-end
-
-local function RemoveTempCVars()
-	for name in pairs(raised) do
-		C_CVar.RemoveTempCVar(name)
-		raised[name] = nil
-	end
+	Hold("SoftTargetInteract",
+		ns.PoleEquipped() and bit.bor(tonumber(GetCVar("SoftTargetInteract")) or 0, Enum.SoftTargetEnableFlags.Kbm))
+	Hold("SoftTargetIconGameObject", hooking and 1)
+	Hold("SoftTargetInteractRange", hooking and INTERACT_RANGE)
+	Hold("SoftTargetInteractArc", hooking and INTERACT_ARC)
 end
 
 local GAMEPAD_BINDINGS = Enum.BindingContext and Enum.BindingContext.GamepadModeInGameCore
@@ -319,7 +281,7 @@ local function InteractKeys()
 	if IsGamepadUI() then
 		keys = PadKeys(5)
 	else
-		keys = Unchorded(GetBindingKey(INTERACT))
+		keys = Unchorded(unpack(ns.toolkit.KeysHere(GetBindingKey(INTERACT))))
 	end
 	if #keys == 0 and not IsGamepadUI() then
 		return { DEFAULT_KEY }, false
@@ -352,16 +314,21 @@ local function HeldOnPad()
 	return false
 end
 
--- The player's own keys for the device in use: a keyboard key does not take X from the pad, nor a pad
--- button F from the keyboard, as the gamepad's bindings are a set of their own (Blizzard_Gamepad/Core.lua).
+-- The player's own keys for the device in use.
 local function OwnHere()
-	local keys = {}
-	for _, key in ipairs(bound.own) do
-		if (not IsBindingForGamePad(key)) == (not IsGamepadUI()) then
-			table.insert(keys, key)
+	return ns.toolkit.KeysHere(unpack(bound.own))
+end
+
+-- The player's own and Interact's keys as Keybindings has them. An override hides its key from GetBindingKey,
+-- so each key Tackletron may hold is also asked for the binding saved under it.
+local function KeybindsNow()
+	local text = { table.concat({ GetBindingKey(ns.BINDING) }, " "), table.concat({ GetBindingKey(INTERACT) }, " ") }
+	for _, keys in ipairs({ bound.own, bound.interact, { bound.choice }, { bound.left }, { bound.up }, { bound.right } }) do
+		for _, key in ipairs(keys) do
+			table.insert(text, GetBindingAction(key) or "")
 		end
 	end
-	return keys
+	return table.concat(text, ";")
 end
 
 -- Tackletron's own binding is always active; with none for the device, Interact while a pole is on and it is free.
@@ -419,7 +386,10 @@ local function ApplyBindings()
 	-- Overrides hide keys from GetBindingKey, so they are cleared to read it; not under a held pad key,
 	-- whose release may be lost with its binding, where the last reading stands.
 	local last = applied
-	if not (bound and (ns.choosing or HeldOnPad())) then
+	local read = not (bound and (ns.choosing or HeldOnPad()))
+	if read then
+		-- No answer to compare with until these writes end, as each may fire UPDATE_BINDINGS.
+		keybinds = nil
 		ClearOverrideBindings(owner)
 		applied = {}
 		bound = ReadBound()
@@ -430,11 +400,13 @@ local function ApplyBindings()
 	-- before the setting (SecureTemplates.lua).
 	button:SetAttribute("useOnKeyDown", ActsOnPress())
 	-- Kept ready even without a pole on, since one can be put on mid-fight.
-	local swap = ns.charDB.swapInCombat and ns.WeaponsMacro() or nil
+	local weapons = ns.WeaponsMacro()
+	local swap = ns.charDB.swapInCombat and weapons or nil
 	owner:SetAttribute("combatmacro", swap)
 	owner:SetAttribute("combatkeys", swap and table.concat(combat, " ") or nil)
 	button:SetAttribute("combatswap", nil)
-	ownKeys = table.concat(own, " ")
+	-- The dismiss square's PreClick can't set it once combat has started.
+	ns.dismissButton:SetAttribute("macrotext", weapons or "")
 	local ownHere = OwnHere()
 	borrowing = #ownHere == 0
 	-- The key shown on the button, kept while overrides hide it.
@@ -529,6 +501,10 @@ local function ApplyBindings()
 			end
 		end
 	end
+	-- Taken with the overrides in place, as UPDATE_BINDINGS finds them.
+	if read then
+		keybinds = KeybindsNow()
+	end
 	-- Whether the key's press fishes: Tackletron's casts, and either Interact hooks the bobber.
 	local elsewhere = IsGamepadUI() and #ownHere == 0 and PadBlocked()
 	ns.fishes = wanted[ns.fishingKey] == BUTTON_NAME or hooking and ns.BobberTargeted() and not elsewhere
@@ -558,10 +534,17 @@ choice:SetScript("OnClick", function(_, _, down)
 	ApplyBindings()
 end)
 
+-- With no pole on, no ring and no offer, nothing on the pad changes with its menus and triggers.
+local function PadMatters()
+	return ns.PoleEquipped() or ns.poleRingShown or ns.offeringPole
+end
+
 -- A bar trigger pressed or released: let go of the pad's button at once, or take it back.
 EventUtil.ContinueOnAddOnLoaded("Blizzard_Gamepad", function()
 	hooksecurefunc(GamepadMode, "OnCrossBarModifierChanged", function()
-		ApplyBindings()
+		if PadMatters() then
+			ApplyBindings()
+		end
 	end)
 end)
 
@@ -570,7 +553,9 @@ local ApplyBindingsNextFrame = ns.toolkit:Coalesce(ns.module, ApplyBindings, nil
 -- A gamepad menu opening or closing changes who may hold the pad's buttons; the gamepad bars announce
 -- it. Never hook the binding stack itself (docs/design.md, "Taint").
 EventRegistry:RegisterCallback("Gamepad.PreferredGamepadInteractTargetChanged", function()
-	ApplyBindingsNextFrame()
+	if PadMatters() then
+		ApplyBindingsNextFrame()
+	end
 end, ns)
 
 --@debug@
@@ -628,7 +613,7 @@ end
 
 -- Targets change constantly while moving, so the pad's buttons are reapplied only when an answer changes.
 local function TargetsChanged()
-	if not ownKeys or not ns.PoleEquipped() then
+	if not bound or not ns.PoleEquipped() then
 		return
 	end
 	if hooking then
@@ -692,42 +677,15 @@ local handlers = {
 	-- The last lure or Fishing food used, or the first one picked up.
 	BAG_UPDATE_DELAYED = TargetsChanged,
 	CVAR_UPDATE = function(name)
-		if InCombatLockdown() then
-			return
-		end
-		if raised[name] then
-			UpdateCVars()
-		elseif name == "ActionButtonUseKeyDown" then
+		if name == "ActionButtonUseKeyDown" and not InCombatLockdown() then
 			button:SetAttribute("useOnKeyDown", ActsOnPress())
 		end
 	end,
-	-- A reload keeps temporary values, and in combat the removal of a secure one may be refused, so
-	-- the claims are saved for the next load to take back.
-	PLAYER_LOGOUT = function()
-		local held = {}
-		for name in pairs(raised) do
-			held[name] = true
-		end
-		ns.db.heldCVars = next(held) and held or nil
-		RemoveTempCVars()
-	end,
-	PLAYER_ENTERING_WORLD = function(_, isReloadingUi)
-		if isReloadingUi and ns.db.heldCVars then
-			for name in pairs(ns.db.heldCVars) do
-				raised[name] = true
-			end
-			if not InCombatLockdown() then
-				ApplyBindings()
-			end
-		end
-		ns.db.heldCVars = nil
-	end,
-	-- A key bound in Keybindings: reapply when Tackletron's own keys changed. Overrides may fire this
-	-- event too, so it is acted on only when the own keys differ (and never while the line is out, when
-	-- the overrides hide them).
+	-- A key bound in Keybindings: reapply when Tackletron's own keys or Interact's changed. Overrides may
+	-- fire this event too, so it is acted on only when the saved bindings differ. With the line out, its
+	-- end reads them again.
 	UPDATE_BINDINGS = function()
-		local own = table.concat({ GetBindingKey(ns.BINDING) }, " ")
-		if not hooking and own ~= ownKeys then
+		if not hooking and bound and keybinds and KeybindsNow() ~= keybinds then
 			Reapply()
 		end
 		ns.UpdateWatch()
@@ -737,8 +695,7 @@ local handlers = {
 			Reapply()
 		end
 	end,
-	-- The interface style switches without a reload, and Blizzard has just set or removed its own
-	-- temporary values for it: apply again, after combat if in one.
+	-- The interface style switches without a reload: read the keys again, after combat if in one.
 	INPUT_DEVICE_INTERFACE_TRANSITION = function()
 		bound = nil
 		Reapply()

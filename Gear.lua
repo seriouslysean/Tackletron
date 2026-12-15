@@ -168,7 +168,7 @@ end
 local ReadHands = ns.toolkit:Coalesce(ns.module, RememberWeapons, nil, "hands")
 
 local equipmentHandlers = {
-	PLAYER_LOGIN = ns.toolkit:Coalesce(ns.module, RememberWeapons, nil, "remember weapons"),
+	PLAYER_LOGIN = ReadHands,
 	PLAYER_EQUIPMENT_CHANGED = function(slot)
 		if slot == INVSLOT_MAINHAND or slot == INVSLOT_OFFHAND then
 			poleInBags = nil

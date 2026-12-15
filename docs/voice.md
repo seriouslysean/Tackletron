@@ -21,10 +21,11 @@ Every line lives in `Voice.lua`.
 
 ## When lines are said
 
+- Name a subzone with a fishing level of its own, like Jaguero Isle, in place of its zone.
 - Say the zone line once per zone each login, with the pole on, and never in easy water.
 - Name the player's Fishing rank, never a number.
 - Silence the zone, escape, fight and first line out lines when Show Chat Alerts is off. The two volume lines and a lure setting's line always speak.
-- Check again when a zone line waits on loading data. Drop it if alerts went off or the pole came off meanwhile.
+- Check again when a zone line waits on loading data. Drop it if alerts went off, the pole came off or the player left meanwhile. A dropped line is said on the way back.
 
 ## Rules
 

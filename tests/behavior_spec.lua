@@ -70,6 +70,11 @@ local function NewFrame(_, name, parent)
 	function f:SetIsHoldAction(v) self.holdAction = v end
 	function f:BeginHold(seconds) self.holding = seconds end
 	function f:EndHold() self.holding = nil end
+	function f:CreateTexture()
+		local texture = Region()
+		texture.SetShown = function(_, v) texture.shown = v end
+		return texture
+	end
 	function f:CreateMaskTexture()
 		self.mask = Region({ SetShown = function(mask, v) mask.shown = v end })
 		return self.mask
@@ -213,7 +218,14 @@ geterrorhandler = function() return error end
 EventRegistry = { callbacks = {} }
 -- Blizzard's options panel: its show is hooked, and its hide arrives through EventRegistry.
 SettingsPanel = { HookScript = function(_, script, fn) if script == "OnShow" then state.settingsShown = fn end end }
-function EventRegistry:RegisterCallback(name, fn) self.callbacks[name] = fn end
+-- Every owner's callback runs, as in the client; the kit listens to the panel's hide too.
+EventRegistry.owners = {}
+function EventRegistry:RegisterCallback(name, fn, owner)
+	local owners = self.owners[name] or {}
+	self.owners[name] = owners
+	owners[owner or {}] = fn
+	self.callbacks[name] = function(...) for _, each in pairs(owners) do each(...) end end
+end
 GetBuildInfo = function() return "1.60.1", "71139", "", 16001 end
 date = os.date
 GetSubZoneText = function() return "" end
@@ -293,18 +305,23 @@ C_CVar = {
 	-- Refused in combat for a secure CVar, as the soft-target ones are (UNVERIFIED in game).
 	RemoveTempCVar = function(n) if not (state.combat and n:find("^SoftTarget")) then state.temp[n] = nil end end,
 	SetCVar = function(n, v) state.cvars[n] = tostring(v) end,
+	-- The sixth value says whether combat locks it.
+	GetCVarInfo = function(n) return GetCVar(n), state.cvars[n], false, false, false, n:find("^SoftTarget") ~= nil, false end,
 }
 GetBindingKey = function(action, _, context)
 	local keys = {}
 	local bindings = context == 9 and state.padBindings or state.bindings
 	for key, a in pairs(bindings or {}) do
-		if a == action then
+		-- An override hides the key it stands on.
+		if a == action and not state.overrides[key] then
 			table.insert(keys, key)
 		end
 	end
 	table.sort(keys)
 	return unpack(keys)
 end
+-- The saved binding; overrides count only when asked for.
+GetBindingAction = function(key, checkOverride) return checkOverride and state.overrides[key] or state.bindings[key] or "" end
 GetBindingText = function(k) return k end
 IsBindingForGamePad = function(k) return k:find("PAD", 1, true) ~= nil end
 InputIconTextureSetUtility = { GetActiveInputIconButtonTextures = function(key)
@@ -314,10 +331,11 @@ local function Override(key, action)
 	state.rebound = state.rebound or {}
 	state.rebound[key] = (state.rebound[key] or 0) + 1
 	state.overrides[key] = action
+	Fire("UPDATE_BINDINGS") -- at its worst, inside the write (UNVERIFIED in game)
 end
 SetOverrideBinding = function(_, _, key, action) Override(key, action) end -- no action clears the key
 SetOverrideBindingClick = function(_, _, key, name) Override(key, "CLICK " .. name) end
-ClearOverrideBindings = function() state.overrides = {} end
+ClearOverrideBindings = function() state.overrides = {} Fire("UPDATE_BINDINGS") end
 IsKeyDown = function(key) return state.down ~= nil and state.down[key] or false end
 tCompare = function(a, b)
 	for key, value in pairs(a) do if b[key] ~= value then return false end end
@@ -386,12 +404,13 @@ GetServerTime = os.time
 C_UnitAuras = { GetPlayerAuraBySpellID = function(id) return id == 1249521 and state.fed or nil end }
 CooldownFrame_Set = function(cooldown, start, duration) cooldown.start, cooldown.duration = start, duration end
 CooldownFrame_Clear = function(cooldown) cooldown.start, cooldown.duration = nil, nil end
-C_Map = { GetAreaInfo = function() return nil end, GetMapInfo = function(id) return { name = "Map " .. tostring(id), mapType = id == 1415 and 2 or 3 } end, GetPlayerMapPosition = function() return state.area and { GetXY = function() return 0.5, 0.5 end } or nil end, GetBestMapForUnit = function() return state.map end }
+C_Map = { GetAreaInfo = function(id) return "Area " .. id end, GetMapInfo = function(id) return { name = "Map " .. tostring(id), mapType = id == 1415 and 2 or 3 } end, GetPlayerMapPosition = function() return state.area and { GetXY = function() return 0.5, 0.5 end } or nil end, GetBestMapForUnit = function() return state.map end }
 
 -- Load the addon as the client does: TOC order, shared namespace.
 local ns = {}
 local function Load()
 	LibStub = nil -- a login starts with no libraries; kept ones would hold the last login's module record
+	EventRegistry.owners = {} -- nor with the last login's callbacks
 	for line in io.lines(repo .. "/Tackletron.toc") do
 		if line:match("%.lua$") then
 			assert(loadfile(repo .. "/" .. line:gsub("\\", "/")))("Tackletron", ns)
@@ -617,6 +636,7 @@ do
 	state.equipped[16] = 1001
 	Fire("PLAYER_REGEN_ENABLED")
 	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
+	FlushFrame()
 	check("reload mid-fight with the line out: after the fight, the pole off gives the player's own reach back",
 		state.temp.SoftTargetInteractRange == nil)
 end
@@ -742,6 +762,28 @@ do
 	state.bindings.J = "CLICK TackletronButton:LeftButton"
 	Fire("UPDATE_BINDINGS")
 	check("bound in Keybindings: F is released right away, J fishes", Press("F") == nil and Press("J") == "macro")
+end
+
+-- With the pole on, a new Interact key was not read until the next target or swap, so the old one kept fishing.
+do
+	Fresh()
+	EquipPole()
+	state.bindings.E = "INTERACTTARGET"
+	Fire("UPDATE_BINDINGS")
+	check("Interact bound to E with the pole on: F is let go and E fishes", Press("F") == nil and Press("E") == "macro")
+	state.bindings.E, state.bindings.R = nil, "INTERACTTARGET"
+	Fire("UPDATE_BINDINGS")
+	check("Interact moved to R: E is let go and R fishes", Press("E") == nil and Press("R") == "macro")
+	state.rebound = {}
+	Fire("UPDATE_BINDINGS")
+	check("another key bound: the fishing key is not written again", next(state.rebound) == nil)
+	state.bindings.R = nil
+	Fire("UPDATE_BINDINGS")
+	check("Interact unbound: F fishes again", Press("R") == nil and Press("F") == "macro")
+	-- A pad's button on Interact took F from the keyboard.
+	state.bindings.PAD3 = "INTERACTTARGET"
+	Fire("UPDATE_BINDINGS")
+	check("Interact on a pad's button only: F still fishes on the keyboard", Press("F") == "macro" and state.overrides.PAD3 == nil)
 end
 
 -- The lure square: the best lure in the bags, shown only when there is one.
@@ -918,11 +960,16 @@ do
 	Fresh()
 	ns.ApplyBindings()
 	local owner, fishing = state.wrap.header, state.wrap.frame
+	Fire("PLAYER_REGEN_DISABLED")
 	state.combat = true
 	state.equipped[16], state.equipped[17] = 6256, nil
 	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
 	check("weapons on at the fight's start, the pole put on mid-fight: F arms the swap", owner.bindings.F == fishing
 		and fishing.attributes.combatswap == true)
+	-- The square had no macro, so its click hid the row and left the pole on.
+	check("the pole put on mid-fight: the dismiss square puts the weapons back too",
+		ns.dismissButton.attributes.macrotext == "/equipslot 16 item:1001\n/equipslot 17 item:1002",
+		ns.dismissButton.attributes.macrotext)
 	state.combat = false
 end
 
@@ -1008,7 +1055,7 @@ do
 	check("a cast refused for low skill is kept: the zone's minimum is above 53", seen.maxRefused == 53)
 	state.area = 87
 	check("in a subzone, a hook is kept under its area ID as well as the zone", area and area.maxEscape == 58
-		and seen.maxEscape == 68 and ns.ZoneFishing() == area)
+		and seen.maxEscape == 68 and ns.ZoneFishing(state.map, 87) == area)
 end
 
 -- Auto loot raised LOOT_READY and not always LOOT_OPENED, so catches went uncounted (Mac, 2026-11-27: 23 against 6).
@@ -1110,6 +1157,38 @@ do
 		(state.chat or ""):find("Sensors detect crafty fish in Map 99999", 1, true) ~= nil)
 end
 
+-- The fishing button warns only where some of the zone's fish get away, and dims where a cast is refused.
+do
+	for _, zone in ipairs({
+		{ "easy", 1411, 140, false, 1 },
+		{ "some get away", 1434, 140, true, 1 },
+		{ "refused", 1434, 100, false, 0.4 },
+		{ "no data", 99999, 140, false, 1 },
+	}) do
+		local name, map, rank, marked, shade = unpack(zone)
+		Fresh()
+		state.map, state.rank, state.modifier = map, rank, 0
+		EquipPole()
+		ns.RefreshButton()
+		check("the fishing button's warning, " .. name, ns.escapeMark.shown == marked and ns.button.icon.shade == shade,
+			tostring(ns.escapeMark.shown) .. " " .. tostring(ns.button.icon.shade))
+	end
+end
+
+-- Where no level is known, a skill a little over a refused one was told it is too low, with the button bright.
+do
+	Fresh()
+	SPELL_FAILED_LOW_CASTLEVEL = "Skill not high enough"
+	state.map, state.rank = 99999, 40
+	EquipPole()
+	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
+	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
+	state.rank = 45
+	ns.RefreshButton()
+	check("a cast refused at 40, the skill now 45, the next level from 51: the button stays dim", ns.button.icon.shade == 0.4,
+		ns.button.icon.shade)
+end
+
 -- The pole on in a new zone: one line on how its fish fare, once per zone each login.
 do
 	Fresh()
@@ -1134,7 +1213,7 @@ do
 	state.map, state.area = 1434, 297
 	Fire("ZONE_CHANGED"); FlushFrame()
 	check("the isle after the mainland in one login: its own line, crafty fish at 140",
-		Said():find("Sensors detect crafty fish in Map 1434", 1, true) ~= nil)
+		Said():find("Sensors detect crafty fish in Area 297", 1, true) ~= nil)
 	Fire("ZONE_CHANGED"); FlushFrame()
 	check("the isle again: nothing more", Said() == "")
 	state.area = nil
@@ -1179,9 +1258,22 @@ do
 	if state.itemLoad then state.itemLoad() end
 	check("the lure still loading: the line waits for it, then names it by its link",
 		early == "" and Said():find("|Hitem:6529|h", 1, true) ~= nil)
+	-- A line waiting on loading data was said in the next zone, and never in its own again.
+	state.map, state.spellLoading, state.spellLoad = 1416, true, nil
+	state.rank = 100
+	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
+	state.map = 1411
+	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
+	state.spellLoading = nil
+	if state.spellLoad then state.spellLoad() end
+	local late = Said()
+	state.map = 1416
+	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
+	check("the zone left while its line loads: nothing said there, and said once back", late == ""
+		and Said():find("in Map 1416", 1, true) ~= nil, late)
 	-- A line waiting on loading data was still said after Chat Alerts went off or the pole came off.
 	for _, row in ipairs({
-		{ "Chat Alerts turned off", 1416, function() TackletronCharDB.chatAlerts = false end },
+		{ "Chat Alerts turned off", 1424, function() TackletronCharDB.chatAlerts = false end },
 		{ "the pole taken off", 1417, function() state.equipped[16] = 1001; Fire("PLAYER_EQUIPMENT_CHANGED", 16) end },
 	}) do
 		state.rank, state.map, state.spellLoading, state.spellLoad = 100, row[2], true, nil
@@ -1192,6 +1284,7 @@ do
 		check("the rank name still loading, then " .. row[1] .. ": nothing said", Said() == "")
 		TackletronCharDB.chatAlerts = true
 		EquipPole()
+		Said()
 	end
 	TackletronCharDB.chatAlerts = false
 	state.map = 1440
@@ -1382,6 +1475,16 @@ do
 	state.rank = 35
 	Loot("LOOT_OPENED")
 	check("a catch below a refused skill: the refusal is dropped as wrong", seen.maxRefused == nil)
+
+	-- A cast refused where no level is known left the button bright until something else redrew it.
+	Fresh()
+	state.map, state.rank = 99999, 40
+	EquipPole()
+	local bright = ns.button.icon.shade
+	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
+	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
+	check("a cast refused for low skill: the fishing button dims at once", bright == 1 and ns.button.icon.shade == 0.4,
+		ns.button.icon.shade)
 end
 
 do
@@ -1404,13 +1507,27 @@ do
 	check("another addon's temporary music replaced the lowered one: the pole off puts the player's 0.7 back",
 		GetCVar("Sound_MusicVolume") == "0.7", GetCVar("Sound_MusicVolume"))
 
+	-- One already standing when the pole went on was taken for the player's own, and saved as theirs.
+	Fresh()
+	state.cvars.Sound_MusicVolume = "0.7"
+	C_CVar.SetTempCVar("Sound_MusicVolume", "0.25")
+	EquipPole()
+	local quiet = tonumber(GetCVar("Sound_MusicVolume"))
+	state.equipped[16] = 1001
+	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
+	check("another addon's temporary music before the pole went on: lowered from it, and the player's 0.7 stays saved",
+		quiet == 0.05 and state.cvars.Sound_MusicVolume == "0.7" and GetCVar("Sound_MusicVolume") == "0.7",
+		state.cvars.Sound_MusicVolume)
+
 	-- After the automatic swap at a fight's start, sound stayed lowered for the whole fight.
+	EquipPole()
+	local dampened = state.temp.Sound_MusicVolume ~= nil
 	Fire("PLAYER_REGEN_DISABLED")
 	state.combat = true
 	state.equipped[16] = 1001
 	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
 	check("the automatic swap at a fight's start: sound comes back when the weapons land",
-		state.temp.Sound_MusicVolume == nil)
+		dampened and state.temp.Sound_MusicVolume == nil)
 end
 
 do
@@ -1760,10 +1877,20 @@ do
 	state.bags[0][3] = 4593
 	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
 	local before, rebound = GameHasDpad(), state.rebound.PAD4
+	local pictures = { ns.lurePicture, ns.foodPicture }
+	local function Pictures(left, right, ring)
+		return pictures[1].inputKey == left and pictures[2].inputKey == right
+			and pictures[1].holdAction == ring and pictures[2].holdAction == ring
+	end
+	local asks = Pictures("PAD4", "PAD4", true)
 	Y(true); FlushFrame()
+	local picks = Pictures("PADDLEFT", "PADDRIGHT", false)
 	local lure, food = Picks()
 	local steady = state.rebound.PAD4 == rebound
 	Y(false); FlushFrame()
+	check("controller mode: Y shows the hold ring under the lure and the food", asks)
+	check("controller mode, Y held: the directions show no hold ring", picks)
+	check("controller mode, Y let go: the hold ring is back", Pictures("PAD4", "PAD4", true))
 	check("controller mode: the D-pad is the game's before Y is held", before)
 	check("controller mode, Y held: left is the lure square's", lure)
 	check("controller mode, Y held: right is the food square's", food)

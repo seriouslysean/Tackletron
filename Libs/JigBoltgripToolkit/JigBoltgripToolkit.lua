@@ -6,7 +6,7 @@
 
 -- The module record's fields this file reads: addon, title, short, workingSection, tester, once, state and stateCVars. It
 -- writes category and layout (RegisterModule). A field it reads is part of the contract between the files.
-local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 139
+local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 145
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then
 	return
@@ -139,6 +139,140 @@ function lib.Readable(value)
 	return value ~= nil and not (issecretvalue and issecretvalue(value))
 end
 
+-- Temporary CVars shared by the modules. The client keeps one temporary value for a CVar, whoever set it, and removing it
+-- raises no event (docs/game.md, "Temporary CVars"), so each module's demand is kept here and the value goes with the last
+-- one. The highest demand wins, and nothing is set where the player's own value is already as high. On the gamepad interface
+-- Blizzard sets and removes the same values itself (Blizzard_Gamepad/Core.lua), so nothing is held there.
+lib.cvarDemands = lib.cvarDemands or {} -- [cvar][addon] = value
+lib.cvarRaised = lib.cvarRaised or {} -- [cvar] = the addon whose save keeps the claim through a reload
+lib.cvarSet = lib.cvarSet or {} -- [cvar] = the value the kit set; none for a claim taken back after a reload
+
+local function CVarNumber(name)
+	return tonumber((C_CVar.GetCVar(name))) or 0
+end
+
+-- The client refuses a change to a secure CVar in combat; it is made as the fight ends.
+local function CVarLocked(name)
+	return InCombatLockdown() and (select(6, C_CVar.GetCVarInfo(name))) == true
+end
+
+-- Returns the value before it was raised, when this call raised it.
+function lib:UpdateCVar(name)
+	-- A claim stays, and is settled as the keyboard's interface comes back.
+	if GamepadUI() then return end
+	local wanted, holder
+	for addon, value in pairs(self.cvarDemands[name] or {}) do
+		if not wanted or value > wanted then wanted, holder = value, addon end
+	end
+	local current = CVarNumber(name)
+	-- A value above the one the kit set is another addon's, put in its place: theirs to keep and to remove.
+	if self.cvarSet[name] and current > self.cvarSet[name] then
+		self.cvarRaised[name], self.cvarSet[name] = nil, nil
+	end
+	local over = self.cvarRaised[name] and (not wanted or current > wanted)
+	if not over and not (wanted and current < wanted) or CVarLocked(name) then return end
+	if over then
+		-- A higher demand has gone: back to the player's own, which may be high enough for what is left.
+		C_CVar.RemoveTempCVar(name)
+		self.cvarRaised[name], self.cvarSet[name] = nil, nil
+		current = CVarNumber(name)
+	end
+	if wanted and current < wanted then
+		-- Noted first: setting it raises CVAR_UPDATE, which comes back here.
+		self.cvarRaised[name], self.cvarSet[name] = holder, wanted
+		C_CVar.SetTempCVar(name, tostring(wanted))
+		return current
+	end
+end
+
+function lib:UpdateCVars()
+	local names = {}
+	for name in pairs(self.cvarDemands) do names[name] = true end
+	for name in pairs(self.cvarRaised) do names[name] = true end
+	for name in pairs(names) do self:UpdateCVar(name) end
+end
+
+-- A reload keeps temporary values and fires PLAYER_LOGOUT. What cannot be removed in a fight is left to the next load, which
+-- reads the claims from the holders' saves.
+function lib:LeaveCVars()
+	local modules, spare = {}, nil
+	for _, module in ipairs(self.modules) do
+		-- A held save's copy is never written (LoadSaved), so a claim in it would be lost.
+		if type(module.saved) == "table" and not module.savedHeld then
+			modules[module.addon], spare = module, spare or module
+			module.saved.heldCVars = nil
+		end
+	end
+	for name, addon in pairs(self.cvarRaised) do
+		local module = modules[addon] or spare
+		if GamepadUI() or CVarLocked(name) then
+			if module then
+				module.saved.heldCVars = module.saved.heldCVars or {}
+				module.saved.heldCVars[name] = true
+			end
+		else
+			C_CVar.RemoveTempCVar(name)
+		end
+	end
+end
+
+-- A claim from before a fresh start is worth nothing: only a reload keeps the values.
+function lib:ReclaimCVars(reloading)
+	for _, module in ipairs(self.modules) do
+		local held = type(module.saved) == "table" and module.saved.heldCVars
+		if type(held) == "table" then
+			module.saved.heldCVars = nil
+			for name in pairs(reloading and held or {}) do self.cvarRaised[name] = self.cvarRaised[name] or module.addon end
+		end
+	end
+	self:UpdateCVars()
+end
+
+function lib:OnCVarEvent(event, first, second)
+	if event == "PLAYER_LOGOUT" then return self:LeaveCVars() end
+	if event == "PLAYER_ENTERING_WORLD" then
+		if first or second then self:ReclaimCVars(second) end
+		return
+	end
+	if event == "CVAR_UPDATE" then
+		-- Blizzard writes some names in another case.
+		local changed = type(first) == "string" and first:lower()
+		for name in pairs(self.cvarDemands) do
+			if name:lower() == changed then self:UpdateCVar(name) end
+		end
+		return
+	end
+	-- A fight's end, or the interface style switched: a frame later, once Blizzard has set or removed its own.
+	C_Timer.After(0, function() lib:UpdateCVars() end)
+end
+
+-- Made at load, so it hears the first PLAYER_ENTERING_WORLD.
+if not lib.cvarFrame then
+	lib.cvarFrame = CreateFrame("Frame")
+	lib.cvarFrame:SetScript("OnEvent", function(_, ...) lib:OnCVarEvent(...) end)
+	for _, event in ipairs({ "PLAYER_LOGOUT", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "INPUT_DEVICE_INTERFACE_TRANSITION" }) do
+		lib.cvarFrame:RegisterEvent(event)
+	end
+end
+
+-- Asking again is safe, and puts back a value another addon removed.
+function lib:HoldCVar(module, name, value)
+	-- Only a session that holds something hears every setting change.
+	if not next(self.cvarDemands) then self.cvarFrame:RegisterEvent("CVAR_UPDATE") end
+	self.cvarDemands[name] = self.cvarDemands[name] or {}
+	self.cvarDemands[name][module.addon] = value
+	return self:UpdateCVar(name)
+end
+
+function lib:ReleaseCVar(module, name)
+	local demands = self.cvarDemands[name]
+	if not (demands and demands[module.addon]) then return end
+	demands[module.addon] = nil
+	if not next(demands) then self.cvarDemands[name] = nil end
+	if not next(self.cvarDemands) then self.cvarFrame:UnregisterEvent("CVAR_UPDATE") end
+	self:UpdateCVar(name)
+end
+
 -- Working builds: one listener and one log record serve every module.
 
 -- Temporary values, never saved: asked on only, and put back when something reverts them.
@@ -178,9 +312,10 @@ end
 
 -- Tables on paths blocked on the Deck and on the action bar's protected paths. taintLog names only globals read, so a
 -- blocked action also lists each field here an addon wrote (issecurevariable), naming the writer; bounded, working
--- builds only (game.md). The gamepad tables come first, so the cap never crowds them out.
-local TAINT_ROOTS = { "GamepadSharedUtility", "GamepadMainActionBarFrame", "SmartNavigation", "GamepadMode", "CVarCallbackRegistry",
-	"OverrideActionBar", "MainActionBar", "ActionBarButtonEventsFrame", "ActionBarActionEventsFrame", "HelpTip" }
+-- builds only (game.md). The gamepad's bindings come first, so the cap never
+-- crowds them out, and SmartNavigation last: it reaches every button the d-pad has been on, other addons' included.
+local TAINT_ROOTS = { "GamepadSharedUtility", "GamepadMainActionBarFrame", "GamepadMode", "CVarCallbackRegistry",
+	"OverrideActionBar", "MainActionBar", "ActionBarButtonEventsFrame", "ActionBarActionEventsFrame", "HelpTip", "SmartNavigation" }
 -- Depth 4 reaches a frame kept as a key of a pool's set (HelpTip.framePool.activeObjects).
 local TAINT_DEPTH, TAINT_MAX = 4, 40
 
@@ -190,7 +325,8 @@ local function IsFrame(t)
 end
 
 -- issecurevariable takes only string keys. A frame is named by its global name, the same in every session; the
--- action bar and frame pools keep sets keyed by frames, so a key that is a table is walked as well as a value.
+-- action bar and frame pools keep sets keyed by frames, so a key that is a table is walked as well as a value. Fields
+-- of unnamed frames in one set share a path: they are one row with a count, so a long set does not fill the cap.
 local function TaintedFields(path, t, depth, seen, out)
 	if type(t) ~= "table" or seen[t] or depth > TAINT_DEPTH or #out >= TAINT_MAX then return end
 	seen[t] = true
@@ -204,7 +340,16 @@ local function TaintedFields(path, t, depth, seen, out)
 		local kind = type(key)
 		if kind == "string" then
 			local secure, addon = issecurevariable(t, key)
-			if not secure then out[#out + 1] = lib.LogLine("tainted field", "path", path .. "." .. key, "addon", addon) end
+			if not secure then
+				local id = path .. "." .. key .. "\n" .. tostring(addon)
+				local row = out[id]
+				if row then
+					row.times = row.times + 1
+				else
+					row = { path = path .. "." .. key, addon = addon, times = 1 }
+					out[id], out[#out + 1] = row, row
+				end
+			end
 		end
 		local step = (kind == "string" or kind == "number") and path .. "." .. key or path .. "[" .. kind .. "]"
 		if kind == "table" then TaintedFields(step, key, depth + 1, seen, out) end
@@ -212,8 +357,16 @@ local function TaintedFields(path, t, depth, seen, out)
 	end
 end
 
-function lib:ScanTaint()
+-- From depth 2, where the walk from GamepadSharedUtility reaches the bindings by their short name. Reached first by the long
+-- one, each binding lay past the depth limit and the table was already marked seen.
+local function BindingFields(seen, out)
+	local bindings = GamepadSharedUtility and GamepadSharedUtility.InputBindingManager
+	TaintedFields("GamepadSharedUtility.InputBindingManager", bindings, 2, seen, out)
+end
+
+local function TaintRows()
 	local out, seen = {}, {}
+	BindingFields(seen, out)
 	for _, root in ipairs(TAINT_ROOTS) do
 		local t = _G[root]
 		if type(t) == "table" then TaintedFields(root, t, 1, seen, out) end
@@ -221,11 +374,21 @@ function lib:ScanTaint()
 	return out
 end
 
--- The player's own name out of free text, such as an error's message; other names in it cannot be known.
+function lib:ScanTaint()
+	local lines = {}
+	for index, row in ipairs(TaintRows()) do
+		lines[index] = lib.LogLine("tainted field", "path", row.path, "addon", row.addon)
+	end
+	return lines
+end
+
+-- The player's own name out of free text, such as an error's message, both parts of it (Camelot/NameUtil.lua joins the
+-- surname); other names in it cannot be known.
 local function Scrub(text)
-	local name = UnitName("player")
-	if not lib.Readable(name) or name == "" then return text end
-	return (text:gsub(name:gsub("%p", "%%%0"), "me"))
+	for _, name in ipairs({ UnitName("player") }) do
+		if lib.Readable(name) and type(name) == "string" and name ~= "" then text = text:gsub(name:gsub("%p", "%%%0"), "me") end
+	end
+	return text
 end
 lib.Scrub = Scrub
 
@@ -253,7 +416,15 @@ local function BlameFromStack(stack, gameAddon)
 	return lib.logOrder[1], Tag("owner", "unknown", "blamed", gameAddon)
 end
 
+-- The client hands a stack that holds a secret back as a secret string, and any read of one is an error.
+local function ReadableStack(stack)
+	if stack and not lib.Readable(stack) then return "stack hidden by the game" end
+	return stack
+end
+
+-- Returns the module whose log took the line, if one did.
 local function LogBlamed(line, stack, gameAddon, extra)
+	stack = ReadableStack(stack)
 	local owner, tag = BlameFromStack(stack, gameAddon)
 	local log = owner and lib.logs[owner]
 	if log and log.tester then
@@ -265,7 +436,7 @@ local function LogBlamed(line, stack, gameAddon, extra)
 			if folder and lib.logs[folder] then lib:Log(log.module, Scrub(part)) end
 		end
 		lib:LogState(log.module)
-		return
+		return log.module
 	end
 	lib:Debug(("%s%s"):format(line, tag))
 	if not log then return end
@@ -273,24 +444,207 @@ local function LogBlamed(line, stack, gameAddon, extra)
 	if stack then lib:Log(log.module, stack) end
 	for _, more in ipairs(extra or {}) do lib:Log(log.module, more) end
 	lib:LogState(log.module)
+	return log.module
+end
+
+-- One fault blocks hundreds of calls in a few seconds. A full report of each froze the game and pushed the lines before
+-- the fault out of the log, so a burst gets one, then a count each time its number doubles. A burst ends after this
+-- long without a block.
+local BURST_SECONDS = 10
+lib.blockBursts = lib.blockBursts or {} -- by the addon the game blamed and the module its stack names
+
+-- A new burst, for the caller to report and give its module; nil inside one, whose count goes on. Each call is filed by
+-- its own stack, so another module's fault under the same blame gets its own report.
+local function NewBurst(name, stack, addon, again, ...)
+	local _, tag = BlameFromStack(ReadableStack(stack), addon)
+	local key = name .. tag
+	local burst, now = lib.blockBursts[key], GetTime()
+	if not burst or now - burst.at >= BURST_SECONDS then
+		burst = { at = now, count = 1, nextLine = 2 }
+		lib.blockBursts[key] = burst
+		return burst
+	end
+	burst.at, burst.count = now, burst.count + 1
+	if burst.module and burst.count == burst.nextLine then
+		burst.nextLine = burst.nextLine * 2
+		lib:Log(burst.module, Scrub(lib.LogLine(again, "count", burst.count, ...)))
+	end
 end
 
 -- Methods, so a newer copy's handler replaces an older copy's on the one listener.
 function lib:OnBlocked(event, addon, action)
+	local stack = debugstack(3, 12, 0)
+	local burst = NewBurst(tostring(addon), stack, addon, "blocked again", "addon", addon, "call", action)
+	if not burst then return end
 	local line = lib.LogLine("blocked", "event", event, "addon", addon, "call", action)
-	local fields = lib.fullBuild and self:ScanTaint() or {}
-	local extra = { lib.LogLine("tainted fields", "count", #fields, "capped", #fields >= TAINT_MAX) }
-	for _, field in ipairs(fields) do extra[#extra + 1] = field end
-	LogBlamed(line, debugstack(3, 12, 0), addon, extra)
+	-- The whole walk freezes a frame (decision 0122), so in a fight it waits for the end. The bindings, the ones the known
+	-- fault taints, are read by WatchTaint then too.
+	local extra
+	if lib.fullBuild and not InCombatLockdown() then
+		extra = self:TaintReport()
+	elseif lib.fullBuild then
+		extra, lib.reportAfterFight = { lib.LogLine("tainted fields", "reason", "after_fight") }, true
+	end
+	burst.module = LogBlamed(line, stack, addon, extra)
 end
 
-function lib:OnInterfaceBlocked(text, stack)
-	LogBlamed(lib.LogLine("interface blocked", "text", text), stack)
+function lib:TaintReport()
+	local fields = self:ScanTaint()
+	local report = { lib.LogLine("tainted fields", "count", #fields, "capped", #fields >= TAINT_MAX) }
+	for _, field in ipairs(fields) do report[#report + 1] = field end
+	return report
+end
+
+-- A field an addon wrote does no harm until a fight blocks what reads it, so a full build also looks while nothing is
+-- wrong: as the options close and as the input device changes. Only at the gamepad's bindings, whose every entry was
+-- tainted in the fault this is for: a walk of every root took about 200 ms on the Deck and found the fields any addon's
+-- own rows and frames have (decision 0122). Never in a fight: one asked for there runs as the fight ends. The line says
+-- what the scan cost.
+local SCAN_PATHS = 5 -- for each addon
+function lib:WatchTaint(why)
+	if not lib.fullBuild then return end
+	if InCombatLockdown() then
+		-- Every reason is kept: the first says when the fight's trouble began.
+		local waiting = self.scanAfterFight
+		if not waiting then
+			self.scanAfterFight = why
+		elseif not ("," .. waiting .. ","):find("," .. why .. ",", 1, true) then
+			self.scanAfterFight = waiting .. "," .. why
+		end
+		return
+	end
+	local started, rows = debugprofilestop(), {}
+	BindingFields({}, rows)
+	local ms = debugprofilestop() - started
+	local counts, order = {}, {}
+	for _, row in ipairs(rows) do
+		local addon = tostring(row.addon)
+		if not counts[addon] then order[#order + 1] = addon end
+		counts[addon] = (counts[addon] or 0) + 1
+	end
+	local by = {}
+	for index, addon in ipairs(order) do by[index] = addon .. ":" .. counts[addon] end
+	self:LogAll("taint scan", "why", why, "paths", #rows, "capped", #rows >= TAINT_MAX, "ms", ("%.1f"):format(ms),
+		"by", table.concat(by, ","))
+	for _, addon in ipairs(order) do
+		local written = 0
+		for _, row in ipairs(rows) do
+			if tostring(row.addon) == addon and written < SCAN_PATHS then
+				written = written + 1
+				self:LogAll("taint scan path", "addon", addon, "times", row.times, "path", row.path)
+			end
+		end
+	end
+end
+
+-- The device flips each time the trackpad is touched, so changes within a second join, and one scan follows the last
+-- change at least this long after the scan before it.
+local DEVICE_SETTLE, DEVICE_GAP = 1, 10
+function lib:OnDeviceChanged()
+	if not lib.fullBuild or self.deviceScanWaits then return end
+	self.deviceScanWaits = true
+	local since = GetTime() - (self.deviceScanAt or -DEVICE_GAP)
+	C_Timer.After(math.max(DEVICE_SETTLE, DEVICE_GAP - since), function()
+		lib.deviceScanWaits, lib.deviceScanAt = nil, GetTime()
+		lib:WatchTaint("device_changed")
+	end)
+end
+
+-- A refusal came before both faults seen on the Deck, so the bindings are looked at after each burst of them. heard is the
+-- refusal itself; without it the call is the chat line, which says nothing new once refusals are heard.
+function lib:OnInterfaceBlocked(text, stack, heard)
+	if lib.refusalsHooked and not heard then return end
+	-- A blocked call's own event ends in the same function (Blizzard_Game, EventRouting.lua), and OnBlocked has it.
+	if lib.Readable(stack) and stack:find("Blizzard_Game/", 1, true) then return end
+	local burst = NewBurst("interface", stack, nil, "interface blocked again")
+	if not burst then return end
+	burst.module = LogBlamed(lib.LogLine("interface blocked", "text", text), stack)
+	C_Timer.After(0, function() lib:WatchTaint("interface_blocked") end)
 end
 
 function lib:OnLuaError(message, stack)
-	LogBlamed(lib.LogLine("lua error", "message", message), stack or tostring(message))
+	-- An error in an update repeats each frame; a run of one is a full report, then a count each time it doubles.
+	stack = stack or tostring(message)
+	local burst = NewBurst("lua error" .. tostring(message), stack, nil, "lua error again", "message", message)
+	if burst then burst.module = LogBlamed(lib.LogLine("lua error", "message", message), stack) end
 end
+
+-- Why a window at an NPC is slow to fill: for a few seconds after one opens, a full build reads each frame's length and
+-- what the game's profiler charges to addons, so a wait on the game or its server reads apart from addon work. The frame
+-- runs only for those seconds (decision 0125).
+local WINDOW_SECONDS, LONG_FRAME_MS, LONG_FRAME_LINES, LONG_FRAME_ADDONS = 3, 50, 5, 3
+
+local function TopAddOns()
+	local top = {}
+	for index, row in ipairs(C_AddOnProfiler.GetTopKAddOnsForMetric(Enum.AddOnProfilerMetric.LastTime, LONG_FRAME_ADDONS)) do
+		top[index] = ("%s:%.1f"):format(row.addOnName, row.metricValue)
+	end
+	return table.concat(top, ",")
+end
+
+local function EndWindowWatch()
+	local watch = lib.windowWatch
+	if not watch then return end
+	lib.windowWatch = nil
+	lib.windowFrame:Hide()
+	if watch.frames == 0 then return end -- two events opened the one window
+	lib:LogAll("window frames", "window", watch.window, "seconds", watch.seconds, "frames", watch.frames, "long", watch.long,
+		"worst_ms", watch.worst, "addons_ms", watch.addons)
+end
+
+local function OnWindowFrame(_, elapsed)
+	local watch, metric = lib.windowWatch, Enum.AddOnProfilerMetric.LastTime
+	if not watch then return end
+	-- A frame's length is known on the next one, so a call in the frame that opened the window gives the one before it.
+	if watch.opened == GetTime() then return end
+	local ms, addons = elapsed * 1000, C_AddOnProfiler.GetOverallMetric(metric)
+	watch.frames, watch.seconds = watch.frames + 1, watch.seconds + elapsed
+	watch.worst, watch.addons = math.max(watch.worst, ms), watch.addons + addons
+	if ms >= LONG_FRAME_MS then
+		watch.long = watch.long + 1
+		if watch.long <= LONG_FRAME_LINES then
+			-- The profiler's last frame is the one this length is of (docs/game.md).
+			lib:LogAll("long frame", "window", watch.window, "after_s", watch.seconds, "frame_ms", ms,
+				"game_ms", C_AddOnProfiler.GetApplicationMetric(metric), "addons_ms", addons, "top", TopAddOns())
+		end
+	end
+	if watch.seconds >= WINDOW_SECONDS then EndWindowWatch() end
+end
+
+local function WatchWindow(kind)
+	if not (C_AddOnProfiler and C_AddOnProfiler.IsEnabled()) then return end
+	EndWindowWatch()
+	local window = kind
+	for name, value in pairs(Enum.PlayerInteractionType) do
+		if value == kind then window = name end
+	end
+	lib.windowWatch = { window = window, opened = GetTime(), frames = 0, seconds = 0, long = 0, worst = 0, addons = 0 }
+	lib.windowFrame = lib.windowFrame or CreateFrame("Frame")
+	lib.windowFrame:SetScript("OnUpdate", OnWindowFrame)
+	lib.windowFrame:Show()
+end
+
+-- The listener's events in a full build, beside the blocks every working build hears.
+local FULL_EVENTS = {
+	GAME_PAD_ACTIVE_CHANGED = function() lib:OnDeviceChanged() end,
+	PLAYER_INTERACTION_MANAGER_FRAME_SHOW = WatchWindow,
+	-- Blizzard opens the trainer from its own event on this client (Blizzard_Game/Camelot/EventRouting.lua).
+	TRAINER_SHOW = function() WatchWindow(Enum.PlayerInteractionType.Trainer) end,
+	PLAYER_REGEN_ENABLED = function()
+		local why = lib.scanAfterFight
+		lib.scanAfterFight = nil
+		if why then lib:WatchTaint(why) end
+		if lib.reportAfterFight then
+			lib.reportAfterFight = nil
+			for _, line in ipairs(lib:TaintReport()) do
+				for _, addon in ipairs(lib.logOrder) do
+					local log = lib.logs[addon]
+					if not log.tester then lib:Log(log.module, line) end
+				end
+			end
+		end
+	end,
+}
 
 local function EnableWorkingBuild(tester)
 	-- A tester build changes none of the player's settings and watches no d-pad.
@@ -305,7 +659,12 @@ local function EnableWorkingBuild(tester)
 		lib.blockedListener:RegisterEvent("ADDON_ACTION_FORBIDDEN")
 		lib.blockedListener:RegisterEvent("CVAR_UPDATE")
 	end
+	-- Outside `first`: an older copy's listener does not have these.
+	if not tester then
+		for event in pairs(FULL_EVENTS) do lib.blockedListener:RegisterEvent(event) end
+	end
 	lib.blockedListener:SetScript("OnEvent", function(_, event, addon, action)
+		if FULL_EVENTS[event] then return FULL_EVENTS[event](addon) end
 		if event == "CVAR_UPDATE" then
 			if lib.fullBuild and WORKING_CVARS[addon] then ApplyWorkingCVars() end -- another addon reverted one
 			return
@@ -333,6 +692,20 @@ local function EnableWorkingBuild(tester)
 			end)
 		end)
 	end
+	-- Blizzard prints that line once a session (ChatFrameUtilOverrides.lua), so a full build hears the refusal itself.
+	if not tester and not lib.refusalsHooked and DisplayInterfaceActionBlockedMessage then
+		lib.refusalsHooked = true
+		hooksecurefunc("DisplayInterfaceActionBlockedMessage", function()
+			lib:OnInterfaceBlocked(INTERFACE_ACTION_BLOCKED, debugstack(3, 12, 0), true)
+		end)
+	end
+	if not tester and not lib.optionsWatched then
+		lib.optionsWatched = true
+		EventRegistry:RegisterCallback("SettingsPanel.OnHide", function()
+			-- A frame later, once Blizzard's own handlers of the same moment have run.
+			C_Timer.After(0, function() lib:WatchTaint("options_closed") end)
+		end, lib)
+	end
 	if tester then
 		if first then lib.padHooked = false end
 		return
@@ -356,10 +729,13 @@ function lib:PadMove(nav, isDown, direction)
 		for name, value in pairs(SMART_NAV_INPUT_DIRECTION) do self.padDirections[value] = name end
 	end
 	local button = nav.currentButton
-	local data = button and button.GetElementData and button:GetElementData()
+	-- The trade window has buttons the game forbids to addons: any other method on one raises an error.
+	local forbidden = button and button:IsForbidden()
+	local data = button and not forbidden and button.GetElementData and button:GetElementData()
 	local recipe = type(data) == "table" and data.recipeInfo and data.recipeInfo.recipeID
 	local secure, by = issecurevariable(nav, "currentButton")
-	local facts = { "dir", self.padDirections[direction] or "?", "to", button and button.GetDebugName and button:GetDebugName() or "nothing" }
+	local target = forbidden and "forbidden" or button and button.GetDebugName and button:GetDebugName() or "nothing"
+	local facts = { "dir", self.padDirections[direction] or "?", "to", target }
 	if recipe then facts[#facts + 1], facts[#facts + 2] = "recipe", recipe end
 	if not secure then facts[#facts + 1], facts[#facts + 2] = "cursor", "tainted" end
 	if not secure and by ~= nil then facts[#facts + 1], facts[#facts + 2] = "tainted_by", by end
@@ -511,10 +887,11 @@ local function KitCommand(name, word)
 	word = (word or ""):lower()
 	if word == "clear" then
 		for _, addon in ipairs(lib.logOrder) do
-			local saved = lib.logs[addon].saved
-			saved.devLog, saved.devLogRun = {}, nil
+			local log = lib.logs[addon]
+			log.saved.devLog, log.saved.devLogRun = {}, nil
+			log.held, log.viewStart = nil, nil
 		end
-		lib:Debug("Logs purged!")
+		lib:Print("Logs purged!")
 	elseif word == "all" or word == "" then
 		for _, addon in ipairs(lib.logOrder) do
 			lib.logs[addon].viewStart = nil
@@ -540,6 +917,7 @@ end
 
 -- Registers the module's log in its saved table. The first call turns on the fault listeners and the toolkit page's
 -- working rows. Returns whether this call started the log; a module with no saved table keeps none.
+local LOG_KINDS = { working = 0, tester = 1, release = 2 }
 function lib:StartLog(module, saved)
 	local tester = module.tester == true
 	EnableWorkingBuild(tester)
@@ -563,10 +941,11 @@ function lib:StartLog(module, saved)
 	-- run start.
 	if type(saved.devLog) ~= "table" then saved.devLog, saved.devLogRun = {}, nil end
 	if type(saved.devLogRun) ~= "number" then saved.devLogRun = nil end
-	-- A working build's lines name the character, so a tester build empties a log it did not write; a log with no kind
-	-- was a working build's.
-	if tester and saved.devLogKind ~= "tester" then saved.devLog, saved.devLogRun = {}, nil end
-	saved.devLogKind = tester and "tester" or "working"
+	-- Each kind of build keeps less than the one before it: a working build's lines name the character, a beta's may hold
+	-- places. So a build empties a log that a fuller kind wrote; a log with no kind was a working build's.
+	local kind = not tester and "working" or module.release and "release" or "tester"
+	if LOG_KINDS[kind] > (LOG_KINDS[saved.devLogKind] or 0) then saved.devLog, saved.devLogRun = {}, nil end
+	saved.devLogKind = kind
 	-- A log is never switched off, so the switch an older build saved is cleared and nothing reads or writes it again.
 	saved.watch = nil
 	return fresh

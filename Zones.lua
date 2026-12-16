@@ -115,7 +115,8 @@ local function Probe(spellID)
 end
 
 -- Clues the game shows before a cast, logged to measure against the zone's fishing level (docs/design.md,
--- "Not seen or measured"): the map's level range, and the hostile creatures looked at in the last two minutes.
+-- "Not seen or measured"): the map's level range, the hostile creatures and world objects looked at in the last two
+-- minutes, and the quest log's levels.
 -- UnitLevel gives -1 for a creature shown as "??", 10 or more levels above the player.
 local CLUE_SECONDS = 120
 local creatures = {}
@@ -145,6 +146,75 @@ local function CreatureClues()
 	return count, unknown, low, high
 end
 
+-- World objects under the cursor (herbs, veins, pools, chests), by game object ID from the GUID's sixth field.
+-- A gathering node's skill is in Blizzard's Lock table, read against the ID offline.
+local objects, objectSeen = {}, {}
+local function SeeObject()
+	if not ns.toolkit:Keeps(ns.module, "fishing clues") or not (C_TooltipInfo and C_TooltipInfo.GetWorldCursor) then
+		return
+	end
+	local data = C_TooltipInfo.GetWorldCursor()
+	if not data or data.type ~= Enum.TooltipDataType.Object or not ns.toolkit.Readable(data.guid) then
+		return
+	end
+	local id = data.guid and tonumber((select(6, strsplit("-", data.guid)))) or data.id
+	if not ns.toolkit.Readable(id) or not id then
+		return
+	end
+	objects[id] = GetTime()
+	local zone, area = Where()
+	local key = tostring(zone) .. ":" .. tostring(area) .. ":" .. id
+	if objectSeen[key] then
+		return
+	end
+	objectSeen[key] = true
+	local text = {}
+	for i, line in ipairs(data.lines or {}) do
+		if i > 4 then
+			break
+		end
+		if ns.toolkit.Readable(line.leftText) and line.leftText then
+			text[#text + 1] = line.leftText
+		end
+	end
+	ns.toolkit:Trace(ns.module, "object seen", "id", id, "text", table.concat(text, " / "), ns.toolkit:Place(ns.module))
+end
+
+local function ObjectClues()
+	local now, ids = GetTime(), {}
+	for id, at in pairs(objects) do
+		if now - at > CLUE_SECONDS then
+			objects[id] = nil
+		else
+			ids[#ids + 1] = id
+		end
+	end
+	table.sort(ids)
+	return #ids > 0 and table.concat(ids, "/") or nil
+end
+
+-- Levels of the quests in the log, all of them and those under the zone's own header.
+local function QuestClues()
+	if not (C_QuestLog and C_QuestLog.GetNumQuestLogEntries) then
+		return
+	end
+	local zoneName, header = GetZoneText(), nil
+	local count, low, high, zoneCount, zoneLow, zoneHigh = 0, nil, nil, 0, nil, nil
+	for i = 1, C_QuestLog.GetNumQuestLogEntries() do
+		local info = C_QuestLog.GetInfo(i)
+		if info and info.isHeader then
+			header = info.title
+		elseif info and ns.toolkit.Readable(info.level) and info.level then
+			count, low, high = count + 1, math.min(low or info.level, info.level), math.max(high or info.level, info.level)
+			if header and header == zoneName then
+				zoneCount = zoneCount + 1
+				zoneLow, zoneHigh = math.min(zoneLow or info.level, info.level), math.max(zoneHigh or info.level, info.level)
+			end
+		end
+	end
+	return count, low, high, zoneCount, zoneLow, zoneHigh
+end
+
 local clued = {}
 local function Clues()
 	local zone, area = Where()
@@ -155,9 +225,12 @@ local function Clues()
 	clued[key] = true
 	local mapMin, mapMax = C_Map.GetMapLevels(zone)
 	local count, unknown, low, high = CreatureClues()
+	local quests, questMin, questMax, zoneQuests, zoneQuestMin, zoneQuestMax = QuestClues()
 	ns.toolkit:Trace(ns.module, "fishing clues", "level", UnitLevel("player"), "skill", ns.EffectiveSkill(), "map_min",
 		mapMin, "map_max", mapMax, "creatures", count, "creature_min", low, "creature_max", high, "creature_unknown",
-		unknown, ns.toolkit:Place(ns.module))
+		unknown, "objects", ObjectClues(), "quests", quests, "quest_min", questMin, "quest_max", questMax,
+		"zone_quests", zoneQuests, "zone_quest_min", zoneQuestMin, "zone_quest_max", zoneQuestMax,
+		ns.toolkit:Place(ns.module))
 end
 
 -- The Fishing channel starts only once the bobber is in the water.
@@ -205,6 +278,7 @@ local catchHandlers = {
 		SeeCreature("target")
 	end,
 	NAME_PLATE_UNIT_ADDED = SeeCreature,
+	CURSOR_CHANGED = SeeObject,
 	UI_ERROR_MESSAGE = function(errorType, message)
 		local afterCast = fishingSentAt and GetTime() - fishingSentAt <= REFUSAL_WINDOW
 			and ns.toolkit.Readable(message)

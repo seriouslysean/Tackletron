@@ -231,7 +231,8 @@ Each line: what to do in game, and what it settles. Remove a line once seen.
 - Fish with a pole that gives a bonus: does `modifier` show it?
 - Cast with your highest Fishing rank: does the line out still arm the key to hook (the channel's spell ID is in `ns.FISHING_RANKS`)?
 - Let a fish get away: does `GetGameMessageInfo` answer `ERR_FISH_ESCAPED`?
-- Cast in water far above your skill: does the game ever say "Requires Fishing %d" (`SPELL_FAILED_FISHING_TOO_LOW`)?
+- Cast in water far above your skill: does the game ever say "Requires Fishing %d" (`SPELL_FAILED_FISHING_TOO_LOW`) or "Requires %s (%d)" (`SPELL_FAILED_MIN_SKILL`)? The log's `cast error` line keeps the whole text.
+- Fish in two zones: does `fishing probe` show a `max_difficulty` from `C_TradeSkillUI.GetGatheringOperationInfo`, or a skill line `min_level`, that changes with the zone?
 - Cast at exactly base - 4: does it land?
 
 - Hold B with the line out: does the cast stop and the weapons go back, with no blocked action in `taint.log`?

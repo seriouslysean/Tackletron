@@ -9,7 +9,7 @@ ignore = { "21./self", "212" }
 read_globals = {
 	"ALWAYS", "AUDIO_LABEL", "BACKPACK_CONTAINER", "bit", "GetBottomManagedFrameContainer", "C_AddOns", "CVarCallbackRegistry",
 	"C_Container", "C_CVar", "C_InputInterfaceStyle", "C_Item", "C_Map", "C_MapExplorationInfo",
-	"C_PaperDollInfo", "C_PetInfo", "C_SkillInfo", "C_Spell", "C_SpellBook", "C_TooltipInfo",
+	"C_PaperDollInfo", "C_PetInfo", "C_SkillInfo", "C_TradeSkillUI", "C_Spell", "C_SpellBook", "C_TooltipInfo",
 	"C_UnitAuras", "ClearOverrideBindings", "COMBAT_LABEL", "CooldownFrame_Clear",
 	"CooldownFrame_Set", "CreateAtlasMarkup", "CreateFrame", "debugprofilestop", "Enum",
 	"EventRegistry", "EventUtil", "FISHING", "GamepadMainActionBarFrame", "GamepadMode",

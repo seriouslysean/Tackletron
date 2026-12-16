@@ -35,17 +35,21 @@ local function Seen(store, id)
 	return seen
 end
 
-local function Note(seen, skill, caught)
-	local bucket = math.floor(skill / BUCKET) * BUCKET
-	local counts = seen.hooks[bucket] or { 0, 0 }
-	seen.hooks[bucket] = counts
-	-- On Forever a cast below the minimum is refused, so any hook, catch or escape, means the minimum is
-	-- at or below this skill.
+-- On Forever a cast below the minimum is refused, so a bobber in the water means the minimum is at or
+-- below this skill.
+local function Landed(seen, skill)
 	seen.minLanded = math.min(seen.minLanded or skill, skill)
 	-- A landed cast at or below a refused skill proves that refusal wrong, and the newer fact stands.
 	if seen.maxRefused and skill <= seen.maxRefused then
 		seen.maxRefused = nil
 	end
+end
+
+local function Note(seen, skill, caught)
+	local bucket = math.floor(skill / BUCKET) * BUCKET
+	local counts = seen.hooks[bucket] or { 0, 0 }
+	seen.hooks[bucket] = counts
+	Landed(seen, skill)
 	if caught then
 		counts[1] = counts[1] + 1
 		seen.minCatch = math.min(seen.minCatch or skill, skill)
@@ -92,6 +96,30 @@ function ns.RecordHook(caught)
 	end
 end
 
+-- Probes for a fishing level the client might give: read once per zone each session, in a log that keeps
+-- the line (docs/design.md, "Not seen or measured").
+local probed = {}
+local function Probe(spellID)
+	local zone = C_Map.GetBestMapForUnit("player")
+	if not zone or probed[zone] or not ns.toolkit:Keeps(ns.module, "fishing probe") then
+		return
+	end
+	probed[zone] = true
+	local line = ns.FishingSkillInfo() or {}
+	-- Fishing is no recipe: the call may refuse the spell, which says no as well.
+	local ok, gathering = pcall(C_TradeSkillUI and C_TradeSkillUI.GetGatheringOperationInfo or error, spellID)
+	gathering = ok and gathering or {}
+	ns.toolkit:Trace(ns.module, "fishing probe", "spell", spellID, "min_level", line.minLevel, "step_cost",
+		line.stepCost, "rank_cost", line.rankCost, "max_rank", line.maxRank, "max_difficulty", gathering.maxDifficulty,
+		"base_skill", gathering.baseSkill, "bonus_skill", gathering.bonusSkill, ns.toolkit:Place(ns.module))
+end
+
+-- The Fishing channel starts only once the bobber is in the water.
+function ns.RecordLanded(spellID)
+	Learn(Landed)
+	Probe(spellID)
+end
+
 function ns.ZoneFishing(zone, area)
 	if OwnBase(area) then
 		return ns.db.areaFishing[area]
@@ -123,9 +151,14 @@ local catchHandlers = {
 			counted = false
 		end
 	end,
-	UI_ERROR_MESSAGE = function(_, message)
-		if fishingSentAt and GetTime() - fishingSentAt <= REFUSAL_WINDOW and ns.toolkit.Readable(message)
-			and message == SPELL_FAILED_LOW_CASTLEVEL then
+	UI_ERROR_MESSAGE = function(errorType, message)
+		local afterCast = fishingSentAt and GetTime() - fishingSentAt <= REFUSAL_WINDOW
+			and ns.toolkit.Readable(message)
+		-- Whether the game ever names the level ("Requires Fishing %d") is unseen: keep the whole text.
+		if afterCast and ns.toolkit:Keeps(ns.module, "cast error") then
+			ns.toolkit:Trace(ns.module, "cast error", "type", errorType, "text", message)
+		end
+		if afterCast and message == SPELL_FAILED_LOW_CASTLEVEL then
 			fishingSentAt = nil
 			local skill = Learn(Refused)
 			if skill then

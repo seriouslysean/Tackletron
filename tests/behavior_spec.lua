@@ -1053,6 +1053,11 @@ do
 	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
 	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
 	check("a cast refused for low skill is kept: the zone's minimum is above 53", seen.maxRefused == 53)
+	seen.minLanded = nil
+	StartChannel()
+	check("a bobber in the water is kept before any catch: the minimum is at or below 53, the refusal dropped",
+		seen.minLanded == 53 and seen.maxRefused == nil)
+	StopChannel()
 	state.area = 87
 	check("in a subzone, a hook is kept under its area ID as well as the zone", area and area.maxEscape == 58
 		and seen.maxEscape == 68 and ns.ZoneFishing(state.map, 87) == area)

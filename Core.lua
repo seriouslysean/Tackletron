@@ -654,6 +654,9 @@ local handlers = {
 	end,
 	UNIT_SPELLCAST_CHANNEL_START = function()
 		SyncChannel()
+		if IsFishingChannel() then
+			ns.RecordLanded(select(8, UnitChannelInfo("player")))
+		end
 		-- Neither input shows tutorial tips: the first line out says what happens next.
 		if IsFishingChannel() and ns.charDB.chatAlerts then
 			ns.toolkit:SayOnce(ns.module, ns.db, "firstCastTold", ns.voice.firstCast)

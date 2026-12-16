@@ -191,7 +191,7 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 - Without a base, every fitting tier must agree, or the level is unknown.
 - Show the state on the Fishing button: nothing when easy or unknown, Blizzard's warning (`Professions_Icon_Warning`) when some fish get away, dimmed when a cast is refused. The skill counts food and the lure on the pole.
 - Not seen in game: the warning's size and place on the button, on either device.
-- Riverglades and Zephras Isle have no data anywhere: learn them from play. Skip instances (no uiMap).
+- Riverglades (130) and Mount Hyjal (330) take warcrafttavern.com/forever/guides/fishing-leveling (read 2026-12-16) until play measures them (`tools/fishing_levels.py`, `EXTRA`). Zephras Isle and Shen'dralas have no data anywhere: learn them from play. Skip instances (no uiMap).
 
 ## Known gaps
 
@@ -199,7 +199,7 @@ Each gap matters when a player reports it.
 
 - Each lure put on takes one 89 to 124 ms frame that `C_AddOnProfiler` charges to Tackletron, 0.7 ms of it timed in our code (Deck, 2026-12-02, build 41c38d3), about once per 10 minutes of lure use. Probably the game using the item through the square's macro; it matters if a Blizzard bar's lure costs less.
 - A lure or food missing from the fixed list is never offered. `/tackletron probe` reads what an unlisted item says.
-- Riverglades and Zephras Isle start with no level.
+- Zephras Isle and Shen'dralas start with no level.
 - Unexplored spots in the five own-base subzones (Jaguero Isle, Bay of Storms, Jademir Lake, Hetaera's Clutch, Scalebeard's Cave) use the zone's base: only explored spots give an area ID (`C_MapExplorationInfo.GetExploredAreaIDsAtPosition`), and Blizzard's data has rectangles for two (`WorldMapOverlay`, builds 71139 and 71346). Catches and escapes still correct it.
 - Another addon's or a console command's volume change while lowered is replaced by the remembered volume when the pole comes off.
 - On a controller the row stays shown and anchored to the pad bars' page markers through a fight, so the fishing button can swap weapons. It takes another addon tainting the caller; it matters on a blocked action in `taint.log` naming `PageTracker` or the row.

@@ -25,7 +25,7 @@ read_globals = {
 	"SLASH_EQUIP_TO_SLOT1", "SpellIsTargeting", "SpellStopCasting", "SLASH_STOPCASTING1", "SLASH_USE1", "Spell", "SPELL_FAILED_LOW_CASTLEVEL",
 	"tCompare", "tostringall", "UIParent", "UnitCanAttack", "UnitCastingInfo", "UnitChannelInfo", "UnitExists", "UnitGUID",
 	"UnitHasLootInteraction", "UnitIsGameObject", "UnitIsInInteractRange", "UnitIsInteractable",
-	"UnitLevel", "UnitOnTaxi",
+	"UnitIsPlayer", "UnitLevel", "UnitOnTaxi",
 }
 -- The offline tests stand in for the client, so they set and read its globals on purpose.
 files["tests"] = { std = "+busted", ignore = { "111", "112", "113", "121", "122" } }

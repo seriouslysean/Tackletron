@@ -348,6 +348,7 @@ UnitIsInInteractRange = function() return true end
 UnitHasLootInteraction = function() return false end
 UnitIsInteractable = function(unit) return state.units and state.units[unit] == "npc" end
 UnitCanAttack = function(_, unit) return state.units and state.units[unit] == "enemy" end
+UnitIsPlayer = function() return false end
 C_PetInfo = { IsPetOrderMoveToPending = function() return false end }
 UnitGUID = function(unit) return unit == "softinteract" and state.soft or nil end
 UnitChannelInfo = function() if state.channel then return "Fishing", nil, nil, nil, nil, nil, nil, state.channel end end
@@ -404,7 +405,7 @@ GetServerTime = os.time
 C_UnitAuras = { GetPlayerAuraBySpellID = function(id) return id == 1249521 and state.fed or nil end }
 CooldownFrame_Set = function(cooldown, start, duration) cooldown.start, cooldown.duration = start, duration end
 CooldownFrame_Clear = function(cooldown) cooldown.start, cooldown.duration = nil, nil end
-C_Map = { GetAreaInfo = function(id) return "Area " .. id end, GetMapInfo = function(id) return { name = "Map " .. tostring(id), mapType = id == 1415 and 2 or 3 } end, GetPlayerMapPosition = function() return state.area and { GetXY = function() return 0.5, 0.5 end } or nil end, GetBestMapForUnit = function() return state.map end }
+C_Map = { GetAreaInfo = function(id) return "Area " .. id end, GetMapInfo = function(id) return { name = "Map " .. tostring(id), mapType = id == 1415 and 2 or 3 } end, GetPlayerMapPosition = function() return state.area and { GetXY = function() return 0.5, 0.5 end } or nil end, GetBestMapForUnit = function() return state.map end, GetMapLevels = function() return 30, 45 end }
 
 -- Load the addon as the client does: TOC order, shared namespace.
 local ns = {}

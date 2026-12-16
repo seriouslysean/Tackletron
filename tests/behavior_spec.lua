@@ -274,7 +274,7 @@ bit = {
 		return out
 	end,
 }
-Enum = { SpellBookSpellBank = { Player = 0 }, BindingContext = { GamepadModeInGameCore = 9 }, WeaponSlot = { MainHand = 0 }, SoftTargetEnableFlags = { Kbm = 2 }, ItemClass = { Weapon = 2, Consumable = 0 }, ItemWeaponSubclass = { Fishingpole = 20 }, UIMapType = { Continent = 2, Zone = 3 } }
+Enum = { SpellBookSpellBank = { Player = 0 }, BindingContext = { GamepadModeInGameCore = 9 }, WeaponSlot = { MainHand = 0 }, SoftTargetEnableFlags = { Kbm = 2 }, ItemClass = { Weapon = 2, Consumable = 0 }, ItemWeaponSubclass = { Fishingpole = 20 }, UIMapType = { Continent = 2, Zone = 3 }, TooltipDataType = { Object = 4 } }
 INVSLOT_MAINHAND, INVSLOT_OFFHAND, BACKPACK_CONTAINER, NUM_BAG_SLOTS = 16, 17, 0, 4
 ALWAYS, NEVER, SHOW = "Always", "Never", "Show"
 ERR_FISH_ESCAPED = "Your fish got away!"
@@ -1062,6 +1062,42 @@ do
 	state.area = 87
 	check("in a subzone, a hook is kept under its area ID as well as the zone", area and area.maxEscape == 58
 		and seen.maxEscape == 68 and ns.ZoneFishing(state.map, 87) == area)
+end
+
+-- The log keeps what a zone shows before a cast: world objects looked at by ID, and the quest log's levels.
+do
+	Fresh()
+	local lines = {}
+	ns.toolkit.Keeps = function() return true end
+	ns.toolkit.Trace = function(_, _, event, ...)
+		local line = { event = event }
+		local args = { ... }
+		for i = 1, #args - 1, 2 do
+			line[args[i]] = args[i + 1]
+		end
+		lines[#lines + 1] = line
+	end
+	GetZoneText = function() return "Map 1429" end
+	C_QuestLog = { GetNumQuestLogEntries = function() return 4 end, GetInfo = function(i)
+		return ({ { isHeader = true, title = "Map 1429" }, { level = 8 }, { isHeader = true, title = "Elsewhere" },
+			{ level = 30 } })[i]
+	end }
+	C_TooltipInfo = { GetWorldCursor = function()
+		return { type = 4, guid = "GameObject-0-1-2-3-1731-0000ABCD", lines = { { leftText = "Copper Vein" } } }
+	end }
+	Fire("CURSOR_CHANGED", false, 0, 0, 0)
+	Fire("CURSOR_CHANGED", false, 0, 0, 0)
+	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
+	local seen, clues = 0, nil
+	for _, line in ipairs(lines) do
+		seen = seen + (line.event == "object seen" and line.id == 1731 and 1 or 0)
+		clues = line.event == "fishing clues" and line or clues
+	end
+	check("a world object looked at is logged once by its game object ID", seen == 1, seen)
+	check("the clues before a cast name the object and the quest levels, the zone's own apart", clues
+		and clues.objects == "1731" and clues.quests == 2 and clues.quest_min == 8 and clues.quest_max == 30
+		and clues.zone_quests == 1 and clues.zone_quest_max == 8)
+	C_QuestLog, C_TooltipInfo, GetZoneText = nil, nil, nil
 end
 
 -- Auto loot raised LOOT_READY and not always LOOT_OPENED, so catches went uncounted (Mac, 2026-11-27: 23 against 6).

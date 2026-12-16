@@ -114,6 +114,52 @@ local function Probe(spellID)
 		"base_skill", gathering.baseSkill, "bonus_skill", gathering.bonusSkill, ns.toolkit:Place(ns.module))
 end
 
+-- Clues the game shows before a cast, logged to measure against the zone's fishing level (docs/design.md,
+-- "Not seen or measured"): the map's level range, and the hostile creatures looked at in the last two minutes.
+-- UnitLevel gives -1 for a creature shown as "??", 10 or more levels above the player.
+local CLUE_SECONDS = 120
+local creatures = {}
+local function SeeCreature(unit)
+	if not ns.toolkit:Keeps(ns.module, "fishing clues") or not UnitExists(unit) or UnitIsPlayer(unit)
+		or not UnitCanAttack("player", unit) then
+		return
+	end
+	local level, guid = UnitLevel(unit), UnitGUID(unit)
+	if ns.toolkit.Readable(level) and ns.toolkit.Readable(guid) and guid then
+		creatures[guid] = { level = level, at = GetTime() }
+	end
+end
+
+local function CreatureClues()
+	local now, count, unknown, low, high = GetTime(), 0, 0, nil, nil
+	for guid, seen in pairs(creatures) do
+		if now - seen.at > CLUE_SECONDS then
+			creatures[guid] = nil
+		elseif seen.level < 0 then
+			count, unknown = count + 1, unknown + 1
+		else
+			count = count + 1
+			low, high = math.min(low or seen.level, seen.level), math.max(high or seen.level, seen.level)
+		end
+	end
+	return count, unknown, low, high
+end
+
+local clued = {}
+local function Clues()
+	local zone, area = Where()
+	local key = tostring(zone) .. ":" .. tostring(area)
+	if not zone or clued[key] or not ns.toolkit:Keeps(ns.module, "fishing clues") then
+		return
+	end
+	clued[key] = true
+	local mapMin, mapMax = C_Map.GetMapLevels(zone)
+	local count, unknown, low, high = CreatureClues()
+	ns.toolkit:Trace(ns.module, "fishing clues", "level", UnitLevel("player"), "skill", ns.EffectiveSkill(), "map_min",
+		mapMin, "map_max", mapMax, "creatures", count, "creature_min", low, "creature_max", high, "creature_unknown",
+		unknown, ns.toolkit:Place(ns.module))
+end
+
 -- The Fishing channel starts only once the bobber is in the water.
 function ns.RecordLanded(spellID)
 	Learn(Landed)
@@ -149,8 +195,16 @@ local catchHandlers = {
 		fishingSentAt = ns.IsFishingSpell(spellID) and GetTime() or nil
 		if fishingSentAt then
 			counted = false
+			Clues()
 		end
 	end,
+	UPDATE_MOUSEOVER_UNIT = function()
+		SeeCreature("mouseover")
+	end,
+	PLAYER_TARGET_CHANGED = function()
+		SeeCreature("target")
+	end,
+	NAME_PLATE_UNIT_ADDED = SeeCreature,
 	UI_ERROR_MESSAGE = function(errorType, message)
 		local afterCast = fishingSentAt and GetTime() - fishingSentAt <= REFUSAL_WINDOW
 			and ns.toolkit.Readable(message)

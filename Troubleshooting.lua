@@ -112,7 +112,7 @@ table.insert(ns.commands, { action = "probe", label = "Fishing Food and Lure Dat
 	troubleshooting = true, run = Probe })
 
 -- question pad choice: does a direction pressed while the choice key is held use its square, and is either release lost?
--- question pad bind: is a key rebound while it is held, or left to the game when it should be ours?
+-- question pad bind: is a key rebound while it is held, or left to the game when it should be Tackletron's?
 -- question bobber reach: is the bobber the soft target on every cast with the controller's reach on mouse and keyboard?
 -- question back hold: does holding B come back as soon as a fight, menu or bar trigger ends?
 -- question sound: does each lower, restore and options open and close leave the player's own volumes as set?

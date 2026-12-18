@@ -1,5 +1,5 @@
 -- What the row's buttons wear: the action button's own art on mouse and keyboard, the gamepad bars' on a
--- controller. Drawn on our own frames, since the bars' templates carry the bars' own code.
+-- controller. Drawn on Tackletron's own frames, since the bars' templates carry the bars' own code.
 local _, ns = ...
 
 -- The template's own art, read back from a button before it wears anything else: which of Blizzard's it has

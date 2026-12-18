@@ -291,7 +291,7 @@ end
 
 local interactBusy, modifierHeld, choiceFree, borrowing
 
--- What each key of ours is bound to now, and the player's own bindings as last read.
+-- What each of Tackletron's keys is bound to now, and the player's own bindings as last read.
 local applied, bound = {}, nil
 
 local function ReadBound()

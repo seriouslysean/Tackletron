@@ -10,9 +10,9 @@
 ## SavedVariables: TackletronDB
 ## SavedVariablesPerCharacter: TackletronCharDB
 ## IconTexture: Interface\AddOns\Tackletron\Art\Icon
-## AddonCompartmentFunc: Tackletron_OnAddonCompartmentClick
-## AddonCompartmentFuncOnEnter: Tackletron_OnAddonCompartmentEnter
-## AddonCompartmentFuncOnLeave: Tackletron_OnAddonCompartmentLeave
+## AddonCompartmentFunc: JigBoltgripToolkit_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: JigBoltgripToolkit_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: JigBoltgripToolkit_OnAddonCompartmentLeave
 
 Libs\LibStub\LibStub.lua
 Libs\AceLocale-3.0\AceLocale-3.0.lua

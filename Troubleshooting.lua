@@ -112,7 +112,7 @@ table.insert(ns.commands, { action = "probe", label = "Fishing Food and Lure Dat
 	troubleshooting = true, run = Probe })
 
 -- question pad choice: does a direction pressed while the choice key is held use its square, and is either release lost?
--- question pad bind: is a key rebound while it is held, or left to the game when it should be ours?
+-- question pad bind: is a key rebound while it is held, or left to the game when it should be Tackletron's?
 -- question bobber reach: is the bobber the soft target on every cast with the controller's reach on mouse and keyboard?
 -- question back hold: does holding B come back as soon as a fight, menu or bar trigger ends?
 -- question sound: does each lower, restore and options open and close leave the player's own volumes as set?
@@ -154,6 +154,23 @@ local handlers = {
 	INPUT_DEVICE_INTERFACE_TRANSITION = LogPadNextFrame,
 	PLAYER_ENTERING_WORLD = LogPad,
 }
+
+-- Test Icon forces the button's zone answer, so the warning mark and the refused shade can be judged in any water.
+if not toolkit.IsTester(ns.module) then
+	ns.testIconSection = { heading = "Working Build", place = "working", rows = {
+		{ kind = "choice", key = "testIcon", label = "Test Icon", default = "off",
+			tooltip = "Show the button's zone mark in any water.",
+			onChange = function(value)
+				ns.RefreshButton()
+				toolkit:Trace(ns.module, "test icon", "state", value)
+			end,
+			values = {
+				{ value = "off", label = "Off" },
+				{ value = "possible", label = "Warning" },
+				{ value = "impossible", label = "Refused" },
+			} },
+	} }
+end
 
 -- Core.lua starts it at login, once the saved data is ready.
 function ns.StartWorkingLog()

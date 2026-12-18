@@ -218,7 +218,7 @@ geterrorhandler = function() return error end
 EventRegistry = { callbacks = {} }
 -- Blizzard's options panel: its show is hooked, and its hide arrives through EventRegistry.
 SettingsPanel = { HookScript = function(_, script, fn) if script == "OnShow" then state.settingsShown = fn end end }
--- Every owner's callback runs, as in the client; the kit listens to the panel's hide too.
+-- Every registered callback runs, as in the client; the kit listens to the panel's hide too.
 EventRegistry.owners = {}
 function EventRegistry:RegisterCallback(name, fn, owner)
 	local owners = self.owners[name] or {}
@@ -647,7 +647,7 @@ do
 	Fresh()
 	EquipPole(); StartChannel()
 	state.gamepad = true
-	C_CVar.SetTempCVar("SoftTargetInteractRange", "20") -- Blizzard_Gamepad/Core.lua, before our transition handler
+	C_CVar.SetTempCVar("SoftTargetInteractRange", "20") -- Blizzard_Gamepad/Core.lua, before Tackletron's transition handler
 	Fire("CVAR_UPDATE", "SoftTargetInteractRange", "20")
 	Fire("INPUT_DEVICE_INTERFACE_TRANSITION")
 	check("switching to a controller with the line out: the pad keeps Blizzard's reach of 20",
@@ -1213,6 +1213,27 @@ do
 		EquipPole()
 		ns.RefreshButton()
 		check("the fishing button's warning, " .. name, ns.escapeMark.shown == marked and ns.button.icon.shade == shade,
+			tostring(ns.escapeMark.shown) .. " " .. tostring(ns.button.icon.shade))
+	end
+end
+
+-- A working build's Test Icon shows the warning or the refused shade in easy water; a release build has no such setting.
+do
+	local file = assert(io.open(repo .. "/UI.lua"))
+	local working = file:read("*a"):find("--@debug@", 1, true) ~= nil
+	file:close()
+	for _, case in ipairs({ { "possible", true, 1 }, { "impossible", false, 0.4 } }) do
+		local value, marked, shade = unpack(case)
+		if not working then
+			marked, shade = false, 1
+		end
+		Fresh()
+		state.map, state.rank, state.modifier = 1411, 140, 0
+		EquipPole()
+		ns.charDB.testIcon = value
+		ns.RefreshButton()
+		check("Test Icon " .. value .. (working and "" or ", release build"),
+			ns.escapeMark.shown == marked and ns.button.icon.shade == shade,
 			tostring(ns.escapeMark.shown) .. " " .. tostring(ns.button.icon.shade))
 	end
 end

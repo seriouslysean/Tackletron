@@ -20,13 +20,13 @@ Check.
 - Run `scripts/check` before every push. It runs everything CI runs.
 - Turn the hook on once per clone with `git config core.hooksPath .githooks`.
 - Never skip the hook.
-- Set `git config core.fileMode false` in a clone symlinked into the game's `AddOns` folder.
+- Copy a build into the game with `scripts/deploy-deck` or `scripts/deploy-mac`, never a link.
 - Give a new script its bit with `git update-index --chmod=+x`.
 
 Build.
 
 - Find Blizzard's form for a job first, from its source.
-- Get a measured reason and the owner's approval before a departure.
+- Get a measured reason and approval before a departure.
 - Record a departure in `docs/design.md`, "Departs from Blizzard".
 - Check mouse and keyboard and gamepad in game before a release.
 - Read saved data and the game's data before stating a game fact or asking for one.
@@ -63,7 +63,7 @@ Skills are in `~/Developer/JigBoltgripToolkit/.claude/skills/<name>/SKILL.md`.
 - Load `module-review` after every committed batch, and before every release and Deck copy.
 - Load `module-profile` to debug, profile or measure in game.
   - Read the module's records and logs first.
-  - Ask the owner only for what they do not hold.
+  - Ask only what no file, log or test can answer.
   - Ask one question per run.
 - Load `client-audit` on every client update, and when Gethe's `forever` branch moves.
 
@@ -84,7 +84,7 @@ Skills are in `~/Developer/JigBoltgripToolkit/.claude/skills/<name>/SKILL.md`.
 - Write docs and comments imperatively in one voice: no third person, no attributions or quotes of who decided (toolkit decision 0081).
 - Globals: only those `.luacheckrc` lists, `TackletronButton`, `TackletronGuardButton`, `TackletronChoiceButton`, `TackletronDismissButton`, `TackletronLureSquare`, `TackletronFoodSquare`, their template children, and the `BINDING_NAME_*` string.
 - Change `Libs/JigBoltgripToolkit` in the toolkit with a MINOR bump, then copy it here; never edit these copies.
-- One key setting, Tackletron's binding: bound, it is always active and equips the pole; unbound, the Interact key fishes while a pole is equipped (F when Interact has none; the Interact button on a controller). No checkboxes for keys, no key capture of our own. One exception, Gamepad Quick Equip, off by default: idle with no pole on, Back held past Blizzard's visual delay takes up, and up equips the pole once the 0.5 s ring is full.
+- One key setting, Tackletron's binding: bound, it is always active and equips the pole; unbound, the Interact key fishes while a pole is equipped (F when Interact has none; the Interact button on a controller). No checkboxes for keys, no key capture of Tackletron's own. One exception, Gamepad Quick Equip, off by default: idle with no pole on, Back held past Blizzard's visual delay takes up, and up equips the pole once the 0.5 s ring is full.
 
 ## Layout
 

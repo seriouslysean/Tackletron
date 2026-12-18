@@ -7,24 +7,24 @@ Rules and choices, each with its test or measurement.
 
 ## Departs from Blizzard
 
-Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's form claimed). "Unmeasured" waits on a check under "Not seen or measured".
+Evidence: source, seen (dated), or a look approved in game (no failure of Blizzard's form claimed). "Unmeasured" waits on a check under "Not seen or measured".
 
 | Blizzard | Tackletron | Why | Approved | Returns when |
 |---|---|---|---|---|
 | Soft interact follows Enable Interact Key on mouse and keyboard (`Controls.lua`); pad code holds it temporarily (`TargetLogic.lua`, `Blizzard_Gamepad/Core.lua`) | `SoftTargetInteract` raised temporarily while a pole is on | Seen, 2026-11-23: off by default, Forever binds no Interact key, F reached nothing. Source: `InteractUnit` is restricted (`PlayerInteractionManagerDocumentation.lua`) | 0050, 2026-11-23 | Soft interact defaults on for mouse and keyboard |
-| Interface switch via `InputUtil.RegisterInterfaceTransitionCallback` (`InputUtil.lua`) | Core.lua listens for `INPUT_DEVICE_INTERFACE_TRANSITION` | Source: it sits in the array part `next` walks first, so runs before Blizzard removes the shared `SoftTargetInteract`. Seen, Deck, 2026-12-03: mouse and keyboard read 3 (ours), controller 1 | 2026-12-03 | Callbacks run in a fixed order after Blizzard's |
+| Interface switch via `InputUtil.RegisterInterfaceTransitionCallback` (`InputUtil.lua`) | Core.lua listens for `INPUT_DEVICE_INTERFACE_TRANSITION` | Source: it sits in the array part `next` walks first, so runs before Blizzard removes the shared `SoftTargetInteract`. Seen, Deck, 2026-12-03: mouse and keyboard read 3 (Tackletron's), controller 1 | 2026-12-03 | Callbacks run in a fixed order after Blizzard's |
 | Managed container places a bottom frame (`ManagedFrameSystem.lua`) | Row at the cast bar's saved spot, from the bottom centre | Seen, 2026-11-23: anchored to the bar, the row vanished and jumped (hidden bar has no points). Source: container misses a moved bar (`PlayerFrame.lua`) | 0060, 2026-11-23 | A frame follows the bar through a hide without a saved spot |
 | Mouse click acts on release; only keys follow Cast on Key Down (`SecureTemplates.lua`) | Fishing button takes both phases: click acts on press with Cast on Key Down on; squares act on release | Source: an addon's button never gets `isSecureAction`, so a click counts as a key. `AnyUp` alone makes keys act on release against the setting | 0048, 2026-11-23; mouse press 2026-12-01 | An addon's button can mark a click secure |
-| `NewActionTexture` marks a new action, clears on hover (`ActionButton.lua`) | Marks a needed lure and stays; hovered and needed look alike | Owner's look: spell alert glow too strong | 0054, 2026-11-23 | Blizzard has a steady suggestion mark |
-| A current action is checked; a channel fills its button (`ActionButton.lua`) | Fishing button unmarked while the line is out | Owner's look: checked border rejected | 0054, 2026-11-23 | Decision reopened |
+| `NewActionTexture` marks a new action, clears on hover (`ActionButton.lua`) | Marks a needed lure and stays; hovered and needed look alike | Look approved: spell alert glow too strong | 0054, 2026-11-23 | Blizzard has a steady suggestion mark |
+| A current action is checked; a channel fills its button (`ActionButton.lua`) | Fishing button unmarked while the line is out | Look approved: checked border rejected | 0054, 2026-11-23 | Decision reopened |
 | Hold timed from button events (`InputButtonUtility.lua`, `PVPHelper.lua`) | B hold reads `IsKeyDown` each frame, as `ClassActionFlyout.lua` does; 0.5 s is Blizzard's | Source: taking button events blocks Blizzard's press. Unmeasured on the Deck for B | 2026-12-01 | A hold is watchable without taking the press |
 | Interact reach 10 and 0 on mouse and keyboard, 20 and 1 on controller (`Blizzard_Gamepad/Core.lua`) | 20 and 1 on mouse and keyboard while the line is out, until a fight ends it | Unmeasured: the need on mouse and keyboard; Deck capture was controller mode | 2026-12-01 | Blizzard's reach covers a cast |
 | Tooltip under the cursor (`ActionButton.lua`) | Pad squares show none | Source: Smart Navigation reaches UI panels only; a held button and the D-pad use squares with no cursor | 2026-12-01 | A pad route to tooltips is decided |
-| D-pad and face buttons each sit in a cross (`ActionBarStyles.lua`) | Lure left of fishing, food right, dismiss beside food, both devices | Owner's look | 2026-12-01; dismiss 2026-12-02 | Layout reopened |
+| D-pad and face buttons each sit in a cross (`ActionBarStyles.lua`) | Lure left of fishing, food right, dismiss beside food, both devices | Look approved | 2026-12-01; dismiss 2026-12-02 | Layout reopened |
 | Pad bars draw button pictures only with Edit Mode prompts on, off in the preset (`MainActionBarFrame.lua`) | Fishing, lure, food and dismiss squares always draw theirs | Source: no cursor, no tooltip, so the picture is the only cue | 2026-12-01 | The row follows that setting |
 | A temporary CVar leaves the saved value as it was (`C_CVar.RemoveTempCVar`) | Pole off writes the remembered volume back if the saved one moved | Seen, 2026-12-04: Audio slider saves a lowered volume snapped to 5% (`Blizzard_SettingsPanel.lua`, `Blizzard_SettingControls.lua`): 0.9, 0.2, 0.05, 0 | 2026-12-04 | Options panel stops saving a temporary value |
-| An action button wears no warning (`ActionButton.lua`); the icon marks crafting orders (`Blizzard_ProfessionsCrafterOrderView.lua`) | Fishing button wears it where some fish get away | Owner's pick: a readout of the zone line on the device | 2026-12-13; its look pending | Blizzard marks a risky action on its button |
-| Pad bar button dims when its action is unusable (`ActionButton.lua`) | Controller icons also dim, under a greyed picture, while the press is the game's or does nothing | Owner's look | 2026-12-01 | Layout reopened |
+| An action button wears no warning (`ActionButton.lua`); the icon marks crafting orders (`Blizzard_ProfessionsCrafterOrderView.lua`) | Fishing button wears it where some fish get away | Picked in game: a readout of the zone line on the device | 2026-12-13; its look pending | Blizzard marks a risky action on its button |
+| Pad bar button dims when its action is unusable (`ActionButton.lua`) | Controller icons also dim, under a greyed picture, while the press is the game's or does nothing | Look approved | 2026-12-01 | Layout reopened |
 
 `[equipped:<weapon type>]` in the fight's state driver takes the game's localized subtype name (`GetItemSubClassInfo`). Blizzard's form, not a departure: the conditional takes only a name, and the restricted environment has no equipment call.
 
@@ -77,7 +77,7 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 
 - Lower music, ambience and dialog to a fifth: the splash is a sound effect and no setting singles it out.
 - Restore them during combat lockdown. Seen: music returned at once, no blocked action in `taint.log` (Mac, 2026-11-27, pole on, F mid-fight).
-- Remember the player's volume once, when first lowering it: another addon's value set over ours is never saved as theirs.
+- Remember the player's volume once, when first lowering it: another addon's value set over Tackletron's is never saved as theirs.
 - Drop another addon's temporary volume before reading the player's own: no API says whether a value is temporary (a spec covers it, not seen in game).
 - Remember the player's volume when lowering it; put it back after removing the temporary value if the saved one moved. The options panel sets its Audio slider on `CVAR_UPDATE` (`SettingsPanelMixin:OnCVarChanged`); once opened, the slider snaps to 5% and saves (`SettingsSliderControlMixin:OnSliderValueChanged`). Seen, Mac, build 71139, 2026-12-04: Music 0.9 lowered to 0.18 saved as 0.2, 0.05, 0. With the put-back (8cf7783), eight pole and options cycles (Defaults, Escape, Close) each restored the last-set volumes; nothing in `taint.log`. A crash keeps nothing: the game writes volumes to `WTF/Config.wtf` only at logout or reload, after the put-back. Seen, Mac, 2026-12-04: with the slider's save in memory, a force-quit left the file at 0.9, 0.7, 0.6.
 - Give the player's volumes back while the options panel is open; lower them again from what was set on close (`SettingsPanel` shown, `EventRegistry` "SettingsPanel.OnHide", `Blizzard_SettingsPanel.lua`). Seen, Mac, 2026-12-04: Defaults raised a Lua error in `GetVADSensitivity` (`Blizzard_SettingsDefinitions_Shared/Audio.lua`) with the pole on, none with weapons on.
@@ -95,19 +95,18 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 ## Taint
 
 - Show no tutorial tip.
-  - `HelpTip:Show` writes `info` on a pooled Blizzard frame from our code (source, `HelpTip.lua`).
+  - `HelpTip:Show` writes `info` on a pooled Blizzard frame from addon code (source, `HelpTip.lua`).
   - The override bar walks every tip on each slot change (source, `OverrideActionBar.lua`); the read taints the walk, so combat blocks the next button's `pressAndHoldAction` set (source, `ActionButton.lua`).
   - Likely cause of "ADDON_ACTION_BLOCKED Tackletron, OverrideActionBarButton3:SetAttribute()" (2026-11-25).
   - Give first-use guidance as a once-only chat line. A controller never shows a tip.
 - Never hook `GamepadSharedUtility.InputBindingManager`. Hooks on `AddBindingSet`, `RemoveSet` and `ClearBindings` brought "Tackletron has been blocked" on `SetPreferredGamepadInteractTarget` from `MainActionBarFrame.lua`, `UpdateInteractIcons` (via `RemoveSet` when B closed the bags, via `AddBindingSet` when a radial opened; Deck `taint.log`, 2026-11-27).
   - Wait for `Gamepad.PreferredGamepadInteractTargetChanged`, which fires after that protected call. Seen: `taint.log` stays free of it (Deck, 2026-12-03).
 - Open options only through the toolkit's `OpenOptions`: under the Gamepad UI, where selecting a page is blocked, it says where the page is (toolkit `docs/game.md`, D14).
-- Keep `UpdateTooltip` on the lure square: `GameTooltip_OnUpdate` then runs ours and never `RefreshData`, so added lines stay (source, `GameTooltip.lua`).
+- Keep `UpdateTooltip` on the lure square: `GameTooltip_OnUpdate` then runs Tackletron's and never `RefreshData`, so added lines stay (source, `GameTooltip.lua`).
 
 ## Addon menu
 
-- A press opens the options page out of combat. Hover shows the title (source, `AddonCompartment.lua`).
-- The game runs the three functions after `forceinsecure()`: touch nothing of Blizzard's in them.
+- The toolkit's three functions serve the TOC's addon menu lines. A press opens the options page out of combat. Hover shows the title.
 
 ## Row
 
@@ -129,7 +128,7 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 - Show Y with Blizzard's hold ring under each square, and the direction without it while Y is held (source, `InputIconTexture.lua`).
 - Blizzard also holds a button and picks with the D-pad (source, `GamepadPersistentInputLegend.lua`, `GamepadRadial.lua`).
 - Take a direction only while it is up: `SetOverrideBinding` with no action clears one key, so the D-pad comes and goes under a held Y (source, `RestrictedFrames.lua`).
-- Never rebind a held key of ours. Take a key held from the game's own press only once it is let go.
+- Never rebind a held Tackletron key. Take a key held from the game's own press only once it is let go.
 - An override click binding delivers the release as well as the press. Seen: 25 taps of Interact, acting on release, gave 25 casts with the bobber in reach (Deck, 2026-12-01, commit 7eeeb7d).
 - Ask `IsHUDBindingModifierDown` as well as `IsTargetingModifierDown`, which is false while both shoulders are held (source, `HoldBindings.lua`).
 - Gamepad Quick Equip: with no pole on, hold Back 0.5 s, then press up (slot 2, `Blizzard_GamepadActionBars/Bindings.xml`) to equip the pole. Back acts on its press and does nothing with no target, cast or taxi (source, `MainActionBarFrame.lua`, `SetupNonBindableBack`), so the hold is read, never taken.
@@ -199,7 +198,7 @@ Evidence: source, seen (dated), or the owner's look (no failure of Blizzard's fo
 
 Each gap matters when a player reports it.
 
-- Each lure put on takes one 89 to 124 ms frame that `C_AddOnProfiler` charges to Tackletron, 0.7 ms of it timed in our code (Deck, 2026-12-02, build 41c38d3), about once per 10 minutes of lure use. Probably the game using the item through the square's macro; it matters if a Blizzard bar's lure costs less.
+- Each lure put on takes one 89 to 124 ms frame that `C_AddOnProfiler` charges to Tackletron, 0.7 ms of it timed in Tackletron's code (Deck, 2026-12-02, build 41c38d3), about once per 10 minutes of lure use. Probably the game using the item through the square's macro; it matters if a Blizzard bar's lure costs less.
 - A lure or food missing from the fixed list is never offered. `/tackletron probe` reads what an unlisted item says.
 - Shen'dralas starts with no level.
 - Unexplored spots in the five own-base subzones (Jaguero Isle, Bay of Storms, Jademir Lake, Hetaera's Clutch, Scalebeard's Cave) use the zone's base: only explored spots give an area ID (`C_MapExplorationInfo.GetExploredAreaIDsAtPosition`), and Blizzard's data has rectangles for two (`WorldMapOverlay`, builds 71139 and 71346). Catches and escapes still correct it.

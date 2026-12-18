@@ -218,7 +218,7 @@ geterrorhandler = function() return error end
 EventRegistry = { callbacks = {} }
 -- Blizzard's options panel: its show is hooked, and its hide arrives through EventRegistry.
 SettingsPanel = { HookScript = function(_, script, fn) if script == "OnShow" then state.settingsShown = fn end end }
--- Every owner's callback runs, as in the client; the kit listens to the panel's hide too.
+-- Every registered callback runs, as in the client; the kit listens to the panel's hide too.
 EventRegistry.owners = {}
 function EventRegistry:RegisterCallback(name, fn, owner)
 	local owners = self.owners[name] or {}
@@ -646,7 +646,7 @@ do
 	Fresh()
 	EquipPole(); StartChannel()
 	state.gamepad = true
-	C_CVar.SetTempCVar("SoftTargetInteractRange", "20") -- Blizzard_Gamepad/Core.lua, before our transition handler
+	C_CVar.SetTempCVar("SoftTargetInteractRange", "20") -- Blizzard_Gamepad/Core.lua, before Tackletron's transition handler
 	Fire("CVAR_UPDATE", "SoftTargetInteractRange", "20")
 	Fire("INPUT_DEVICE_INTERFACE_TRANSITION")
 	check("switching to a controller with the line out: the pad keeps Blizzard's reach of 20",

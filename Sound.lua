@@ -6,7 +6,7 @@ local _, ns = ...
 -- Share of each volume kept while fishing: lower, not muted.
 local QUIET_SHARE = 0.2
 local QUIET_CVARS = { "Sound_MusicVolume", "Sound_AmbienceVolume", "Sound_DialogVolume" }
--- Volumes are read back as text, so a value counts as ours within this much.
+-- Volumes are read back as text, so a value counts as Tackletron's within this much.
 local SAME = 0.0001
 
 -- The temporary volume Tackletron set for each name, and the player's own volume it lowered.
@@ -29,7 +29,7 @@ local function Lower()
 		local current = tonumber(GetCVar(name)) or 0
 		if not (lowered[name] and math.abs(current - lowered[name]) < SAME) then
 			-- Only the player's own volume is remembered, so another addon's temporary value is dropped before the
-			-- read; ours replaces it anyway.
+			-- read; Tackletron's replaces it anyway.
 			if not lowered[name] then
 				C_CVar.RemoveTempCVar(name)
 				own[name] = tonumber(GetCVar(name)) or 0

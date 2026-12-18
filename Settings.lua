@@ -149,7 +149,7 @@ function ns.InitSettings()
 end
 
 -- The game's addon menu calls these by the names in the TOC (Blizzard_Minimap/Mainline/AddonCompartment.lua). It runs
--- them insecurely on purpose, so a press only opens our own options page.
+-- them insecurely on purpose, so a press only opens Tackletron's own options page.
 function Tackletron_OnAddonCompartmentClick()
 	if InCombatLockdown() then
 		return

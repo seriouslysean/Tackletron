@@ -115,7 +115,7 @@ function ns.InitSettings()
 		{ value = ns.LURE_ALWAYS, label = ns.LURE_MODES[ns.LURE_ALWAYS],
 			description = L["Your fishing key puts a lure on every cast without one."] },
 	}
-	toolkit:BuildOptions(module, ns.charDB, {
+	local sections = {
 		{ heading = FISHING, place = "features", rows = {
 			{ kind = "keybinding", binding = ns.BINDING },
 			{ kind = "choice", key = "lureMode", label = L["Use Lures"], default = DEFAULTS.lureMode, values = lureModes,
@@ -143,7 +143,11 @@ function ns.InitSettings()
 				tooltip = L["Lowers the music, ambient and dialog volume while your fishing pole is equipped. The bobber's splash is easier to hear."],
 				onChange = ns.UpdateSound },
 		} },
-	})
+	}
+	--@debug@
+	if ns.testIconSection then table.insert(sections, ns.testIconSection) end -- Troubleshooting.lua
+	--@end-debug@
+	toolkit:BuildOptions(module, ns.charDB, sections)
 	toolkit:RegisterCommands(module, ns.commands)
 	toolkit:FinishModule(module)
 end

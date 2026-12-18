@@ -663,6 +663,12 @@ function ns.RefreshButton()
 	-- The zone line's answer: dimmed where a cast is refused, marked where some fish get away.
 	local skill = ns.EffectiveSkill()
 	local state = skill and ns.FishingState(skill)
+	--@debug@
+	local test = ns.charDB.testIcon
+	if test and test ~= "off" and not ns.toolkit.IsTester(ns.module) then
+		state = test
+	end
+	--@end-debug@
 	shades[button] = state == "impossible" and UNUSABLE_SHADE or 1
 	escapeMark:SetShown(state == "possible")
 	-- A needed lure gets the template's steady "new" frame, not the animated alert. Marked whether or not

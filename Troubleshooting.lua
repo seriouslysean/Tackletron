@@ -155,6 +155,23 @@ local handlers = {
 	PLAYER_ENTERING_WORLD = LogPad,
 }
 
+-- Test Icon forces the button's zone answer, so the warning mark and the refused shade can be judged in any water.
+if not toolkit.IsTester(ns.module) then
+	ns.testIconSection = { heading = "Working Build", place = "working", rows = {
+		{ kind = "choice", key = "testIcon", label = "Test Icon", default = "off",
+			tooltip = "Show the button's zone mark in any water.",
+			onChange = function(value)
+				ns.RefreshButton()
+				toolkit:Trace(ns.module, "test icon", "state", value)
+			end,
+			values = {
+				{ value = "off", label = "Off" },
+				{ value = "possible", label = "Warning" },
+				{ value = "impossible", label = "Refused" },
+			} },
+	} }
+end
+
 -- Core.lua starts it at login, once the saved data is ready.
 function ns.StartWorkingLog()
 	toolkit:StartLog(ns.module, ns.db, handlers)

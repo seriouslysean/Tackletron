@@ -1224,6 +1224,27 @@ do
 	end
 end
 
+-- A working build's Test Icon shows the warning or the refused shade in easy water; a release build has no such setting.
+do
+	local file = assert(io.open(repo .. "/UI.lua"))
+	local working = file:read("*a"):find("--@debug@", 1, true) ~= nil
+	file:close()
+	for _, case in ipairs({ { "possible", true, 1 }, { "impossible", false, 0.4 } }) do
+		local value, marked, shade = unpack(case)
+		if not working then
+			marked, shade = false, 1
+		end
+		Fresh()
+		state.map, state.rank, state.modifier = 1411, 140, 0
+		EquipPole()
+		ns.charDB.testIcon = value
+		ns.RefreshButton()
+		check("Test Icon " .. value .. (working and "" or ", release build"),
+			ns.escapeMark.shown == marked and ns.button.icon.shade == shade,
+			tostring(ns.escapeMark.shown) .. " " .. tostring(ns.button.icon.shade))
+	end
+end
+
 -- Where no level is known, a skill a little over a refused one was told it is too low, with the button bright.
 do
 	Fresh()

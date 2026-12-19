@@ -306,6 +306,8 @@ local function ItemSquare(name)
 	square.cooldown:SetDrawEdge(false)
 	square.cooldown:SetDrawBling(false)
 	square.cooldown:SetUseAuraDisplayTime(true)
+	-- The count on the button, under the fill, as a bag's; the template lifts it into a text overlay over everything.
+	square.Count:SetParent(square)
 	-- Buff Durations: the time as the buff frame shows a weapon enchant (BuffFrame.lua), in the aura font above the
 	-- square, clear of its border, which buff icons lack.
 	square.duration = square:CreateFontString(nil, "OVERLAY", DEFAULT_AURA_DURATION_FONT)

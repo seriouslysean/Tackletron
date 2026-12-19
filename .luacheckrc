@@ -6,7 +6,9 @@ globals = { "TackletronDB", "TackletronCharDB", "SlashCmdList", "SLASH_BOLTGRIP1
 max_line_length = false
 ignore = { "21./self", "212" }
 read_globals = {
-	"ALWAYS", "AUDIO_LABEL", "BUFF_DURATION_WARNING_TIME", "BUFF_WARNING_TIME", "DEFAULT_AURA_DURATION_FONT", "HIGHLIGHT_FONT_COLOR",
+	"ALWAYS", "AUDIO_LABEL", "FadingFrame_OnLoad", "FadingFrame_OnUpdate", "FadingFrame_SetFadeInTime",
+	"FadingFrame_SetFadeOutTime", "FadingFrame_SetHoldTime", "FadingFrame_Show", "LOW", "QuestDifficultyColors",
+	"ZoneFadeInDuration", "ZoneFadeOutDuration", "ZoneHoldDuration", "BUFF_DURATION_WARNING_TIME", "BUFF_WARNING_TIME", "DEFAULT_AURA_DURATION_FONT", "HIGHLIGHT_FONT_COLOR",
 	"SecondsToTimeAbbrev", "BACKPACK_CONTAINER", "bit", "GetBottomManagedFrameContainer", "C_AddOns", "CVarCallbackRegistry",
 	"C_Container", "C_CVar", "C_InputInterfaceStyle", "C_Item", "C_Map", "C_MapExplorationInfo",
 	"C_PaperDollInfo", "C_PetInfo", "C_QuestLog", "C_SkillInfo", "C_TradeSkillUI", "C_Spell", "C_SpellBook", "C_TooltipInfo",

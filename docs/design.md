@@ -34,6 +34,7 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 - Match the channel by spell ID, never by name: each rank has its own, listed in `ns.FISHING_RANKS` (source).
 - Hook with `INTERACTTARGET` on the soft-targeted bobber; it hooks and loots (seen).
 - Point the key at an inert button until the bobber is targeted: with nothing soft-targeted, `INTERACTTARGET` acts on the current target (source).
+- With a pole on, a mob that only passes under the reticle or the cursor leaves the Interact button fishing. A targeted mob takes it.
 - With the pole on, let F only fish: F on Interact selected nearby players (seen).
 - Fish with F when Interact has no key; Forever binds none (seen).
 - Leave the splash to the player: no event or API reports it (source, `Blizzard_APIDocumentationGenerated`).
@@ -125,7 +126,7 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 - Read the keys again when Keybindings changes Tackletron's own or Interact's: compare `GetBindingKey` and, for a key an override may hide, `GetBindingAction` (source, `Blizzard_Keybindings.lua`). Unmeasured: whether an override write fires `UPDATE_BINDINGS` at once.
 - Count the player's own key only on its device: a keyboard key leaves X to fish, a pad button leaves F (toolkit decision 0106). Seen: a keyboard own key took X, which then said there was no target (Deck, 2026-12-02, build 04eccd1).
 - Hold Y (Inspect, slot 6), then press left for the lure or right for the food. Inspect does nothing without a target (source, `SetupNonBindableInspect`).
-- Show Y with Blizzard's hold ring under each square, and the direction without it while Y is held (source, `InputIconTexture.lua`).
+- Show Y with Blizzard's hold ring under each square. Holding Y fills the ring for 0.5 s, the dismiss hold's time, then the direction shows without it (source, `InputIconTexture.lua`, `BeginHold`, and `PromptedBinding.lua`).
 - Blizzard also holds a button and picks with the D-pad (source, `GamepadPersistentInputLegend.lua`, `GamepadRadial.lua`).
 - Take a direction only while it is up: `SetOverrideBinding` with no action clears one key, so the D-pad comes and goes under a held Y (source, `RestrictedFrames.lua`).
 - Never rebind a held Tackletron key. Take a key held from the game's own press only once it is let go.
@@ -152,6 +153,7 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 - "Secret" Bait (268880) shares use spell 8087 and enchant 263: +25 for 10 minutes.
 - Camper's Lure (291005): 1331725 applies 8773 (`EffectPointsMin` 60) and buff 1331727 (`EffectAura` 30, skill 356): +60 for 5 minutes.
 - Leave out Wide-Brimmed Fishing Hat (259846): enchant 263, but worn.
+- Show a lure's or Well Fed's time left on its square as the action bar's cooldown, in its own child Cooldown over the item count as a bag's is (`ActionButtonTemplate.xml`, `ContainerFrame.xml`). Time Left Style's Buff Durations shows it as the buff frame shows a weapon enchant instead, as text above the square (`BuffFrame.lua`).
 - Read the pole's lure from `C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND)`, only while a pole is in that hand (a weapon's poison or stone is no lure): it gives `remainingTimeMs` and no total, so the sweep starts when first seen.
 
 ## Fishing food

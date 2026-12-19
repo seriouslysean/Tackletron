@@ -305,6 +305,9 @@ local function ItemSquare(name)
 	square.cooldown:SetAllPoints(square.icon)
 	square.cooldown:SetDrawEdge(false)
 	square.cooldown:SetDrawBling(false)
+	-- A shade darker than the template's, for the count under it: the Cooldown Manager's item cooldown (copied,
+	-- ITEM_COOLDOWN_COLOR, CooldownViewer.lua).
+	square.cooldown:SetSwipeColor(0, 0, 0, 0.7)
 	square.cooldown:SetUseAuraDisplayTime(true)
 	-- The count on the button, under the fill, as a bag's; the template lifts it into a text overlay over everything.
 	square.Count:SetParent(square)

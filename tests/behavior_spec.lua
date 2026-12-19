@@ -85,6 +85,7 @@ local function NewFrame(_, name, parent)
 		self.mask = Region({ SetShown = function(mask, v) mask.shown = v end })
 		return self.mask
 	end
+	function f:SetSwipeColor(...) self.swipe = { ... } end
 	function f:SetEnabled(v) self.enabled = v end
 	function f:SetChecked(v) self.checked = v and true or false end
 	function f:SetScript(event, fn) self.scripts[event] = fn end
@@ -874,9 +875,9 @@ do
 	check("lure and Well Fed: the fill and its numbers sit over the item count, as a bag's cooldown does",
 		ns.lureSquare.cooldown.parent == ns.lureSquare and ns.foodSquare.cooldown.parent == ns.foodSquare
 		and ns.lureSquare.Count.parent == ns.lureSquare and ns.foodSquare.Count.parent == ns.foodSquare)
-	check("lure and Well Fed: the squares fill as the action bar's cooldowns do, unchanged from the template",
-		rawget(ns.lureSquare.cooldown, "reverse") == nil and rawget(ns.lureSquare.cooldown, "swipe") == nil
-		and rawget(ns.foodSquare.cooldown, "reverse") == nil and rawget(ns.foodSquare.cooldown, "swipe") == nil)
+	check("lure and Well Fed: the squares fill as the action bar's cooldowns do, a shade darker",
+		rawget(ns.lureSquare.cooldown, "reverse") == nil and rawget(ns.foodSquare.cooldown, "reverse") == nil
+		and ns.lureSquare.cooldown.swipe[4] == 0.7 and ns.foodSquare.cooldown.swipe[4] == 0.7)
 end
 
 -- Time Left Style, Buff Durations: the lure's time is text above the square, with no fill.

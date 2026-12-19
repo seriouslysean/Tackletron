@@ -199,8 +199,8 @@ function ns.BarTriggerHeld()
 end
 
 -- Interact first loots, uses or attacks what is near, in the pad's order (MainActionBarFrame.lua,
--- interactActions); fishing comes after all of them. The pad also attacks reticle enemies and confirms
--- pet orders.
+-- interactActions); fishing comes after all of them. The pad also confirms pet orders. A mob that only
+-- passes under the reticle or the cursor takes nothing, so fishing goes on past it; a target still does.
 local function InteractBusy()
 	local pad = IsGamepadUI()
 	if pad and C_PetInfo.IsPetOrderMoveToPending() then
@@ -209,16 +209,8 @@ local function InteractBusy()
 	if (UnitExists("softinteract") or UnitIsGameObject("softinteract")) and UnitIsInInteractRange("softinteract") then
 		return true
 	end
-	if UnitExists("target") and (UnitHasLootInteraction("target") or UnitIsInteractable("target")
-		or UnitCanAttack("player", "target")) then
-		return true
-	end
-	for _, unit in ipairs(pad and { "mouseover", "softenemy" } or {}) do
-		if UnitExists(unit) and UnitCanAttack("player", unit) then
-			return true
-		end
-	end
-	return false
+	return UnitExists("target") and (UnitHasLootInteraction("target") or UnitIsInteractable("target")
+		or UnitCanAttack("player", "target"))
 end
 
 local function Unchorded(...)
@@ -688,9 +680,7 @@ local handlers = {
 		--@end-debug@
 		ApplyBindings()
 	end,
-	PLAYER_SOFT_ENEMY_CHANGED = TargetsChanged,
 	PLAYER_TARGET_CHANGED = TargetsChanged,
-	UPDATE_MOUSEOVER_UNIT = TargetsChanged,
 	PET_ORDER_MOVE_TO_PENDING_CHANGED = TargetsChanged,
 	-- The last lure or Fishing food used, or the first one picked up.
 	BAG_UPDATE_DELAYED = TargetsChanged,

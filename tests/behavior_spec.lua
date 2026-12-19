@@ -1807,6 +1807,19 @@ local function PadLogin()
 end
 
 do
+	-- A mob passing under the reticle took the Interact button, so its press attacked and targeted it.
+	PadLogin()
+	state.units = { softenemy = "enemy", mouseover = "enemy" }
+	Fire("PLAYER_TARGET_CHANGED"); FlushFrame()
+	check("controller mode, a mob under the reticle: the Interact button still fishes",
+		KeyAction("PAD3") == "CLICK TackletronButton", KeyAction("PAD3"))
+	state.units = { target = "enemy" }
+	Fire("PLAYER_TARGET_CHANGED"); FlushFrame()
+	check("controller mode, an enemy targeted: the Interact button is the game's", KeyAction("PAD3") == nil, KeyAction("PAD3"))
+	state.units = nil
+end
+
+do
 	-- Casting on release, with a hold beside it, moved the cast away from the press.
 	PadLogin()
 	state.bags[0][3] = 4593

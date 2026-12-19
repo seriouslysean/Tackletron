@@ -513,7 +513,8 @@ local textEnds = {}
 local texts = CreateFrame("Frame", nil, holder)
 for _, square in ipairs({ lureSquare, foodSquare }) do
 	square.duration = square:CreateFontString(nil, "OVERLAY", DEFAULT_AURA_DURATION_FONT)
-	square.duration:SetPoint("BOTTOM", square, "TOP")
+	-- Clear of the square's border, which the buff bar's icons have none of.
+	square.duration:SetPoint("BOTTOM", square, "TOP", 0, 3)
 	square.duration:Hide()
 end
 local function ShowTimes()

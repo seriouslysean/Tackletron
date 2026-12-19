@@ -40,9 +40,9 @@ local function reset()
 end
 reset()
 
-local items = { [1001] = { 2, 7 }, [1002] = { 4, 6 }, [6256] = { 2, 20 }, [6529] = { 0, 8 }, [4593] = { 0, 5 },
-	[4540] = { 0, 5 } } -- class, subclass
-local itemLevel = { [6256] = 1 }
+local items = { [1001] = { 2, 7 }, [1002] = { 4, 6 }, [6256] = { 2, 20 }, [6367] = { 2, 20 }, [6529] = { 0, 8 },
+	[4593] = { 0, 5 }, [4540] = { 0, 5 } } -- class, subclass
+local itemLevel = { [6256] = 1, [6367] = 30 }
 
 -- Frames: scripts, attributes and events are kept; the rest is inert.
 local function Region(known)
@@ -523,6 +523,20 @@ do
 	state.bindings.G = "CLICK TackletronButton:LeftButton"
 	local _, macro = Press("G")
 	check("no pole in hand: the key equips the pole from its bag slot", macro == "/equipslot 16 0 1")
+	-- Big Iron Fishing Pole needs level 25 and Fishing 100: until then the key and Quick Equip take the basic pole.
+	state.bags[0][3] = 6367
+	state.level, state.rank = 10, 60
+	Fire("BAG_UPDATE_DELAYED")
+	_, macro = Press("G")
+	check("a better pole the character can't use yet: the key equips the one it can",
+		macro == "/equipslot 16 0 1" and ns.PoleInBags() == 6256, tostring(macro))
+	state.level, state.rank = 25, 100
+	Fire("SKILL_LINES_CHANGED")
+	_, macro = Press("G")
+	check("once the character can use it: the key equips the better pole",
+		macro == "/equipslot 16 0 3" and ns.PoleInBags() == 6367, tostring(macro))
+	state.bags[0][3], state.level, state.rank = nil, nil, nil
+	Fire("BAG_UPDATE_DELAYED")
 	EquipPole()
 	_, macro = Press("G")
 	check("pole in hand: the key casts", macro == "/cast Fishing")

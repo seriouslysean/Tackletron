@@ -363,6 +363,7 @@ WaitForRelease = ns.toolkit:Coalesce(ns.module, function()
 			released = true
 			if key == ns.choiceKey then
 				ns.choosing = false
+				ns.EndChoiceHold()
 			end
 		end
 	end
@@ -527,12 +528,25 @@ choice:SetScript("OnClick", function(_, _, down)
 	--@debug@
 	ns.toolkit:Trace(ns.module, "pad choice", "held", down and true or false)
 	--@end-debug@
-	ns.choosing = down and ns.choiceKey ~= nil
-	if ns.choosing then
+	-- The directions come once the ring under the squares is full, as Blizzard's held prompts act (PromptedBinding.lua).
+	if down and ns.choiceKey ~= nil then
 		WaitFor(ns.choiceKey)
+		ns.BeginChoiceHold()
+		return
 	end
+	ns.EndChoiceHold()
+	ns.choosing = false
 	ApplyBindings()
 end)
+
+-- Y held until its ring filled: the directions take the squares.
+function ns.ChoiceHeld()
+	if InCombatLockdown() or ns.choiceKey == nil or not PadKeyDown(ns.choiceKey) then
+		return
+	end
+	ns.choosing = true
+	ApplyBindings()
+end
 
 -- With no pole on, no ring and no offer, nothing on the pad changes with its menus and triggers.
 local function PadMatters()
@@ -644,6 +658,7 @@ local handlers = {
 	PLAYER_REGEN_DISABLED = function()
 		-- Before lockdown; the restricted code runs on the next frame (SecureStateDriver.lua).
 		fighting, ns.choosing, ns.offeringPole, ns.poleRingShown = true, false, false, false
+		ns.EndChoiceHold()
 		ApplyBindings()
 	end,
 	-- After combat, the secure frame has dropped the overrides; put them back.

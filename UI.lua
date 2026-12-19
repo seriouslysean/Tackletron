@@ -356,6 +356,10 @@ local function UpdatePrompt(picture, frame, key, ours, isHold)
 		SetPictureKey(picture, key)
 		-- Setting it redraws the picture, so only on a change.
 		if holdRings[picture] ~= isHold then
+			-- A fill that ends after the switch puts the hold mark back (InputIconTexture.lua, SetHoldState), so it ends first.
+			if holdRings[picture] then
+				picture:EndHold()
+			end
 			holdRings[picture] = isHold
 			picture:SetIsHoldAction(isHold)
 		end

@@ -79,7 +79,7 @@ local function NewFrame(_, name, parent)
 	function f:CreateFontString()
 		return Region({ SetFormattedText = function(text, format, ...) text.text = format:format(...) end,
 			SetShown = function(text, v) text.shown = v and true or false end, Hide = function(text) text.shown = false end,
-			Show = function(text) text.shown = true end,
+			Show = function(text) text.shown = true end, SetText = function(text, v) text.text = v end,
 			SetTextColor = function(text, r, g, b) text.color = { r, g, b } end })
 	end
 	function f:CreateMaskTexture()
@@ -297,7 +297,7 @@ GetGameMessageInfo = function(messageType) if messageType == 418 then return "ER
 NORMAL_FONT_COLOR = { WrapTextInColorCode = function(_, text) return text end, GetRGB = function() return 1, 0.82, 0 end }
 HIGHLIGHT_FONT_COLOR = { GetRGB = function() return 1, 1, 1 end }
 BUFF_DURATION_WARNING_TIME, BUFF_WARNING_TIME, DEFAULT_AURA_DURATION_FONT = 90, 31, "GameFontNormalSmall"
-LOW = "Low"
+LOW, strlower = "Low", string.lower
 QuestDifficultyColors = { impossible = { r = 1, g = 0.1, b = 0.1 }, verydifficult = { r = 1, g = 0.5, b = 0.25 } }
 SecondsToTimeAbbrev = function(seconds)
 	if seconds >= 60 then return "%d m", math.ceil(seconds / 60) end
@@ -1239,7 +1239,7 @@ do
 		ns.RefreshButton()
 		local low = ns.lowText
 		check("Low over the fishing button, " .. name,
-			(low.shown == (green ~= nil)) and (not green or low.color[2] == green) and ns.button.icon.shade == shade,
+			low.text == "low" and (low.shown == (green ~= nil)) and (not green or low.color[2] == green) and ns.button.icon.shade == shade,
 			tostring(low.shown) .. " " .. tostring(ns.button.icon.shade))
 	end
 	Fresh()

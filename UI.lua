@@ -136,12 +136,13 @@ button:SetScript("OnEnter", function(self)
 end)
 button:SetScript("OnLeave", GameTooltip_Hide)
 
--- "Low" over the button while the zone's fish beat the player's skill, in a quest's difficulty colors: red
+-- "low" over the button while the zone's fish beat the player's skill, in a quest's difficulty colors: red
 -- where a cast is refused, orange where some get away.
 local LOW_COLORS = { impossible = QuestDifficultyColors.impossible, possible = QuestDifficultyColors.verydifficult }
 local low = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightOutline")
 low:SetPoint("BOTTOM", button, "TOP", 0, 3)
-low:SetText(LOW)
+-- Lowercase, as a readout rather than a label.
+low:SetText(strlower(LOW))
 low:Hide()
 ns.lowText = low
 

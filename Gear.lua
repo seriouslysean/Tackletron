@@ -10,14 +10,14 @@ ns.SHINY_BAUBLE = 6529
 -- Best first: skill bonus, then the Fishing needed to use it. No API lists lures (docs/design.md,
 -- "Lures").
 local LURES = {
-	{ id = 6533, bonus = 100, req = 100 }, -- Aquadynamic Fish Attractor
-	{ id = 7307, bonus = 75, req = 100 }, -- Flesh Eating Worm
-	{ id = 6532, bonus = 75, req = 100 }, -- Bright Baubles
-	{ id = 291005, bonus = 60, req = 50 }, -- Camper's Lure
-	{ id = 6811, bonus = 50, req = 50 }, -- Aquadynamic Fish Lens
-	{ id = 6530, bonus = 50, req = 50 }, -- Nightcrawlers
-	{ id = ns.SHINY_BAUBLE, bonus = 25, req = 0 }, -- Shiny Bauble
-	{ id = 268880, bonus = 25, req = 0 }, -- "Secret" Bait
+	{ id = 6533, bonus = 100, skill = 100 }, -- Aquadynamic Fish Attractor
+	{ id = 7307, bonus = 75, skill = 100 }, -- Flesh Eating Worm
+	{ id = 6532, bonus = 75, skill = 100 }, -- Bright Baubles
+	{ id = 291005, bonus = 60, skill = 50 }, -- Camper's Lure
+	{ id = 6811, bonus = 50, skill = 50 }, -- Aquadynamic Fish Lens
+	{ id = 6530, bonus = 50, skill = 50 }, -- Nightcrawlers
+	{ id = ns.SHINY_BAUBLE, bonus = 25, skill = 0 }, -- Shiny Bauble
+	{ id = 268880, bonus = 25, skill = 0 }, -- "Secret" Bait
 }
 
 -- Zones where a fish got away since the last lure went on. A lure landing clears them, so a worn-off
@@ -36,33 +36,6 @@ function ns.PoleEquipped()
 	return IsPole(GetInventoryItemID("player", INVSLOT_MAINHAND))
 end
 
--- The pole in the bags with the highest item level; the game marks poles, so no pole list is needed.
-local function FindPole()
-	local bestBag, bestSlot, bestLevel
-	for bag = BACKPACK_CONTAINER, NUM_BAG_SLOTS do
-		for slot = 1, C_Container.GetContainerNumSlots(bag) do
-			if IsPole(C_Container.GetContainerItemID(bag, slot)) then
-				local level = C_Item.GetCurrentItemLevel(ItemLocation:CreateFromBagAndSlot(bag, slot)) or 0
-				if not bestLevel or level > bestLevel then
-					bestBag, bestSlot, bestLevel = bag, slot, level
-				end
-			end
-		end
-	end
-	return bestBag, bestSlot
-end
-
--- The pole the key would put on, for Gamepad Quick Equip (UI.lua). Read once per bag or hand change, since
--- the row refreshes far more often than the bags change.
-local poleInBags
-function ns.PoleInBags()
-	if poleInBags == nil then
-		local bag, slot = FindPole()
-		poleInBags = bag and C_Container.GetContainerItemID(bag, slot) or false
-	end
-	return poleInBags or nil
-end
-
 -- GetProfessions returns its professions in a different order on Forever, so read the skill line.
 local FISHING_SKILL_LINE = 356
 
@@ -75,12 +48,64 @@ local function FishingRank()
 	return info and info.rank or 0
 end
 
-function ns.FindLure()
-	local rank = FishingRank()
-	for _, lure in ipairs(LURES) do
-		if lure.req <= rank and C_Item.GetItemCount(lure.id) > 0 then
-			return lure.id, lure.bonus
+-- Whether the character can use an item: the level and the Fishing it needs. The game refuses a lure, a food
+-- or a pole short of either.
+local function CanUse(needs)
+	return (needs.level or 0) <= UnitLevel("player") and (needs.skill or 0) <= FishingRank()
+end
+
+-- The first item of a best-first list the character can use and has in the bags.
+local function FirstOwned(list)
+	for _, item in ipairs(list) do
+		if CanUse(item) and C_Item.GetItemCount(item.id) > 0 then
+			return item
 		end
+	end
+end
+
+-- What each pole needs; the basic Fishing Pole needs nothing. No API says (docs/design.md, "Poles").
+local POLE_NEEDS = {
+	[6365] = { level = 5, skill = 10 }, -- Strong Fishing Pole
+	[6367] = { level = 25, skill = 100 }, -- Big Iron Fishing Pole
+	[12225] = { skill = 1 }, -- Blump Family Fishing Pole
+	[19022] = { skill = 100 }, -- Nat Pagle's Extreme Angler FC-5000
+	[19970] = { skill = 300 }, -- Arcanite Fishing Pole
+}
+local NO_NEEDS = {}
+
+-- The pole in the bags with the highest item level that the character can use; the game marks poles, so a
+-- pole missing from POLE_NEEDS still counts.
+local function FindPole()
+	local bestBag, bestSlot, bestLevel
+	for bag = BACKPACK_CONTAINER, NUM_BAG_SLOTS do
+		for slot = 1, C_Container.GetContainerNumSlots(bag) do
+			local itemID = C_Container.GetContainerItemID(bag, slot)
+			if IsPole(itemID) and CanUse(POLE_NEEDS[itemID] or NO_NEEDS) then
+				local level = C_Item.GetCurrentItemLevel(ItemLocation:CreateFromBagAndSlot(bag, slot)) or 0
+				if not bestLevel or level > bestLevel then
+					bestBag, bestSlot, bestLevel = bag, slot, level
+				end
+			end
+		end
+	end
+	return bestBag, bestSlot
+end
+
+-- The pole the key would put on, for Gamepad Quick Equip (UI.lua). Read once per bag, hand, skill or level change, since
+-- the row refreshes far more often than the bags change.
+local poleInBags
+function ns.PoleInBags()
+	if poleInBags == nil then
+		local bag, slot = FindPole()
+		poleInBags = bag and C_Container.GetContainerItemID(bag, slot) or false
+	end
+	return poleInBags or nil
+end
+
+function ns.FindLure()
+	local lure = FirstOwned(LURES)
+	if lure then
+		return lure.id, lure.bonus
 	end
 end
 
@@ -109,12 +134,8 @@ local FOODS = {
 ns.WELL_FED = 1249521
 
 function ns.FindFood()
-	local level = UnitLevel("player")
-	for _, food in ipairs(FOODS) do
-		if food.level <= level and C_Item.GetItemCount(food.id) > 0 then
-			return food.id
-		end
-	end
+	local food = FirstOwned(FOODS)
+	return food and food.id
 end
 
 function ns.FoodMacro(food)
@@ -184,6 +205,13 @@ local equipmentHandlers = {
 		end
 	end,
 	BAG_UPDATE_DELAYED = function()
+		poleInBags = nil
+	end,
+	-- A skill-up or a new level can make a better pole usable.
+	SKILL_LINES_CHANGED = function()
+		poleInBags = nil
+	end,
+	PLAYER_LEVEL_UP = function()
 		poleInBags = nil
 	end,
 }

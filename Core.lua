@@ -199,8 +199,8 @@ function ns.BarTriggerHeld()
 end
 
 -- Interact first loots, uses or attacks what is near, in the pad's order (MainActionBarFrame.lua,
--- interactActions); fishing comes after all of them. The pad also attacks reticle enemies and confirms
--- pet orders.
+-- interactActions); fishing comes after all of them. The pad also confirms pet orders. A mob that only
+-- passes under the reticle or the cursor takes nothing, so fishing goes on past it; a target still does.
 local function InteractBusy()
 	local pad = IsGamepadUI()
 	if pad and C_PetInfo.IsPetOrderMoveToPending() then
@@ -209,16 +209,8 @@ local function InteractBusy()
 	if (UnitExists("softinteract") or UnitIsGameObject("softinteract")) and UnitIsInInteractRange("softinteract") then
 		return true
 	end
-	if UnitExists("target") and (UnitHasLootInteraction("target") or UnitIsInteractable("target")
-		or UnitCanAttack("player", "target")) then
-		return true
-	end
-	for _, unit in ipairs(pad and { "mouseover", "softenemy" } or {}) do
-		if UnitExists(unit) and UnitCanAttack("player", unit) then
-			return true
-		end
-	end
-	return false
+	return UnitExists("target") and (UnitHasLootInteraction("target") or UnitIsInteractable("target")
+		or UnitCanAttack("player", "target"))
 end
 
 local function Unchorded(...)
@@ -363,6 +355,7 @@ WaitForRelease = ns.toolkit:Coalesce(ns.module, function()
 			released = true
 			if key == ns.choiceKey then
 				ns.choosing = false
+				ns.EndChoiceHold()
 			end
 		end
 	end
@@ -527,12 +520,25 @@ choice:SetScript("OnClick", function(_, _, down)
 	--@debug@
 	ns.toolkit:Trace(ns.module, "pad choice", "held", down and true or false)
 	--@end-debug@
-	ns.choosing = down and ns.choiceKey ~= nil
-	if ns.choosing then
+	-- The directions come once the ring under the squares is full, as Blizzard's held prompts act (PromptedBinding.lua).
+	if down and ns.choiceKey ~= nil then
 		WaitFor(ns.choiceKey)
+		ns.BeginChoiceHold()
+		return
 	end
+	ns.EndChoiceHold()
+	ns.choosing = false
 	ApplyBindings()
 end)
+
+-- Y held until its ring filled: the directions take the squares.
+function ns.ChoiceHeld()
+	if InCombatLockdown() or ns.choiceKey == nil or not PadKeyDown(ns.choiceKey) then
+		return
+	end
+	ns.choosing = true
+	ApplyBindings()
+end
 
 -- With no pole on, no ring and no offer, nothing on the pad changes with its menus and triggers.
 local function PadMatters()
@@ -644,6 +650,7 @@ local handlers = {
 	PLAYER_REGEN_DISABLED = function()
 		-- Before lockdown; the restricted code runs on the next frame (SecureStateDriver.lua).
 		fighting, ns.choosing, ns.offeringPole, ns.poleRingShown = true, false, false, false
+		ns.EndChoiceHold()
 		ApplyBindings()
 	end,
 	-- After combat, the secure frame has dropped the overrides; put them back.
@@ -670,9 +677,7 @@ local handlers = {
 		--@end-debug@
 		ApplyBindings()
 	end,
-	PLAYER_SOFT_ENEMY_CHANGED = TargetsChanged,
 	PLAYER_TARGET_CHANGED = TargetsChanged,
-	UPDATE_MOUSEOVER_UNIT = TargetsChanged,
 	PET_ORDER_MOVE_TO_PENDING_CHANGED = TargetsChanged,
 	-- The last lure or Fishing food used, or the first one picked up.
 	BAG_UPDATE_DELAYED = TargetsChanged,

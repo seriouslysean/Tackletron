@@ -211,8 +211,15 @@ GamepadSharedUtility = { InputBindingManager = {
 } }
 GetPhysicalScreenSize = function() return 1280, 800 end
 debugprofilestop = function() return 0 end
--- A zero delay runs on the next frame, as in the client; longer timers never come due in a spec.
-C_Timer = { After = function(delay, fn) if delay == 0 then table.insert(state.nextFrame, fn) end end }
+-- A zero delay runs on the next frame, as in the client; a longer timer comes due only when a spec waits (Wait).
+C_Timer = { After = function(delay, fn)
+	if delay == 0 then
+		table.insert(state.nextFrame, fn)
+	else
+		state.timers = state.timers or {}
+		table.insert(state.timers, { due = (state.now or 1000) + delay, fn = fn })
+	end
+end }
 strsplit = function(sep, text)
 	local parts = {}
 	for part in (text .. sep):gmatch("(.-)" .. sep:gsub("%p", "%%%0")) do parts[#parts + 1] = part end
@@ -1779,6 +1786,19 @@ local function PadLogin()
 end
 
 do
+	-- A mob passing under the reticle took the Interact button, so its press attacked and targeted it.
+	PadLogin()
+	state.units = { softenemy = "enemy", mouseover = "enemy" }
+	Fire("PLAYER_TARGET_CHANGED"); FlushFrame()
+	check("controller mode, a mob under the reticle: the Interact button still fishes",
+		KeyAction("PAD3") == "CLICK TackletronButton", KeyAction("PAD3"))
+	state.units = { target = "enemy" }
+	Fire("PLAYER_TARGET_CHANGED"); FlushFrame()
+	check("controller mode, an enemy targeted: the Interact button is the game's", KeyAction("PAD3") == nil, KeyAction("PAD3"))
+	state.units = nil
+end
+
+do
 	-- Casting on release, with a hold beside it, moved the cast away from the press.
 	PadLogin()
 	state.bags[0][3] = 4593
@@ -1895,10 +1915,28 @@ do
 		held == nil and KeyAction("PAD3") == "CLICK TackletronButton")
 end
 
--- Holding Y, with the lure left and the food right.
-local function Y(down)
+-- Time passes: the timers it brings due run, then a frame.
+local function Wait(seconds)
+	state.now = (state.now or 1000) + seconds
+	local due, left = {}, {}
+	for _, timer in ipairs(state.timers or {}) do
+		table.insert(timer.due <= state.now and due or left, timer)
+	end
+	state.timers = left
+	for _, timer in ipairs(due) do
+		timer.fn()
+	end
+	FlushFrame()
+end
+
+-- Holding Y, with the lure left and the food right; a press is held until the ring fills unless told not to.
+local CHOICE_HOLD = 0.5
+local function Y(down, short)
 	state.down = down and { PAD4 = true } or nil
 	TackletronChoiceButton.scripts.OnClick(TackletronChoiceButton, "LeftButton", down)
+	if down and not short then
+		Wait(CHOICE_HOLD)
+	end
 end
 local function Picks()
 	return KeyAction("PADDLEFT") == "CLICK TackletronLureSquare", KeyAction("PADDRIGHT") == "CLICK TackletronFoodSquare"
@@ -1942,6 +1980,35 @@ do
 	check("controller mode: Y itself is never rebound while it is held", steady)
 	check("controller mode: the D-pad's press uses each square's own item",
 		TackletronLureSquare.attributes.macrotext == "/use item:6529\n/use 16" and TackletronFoodSquare.attributes.macrotext == "/use item:4593")
+end
+
+do
+	-- Y fills the rings under the squares as Back fills its own; the directions come once they are full.
+	PadLogin()
+	state.bags[0][3] = 4593
+	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
+	Y(true, true); FlushFrame()
+	local filling = ns.lurePicture.holding == CHOICE_HOLD and ns.foodPicture.holding == CHOICE_HOLD
+	local early = GameHasDpad()
+	Wait(CHOICE_HOLD)
+	local lure, food = Picks()
+	Y(false); FlushFrame()
+	check("controller mode, Y pressed: the rings under the lure and the food fill for half a second", filling)
+	check("controller mode, Y pressed: the D-pad stays the game's until the rings are full", early)
+	check("controller mode, Y held until the rings fill: left and right take the squares", lure and food)
+	Y(true, true); FlushFrame()
+	Y(false); FlushFrame()
+	Wait(CHOICE_HOLD)
+	check("controller mode, Y let go before the rings fill: the D-pad stays the game's, the rings empty",
+		GameHasDpad() and type(ns.lurePicture.holding) ~= "number")
+	-- Tapped twice, then held: the fill ended before the direction showed, or its end put the hold mark beside it.
+	Y(true, true); Y(false); FlushFrame()
+	Y(true, true); FlushFrame()
+	Wait(CHOICE_HOLD)
+	lure = Picks()
+	check("controller mode, Y tapped then held: the direction shows with no fill left on it",
+		lure and ns.lurePicture.inputKey == "PADDLEFT" and type(ns.lurePicture.holding) ~= "number")
+	Y(false); FlushFrame()
 end
 
 do

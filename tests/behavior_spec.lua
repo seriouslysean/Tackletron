@@ -1946,6 +1946,14 @@ do
 	Wait(CHOICE_HOLD)
 	check("controller mode, Y let go before the rings fill: the D-pad stays the game's, the rings empty",
 		GameHasDpad() and type(ns.lurePicture.holding) ~= "number")
+	-- Tapped twice, then held: the fill ended before the direction showed, or its end put the hold mark beside it.
+	Y(true, true); Y(false); FlushFrame()
+	Y(true, true); FlushFrame()
+	Wait(CHOICE_HOLD)
+	lure = Picks()
+	check("controller mode, Y tapped then held: the direction shows with no fill left on it",
+		lure and ns.lurePicture.inputKey == "PADDLEFT" and type(ns.lurePicture.holding) ~= "number")
+	Y(false); FlushFrame()
 end
 
 do

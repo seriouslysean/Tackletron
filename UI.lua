@@ -479,6 +479,49 @@ local function UpdateNumbers()
 end
 CVarCallbackRegistry:RegisterCallback(COUNTDOWN_NUMBERS, UpdateNumbers)
 
+--@debug@
+-- Test Timer's buff bar style: the time as the buff bar shows a weapon enchant (BuffFrame.lua), in the aura font above
+-- the square, white under BUFF_DURATION_WARNING_TIME, flashing under BUFF_WARNING_TIME, with no sweep.
+local FLASH_PERIOD, FLASH_MIN_ALPHA = 1.5, 0.3 -- copied, BuffFrameTemplates.xml
+local textEnds = {}
+local texts = CreateFrame("Frame", nil, holder)
+for _, square in ipairs({ lureSquare, foodSquare }) do
+	square.duration = square:CreateFontString(nil, "OVERLAY", DEFAULT_AURA_DURATION_FONT)
+	square.duration:SetPoint("BOTTOM", square, "TOP")
+	square.duration:Hide()
+end
+local function ShowTimes()
+	local now, any = GetTime(), false
+	for _, square in ipairs({ lureSquare, foodSquare }) do
+		local left = textEnds[square] and textEnds[square] - now
+		local shown = left ~= nil and left > 0
+		local alpha = 1
+		if shown then
+			any = true
+			square.duration:SetFormattedText(SecondsToTimeAbbrev(left))
+			local color = left < BUFF_DURATION_WARNING_TIME and HIGHLIGHT_FONT_COLOR or NORMAL_FONT_COLOR
+			square.duration:SetTextColor(color:GetRGB())
+			if left < BUFF_WARNING_TIME then
+				alpha = FLASH_MIN_ALPHA + (1 - FLASH_MIN_ALPHA) * (math.cos(now * 2 * math.pi / FLASH_PERIOD) + 1) / 2
+			end
+		end
+		square.duration:SetShown(shown and CVarCallbackRegistry:GetCVarValueBool("buffDurations"))
+		square.icon:SetAlpha(alpha)
+	end
+	if not any then
+		texts:SetScript("OnUpdate", nil)
+	end
+end
+-- Returns whether the times show as text, so the sweeps stay clear.
+function ns.TimerAsText(lureEnds, fedEnds)
+	local on = ns.charDB.testTimer == "buff" and not ns.toolkit.IsTester(ns.module)
+	textEnds[lureSquare], textEnds[foodSquare] = on and lureEnds or nil, on and fedEnds or nil
+	texts:SetScript("OnUpdate", on and ShowTimes or nil)
+	ShowTimes()
+	return on
+end
+--@end-debug@
+
 local function UpdateActive()
 	-- GetWeaponEnchantInfo is a deprecated shim over this call.
 	local lure = C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND)
@@ -489,14 +532,27 @@ local function UpdateActive()
 		if not lureEnd or math.abs(ends - lureEnd) > LURE_END_SLACK then
 			lureStart, lureLength, lureEnd = GetTime(), msLeft / 1000, ends
 		end
-		CooldownFrame_Set(lureSquare.cooldown, lureStart, lureLength, true)
 	else
 		lureEnd = nil
-		CooldownFrame_Clear(lureSquare.cooldown)
 	end
 	local fed = C_UnitAuras.GetPlayerAuraBySpellID(ns.WELL_FED)
 	-- Aura numbers can be secret in restricted areas; then the time isn't shown.
-	if fed and ns.toolkit.Readable(fed.duration) and fed.duration > 0 then
+	if not (fed and ns.toolkit.Readable(fed.duration) and fed.duration > 0) then
+		fed = nil
+	end
+	--@debug@
+	if ns.TimerAsText(lureEnd, fed and fed.expirationTime) then
+		CooldownFrame_Clear(lureSquare.cooldown)
+		CooldownFrame_Clear(foodSquare.cooldown)
+		return
+	end
+	--@end-debug@
+	if lureEnd then
+		CooldownFrame_Set(lureSquare.cooldown, lureStart, lureLength, true)
+	else
+		CooldownFrame_Clear(lureSquare.cooldown)
+	end
+	if fed then
 		CooldownFrame_Set(foodSquare.cooldown, fed.expirationTime - fed.duration, fed.duration, true)
 	else
 		CooldownFrame_Clear(foodSquare.cooldown)

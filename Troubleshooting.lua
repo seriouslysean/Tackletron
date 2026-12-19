@@ -155,7 +155,8 @@ local handlers = {
 	PLAYER_ENTERING_WORLD = LogPad,
 }
 
--- Test Icon forces the button's zone answer, so the warning mark and the refused shade can be judged in any water.
+-- Test Icon forces the button's zone answer, so the warning mark and the refused shade can be judged in any water. Test
+-- Timer shows the lure and food time in the buff bar's style, to compare with the sweep.
 if not toolkit.IsTester(ns.module) then
 	ns.testIconSection = { heading = "Working Build", place = "working", rows = {
 		{ kind = "choice", key = "testIcon", label = "Test Icon", default = "off",
@@ -168,6 +169,16 @@ if not toolkit.IsTester(ns.module) then
 				{ value = "off", label = "Off" },
 				{ value = "possible", label = "Warning" },
 				{ value = "impossible", label = "Refused" },
+			} },
+		{ kind = "choice", key = "testTimer", label = "Test Timer", default = "sweep",
+			tooltip = "Show the lure and food time as a sweep or as the buff bar's text.",
+			onChange = function(value)
+				ns.RefreshButton()
+				toolkit:Trace(ns.module, "test timer", "style", value)
+			end,
+			values = {
+				{ value = "sweep", label = "Sweep" },
+				{ value = "buff", label = "Buff Bar" },
 			} },
 	} }
 end

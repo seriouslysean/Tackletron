@@ -61,7 +61,8 @@ local function NewFrame(_, name, parent)
 	f.HotKey = { SetText = function(self, text) self.text = text end, SetSize = function() end, SetPoint = function() end,
 		SetShown = function(self, v) self.shown = v end }
 	f.Count = Region({ SetText = function(self, text) self.text = text end })
-	f.cooldown = Region()
+	f.cooldown = Region({ SetReverse = function(self, v) self.reverse = v end,
+		SetSwipeColor = function(self, ...) self.swipe = { ... } end })
 	f.NewActionTexture = Region({ SetShown = function(_, v) f.highlighted = v and true or false end })
 	f.AutoCastOverlay = Region({ SetShown = function(_, v) f.autoMarks = v end, ShowAutoCastEnabled = function(_, v) f.autoOn = v end,
 		Corners = Region(), Mask = Region(), Shine = Region() })
@@ -878,6 +879,9 @@ do
 	Fire("UNIT_AURA", "player")
 	check("Well Fed: the food square counts down from when it began",
 		ns.foodSquare.cooldown.start == 1200 and ns.foodSquare.cooldown.duration == 900)
+	check("lure and Well Fed: the squares fill as the action bar's cooldowns do, unchanged from the template",
+		rawget(ns.lureSquare.cooldown, "reverse") == nil and rawget(ns.lureSquare.cooldown, "swipe") == nil
+		and rawget(ns.foodSquare.cooldown, "reverse") == nil and rawget(ns.foodSquare.cooldown, "swipe") == nil)
 end
 
 -- A working build's Test Timer shows the lure's time as the buff bar's text above the square, with no sweep; a release

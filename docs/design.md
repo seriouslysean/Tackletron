@@ -156,6 +156,13 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 - Show a lure's or Well Fed's time left on its square as the action bar's cooldown, in its own child Cooldown over the item count as a bag's is (`ActionButtonTemplate.xml`, `ContainerFrame.xml`). Time Left Style's Buff Durations shows it as the buff frame shows a weapon enchant instead, as text above the square (`BuffFrame.lua`).
 - Read the pole's lure from `C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND)`, only while a pole is in that hand (a weapon's poison or stone is no lure): it gives `remainingTimeMs` and no total, so the sweep starts when first seen.
 
+## Poles
+
+- Find a pole by item class 2, subclass 20 (`Enum.ItemWeaponSubclass.Fishingpole`), and take the highest item level the character can use.
+- Keep each pole's needs in `Gear.lua` by ID: the client refuses to equip one short of its level or Fishing, and no API says what an item needs.
+- Source, build 1.60.1.71542 (wago.tools, product `wowf`): `Item` rows with `ClassID` 2 and `SubclassID` 20, then `ItemSparse` `RequiredLevel`, `RequiredSkill` 356 and `RequiredSkillRank`. Six of the nine have an `ItemSparse` row. Fishing Pole 6256 needs nothing.
+- Check a lure, a food and a pole against the same needs: level and Fishing rank, without its bonus.
+
 ## Fishing food
 
 - Keep the list in `Gear.lua` by ID, from build 1.60.1.71037, unchanged in 71139 and 71346 (wago.tools, product `wowf`, `https://wago.tools/db2/<Table>/csv?build=1.60.1.71037`):

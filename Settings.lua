@@ -7,6 +7,8 @@ ns.commands = {}
 -- When the key puts a lure on the pole. Right-clicking the lure's square steps through these too.
 ns.LURE_ALWAYS, ns.LURE_NEEDED, ns.LURE_NEVER = 1, 2, 3
 ns.LURE_MODES = { ALWAYS, L["Auto"], NEVER }
+-- How the lure and food squares show their time left.
+ns.TIME_LEFT_COOLDOWNS, ns.TIME_LEFT_BUFFS = 1, 2
 ns.LURE_MODE_LABEL = L["Lures: %s"]
 
 -- The controller's own picture for a button, as Blizzard's prompts show it: B is Circle on a PlayStation
@@ -18,7 +20,7 @@ local function ButtonText(key, words)
 end
 
 local DEFAULTS = { quietWhileFishing = true, lureMode = ns.LURE_NEEDED, swapInCombat = true,
-	autoSwapInCombat = true, chatAlerts = true, padQuickEquip = false }
+	autoSwapInCombat = true, chatAlerts = true, padQuickEquip = false, timeLeftStyle = ns.TIME_LEFT_COOLDOWNS }
 -- A save with no schema number runs every step; each is safe on data it doesn't touch.
 local SCHEMA = 6
 local MIGRATIONS = {
@@ -120,6 +122,13 @@ function ns.InitSettings()
 			{ kind = "keybinding", binding = ns.BINDING },
 			{ kind = "choice", key = "lureMode", label = L["Use Lures"], default = DEFAULTS.lureMode, values = lureModes,
 				tooltip = L["Choose when your fishing key puts a lure on your fishing pole."],
+				onChange = ns.RefreshButton },
+			{ kind = "choice", key = "timeLeftStyle", label = L["Time Left Style"], default = DEFAULTS.timeLeftStyle,
+				tooltip = L["Shows the time left on your lure and food. Choose an action button cooldown or a buff duration counter."],
+				values = {
+					{ value = ns.TIME_LEFT_COOLDOWNS, label = L["Cooldowns"] },
+					{ value = ns.TIME_LEFT_BUFFS, label = L["Buff Durations"] },
+				},
 				onChange = ns.RefreshButton },
 			{ kind = "checkbox", key = "chatAlerts", label = L["Show Chat Alerts"], default = DEFAULTS.chatAlerts,
 				tooltip = L["Shows a message in chat when you need a lure, enter combat or reach new water."] },

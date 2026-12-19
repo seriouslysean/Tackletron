@@ -57,12 +57,13 @@ local function NewFrame(_, name, parent)
 			SetShown = function(self, v) self.shown = v end })
 	end
 	f.icon = Region({ SetTexture = function(self, texture) self.texture = texture end,
-		SetVertexColor = function(self, r) self.shade = r end })
+		SetVertexColor = function(self, r) self.shade = r end, SetAlpha = function(self, a) self.alpha = a end })
 	f.HotKey = { SetText = function(self, text) self.text = text end, SetSize = function() end, SetPoint = function() end,
 		SetShown = function(self, v) self.shown = v end }
 	f.Count = Region({ SetText = function(self, text) self.text = text end })
 	f.cooldown = Region({ SetReverse = function(self, v) self.reverse = v end,
-		SetSwipeColor = function(self, ...) self.swipe = { ... } end })
+		SetSwipeColor = function(self, ...) self.swipe = { ... } end,
+		SetUsingParentLevel = function(self, v) self.parentLevel = v end })
 	f.NewActionTexture = Region({ SetShown = function(_, v) f.highlighted = v and true or false end })
 	f.AutoCastOverlay = Region({ SetShown = function(_, v) f.autoMarks = v end, ShowAutoCastEnabled = function(_, v) f.autoOn = v end,
 		Corners = Region(), Mask = Region(), Shine = Region() })
@@ -75,6 +76,11 @@ local function NewFrame(_, name, parent)
 		local texture = Region()
 		texture.SetShown = function(_, v) texture.shown = v end
 		return texture
+	end
+	function f:CreateFontString()
+		return Region({ SetFormattedText = function(text, format, ...) text.text = format:format(...) end,
+			SetShown = function(text, v) text.shown = v and true or false end, Hide = function(text) text.shown = false end,
+			SetTextColor = function(text, r, g, b) text.color = { r, g, b } end })
 	end
 	function f:CreateMaskTexture()
 		self.mask = Region({ SetShown = function(mask, v) mask.shown = v end })
@@ -280,7 +286,13 @@ INVSLOT_MAINHAND, INVSLOT_OFFHAND, BACKPACK_CONTAINER, NUM_BAG_SLOTS = 16, 17, 0
 ALWAYS, NEVER, SHOW = "Always", "Never", "Show"
 ERR_FISH_ESCAPED = "Your fish got away!"
 GetGameMessageInfo = function(messageType) if messageType == 418 then return "ERR_FISH_ESCAPED" end end
-NORMAL_FONT_COLOR = { WrapTextInColorCode = function(_, text) return text end }
+NORMAL_FONT_COLOR = { WrapTextInColorCode = function(_, text) return text end, GetRGB = function() return 1, 0.82, 0 end }
+HIGHLIGHT_FONT_COLOR = { GetRGB = function() return 1, 1, 1 end }
+BUFF_DURATION_WARNING_TIME, BUFF_WARNING_TIME, DEFAULT_AURA_DURATION_FONT = 90, 31, "GameFontNormalSmall"
+SecondsToTimeAbbrev = function(seconds)
+	if seconds >= 60 then return "%d m", math.ceil(seconds / 60) end
+	return "%d s", math.floor(seconds)
+end
 InCombatLockdown = function() return state.combat end
 RegisterStateDriver = function(_, name, rule) state.drivers = state.drivers or {} state.drivers[name] = rule end
 SecureHandlerWrapScript = function(frame, _, header, pre, post)
@@ -860,9 +872,34 @@ do
 	Fire("UNIT_AURA", "player")
 	check("Well Fed: the food square counts down from when it began",
 		ns.foodSquare.cooldown.start == 1200 and ns.foodSquare.cooldown.duration == 900)
+	check("lure and Well Fed: the fill and its numbers sit over the item count, as a bag's cooldown does",
+		ns.lureSquare.cooldown.parentLevel == false and ns.foodSquare.cooldown.parentLevel == false)
 	check("lure and Well Fed: the squares fill as the action bar's cooldowns do, unchanged from the template",
 		rawget(ns.lureSquare.cooldown, "reverse") == nil and rawget(ns.lureSquare.cooldown, "swipe") == nil
 		and rawget(ns.foodSquare.cooldown, "reverse") == nil and rawget(ns.foodSquare.cooldown, "swipe") == nil)
+end
+
+-- Time Left Style, Buff Durations: the lure's time is text above the square, with no fill.
+do
+	Fresh()
+	EquipPole()
+	state.cvars.buffDurations = "1"
+	ns.charDB.timeLeftStyle = ns.TIME_LEFT_BUFFS
+	state.lureOn = true
+	Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
+	local square = ns.lureSquare
+	check("Buff Durations: the lure's time is text above the square, no fill",
+		square.duration.shown and square.duration.text == "10 m" and type(square.cooldown.duration) ~= "number",
+		tostring(square.duration.text) .. " " .. tostring(square.cooldown.duration))
+	state.now = 1000 + 600 - 20
+	FlushFrame()
+	check("Buff Durations: under 31 s the text is white and the icon flashes",
+		square.duration.text == "20 s" and square.duration.color[3] == 1 and square.icon.alpha < 1,
+		tostring(square.duration.text) .. " " .. tostring(square.icon.alpha))
+	ns.charDB.timeLeftStyle = ns.TIME_LEFT_COOLDOWNS
+	ns.RefreshButton()
+	check("Cooldowns, chosen again: the fill is back and the text is gone",
+		type(square.cooldown.duration) == "number" and not square.duration.shown)
 end
 
 -- First login, bar never shown: the button sits on the bar's container, not on the pointless bar.

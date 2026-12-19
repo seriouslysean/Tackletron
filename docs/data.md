@@ -20,7 +20,7 @@ What Tackletron saves. It sends nothing.
 ## Character, `TackletronCharDB`
 
 - `character`: the character's number.
-- `lureMode`, `chatAlerts`, `swapInCombat`, `autoSwapInCombat`, `quietWhileFishing`: options.
+- `lureMode`, `chatAlerts`, `swapInCombat`, `autoSwapInCombat`, `quietWhileFishing`, `timeLeftStyle`: options.
 - `weapons`: the item IDs last held with no pole on.
 - `castBarSpot`: where the cast bar shows.
 - `schema`.

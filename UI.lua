@@ -356,6 +356,10 @@ local function UpdatePrompt(picture, frame, key, ours, isHold)
 		SetPictureKey(picture, key)
 		-- Setting it redraws the picture, so only on a change.
 		if holdRings[picture] ~= isHold then
+			-- A fill that ends after the switch puts the hold mark back (InputIconTexture.lua, SetHoldState), so it ends first.
+			if holdRings[picture] then
+				picture:EndHold()
+			end
 			holdRings[picture] = isHold
 			picture:SetIsHoldAction(isHold)
 		end
@@ -386,6 +390,28 @@ function ns.UpdatePrompts()
 			key, ours = direction, taken ~= nil
 		end
 		UpdatePrompt(picture, square, ns.SquareMacro(square) and key or nil, ours, not ns.choosing)
+	end
+end
+
+-- Holding the choice key fills the squares' rings, as holding Back fills its own.
+local ChooseAfterHold, StopChoiceHold = ns.toolkit:Coalesce(ns.module, function()
+	ns.ChoiceHeld()
+end, HOLD_TIME, "choice hold")
+function ns.BeginChoiceHold()
+	StopChoiceHold()
+	for _, picture in ipairs({ lurePicture, foodPicture }) do
+		if picture:IsShown() and holdRings[picture] then
+			picture:BeginHold(HOLD_TIME)
+		end
+	end
+	ChooseAfterHold()
+end
+function ns.EndChoiceHold()
+	StopChoiceHold()
+	for _, picture in ipairs({ lurePicture, foodPicture }) do
+		if holdRings[picture] then
+			picture:EndHold()
+		end
 	end
 end
 

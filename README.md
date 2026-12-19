@@ -45,6 +45,8 @@ You'll find these under AddOns, in Jig Boltgrip's Toolkit.
 - **Auto** puts one on after a fish gets away
 - **Never** never puts one on
 
+**Time Left Style** shows the time left on your lure and food as an action button cooldown or a buff duration counter.
+
 **Show Chat Alerts** says in chat when you need a lure, a fight starts or you reach new water.
 
 **Gamepad Quick Equip** lets you hold B (Circle on PlayStation), then press up to put your pole on.

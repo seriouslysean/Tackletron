@@ -60,7 +60,7 @@ local function NewFrame(_, name, parent)
 		SetVertexColor = function(self, r) self.shade = r end, SetAlpha = function(self, a) self.alpha = a end })
 	f.HotKey = { SetText = function(self, text) self.text = text end, SetSize = function() end, SetPoint = function() end,
 		SetShown = function(self, v) self.shown = v end }
-	f.Count = Region({ SetText = function(self, text) self.text = text end })
+	f.Count = Region({ SetText = function(self, text) self.text = text end, SetParent = function(self, v) self.parent = v end })
 	f.cooldown = Region({ SetReverse = function(self, v) self.reverse = v end,
 		SetSwipeColor = function(self, ...) self.swipe = { ... } end })
 	f.NewActionTexture = Region({ SetShown = function(_, v) f.highlighted = v and true or false end })
@@ -880,7 +880,8 @@ do
 	check("Well Fed: the food square counts down from when it began",
 		ns.foodSquare.cooldown.start == 1200 and ns.foodSquare.cooldown.duration == 900)
 	check("lure and Well Fed: the fill and its numbers sit over the item count, as a bag's cooldown does",
-		ns.lureSquare.cooldown.parent == ns.lureSquare and ns.foodSquare.cooldown.parent == ns.foodSquare)
+		ns.lureSquare.cooldown.parent == ns.lureSquare and ns.foodSquare.cooldown.parent == ns.foodSquare
+		and ns.lureSquare.Count.parent == ns.lureSquare and ns.foodSquare.Count.parent == ns.foodSquare)
 	check("lure and Well Fed: the squares fill as the action bar's cooldowns do, unchanged from the template",
 		rawget(ns.lureSquare.cooldown, "reverse") == nil and rawget(ns.lureSquare.cooldown, "swipe") == nil
 		and rawget(ns.foodSquare.cooldown, "reverse") == nil and rawget(ns.foodSquare.cooldown, "swipe") == nil)

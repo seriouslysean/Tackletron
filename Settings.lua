@@ -115,7 +115,7 @@ function ns.InitSettings()
 		{ value = ns.LURE_ALWAYS, label = ns.LURE_MODES[ns.LURE_ALWAYS],
 			description = L["Your fishing key puts a lure on every cast without one."] },
 	}
-	toolkit:BuildOptions(module, ns.charDB, {
+	local sections = {
 		{ heading = FISHING, place = "features", rows = {
 			{ kind = "keybinding", binding = ns.BINDING },
 			{ kind = "choice", key = "lureMode", label = L["Use Lures"], default = DEFAULTS.lureMode, values = lureModes,
@@ -143,26 +143,11 @@ function ns.InitSettings()
 				tooltip = L["Lowers the music, ambient and dialog volume while your fishing pole is equipped. The bobber's splash is easier to hear."],
 				onChange = ns.UpdateSound },
 		} },
-	})
+	}
+	--@debug@
+	if ns.testIconSection then table.insert(sections, ns.testIconSection) end -- Troubleshooting.lua
+	--@end-debug@
+	toolkit:BuildOptions(module, ns.charDB, sections)
 	toolkit:RegisterCommands(module, ns.commands)
 	toolkit:FinishModule(module)
-end
-
--- The game's addon menu calls these by the names in the TOC (Blizzard_Minimap/Mainline/AddonCompartment.lua). It runs
--- them insecurely on purpose, so a press only opens Tackletron's own options page.
-function Tackletron_OnAddonCompartmentClick()
-	if InCombatLockdown() then
-		return
-	end
-	ns.toolkit:OpenOptions(ns.module)
-end
-
-function Tackletron_OnAddonCompartmentEnter(_, button)
-	GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
-	GameTooltip_SetTitle(GameTooltip, ns.module.title)
-	GameTooltip:Show()
-end
-
-function Tackletron_OnAddonCompartmentLeave()
-	GameTooltip_Hide()
 end

@@ -6,7 +6,7 @@
 
 -- The module record's fields this file reads: addon, title, short, workingSection, tester, once, state and stateCVars. It
 -- writes category and layout (RegisterModule). A field it reads is part of the contract between the files.
-local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 145
+local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 154
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then
 	return
@@ -53,8 +53,9 @@ function lib.LogLine(event, ...)
 		assert(type(key) == "string" and key:match("^[a-z][a-z0-9_]*$"),
 			("log key %s after %q is not snake_case"):format(tostring(key), tostring(event)))
 		local kind = type(value)
-		local text = value == nil and "-" or kind == "number" and LogNumber(key, value) or kind == "boolean" and tostring(value)
-			or lib.LogValue(value)
+		-- A secret value errors on any compare, so a line that carries one still writes, with the value unread.
+		local text = issecretvalue and issecretvalue(value) and "<secret>" or value == nil and "-"
+			or kind == "number" and LogNumber(key, value) or kind == "boolean" and tostring(value) or lib.LogValue(value)
 		parts[#parts + 1] = key .. "=" .. text
 	end
 	return table.concat(parts, " ")
@@ -392,16 +393,21 @@ local function Scrub(text)
 end
 lib.Scrub = Scrub
 
--- The module an error or block belongs to, from its stack: the game blames whichever module's kit copy ran. Returns the
--- module (first frame in a module's own file; else the module whose kit copy ran it; else the game's pick) and a tag
--- (docs/game.md, taint blame).
+-- How much of a stack an error or block keeps: the top, where it failed, and the bottom, where the addon that set it off
+-- usually is (docs/game.md, taint blame).
+local STACK_TOP, STACK_BOTTOM = 12, 8
+
 -- A line's key=value pairs on their own, to append to it: LogLine's form with its event cut off.
 local function Tag(...)
 	return " " .. lib.LogLine("x", ...):sub(3)
 end
 
+-- The module an error or block belongs to, from its stack: the game blames whichever module's kit copy ran. Returns the
+-- module (first frame in a module's own file; else the module whose kit copy ran it; else the game's pick) and a tag
+-- (docs/game.md, taint blame).
+
 local function BlameFromStack(stack, gameAddon)
-	local kitVia
+	local kitVia, other
 	for folder, rest in tostring(stack or ""):gmatch("AddOns[/\\]([^/\\]+)[/\\]([^\n:\"]*)") do
 		if lib.logs[folder] then
 			if rest:find("^Libs[/\\]JigBoltgripToolkit") then
@@ -409,11 +415,14 @@ local function BlameFromStack(stack, gameAddon)
 			else
 				return folder, Tag("owner", folder)
 			end
+		elseif not other and not folder:find("^Blizzard_") then
+			other = folder
 		end
 	end
 	if kitVia then return kitVia, Tag("owner", "kit", "copy", kitVia) end
 	if gameAddon and lib.logs[gameAddon] then return gameAddon, Tag("owner", gameAddon, "source", "game") end
-	return lib.logOrder[1], Tag("owner", "unknown", "blamed", gameAddon)
+	-- No toolkit addon on the stack: name the first other addon there, as a refusal Blizzard's code makes names none.
+	return lib.logOrder[1], Tag("owner", "unknown", "blamed", gameAddon, "stack_addon", other)
 end
 
 -- The client hands a stack that holds a secret back as a secret string, and any read of one is an error.
@@ -428,7 +437,7 @@ local function LogBlamed(line, stack, gameAddon, extra)
 	local owner, tag = BlameFromStack(stack, gameAddon)
 	local log = owner and lib.logs[owner]
 	if log and log.tester then
-		-- A tester's log holds our own faults only: nothing from other addons, and only our lines of the stack.
+		-- A tester's log holds the toolkit's own faults only: nothing from other addons, and only the toolkit's lines of the stack.
 		if tag:find("owner=unknown", 1, true) then return end
 		lib:Log(log.module, Scrub(line) .. tag)
 		for part in tostring(stack or ""):gmatch("[^\n]+") do
@@ -473,7 +482,7 @@ end
 
 -- Methods, so a newer copy's handler replaces an older copy's on the one listener.
 function lib:OnBlocked(event, addon, action)
-	local stack = debugstack(3, 12, 0)
+	local stack = debugstack(3, STACK_TOP, STACK_BOTTOM)
 	local burst = NewBurst(tostring(addon), stack, addon, "blocked again", "addon", addon, "call", action)
 	if not burst then return end
 	local line = lib.LogLine("blocked", "event", event, "addon", addon, "call", action)
@@ -678,7 +687,7 @@ local function EnableWorkingBuild(tester)
 		if ChatFrameUtil and ChatFrameUtil.AddSystemMessage then
 			hooksecurefunc(ChatFrameUtil, "AddSystemMessage", function(text)
 				if lib.Readable(text) and text == INTERFACE_ACTION_BLOCKED then
-					lib:OnInterfaceBlocked(text, debugstack(3, 12, 0))
+					lib:OnInterfaceBlocked(text, debugstack(3, STACK_TOP, STACK_BOTTOM))
 				end
 			end)
 		end
@@ -696,7 +705,7 @@ local function EnableWorkingBuild(tester)
 	if not tester and not lib.refusalsHooked and DisplayInterfaceActionBlockedMessage then
 		lib.refusalsHooked = true
 		hooksecurefunc("DisplayInterfaceActionBlockedMessage", function()
-			lib:OnInterfaceBlocked(INTERFACE_ACTION_BLOCKED, debugstack(3, 12, 0), true)
+			lib:OnInterfaceBlocked(INTERFACE_ACTION_BLOCKED, debugstack(3, STACK_TOP, STACK_BOTTOM), true)
 		end)
 	end
 	if not tester and not lib.optionsWatched then
@@ -744,10 +753,11 @@ end
 
 -- The game's memory figures are read after one walk of every addon, which costs a frame: however many modules ask, it
 -- runs at most once in a frame. Returns true when this call made the walk.
-function lib:UpdateMemory()
+-- fresh: seconds within which an earlier walk still serves, so modules reading in one round make one walk.
+function lib:UpdateMemory(fresh)
 	if not UpdateAddOnMemoryUsage then return end
-	local now = GetTime()
-	if self.memoryUpdatedAt == now then return end
+	local now, last = GetTime(), self.memoryUpdatedAt
+	if last and (last == now or fresh and now - last < fresh) then return end
 	self.memoryUpdatedAt = now
 	UpdateAddOnMemoryUsage()
 	return true
@@ -1060,4 +1070,30 @@ SlashCmdList.BOLTGRIP = function(message)
 		end
 	end
 	lib:PrintBlock(lib.title .. ": /boltgrip <module> <command>", rows)
+end
+
+-- The game's addon menu calls the functions a TOC names, with the addon's name first, and runs them insecurely
+-- (Blizzard_Minimap/Mainline/AddonCompartment.lua). Every module's TOC names these three, so one set serves them all.
+local function MenuModule(addon)
+	for _, module in ipairs(lib.modules) do
+		if module.addon == addon then return module end
+	end
+end
+
+-- A press opens only the module's own options page, out of combat.
+function JigBoltgripToolkit_OnAddonCompartmentClick(addon)
+	local module = MenuModule(addon)
+	if module and module.openOptions and not InCombatLockdown() then module.openOptions() end
+end
+
+function JigBoltgripToolkit_OnAddonCompartmentEnter(addon, button)
+	local module = MenuModule(addon)
+	if not module then return end
+	GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
+	GameTooltip_SetTitle(GameTooltip, module.title)
+	GameTooltip:Show()
+end
+
+function JigBoltgripToolkit_OnAddonCompartmentLeave()
+	GameTooltip_Hide()
 end

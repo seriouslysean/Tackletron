@@ -106,8 +106,7 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 
 ## Addon menu
 
-- A press opens the options page out of combat. Hover shows the title (source, `AddonCompartment.lua`).
-- The game runs the three functions after `forceinsecure()`: touch nothing of Blizzard's in them.
+- The toolkit's three functions serve the TOC's addon menu lines. A press opens the options page out of combat. Hover shows the title.
 
 ## Row
 

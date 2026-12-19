@@ -389,6 +389,28 @@ function ns.UpdatePrompts()
 	end
 end
 
+-- Holding the choice key fills the squares' rings, as holding Back fills its own.
+local ChooseAfterHold, StopChoiceHold = ns.toolkit:Coalesce(ns.module, function()
+	ns.ChoiceHeld()
+end, HOLD_TIME, "choice hold")
+function ns.BeginChoiceHold()
+	StopChoiceHold()
+	for _, picture in ipairs({ lurePicture, foodPicture }) do
+		if picture:IsShown() and holdRings[picture] then
+			picture:BeginHold(HOLD_TIME)
+		end
+	end
+	ChooseAfterHold()
+end
+function ns.EndChoiceHold()
+	StopChoiceHold()
+	for _, picture in ipairs({ lurePicture, foodPicture }) do
+		if holdRings[picture] then
+			picture:EndHold()
+		end
+	end
+end
+
 -- Right-click steps through when the key uses the lure, shown as the pet bar shows autocast: corner
 -- marks while it may, circling lights for always. Left-click uses the lure.
 local LURE_CHANGE_HINT = L["<Right-click to change>"]

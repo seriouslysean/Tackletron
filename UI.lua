@@ -136,13 +136,15 @@ button:SetScript("OnEnter", function(self)
 end)
 button:SetScript("OnLeave", GameTooltip_Hide)
 
--- Some of the zone's fish get away at the player's skill: Blizzard's warning, at two thirds of its size, on
--- the corner where an action button wears its item's quality (ActionButton.lua). The key's text has the other.
-local escapeMark = button:CreateTexture(nil, "OVERLAY", nil, 7)
-escapeMark:SetAtlas("Professions_Icon_Warning")
-escapeMark:SetSize(16, 14)
-escapeMark:SetPoint("CENTER", button, "TOPLEFT", 5, -5)
-ns.escapeMark = escapeMark
+-- "low" over the button while the zone's fish beat the player's skill, in a quest's difficulty colors: red
+-- where a cast is refused, orange where some get away.
+local LOW_COLORS = { impossible = QuestDifficultyColors.impossible, possible = QuestDifficultyColors.verydifficult }
+local low = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightOutline")
+low:SetPoint("BOTTOM", button, "TOP", 0, 3)
+-- Lowercase, as a readout rather than a label.
+low:SetText(strlower(LOW))
+low:Hide()
+ns.lowText = low
 
 -- Secure so its click can equip.
 local dismiss = CreateFrame("CheckButton", addonName .. "DismissButton", holder,
@@ -746,7 +748,7 @@ function ns.RefreshButton()
 	end
 	-- Fishing's icon even while the key hooks; the cast bar shows the line is out.
 	button.icon:SetTexture(C_Spell.GetSpellTexture(ns.FISHING_SPELL_ID))
-	-- The zone line's answer: dimmed where a cast is refused, marked where some fish get away.
+	-- The zone line's answer: "Low" where a cast is refused or some fish get away, dimmed where refused.
 	local skill = ns.EffectiveSkill()
 	local state = skill and ns.FishingState(skill)
 	--@debug@
@@ -756,7 +758,11 @@ function ns.RefreshButton()
 	end
 	--@end-debug@
 	shades[button] = state == "impossible" and UNUSABLE_SHADE or 1
-	escapeMark:SetShown(state == "possible")
+	local color = LOW_COLORS[state]
+	if color then
+		low:SetTextColor(color.r, color.g, color.b)
+	end
+	low:SetShown(color ~= nil)
 	-- A needed lure gets the template's steady "new" frame, not the animated alert. Marked whether or not
 	-- the key applies lures; the setting only decides that.
 	local lure = LureForSquare() ~= nil

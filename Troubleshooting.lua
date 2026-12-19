@@ -155,7 +155,7 @@ local handlers = {
 	PLAYER_ENTERING_WORLD = LogPad,
 }
 
--- Test Icon forces the button's zone answer, so the warning mark and the refused shade can be judged in any water.
+-- Test Icon forces the button's zone answer, so "Low" and the refused shade can be judged in any water.
 if not toolkit.IsTester(ns.module) then
 	ns.testIconSection = { heading = "Working Build", place = "working", rows = {
 		{ kind = "choice", key = "testIcon", label = "Test Icon", default = "off",

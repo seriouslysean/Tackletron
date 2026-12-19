@@ -23,7 +23,7 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 | D-pad and face buttons each sit in a cross (`ActionBarStyles.lua`) | Lure left of fishing, food right, dismiss beside food, both devices | Look approved | 2026-12-01; dismiss 2026-12-02 | Layout reopened |
 | Pad bars draw button pictures only with Edit Mode prompts on, off in the preset (`MainActionBarFrame.lua`) | Fishing, lure, food and dismiss squares always draw theirs | Source: no cursor, no tooltip, so the picture is the only cue | 2026-12-01 | The row follows that setting |
 | A temporary CVar leaves the saved value as it was (`C_CVar.RemoveTempCVar`) | Pole off writes the remembered volume back if the saved one moved | Seen, 2026-12-04: Audio slider saves a lowered volume snapped to 5% (`Blizzard_SettingsPanel.lua`, `Blizzard_SettingControls.lua`): 0.9, 0.2, 0.05, 0 | 2026-12-04 | Options panel stops saving a temporary value |
-| An action button wears no warning (`ActionButton.lua`); the icon marks crafting orders (`Blizzard_ProfessionsCrafterOrderView.lua`) | Fishing button wears it where some fish get away | Picked in game: a readout of the zone line on the device | 2026-12-13; its look pending | Blizzard marks a risky action on its button |
+| An action button shows no text over it (`ActionButton.lua`) | "low" (`LOW`, lowercased) over the Fishing button while a cast is refused or some fish get away, in a quest's difficulty colors (`QuestDifficultyColors`) | Picked in game: a one-word readout of the zone line on the device, over a mark on the button | 2026-12-19 | Blizzard marks a risky action on its button |
 | Pad bar button dims when its action is unusable (`ActionButton.lua`) | Controller icons also dim, under a greyed picture, while the press is the game's or does nothing | Look approved | 2026-12-01 | Layout reopened |
 
 `[equipped:<weapon type>]` in the fight's state driver takes the game's localized subtype name (`GetItemSubClassInfo`). Blizzard's form, not a departure: the conditional takes only a name, and the restricted environment has no equipment call.
@@ -197,8 +197,8 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 - With 10 or more hooks in buckets holding both catches and escapes, let the escape rate place the base at the nearest fitting tier.
 - A one-sided bucket only bounds it: ten catches at 300 in a base -70 zone would read as base 207.
 - Without a base, every fitting tier must agree, or the level is unknown.
-- Show the state on the Fishing button: nothing when easy or unknown, Blizzard's warning (`Professions_Icon_Warning`) when some fish get away, dimmed when a cast is refused. The skill counts food and the lure on the pole.
-- Not seen in game: the warning's size and place on the button, on either device.
+- Show the state on the Fishing button: nothing when easy or unknown, dimmed when a cast is refused. Show "low" over it while that holds: red (`impossible`) where a cast is refused, orange (`verydifficult`) where some fish get away. The skill counts food and the lure on the pole.
+- Not seen in game: the text's size and place over the button, on either device.
 - Riverglades (130) and Mount Hyjal (330) take warcrafttavern.com/forever/guides/fishing-leveling (read 2026-12-16) until play measures them (`tools/fishing_levels.py`, `EXTRA`).
 - Zephras Isle (-70) takes the catches recorded under fishing:2521 in github.com/JIVESCORP/eg-link-output-wowf (CC BY 4.0, builds 70205 to 71427): only the starter fish of Elwynn Forest and Mulgore.
 - Forever's client data holds no zone fishing level (AreaTable at 71427 has no such column). Shen'dralas has fish but no level anywhere: learn it from play. Skip instances (no uiMap).

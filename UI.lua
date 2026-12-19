@@ -136,20 +136,13 @@ button:SetScript("OnEnter", function(self)
 end)
 button:SetScript("OnLeave", GameTooltip_Hide)
 
--- "Low" over the button for a moment where the zone's fish beat the player's skill, in a quest's difficulty
--- colors: red where a cast is refused, orange where some get away. It comes and goes as the zone's name
--- does (ZoneText.lua, FadingFrame.lua).
+-- "Low" over the button while the zone's fish beat the player's skill, in a quest's difficulty colors: red
+-- where a cast is refused, orange where some get away.
 local LOW_COLORS = { impossible = QuestDifficultyColors.impossible, possible = QuestDifficultyColors.verydifficult }
-local low = CreateFrame("Frame", nil, button)
-low:SetAllPoints(button)
-FadingFrame_OnLoad(low)
-FadingFrame_SetFadeInTime(low, ZoneFadeInDuration)
-FadingFrame_SetHoldTime(low, ZoneHoldDuration)
-FadingFrame_SetFadeOutTime(low, ZoneFadeOutDuration)
-low:SetScript("OnUpdate", FadingFrame_OnUpdate)
-low.text = low:CreateFontString(nil, "OVERLAY", "GameFontHighlightOutline")
-low.text:SetPoint("BOTTOM", button, "TOP", 0, 3)
-low.text:SetText(LOW)
+local low = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightOutline")
+low:SetPoint("BOTTOM", button, "TOP", 0, 3)
+low:SetText(LOW)
+low:Hide()
 ns.lowText = low
 
 -- Secure so its click can equip.
@@ -743,29 +736,6 @@ local function UpdateWatch()
 end
 ns.UpdateWatch = UpdateWatch
 
--- Where and how the last "Low" was judged; a spot whose answer is still unknown is judged again once it is.
-local lowJudged
-local function ShowLow(state)
-	if not ns.PoleEquipped() then
-		lowJudged = nil
-		return
-	end
-	local zone, area = ns.FishingSpot()
-	local spot = tostring(zone) .. ":" .. tostring(area)
-	--@debug@
-	spot = spot .. ":" .. tostring(ns.charDB.testIcon)
-	--@end-debug@
-	if state == nil or spot == lowJudged then
-		return
-	end
-	lowJudged = spot
-	local color = LOW_COLORS[state]
-	if color then
-		low.text:SetTextColor(color.r, color.g, color.b)
-		FadingFrame_Show(low)
-	end
-end
-
 function ns.RefreshButton()
 	UpdateWatch()
 	-- No pole and nothing of the row showing: nothing to update, so ordinary play costs next to nothing.
@@ -777,8 +747,7 @@ function ns.RefreshButton()
 	end
 	-- Fishing's icon even while the key hooks; the cast bar shows the line is out.
 	button.icon:SetTexture(C_Spell.GetSpellTexture(ns.FISHING_SPELL_ID))
-	-- The zone line's answer: dimmed where a cast is refused, "Low" for a moment on reaching a zone or putting
-	-- the pole on where a cast is refused or some fish get away.
+	-- The zone line's answer: "Low" where a cast is refused or some fish get away, dimmed where refused.
 	local skill = ns.EffectiveSkill()
 	local state = skill and ns.FishingState(skill)
 	--@debug@
@@ -788,7 +757,11 @@ function ns.RefreshButton()
 	end
 	--@end-debug@
 	shades[button] = state == "impossible" and UNUSABLE_SHADE or 1
-	ShowLow(state)
+	local color = LOW_COLORS[state]
+	if color then
+		low:SetTextColor(color.r, color.g, color.b)
+	end
+	low:SetShown(color ~= nil)
 	-- A needed lure gets the template's steady "new" frame, not the animated alert. Marked whether or not
 	-- the key applies lures; the setting only decides that.
 	local lure = LureForSquare() ~= nil

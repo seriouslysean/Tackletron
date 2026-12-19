@@ -79,6 +79,7 @@ local function NewFrame(_, name, parent)
 	function f:CreateFontString()
 		return Region({ SetFormattedText = function(text, format, ...) text.text = format:format(...) end,
 			SetShown = function(text, v) text.shown = v and true or false end, Hide = function(text) text.shown = false end,
+			Show = function(text) text.shown = true end,
 			SetTextColor = function(text, r, g, b) text.color = { r, g, b } end })
 	end
 	function f:CreateMaskTexture()
@@ -296,13 +297,8 @@ GetGameMessageInfo = function(messageType) if messageType == 418 then return "ER
 NORMAL_FONT_COLOR = { WrapTextInColorCode = function(_, text) return text end, GetRGB = function() return 1, 0.82, 0 end }
 HIGHLIGHT_FONT_COLOR = { GetRGB = function() return 1, 1, 1 end }
 BUFF_DURATION_WARNING_TIME, BUFF_WARNING_TIME, DEFAULT_AURA_DURATION_FONT = 90, 31, "GameFontNormalSmall"
-LOW, ZoneFadeInDuration, ZoneHoldDuration, ZoneFadeOutDuration = "Low", 0.5, 1.0, 2.0
+LOW = "Low"
 QuestDifficultyColors = { impossible = { r = 1, g = 0.1, b = 0.1 }, verydifficult = { r = 1, g = 0.5, b = 0.25 } }
--- A fading frame counts its showings; the fade itself is Blizzard's.
-FadingFrame_OnLoad = function(frame) frame.showings = 0 frame:Hide() end
-FadingFrame_SetFadeInTime, FadingFrame_SetHoldTime, FadingFrame_SetFadeOutTime = inert, inert, inert
-FadingFrame_OnUpdate = inert
-FadingFrame_Show = function(frame) frame.showings = frame.showings + 1 frame:Show() end
 SecondsToTimeAbbrev = function(seconds)
 	if seconds >= 60 then return "%d m", math.ceil(seconds / 60) end
 	return "%d s", math.floor(seconds)
@@ -1269,8 +1265,8 @@ do
 		(state.chat or ""):find("Sensors detect crafty fish in Map 99999", 1, true) ~= nil)
 end
 
--- "Low" shows for a moment over the fishing button where a cast is refused (red) or some fish get away
--- (orange); the button dims where a cast is refused.
+-- "Low" stays over the fishing button while a cast is refused (red) or some fish get away (orange), and goes
+-- once the skill is enough; the button dims where a cast is refused.
 do
 	for _, zone in ipairs({
 		{ "easy", 1411, 140, nil, 1 },
@@ -1285,24 +1281,16 @@ do
 		ns.RefreshButton()
 		local low = ns.lowText
 		check("Low over the fishing button, " .. name,
-			(low.showings == (green and 1 or 0)) and (not green or low.text.color[2] == green)
-			and ns.button.icon.shade == shade,
-			tostring(low.showings) .. " " .. tostring(ns.button.icon.shade))
+			(low.shown == (green ~= nil)) and (not green or low.color[2] == green) and ns.button.icon.shade == shade,
+			tostring(low.shown) .. " " .. tostring(ns.button.icon.shade))
 	end
-	-- Once per spot and per putting the pole on, so it never sits on the row.
 	Fresh()
 	state.map, state.rank, state.modifier = 1434, 140, 0
 	EquipPole()
-	ns.RefreshButton(); ns.RefreshButton()
-	check("Low: shown once for a spot, not on every refresh", ns.lowText.showings == 1, tostring(ns.lowText.showings))
-	state.area = 1
 	ns.RefreshButton()
-	check("Low: shown again on reaching another spot", ns.lowText.showings == 2, tostring(ns.lowText.showings))
-	state.equipped[16] = nil
+	state.modifier = 200
 	ns.RefreshButton()
-	EquipPole()
-	ns.RefreshButton()
-	check("Low: shown again on putting the pole back on", ns.lowText.showings == 3, tostring(ns.lowText.showings))
+	check("Low: gone once a lure or food lifts the skill past the escapes", not ns.lowText.shown)
 end
 
 -- A working build's Test Icon shows the warning or the refused shade in easy water; a release build has no such setting.
@@ -1310,10 +1298,10 @@ do
 	local file = assert(io.open(repo .. "/UI.lua"))
 	local working = file:read("*a"):find("--@debug@", 1, true) ~= nil
 	file:close()
-	for _, case in ipairs({ { "possible", 1, 1 }, { "impossible", 1, 0.4 } }) do
-		local value, showings, shade = unpack(case)
+	for _, case in ipairs({ { "possible", true, 1 }, { "impossible", true, 0.4 } }) do
+		local value, shown, shade = unpack(case)
 		if not working then
-			showings, shade = 0, 1
+			shown, shade = false, 1
 		end
 		Fresh()
 		state.map, state.rank, state.modifier = 1411, 140, 0
@@ -1321,8 +1309,8 @@ do
 		ns.charDB.testIcon = value
 		ns.RefreshButton()
 		check("Test Icon " .. value .. (working and "" or ", release build"),
-			ns.lowText.showings == showings and ns.button.icon.shade == shade,
-			tostring(ns.lowText.showings) .. " " .. tostring(ns.button.icon.shade))
+			(ns.lowText.shown or false) == shown and ns.button.icon.shade == shade,
+			tostring(ns.lowText.shown) .. " " .. tostring(ns.button.icon.shade))
 	end
 end
 

@@ -297,12 +297,15 @@ local function ItemSquare(name)
 	square:RegisterForClicks("AnyUp")
 	square:SetAttribute("useOnKeyDown", false)
 	square:SetAttribute("type", "macro")
-	-- The time left on the player's own buff, drawn as the template's action bar cooldown: dark at first, the icon
-	-- showing again clockwise as the time runs out (ActionButtonTemplate.xml, Cooldown.xml). Numbers in aura form.
+	-- The time left on the player's own buff, as a bag shows a cooldown: its own child Cooldown, a level over the item
+	-- count (ContainerFrame.xml), where the template's sits at the button's level under it. Drawn as the action bar's,
+	-- dark at first, the icon showing again clockwise, with no edge or bling (ActionButtonTemplate.xml). Numbers in
+	-- aura form.
+	square.cooldown = CreateFrame("Cooldown", nil, square, "CooldownFrameTemplate")
+	square.cooldown:SetAllPoints(square.icon)
+	square.cooldown:SetDrawEdge(false)
+	square.cooldown:SetDrawBling(false)
 	square.cooldown:SetUseAuraDisplayTime(true)
-	-- Over the item count, as a bag's cooldown is (ContainerFrame.xml): a child frame one level up, where the template
-	-- keeps it at the button's level.
-	square.cooldown:SetUsingParentLevel(false)
 	-- Buff Durations: the time as the buff frame shows a weapon enchant (BuffFrame.lua), in the aura font above the
 	-- square, clear of its border, which buff icons lack.
 	square.duration = square:CreateFontString(nil, "OVERLAY", DEFAULT_AURA_DURATION_FONT)

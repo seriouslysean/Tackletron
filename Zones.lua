@@ -22,7 +22,6 @@ local function Where()
 	local areas = position and C_MapExplorationInfo.GetExploredAreaIDsAtPosition(zone, position)
 	return zone, areas and areas[1]
 end
-ns.FishingSpot = Where
 
 -- A subzone with a base of its own is told apart from its zone.
 local function OwnBase(area)

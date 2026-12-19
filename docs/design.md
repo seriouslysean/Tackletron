@@ -34,6 +34,7 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 - Match the channel by spell ID, never by name: each rank has its own, listed in `ns.FISHING_RANKS` (source).
 - Hook with `INTERACTTARGET` on the soft-targeted bobber; it hooks and loots (seen).
 - Point the key at an inert button until the bobber is targeted: with nothing soft-targeted, `INTERACTTARGET` acts on the current target (source).
+- With a pole on, a mob that only passes under the reticle or the cursor leaves the Interact button fishing. A targeted mob takes it.
 - With the pole on, let F only fish: F on Interact selected nearby players (seen).
 - Fish with F when Interact has no key; Forever binds none (seen).
 - Leave the splash to the player: no event or API reports it (source, `Blizzard_APIDocumentationGenerated`).

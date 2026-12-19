@@ -297,12 +297,25 @@ local function ItemSquare(name)
 	square:RegisterForClicks("AnyUp")
 	square:SetAttribute("useOnKeyDown", false)
 	square:SetAttribute("type", "macro")
-	-- The time left on the player's own buff, as the Cooldown Manager's buff icons draw one: its dark fill
-	-- (copied, ITEM_COOLDOWN_COLOR, CooldownViewer.lua), numbers in aura form. Reversed, as a target's buffs
-	-- are, so the icon darkens as the time runs out.
-	square.cooldown:SetReverse(true)
+	-- The time left on the player's own buff, as a bag shows a cooldown: its own child Cooldown, a level over the item
+	-- count (ContainerFrame.xml), where the template's sits at the button's level under it. Drawn as the action bar's,
+	-- dark at first, the icon showing again clockwise, with no edge or bling (ActionButtonTemplate.xml). Numbers in
+	-- aura form.
+	square.cooldown = CreateFrame("Cooldown", nil, square, "CooldownFrameTemplate")
+	square.cooldown:SetAllPoints(square.icon)
+	square.cooldown:SetDrawEdge(false)
+	square.cooldown:SetDrawBling(false)
+	-- A shade darker than the template's, for the count under it: the Cooldown Manager's item cooldown (copied,
+	-- ITEM_COOLDOWN_COLOR, CooldownViewer.lua).
 	square.cooldown:SetSwipeColor(0, 0, 0, 0.7)
 	square.cooldown:SetUseAuraDisplayTime(true)
+	-- The count on the button, under the fill, as a bag's; the template lifts it into a text overlay over everything.
+	square.Count:SetParent(square)
+	-- Buff Durations: the time as the buff frame shows a weapon enchant (BuffFrame.lua), in the aura font above the
+	-- square, clear of its border, which buff icons lack.
+	square.duration = square:CreateFontString(nil, "OVERLAY", DEFAULT_AURA_DURATION_FONT)
+	square.duration:SetPoint("BOTTOM", square, "TOP", 0, 3)
+	square.duration:Hide()
 	-- The outlined font Blizzard gives an arena debuff's countdown, an icon this size (CompactArenaFrame.lua).
 	square.cooldown:SetCountdownFont("GameFontHighlightOutline")
 	--@debug@
@@ -356,6 +369,10 @@ local function UpdatePrompt(picture, frame, key, ours, isHold)
 		SetPictureKey(picture, key)
 		-- Setting it redraws the picture, so only on a change.
 		if holdRings[picture] ~= isHold then
+			-- A fill that ends after the switch puts the hold mark back (InputIconTexture.lua, SetHoldState), so it ends first.
+			if holdRings[picture] then
+				picture:EndHold()
+			end
 			holdRings[picture] = isHold
 			picture:SetIsHoldAction(isHold)
 		end
@@ -386,6 +403,28 @@ function ns.UpdatePrompts()
 			key, ours = direction, taken ~= nil
 		end
 		UpdatePrompt(picture, square, ns.SquareMacro(square) and key or nil, ours, not ns.choosing)
+	end
+end
+
+-- Holding the choice key fills the squares' rings, as holding Back fills its own.
+local ChooseAfterHold, StopChoiceHold = ns.toolkit:Coalesce(ns.module, function()
+	ns.ChoiceHeld()
+end, HOLD_TIME, "choice hold")
+function ns.BeginChoiceHold()
+	StopChoiceHold()
+	for _, picture in ipairs({ lurePicture, foodPicture }) do
+		if picture:IsShown() and holdRings[picture] then
+			picture:BeginHold(HOLD_TIME)
+		end
+	end
+	ChooseAfterHold()
+end
+function ns.EndChoiceHold()
+	StopChoiceHold()
+	for _, picture in ipairs({ lurePicture, foodPicture }) do
+		if holdRings[picture] then
+			picture:EndHold()
+		end
 	end
 end
 
@@ -479,6 +518,42 @@ local function UpdateNumbers()
 end
 CVarCallbackRegistry:RegisterCallback(COUNTDOWN_NUMBERS, UpdateNumbers)
 
+-- Buff Durations: white under BUFF_DURATION_WARNING_TIME, flashing under BUFF_WARNING_TIME, with no sweep, as the
+-- buff frame does.
+local FLASH_PERIOD, FLASH_MIN_ALPHA = 1.5, 0.3 -- copied, BuffFrameTemplates.xml
+local textEnds = {}
+local texts = CreateFrame("Frame", nil, holder)
+local function ShowTimes()
+	local now, any = GetTime(), false
+	for _, square in ipairs({ lureSquare, foodSquare }) do
+		local left = textEnds[square] and textEnds[square] - now
+		local shown = left ~= nil and left > 0
+		local alpha = 1
+		if shown then
+			any = true
+			square.duration:SetFormattedText(SecondsToTimeAbbrev(left))
+			local color = left < BUFF_DURATION_WARNING_TIME and HIGHLIGHT_FONT_COLOR or NORMAL_FONT_COLOR
+			square.duration:SetTextColor(color:GetRGB())
+			if left < BUFF_WARNING_TIME then
+				alpha = FLASH_MIN_ALPHA + (1 - FLASH_MIN_ALPHA) * (math.cos(now * 2 * math.pi / FLASH_PERIOD) + 1) / 2
+			end
+		end
+		square.duration:SetShown(shown and CVarCallbackRegistry:GetCVarValueBool("buffDurations"))
+		square.icon:SetAlpha(alpha)
+	end
+	if not any then
+		texts:SetScript("OnUpdate", nil)
+	end
+end
+-- Returns whether the times show as text, so the cooldowns stay clear.
+local function ShowAsText(lureEnds, fedEnds)
+	local on = ns.charDB.timeLeftStyle == ns.TIME_LEFT_BUFFS
+	textEnds[lureSquare], textEnds[foodSquare] = on and lureEnds or nil, on and fedEnds or nil
+	texts:SetScript("OnUpdate", on and ShowTimes or nil)
+	ShowTimes()
+	return on
+end
+
 local function UpdateActive()
 	-- GetWeaponEnchantInfo is a deprecated shim over this call.
 	local lure = C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND)
@@ -489,14 +564,25 @@ local function UpdateActive()
 		if not lureEnd or math.abs(ends - lureEnd) > LURE_END_SLACK then
 			lureStart, lureLength, lureEnd = GetTime(), msLeft / 1000, ends
 		end
-		CooldownFrame_Set(lureSquare.cooldown, lureStart, lureLength, true)
 	else
 		lureEnd = nil
-		CooldownFrame_Clear(lureSquare.cooldown)
 	end
 	local fed = C_UnitAuras.GetPlayerAuraBySpellID(ns.WELL_FED)
 	-- Aura numbers can be secret in restricted areas; then the time isn't shown.
-	if fed and ns.toolkit.Readable(fed.duration) and fed.duration > 0 then
+	if not (fed and ns.toolkit.Readable(fed.duration) and fed.duration > 0) then
+		fed = nil
+	end
+	if ShowAsText(lureEnd, fed and fed.expirationTime) then
+		CooldownFrame_Clear(lureSquare.cooldown)
+		CooldownFrame_Clear(foodSquare.cooldown)
+		return
+	end
+	if lureEnd then
+		CooldownFrame_Set(lureSquare.cooldown, lureStart, lureLength, true)
+	else
+		CooldownFrame_Clear(lureSquare.cooldown)
+	end
+	if fed then
 		CooldownFrame_Set(foodSquare.cooldown, fed.expirationTime - fed.duration, fed.duration, true)
 	else
 		CooldownFrame_Clear(foodSquare.cooldown)
@@ -663,6 +749,12 @@ function ns.RefreshButton()
 	-- The zone line's answer: dimmed where a cast is refused, marked where some fish get away.
 	local skill = ns.EffectiveSkill()
 	local state = skill and ns.FishingState(skill)
+	--@debug@
+	local test = ns.charDB.testIcon
+	if test and test ~= "off" and not ns.toolkit.IsTester(ns.module) then
+		state = test
+	end
+	--@end-debug@
 	shades[button] = state == "impossible" and UNUSABLE_SHADE or 1
 	escapeMark:SetShown(state == "possible")
 	-- A needed lure gets the template's steady "new" frame, not the animated alert. Marked whether or not

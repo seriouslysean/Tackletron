@@ -57,11 +57,12 @@ local function NewFrame(_, name, parent)
 			SetShown = function(self, v) self.shown = v end })
 	end
 	f.icon = Region({ SetTexture = function(self, texture) self.texture = texture end,
-		SetVertexColor = function(self, r) self.shade = r end })
+		SetVertexColor = function(self, r) self.shade = r end, SetAlpha = function(self, a) self.alpha = a end })
 	f.HotKey = { SetText = function(self, text) self.text = text end, SetSize = function() end, SetPoint = function() end,
 		SetShown = function(self, v) self.shown = v end }
-	f.Count = Region({ SetText = function(self, text) self.text = text end })
-	f.cooldown = Region()
+	f.Count = Region({ SetText = function(self, text) self.text = text end, SetParent = function(self, v) self.parent = v end })
+	f.cooldown = Region({ SetReverse = function(self, v) self.reverse = v end,
+		SetSwipeColor = function(self, ...) self.swipe = { ... } end })
 	f.NewActionTexture = Region({ SetShown = function(_, v) f.highlighted = v and true or false end })
 	f.AutoCastOverlay = Region({ SetShown = function(_, v) f.autoMarks = v end, ShowAutoCastEnabled = function(_, v) f.autoOn = v end,
 		Corners = Region(), Mask = Region(), Shine = Region() })
@@ -75,10 +76,16 @@ local function NewFrame(_, name, parent)
 		texture.SetShown = function(_, v) texture.shown = v end
 		return texture
 	end
+	function f:CreateFontString()
+		return Region({ SetFormattedText = function(text, format, ...) text.text = format:format(...) end,
+			SetShown = function(text, v) text.shown = v and true or false end, Hide = function(text) text.shown = false end,
+			SetTextColor = function(text, r, g, b) text.color = { r, g, b } end })
+	end
 	function f:CreateMaskTexture()
 		self.mask = Region({ SetShown = function(mask, v) mask.shown = v end })
 		return self.mask
 	end
+	function f:SetSwipeColor(...) self.swipe = { ... } end
 	function f:SetEnabled(v) self.enabled = v end
 	function f:SetChecked(v) self.checked = v and true or false end
 	function f:SetScript(event, fn) self.scripts[event] = fn end
@@ -204,8 +211,15 @@ GamepadSharedUtility = { InputBindingManager = {
 } }
 GetPhysicalScreenSize = function() return 1280, 800 end
 debugprofilestop = function() return 0 end
--- A zero delay runs on the next frame, as in the client; longer timers never come due in a spec.
-C_Timer = { After = function(delay, fn) if delay == 0 then table.insert(state.nextFrame, fn) end end }
+-- A zero delay runs on the next frame, as in the client; a longer timer comes due only when a spec waits (Wait).
+C_Timer = { After = function(delay, fn)
+	if delay == 0 then
+		table.insert(state.nextFrame, fn)
+	else
+		state.timers = state.timers or {}
+		table.insert(state.timers, { due = (state.now or 1000) + delay, fn = fn })
+	end
+end }
 strsplit = function(sep, text)
 	local parts = {}
 	for part in (text .. sep):gmatch("(.-)" .. sep:gsub("%p", "%%%0")) do parts[#parts + 1] = part end
@@ -218,7 +232,7 @@ geterrorhandler = function() return error end
 EventRegistry = { callbacks = {} }
 -- Blizzard's options panel: its show is hooked, and its hide arrives through EventRegistry.
 SettingsPanel = { HookScript = function(_, script, fn) if script == "OnShow" then state.settingsShown = fn end end }
--- Every owner's callback runs, as in the client; the kit listens to the panel's hide too.
+-- Every registered callback runs, as in the client; the kit listens to the panel's hide too.
 EventRegistry.owners = {}
 function EventRegistry:RegisterCallback(name, fn, owner)
 	local owners = self.owners[name] or {}
@@ -279,7 +293,13 @@ INVSLOT_MAINHAND, INVSLOT_OFFHAND, BACKPACK_CONTAINER, NUM_BAG_SLOTS = 16, 17, 0
 ALWAYS, NEVER, SHOW = "Always", "Never", "Show"
 ERR_FISH_ESCAPED = "Your fish got away!"
 GetGameMessageInfo = function(messageType) if messageType == 418 then return "ERR_FISH_ESCAPED" end end
-NORMAL_FONT_COLOR = { WrapTextInColorCode = function(_, text) return text end }
+NORMAL_FONT_COLOR = { WrapTextInColorCode = function(_, text) return text end, GetRGB = function() return 1, 0.82, 0 end }
+HIGHLIGHT_FONT_COLOR = { GetRGB = function() return 1, 1, 1 end }
+BUFF_DURATION_WARNING_TIME, BUFF_WARNING_TIME, DEFAULT_AURA_DURATION_FONT = 90, 31, "GameFontNormalSmall"
+SecondsToTimeAbbrev = function(seconds)
+	if seconds >= 60 then return "%d m", math.ceil(seconds / 60) end
+	return "%d s", math.floor(seconds)
+end
 InCombatLockdown = function() return state.combat end
 RegisterStateDriver = function(_, name, rule) state.drivers = state.drivers or {} state.drivers[name] = rule end
 SecureHandlerWrapScript = function(frame, _, header, pre, post)
@@ -646,7 +666,7 @@ do
 	Fresh()
 	EquipPole(); StartChannel()
 	state.gamepad = true
-	C_CVar.SetTempCVar("SoftTargetInteractRange", "20") -- Blizzard_Gamepad/Core.lua, before our transition handler
+	C_CVar.SetTempCVar("SoftTargetInteractRange", "20") -- Blizzard_Gamepad/Core.lua, before Tackletron's transition handler
 	Fire("CVAR_UPDATE", "SoftTargetInteractRange", "20")
 	Fire("INPUT_DEVICE_INTERFACE_TRANSITION")
 	check("switching to a controller with the line out: the pad keeps Blizzard's reach of 20",
@@ -859,6 +879,35 @@ do
 	Fire("UNIT_AURA", "player")
 	check("Well Fed: the food square counts down from when it began",
 		ns.foodSquare.cooldown.start == 1200 and ns.foodSquare.cooldown.duration == 900)
+	check("lure and Well Fed: the fill and its numbers sit over the item count, as a bag's cooldown does",
+		ns.lureSquare.cooldown.parent == ns.lureSquare and ns.foodSquare.cooldown.parent == ns.foodSquare
+		and ns.lureSquare.Count.parent == ns.lureSquare and ns.foodSquare.Count.parent == ns.foodSquare)
+	check("lure and Well Fed: the squares fill as the action bar's cooldowns do, a shade darker",
+		rawget(ns.lureSquare.cooldown, "reverse") == nil and rawget(ns.foodSquare.cooldown, "reverse") == nil
+		and ns.lureSquare.cooldown.swipe[4] == 0.7 and ns.foodSquare.cooldown.swipe[4] == 0.7)
+end
+
+-- Time Left Style, Buff Durations: the lure's time is text above the square, with no fill.
+do
+	Fresh()
+	EquipPole()
+	state.cvars.buffDurations = "1"
+	ns.charDB.timeLeftStyle = ns.TIME_LEFT_BUFFS
+	state.lureOn = true
+	Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
+	local square = ns.lureSquare
+	check("Buff Durations: the lure's time is text above the square, no fill",
+		square.duration.shown and square.duration.text == "10 m" and type(square.cooldown.duration) ~= "number",
+		tostring(square.duration.text) .. " " .. tostring(square.cooldown.duration))
+	state.now = 1000 + 600 - 20
+	FlushFrame()
+	check("Buff Durations: under 31 s the text is white and the icon flashes",
+		square.duration.text == "20 s" and square.duration.color[3] == 1 and square.icon.alpha < 1,
+		tostring(square.duration.text) .. " " .. tostring(square.icon.alpha))
+	ns.charDB.timeLeftStyle = ns.TIME_LEFT_COOLDOWNS
+	ns.RefreshButton()
+	check("Cooldowns, chosen again: the fill is back and the text is gone",
+		type(square.cooldown.duration) == "number" and not square.duration.shown)
 end
 
 -- First login, bar never shown: the button sits on the bar's container, not on the pointless bar.
@@ -1171,6 +1220,27 @@ do
 		EquipPole()
 		ns.RefreshButton()
 		check("the fishing button's warning, " .. name, ns.escapeMark.shown == marked and ns.button.icon.shade == shade,
+			tostring(ns.escapeMark.shown) .. " " .. tostring(ns.button.icon.shade))
+	end
+end
+
+-- A working build's Test Icon shows the warning or the refused shade in easy water; a release build has no such setting.
+do
+	local file = assert(io.open(repo .. "/UI.lua"))
+	local working = file:read("*a"):find("--@debug@", 1, true) ~= nil
+	file:close()
+	for _, case in ipairs({ { "possible", true, 1 }, { "impossible", false, 0.4 } }) do
+		local value, marked, shade = unpack(case)
+		if not working then
+			marked, shade = false, 1
+		end
+		Fresh()
+		state.map, state.rank, state.modifier = 1411, 140, 0
+		EquipPole()
+		ns.charDB.testIcon = value
+		ns.RefreshButton()
+		check("Test Icon " .. value .. (working and "" or ", release build"),
+			ns.escapeMark.shown == marked and ns.button.icon.shade == shade,
 			tostring(ns.escapeMark.shown) .. " " .. tostring(ns.button.icon.shade))
 	end
 end
@@ -1737,6 +1807,19 @@ local function PadLogin()
 end
 
 do
+	-- A mob passing under the reticle took the Interact button, so its press attacked and targeted it.
+	PadLogin()
+	state.units = { softenemy = "enemy", mouseover = "enemy" }
+	Fire("PLAYER_TARGET_CHANGED"); FlushFrame()
+	check("controller mode, a mob under the reticle: the Interact button still fishes",
+		KeyAction("PAD3") == "CLICK TackletronButton", KeyAction("PAD3"))
+	state.units = { target = "enemy" }
+	Fire("PLAYER_TARGET_CHANGED"); FlushFrame()
+	check("controller mode, an enemy targeted: the Interact button is the game's", KeyAction("PAD3") == nil, KeyAction("PAD3"))
+	state.units = nil
+end
+
+do
 	-- Casting on release, with a hold beside it, moved the cast away from the press.
 	PadLogin()
 	state.bags[0][3] = 4593
@@ -1853,10 +1936,28 @@ do
 		held == nil and KeyAction("PAD3") == "CLICK TackletronButton")
 end
 
--- Holding Y, with the lure left and the food right.
-local function Y(down)
+-- Time passes: the timers it brings due run, then a frame.
+local function Wait(seconds)
+	state.now = (state.now or 1000) + seconds
+	local due, left = {}, {}
+	for _, timer in ipairs(state.timers or {}) do
+		table.insert(timer.due <= state.now and due or left, timer)
+	end
+	state.timers = left
+	for _, timer in ipairs(due) do
+		timer.fn()
+	end
+	FlushFrame()
+end
+
+-- Holding Y, with the lure left and the food right; a press is held until the ring fills unless told not to.
+local CHOICE_HOLD = 0.5
+local function Y(down, short)
 	state.down = down and { PAD4 = true } or nil
 	TackletronChoiceButton.scripts.OnClick(TackletronChoiceButton, "LeftButton", down)
+	if down and not short then
+		Wait(CHOICE_HOLD)
+	end
 end
 local function Picks()
 	return KeyAction("PADDLEFT") == "CLICK TackletronLureSquare", KeyAction("PADDRIGHT") == "CLICK TackletronFoodSquare"
@@ -1900,6 +2001,35 @@ do
 	check("controller mode: Y itself is never rebound while it is held", steady)
 	check("controller mode: the D-pad's press uses each square's own item",
 		TackletronLureSquare.attributes.macrotext == "/use item:6529\n/use 16" and TackletronFoodSquare.attributes.macrotext == "/use item:4593")
+end
+
+do
+	-- Y fills the rings under the squares as Back fills its own; the directions come once they are full.
+	PadLogin()
+	state.bags[0][3] = 4593
+	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
+	Y(true, true); FlushFrame()
+	local filling = ns.lurePicture.holding == CHOICE_HOLD and ns.foodPicture.holding == CHOICE_HOLD
+	local early = GameHasDpad()
+	Wait(CHOICE_HOLD)
+	local lure, food = Picks()
+	Y(false); FlushFrame()
+	check("controller mode, Y pressed: the rings under the lure and the food fill for half a second", filling)
+	check("controller mode, Y pressed: the D-pad stays the game's until the rings are full", early)
+	check("controller mode, Y held until the rings fill: left and right take the squares", lure and food)
+	Y(true, true); FlushFrame()
+	Y(false); FlushFrame()
+	Wait(CHOICE_HOLD)
+	check("controller mode, Y let go before the rings fill: the D-pad stays the game's, the rings empty",
+		GameHasDpad() and type(ns.lurePicture.holding) ~= "number")
+	-- Tapped twice, then held: the fill ended before the direction showed, or its end put the hold mark beside it.
+	Y(true, true); Y(false); FlushFrame()
+	Y(true, true); FlushFrame()
+	Wait(CHOICE_HOLD)
+	lure = Picks()
+	check("controller mode, Y tapped then held: the direction shows with no fill left on it",
+		lure and ns.lurePicture.inputKey == "PADDLEFT" and type(ns.lurePicture.holding) ~= "number")
+	Y(false); FlushFrame()
 end
 
 do

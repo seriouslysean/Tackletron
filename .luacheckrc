@@ -1,13 +1,13 @@
 -- Lint for the client's Lua 5.1; embedded libraries are linted by their own authors.
 -- `globals` lists the only globals the addon sets; add each game global it reads to `read_globals`.
 std = "lua51"
-exclude_files = { "Libs/JigBoltgripToolkit", "Libs/AceLocale-3.0", "Libs/LibStub" }
-globals = { "TackletronDB", "TackletronCharDB", "SlashCmdList", "SLASH_BOLTGRIP1", "BINDING_HEADER_JIGBOLTGRIPTOOLKIT",
-	"Tackletron_OnAddonCompartmentClick", "Tackletron_OnAddonCompartmentEnter", "Tackletron_OnAddonCompartmentLeave" }
+exclude_files = { ".claude", "Libs/JigBoltgripToolkit", "Libs/AceLocale-3.0", "Libs/LibStub" }
+globals = { "TackletronDB", "TackletronCharDB", "SlashCmdList", "SLASH_BOLTGRIP1", "BINDING_HEADER_JIGBOLTGRIPTOOLKIT" }
 max_line_length = false
 ignore = { "21./self", "212" }
 read_globals = {
-	"ALWAYS", "AUDIO_LABEL", "BACKPACK_CONTAINER", "bit", "GetBottomManagedFrameContainer", "C_AddOns", "CVarCallbackRegistry",
+	"ALWAYS", "AUDIO_LABEL", "BUFF_DURATION_WARNING_TIME", "BUFF_WARNING_TIME", "DEFAULT_AURA_DURATION_FONT", "HIGHLIGHT_FONT_COLOR",
+	"SecondsToTimeAbbrev", "BACKPACK_CONTAINER", "bit", "GetBottomManagedFrameContainer", "C_AddOns", "CVarCallbackRegistry",
 	"C_Container", "C_CVar", "C_InputInterfaceStyle", "C_Item", "C_Map", "C_MapExplorationInfo",
 	"C_PaperDollInfo", "C_PetInfo", "C_SkillInfo", "C_Spell", "C_SpellBook", "C_TooltipInfo",
 	"C_UnitAuras", "ClearOverrideBindings", "COMBAT_LABEL", "CooldownFrame_Clear",

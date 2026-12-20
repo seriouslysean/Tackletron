@@ -819,6 +819,12 @@ do
 	state.bindings.R = nil
 	Fire("UPDATE_BINDINGS")
 	check("Interact unbound: F fishes again", Press("R") == nil and Press("F") == "macro")
+	-- Interact on a key with Shift was read as no key, so F was taken from its own action.
+	state.bindings["SHIFT-E"] = "INTERACTTARGET"
+	Fire("UPDATE_BINDINGS")
+	check("Interact on Shift-E: Shift-E fishes and F is left alone", Press("F") == nil and Press("SHIFT-E") == "macro")
+	state.bindings["SHIFT-E"] = nil
+	Fire("UPDATE_BINDINGS")
 	-- A pad's button on Interact took F from the keyboard.
 	state.bindings.PAD3 = "INTERACTTARGET"
 	Fire("UPDATE_BINDINGS")
@@ -862,6 +868,16 @@ do
 	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
 	check("Fishing food in the bags: its square shows, and a click eats it",
 		ns.foodSquare.shown and ns.foodSquare.item == 4593 and ns.foodSquare.attributes.macrotext == "/use item:4593")
+	-- Eating the last one hid the square, and Well Fed's time with it.
+	state.bags[0][3], state.bags[0][4] = nil, nil
+	state.fed = { duration = 900, expirationTime = GetTime() + 900 }
+	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
+	check("the last food eaten: its square stays while Well Fed lasts, and a click does nothing",
+		ns.foodSquare.shown and rawget(ns.foodSquare, "item") == nil and ns.foodSquare.attributes.macrotext == ""
+		and ns.foodSquare.cooldown.duration == 900)
+	state.fed = nil
+	Fire("UNIT_AURA", "player"); FlushFrame()
+	check("Well Fed over with no food left: the square goes", not ns.foodSquare.shown)
 end
 
 -- The squares shown sit centered over the cast bar; an absent one closes up. Every stand-in frame is 45 wide.

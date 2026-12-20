@@ -417,10 +417,12 @@ UnitClass, UnitRace = function() return "Warrior", "WARRIOR", 1 end, function() 
 GetProfessions, GetProfessionInfo = function() end, function() end
 IsInInstance = function() return false end
 IsMounted = function() return state.mounted or false end
-GetUnitSpeed = function() return state.speed or 0 end
+IsPlayerMoving = function() return (state.speed or 0) > 0 end
+-- A value the client hides in a fight or a dungeon.
+local SECRET = setmetatable({}, { __index = function() error("read a hidden value") end })
 IsSwimming = function() return state.swimming or false end
 UnitOnTaxi = function() return false end
-UnitCastingInfo = function() end
+UnitCastingInfo = function() if state.hiddenCast then return SECRET end end
 SpellIsTargeting = function() return false end
 GetTime = function() return state.now or 1000 end
 GetServerTime = os.time
@@ -1741,6 +1743,11 @@ do
 	check("moving, holding Back offers nothing", KeyAction("PADDUP") == nil)
 	down.PAD2 = false; Frames(0.2)
 	state.speed = nil; Frames(0.1)
+	state.hiddenCast = true
+	down.PAD2 = true; Frames(1)
+	check("a cast the client hides in a dungeon: holding Back offers nothing", KeyAction("PADDUP") == nil)
+	down.PAD2 = false; Frames(0.2)
+	state.hiddenCast = nil; Frames(0.1)
 	state.targetModifier = true; Frames(0.1)
 	down.PAD2 = true; Frames(1)
 	check("a shoulder modifier held: holding Back offers nothing", KeyAction("PADDUP") == nil)

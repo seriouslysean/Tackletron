@@ -273,7 +273,7 @@ local function InteractKeys()
 	if IsGamepadUI() then
 		keys = PadKeys(5)
 	else
-		keys = Unchorded(unpack(ns.toolkit.KeysHere(GetBindingKey(INTERACT))))
+		keys = ns.toolkit.KeysHere(GetBindingKey(INTERACT))
 	end
 	if #keys == 0 and not IsGamepadUI() then
 		return { DEFAULT_KEY }, false

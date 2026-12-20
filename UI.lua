@@ -476,21 +476,32 @@ local function LureForSquare()
 	end
 end
 
+-- Well Fed while its time can be read. Aura numbers can be secret in restricted areas.
+local function WellFed()
+	local fed = C_UnitAuras.GetPlayerAuraBySpellID(ns.WELL_FED)
+	return fed and ns.toolkit.Readable(fed.duration) and fed.duration > 0 and fed or nil
+end
+
+local PLACEHOLDER_FOOD = 4593 -- Bristle Whisker Catfish, for its icon only
+local wasFed = false
+
 local function UpdateSquares()
 	local lure, lureInBags = LureForSquare()
-	local food = ns.FindFood()
+	local food, fed = ns.FindFood(), WellFed()
+	wasFed = fed ~= nil
+	-- The last food eaten leaves its square, so the time left still shows.
 	for _, entry in ipairs({
-		{ lureSquare, lure, lureInBags, ns.LureMacro },
-		{ foodSquare, food, food ~= nil, ns.FoodMacro },
+		{ lureSquare, lure, lureInBags, ns.LureMacro, ns.LureIcon },
+		{ foodSquare, food or fed and PLACEHOLDER_FOOD or nil, food ~= nil, ns.FoodMacro, function() return fed and ns.toolkit.Readable(fed.icon) and fed.icon end },
 	}) do
-		local square, item, inBags, macro = unpack(entry)
+		local square, item, inBags, macro, standInIcon = unpack(entry, 1, 5)
 		-- A stand-in has no item of its own: no item tooltip, and a click uses nothing.
 		square.item = inBags and item or nil
 		-- A controller's empty slot shows its direction; on mouse and keyboard nothing is drawn.
 		square.icon:SetShown(item ~= nil)
 		if item then
 			shades[square] = inBags and 1 or UNUSABLE_SHADE
-			square.icon:SetTexture(not inBags and ns.LureIcon() or C_Item.GetItemIconByID(item))
+			square.icon:SetTexture(not inBags and standInIcon() or C_Item.GetItemIconByID(item))
 			square.Count:SetText(inBags and C_Item.GetItemCount(item) or 0)
 		else
 			square.Count:SetText("")
@@ -569,11 +580,7 @@ local function UpdateActive()
 	else
 		lureEnd = nil
 	end
-	local fed = C_UnitAuras.GetPlayerAuraBySpellID(ns.WELL_FED)
-	-- Aura numbers can be secret in restricted areas; then the time isn't shown.
-	if not (fed and ns.toolkit.Readable(fed.duration) and fed.duration > 0) then
-		fed = nil
-	end
+	local fed = WellFed()
 	if ShowAsText(lureEnd, fed and fed.expirationTime) then
 		CooldownFrame_Clear(lureSquare.cooldown)
 		CooldownFrame_Clear(foodSquare.cooldown)
@@ -838,10 +845,13 @@ local handlers = {
 		ns.RefreshButton()
 	end,
 	-- Well Fed coming or going. Auras change constantly in combat, so only the sweeps are updated, and
-	-- only while the row shows them.
+	-- only while the row shows them. The food square itself stays or goes with Well Fed.
 	UNIT_AURA = function()
 		if holder:IsShown() then
 			UpdateActive()
+			if (WellFed() ~= nil) ~= wasFed and not InCombatLockdown() then
+				RefreshSoon()
+			end
 		end
 	end,
 }

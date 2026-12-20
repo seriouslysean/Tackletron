@@ -641,10 +641,11 @@ local backKey, backFor
 local backWasDown, backWasMenu, backWasIdle = true, true, false
 
 -- Back with a target clears it, with a cast or a targeting cursor stops it, on its press and before this reads it, so a
--- press counts only when the frame before it was idle.
+-- press counts only when the frame before it was idle. In a fight or a dungeon the client may hide a cast (UnitDocumentation.lua),
+-- so a cast is tested against nil only, and a hidden one counts as a cast.
 local function Idle()
-	return GetUnitSpeed("player") == 0 and not UnitExists("target") and not UnitCastingInfo("player")
-		and not UnitChannelInfo("player") and not SpellIsTargeting() and not IsMounted() and not IsSwimming()
+	return not IsPlayerMoving() and not UnitExists("target") and UnitCastingInfo("player") == nil
+		and UnitChannelInfo("player") == nil and not SpellIsTargeting() and not IsMounted() and not IsSwimming()
 		and not UnitOnTaxi("player") and not ns.PadBlocked()
 end
 

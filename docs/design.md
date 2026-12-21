@@ -55,6 +55,8 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 ## The bobber
 
 - Hook only game object 35591, the soft target on every cast (Deck, 2026-11-27); a chest or herb in reach is never taken for it.
+- Where the client hides its GUID (`SecretWhenUnitIdentityRestricted`), hook the game object targeted while the line is out: `UnitIsGameObject` is never hidden (source, `UnitDocumentation.lua`). Such a place can't tell a chest from the bobber.
+- Read the channel again after a loading screen, as Blizzard's cast bar does (source, `CastingBarFrame.lua`).
 - On a controller, let go of Interact while anything is in reach; hold it inert while the line is out and nothing is targeted.
 - Hold the pad's Interact inert only where it is free: a gamepad menu, a held bar trigger or a held shoulder leaves it to the game.
 - Beside an NPC, Interact hooks while the line is out and talks to the NPC once it is in (Deck, 2026-11-27).
@@ -238,6 +240,8 @@ Each line: what to do in game, and what it settles. Remove a line once seen.
 
 ### Fishing
 
+- In a dungeon with water, cast and wait for the bobber's icon, then `/dump issecretvalue(UnitGUID("softinteract")), UnitIsGameObject("softinteract"), issecretvalue((select(8, UnitChannelInfo("player"))))`: is the bobber hidden there, and can the key still tell the line is out?
+- Cast from a boat's deck just before it changes continent: does the key cast after the loading screen?
 - Fish with a pole that gives a bonus: does `modifier` show it?
 - Cast with your highest Fishing rank: does the line out still arm the key to hook (the channel's spell ID is in `ns.FISHING_RANKS`)?
 - Let a fish get away: does `GetGameMessageInfo` answer `ERR_FISH_ESCAPED`?

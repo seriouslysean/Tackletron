@@ -156,11 +156,15 @@ local function IsFishingChannel()
 	return ns.IsFishingSpell(spellID)
 end
 
--- The bobber's GUID can be secret in restricted areas; then the key stays inert. The ID is measured
--- (docs/design.md, "The bobber").
+-- The bobber's GUID can be secret in restricted areas; then any game object targeted while the line is out is
+-- taken for it. The ID is measured (docs/design.md, "The bobber").
 local BOBBER_ID = 35591
 function ns.BobberTargeted()
-	local kind, id = ns.toolkit.GUID(UnitGUID("softinteract"))
+	local guid = UnitGUID("softinteract")
+	if guid ~= nil and not ns.toolkit.Readable(guid) then
+		return hooking and UnitIsGameObject("softinteract") or false
+	end
+	local kind, id = ns.toolkit.GUID(guid)
 	return kind == "GameObject" and id == BOBBER_ID
 end
 
@@ -667,6 +671,9 @@ local handlers = {
 		end
 	end,
 	UNIT_SPELLCAST_CHANNEL_STOP = SyncChannel,
+	-- The stop event can be lost behind a loading screen, so the channel is read again, as the cast bar does
+	-- (CastingBarFrame.lua).
+	PLAYER_ENTERING_WORLD = SyncChannel,
 	PLAYER_SOFT_INTERACT_CHANGED = function()
 		if not hooking then
 			TargetsChanged()

@@ -3,10 +3,10 @@
 # same way on every device. A module's scripts/deploy-deck and scripts/deploy-mac run it from the module's root:
 #   exec bash Libs/JigBoltgripToolkit/tests/deploy.sh deck [ssh-host]
 #   exec bash Libs/JigBoltgripToolkit/tests/deploy.sh mac
-# --release after the target copies the build a release ships instead, with the --@debug@ blocks dropped as
-# tests/module-check.sh drops them, so no probe or development line shows: take page shots on it (docs/assets.md).
+# --release after the target copies the build a release ships instead: the TOC without its debug block, as the packager
+# drops it, at a release's version. No development line shows, so take page shots on it (docs/assets.md).
 # It runs the module's checks first, copies only what the game loads, and stamps the copied TOC's version (below): the
-# corner line shows its first word, the session log all of it (docs/rules.md, "Working build"). The release
+# corner line shows its first word, the session log all of it (docs/setup.md, "Test copies"). The release
 # packager fills the version from the tag instead; the repository's TOC keeps its token.
 # The devices are named outside the repository, from the environment or from the file JBT_DECK_CONFIG names (default
 # ~/.config/jig-boltgrip-toolkit/deck.env): JBT_DECK_HOST (the Deck's ssh host) and JBT_DECK_ADDONS (its AddOns folder);
@@ -46,13 +46,13 @@ if [[ $target == deck ]]; then
 	host=${1:-${JBT_DECK_HOST:-}}
 	addons=${JBT_DECK_ADDONS:-}
 	[[ -n $host && -n $addons ]] || {
-		echo "Set JBT_DECK_HOST and JBT_DECK_ADDONS (docs/rules.md, \"Working build\")." >&2
+		echo "Set JBT_DECK_HOST and JBT_DECK_ADDONS (docs/setup.md, \"Test copies\")." >&2
 		exit 2
 	}
 else
 	addons=${JBT_MAC_ADDONS:-"/Applications/World of Warcraft/_forever_/Interface/AddOns"}
 	[[ -d $addons ]] || {
-		echo "No AddOns folder at $addons: set JBT_MAC_ADDONS (docs/rules.md, \"Working build\")." >&2
+		echo "No AddOns folder at $addons: set JBT_MAC_ADDONS (docs/setup.md, \"Test copies\")." >&2
 		exit 2
 	}
 	# A copy through a link writes into whatever it points at, a checkout's own files (decision 0133).
@@ -90,23 +90,19 @@ echo "$now" >"$marker"
 stamp="$(git rev-parse --short=7 "$full")$mark@$second $full $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 excludes=(--exclude='.*' --exclude=AGENTS.md --exclude=CLAUDE.md --exclude=HANDOFF.md --exclude=docs --exclude=tests
 	--exclude=tools --exclude=scripts --exclude=research_notes --exclude=reports --exclude='Libs/JigBoltgripToolkit/tests')
-source=./
+# The version is what tells the kit the level (Work.lua, LevelOf): a commit is a working build, a number a release.
+edit="s/^## Version: .*/## Version: $stamp/"
 if [[ -n $release ]]; then
-	source=$(mktemp -d)/
-	trap 'rm -rf "$source"' EXIT
-	rsync -a "${excludes[@]}" ./ "$source"
-	while IFS= read -r -d '' file; do
-		awk '/--@debug@/{skip=1} !skip{print} /--@end-debug@/{skip=0}' "$file" >"$file.new" && mv "$file.new" "$file"
-	done < <(find "$source" -name '*.lua' -print0)
-	stamp="release-$stamp"
+	stamp="0.0.0-$stamp"
+	edit="s/^## Version: .*/## Version: $stamp/; /^#@debug@/,/^#@end-debug@/d"
 fi
 if [[ $target == deck ]]; then
-	rsync -a --delete "${excludes[@]}" -e "ssh -o BatchMode=yes -o ConnectTimeout=8" "$source" "$host:$addons/$name/"
-	ssh -o BatchMode=yes "$host" "sed -i 's/^## Version: .*/## Version: $stamp/' \"$addons/$name/$name.toc\""
+	rsync -a --delete "${excludes[@]}" -e "ssh -o BatchMode=yes -o ConnectTimeout=8" ./ "$host:$addons/$name/"
+	ssh -o BatchMode=yes "$host" "sed -i '$edit' \"$addons/$name/$name.toc\""
 	echo "deployed $name $stamp to $host"
 else
-	rsync -a --delete "${excludes[@]}" "$source" "$addons/$name/"
+	rsync -a --delete "${excludes[@]}" ./ "$addons/$name/"
 	toc="$addons/$name/$name.toc"
-	sed "s/^## Version: .*/## Version: $stamp/" "$toc" >"$toc.new" && mv "$toc.new" "$toc"
+	sed "$edit" "$toc" >"$toc.new" && mv "$toc.new" "$toc"
 	echo "deployed $name $stamp to $addons"
 fi

@@ -23,18 +23,18 @@ ns.voice = {
 	-- The pole on in a new zone: its fish against the player's skill, and the best lure in the bags when it
 	-- would help. The zone's name, the player's own Fishing rank name, then the lure's.
 	zone = {
-		possible = { noise = L["pings twice"], report = L["Sensors detect aquatic anomaly in %s, %s angling skill insufficient, some fish will snap the line and escape!"] },
+		possible = { noise = L["pings twice"], report = L["Sensors detect aquatic anomaly in %s, %s angling skill insufficient, some fish will escape!"] },
 		possibleLure = { noise = L["pings twice"],
-			report = L["Sensors detect aquatic anomaly in %s, %s angling skill insufficient, some fish will snap the line and escape! Countermeasure available, recommending %s!"] },
-		impossible = { noise = L["pings twice"], report = L["Sensors detect crafty fish in %s, %s angling skill insufficient!"] },
+			report = L["Sensors detect aquatic anomaly in %s, %s angling skill insufficient, some fish will escape! Countermeasure available, recommending %s!"] },
+		impossible = { noise = L["pings twice"], report = L["Sensors detect crafty fish in %s, %s angling skill insufficient to cast!"] },
 		impossibleLure = { noise = L["pings twice"],
-			report = L["Sensors detect crafty fish in %s, %s angling skill insufficient! Countermeasure available, recommending %s!"] },
+			report = L["Sensors detect crafty fish in %s, %s angling skill insufficient to cast! Countermeasure available, recommending %s!"] },
 		unknown = { noise = L["pings twice"], report = L["Sensors online, no readings for %s!"] },
 	},
 	-- Said once, the first time.
 	soundLowered = { noise = L["whirs and clicks"],
-		report = L["Splash amplification modulator enabled! World audio dampened!"] },
+		report = L["Splash amplification modulator enabled! Surrounding noise dampened until the pole is stowed!"] },
 	-- Said once, the first time the options open with the sound lowered.
 	soundRestoredForOptions = { noise = L["whirs and clicks"],
-		report = L["Splash amplification modulator disabled! World audio restored!"] },
+		report = L["Splash amplification modulator paused! Surrounding noise restored!"] },
 }

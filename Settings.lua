@@ -21,82 +21,45 @@ end
 
 local DEFAULTS = { quietWhileFishing = true, lureMode = ns.LURE_NEEDED, swapInCombat = true,
 	autoSwapInCombat = true, chatAlerts = true, padQuickEquip = false, timeLeftStyle = ns.TIME_LEFT_COOLDOWNS }
--- A save with no schema number runs every step; each is safe on data it doesn't touch.
-local SCHEMA = 6
+-- The last beta's shape; an older save starts fresh.
+local OLDEST, SCHEMA = 6, 7
 local MIGRATIONS = {
-	-- 1: one lure switch became three lure settings.
-	function(db)
-		if db.useLures == false then
-			db.lureMode = ns.LURE_NEVER
-		end
-		db.useLures = nil
-	end,
-	-- 2: Fishing Levels moved from a dropdown (1, 2) to the toolkit's source cards (1, 3).
-	function(db)
-		if db.fishingLevels == 2 then
-			db.fishingLevels = 3
-		end
-	end,
-	-- 3: the cast bar's spot follows each character's Edit Mode layout, so it is kept per character.
-	function(db, charDB)
-		if db.castBarSpot and not charDB.castBarSpot then
-			charDB.castBarSpot = db.castBarSpot
-		end
-		db.castBarSpot = nil
-	end,
-	-- 4: zone fishing levels are built in, so the source choice is gone.
-	function(db)
-		db.fishingLevels = nil
-	end,
-	-- 5: options moved to each character, as characters fish differently; the account's options become
-	-- each character's start.
-	function(db)
-		db.newCharacter = db.newCharacter or {}
+	-- 7: options moved to the account, from the first character to log in, else from what a new character started with.
+	[7] = function(db, charDB)
+		local seeds = type(db.newCharacter) == "table" and db.newCharacter or {}
 		for key in pairs(DEFAULTS) do
-			if db[key] ~= nil then
-				db.newCharacter[key] = db[key]
+			db[key] = charDB[key]
+			if db[key] == nil then
+				db[key] = seeds[key]
 			end
-			db[key] = nil
 		end
+		db.newCharacter = nil
 	end,
 }
 -- Steps for each character's own table, run on that character's login.
 local CHARACTER_MIGRATIONS = {
-	-- 6: the cast bar's spot is kept from the bottom centre (dx); one saved from the bottom-left (x) is dropped.
-	[6] = function(charDB)
-		if type(charDB.castBarSpot) == "table" and charDB.castBarSpot.x ~= nil then
-			charDB.castBarSpot = nil
+	[7] = function(charDB)
+		for key in pairs(DEFAULTS) do
+			charDB[key] = nil
 		end
+		charDB.testIcon = nil
 	end,
 }
 
 local function LoadSaved()
-	--@debug@
-	local started = debugprofilestop()
-	--@end-debug@
-	-- ns.db keeps what the account learns (zone records, lines said once, the log); ns.charDB is this
-	-- character's options and gear.
-	ns.db, ns.charDB = ns.toolkit:LoadSaved(ns.module, addonName .. "DB", { schema = SCHEMA, migrations = MIGRATIONS, characterMigrations = CHARACTER_MIGRATIONS,
-		defaults = { zoneFishing = {}, areaFishing = {} }, character = addonName .. "CharDB",
-		legacy = function() return 0 end })
-	-- A character's save can predate its options (the cast bar's spot, the weapons), so each option is
-	-- seeded on its own, from the account's options, else the default. A value of the wrong kind, in the
-	-- character's save or the account's, from a hand-edited or damaged file, is seeded again.
+	-- ns.db keeps the options and what the account learns (zone records, lines said once, the log); ns.charDB is this
+	-- character's weapons and cast bar spot.
+	ns.db, ns.charDB = ns.toolkit:LoadSaved(ns.module, addonName .. "DB", { schema = SCHEMA, oldest = OLDEST,
+		migrations = MIGRATIONS, characterMigrations = CHARACTER_MIGRATIONS,
+		defaults = { zoneFishing = {}, areaFishing = {} }, character = addonName .. "CharDB" })
+	-- An option of the wrong kind, from a hand-edited or damaged file, goes back to its default.
 	for key, value in pairs(DEFAULTS) do
-		if type(ns.charDB[key]) ~= type(value) then
-			local seeds = type(ns.db.newCharacter) == "table" and ns.db.newCharacter or {}
-			local start = value
-			if type(seeds[key]) == type(value) then
-				start = seeds[key]
-			end
-			ns.charDB[key] = start
+		if type(ns.db[key]) ~= type(value) then
+			ns.db[key] = value
 		end
 	end
-	--@debug@
-	ns.toolkit:Time(ns.module, "saved load", started)
-	--@end-debug@
 end
-EventUtil.ContinueOnAddOnLoaded(addonName, LoadSaved)
+EventUtil.ContinueOnAddOnLoaded(addonName, ns.toolkit:Timed(ns.module, "saved load", LoadSaved))
 
 -- Called at login, once the client has read Bindings.xml.
 function ns.InitSettings()
@@ -111,52 +74,64 @@ function ns.InitSettings()
 
 	-- Stops run least to most, as Blizzard's sliders do.
 	local lureModes = {
-		{ value = ns.LURE_NEVER, label = ns.LURE_MODES[ns.LURE_NEVER], description = L["Your fishing key never puts a lure on."] },
+		{ value = ns.LURE_NEVER, label = ns.LURE_MODES[ns.LURE_NEVER], description = L["Do not apply lures."] },
 		{ value = ns.LURE_NEEDED, label = ns.LURE_MODES[ns.LURE_NEEDED],
-			description = L["Your fishing key puts a lure on when fish escape or your skill is too low."] },
+			description = L["Only apply a lure after a fish gets away or when your skill is too low."] },
 		{ value = ns.LURE_ALWAYS, label = ns.LURE_MODES[ns.LURE_ALWAYS],
-			description = L["Your fishing key puts a lure on every cast without one."] },
+			description = L["Always apply a lure when your fishing pole has none."] },
 	}
 	local sections = {
 		{ heading = FISHING, place = "features", rows = {
 			{ kind = "keybinding", binding = ns.BINDING },
 			{ kind = "choice", key = "lureMode", label = L["Use Lures"], default = DEFAULTS.lureMode, values = lureModes,
-				tooltip = L["Choose when your fishing key puts a lure on your fishing pole."],
+				tooltip = L["Choose when your fishing key applies a lure to your fishing pole."],
 				onChange = ns.RefreshButton },
 			{ kind = "choice", key = "timeLeftStyle", label = L["Time Left Style"], default = DEFAULTS.timeLeftStyle,
-				tooltip = L["Shows the time left on your lure and food. Choose an action button cooldown or a buff duration counter."],
+				tooltip = L["Display the time left on your lure and food as an action button cooldown or a buff duration."],
 				values = {
 					{ value = ns.TIME_LEFT_COOLDOWNS, label = L["Cooldowns"] },
 					{ value = ns.TIME_LEFT_BUFFS, label = L["Buff Durations"] },
 				},
 				onChange = ns.RefreshButton },
 			{ kind = "checkbox", key = "chatAlerts", label = L["Show Chat Alerts"], default = DEFAULTS.chatAlerts,
-				tooltip = L["Shows a message in chat when you need a lure, enter combat or reach new water."] },
+				tooltip = L["Display a message in chat when you need a lure, reach new water or enter combat while fishing."] },
 			{ kind = "checkbox", key = "padQuickEquip", label = L["Gamepad Quick Equip"], default = DEFAULTS.padQuickEquip,
-				tooltip = L["Hold %s, then press %s to equip your fishing pole with a gamepad."]:format(
-					ButtonText(ns.BackKey(), L["B"]), ButtonText(ns.UpKey(), L["up"])),
+				tooltip = L["Hold down %s and press %s to equip your fishing pole."]:format(
+					ButtonText(ns.BackKey(), L["Back"]), ButtonText(ns.UpKey(), L["Up"])),
 				onChange = ns.RefreshButton },
 		} },
 		{ heading = COMBAT_LABEL, place = "blizzard", rows = {
 			{ kind = "checkbox", key = "swapInCombat", label = L["Combat Weapon Swap"], default = DEFAULTS.swapInCombat,
-				tooltip = L["Equips your weapons when you press your fishing key in combat."],
+				tooltip = L["Use your fishing key to equip your weapons in combat."],
 				onChange = function()
 					ns.Reapply()
 				end },
 			{ kind = "checkbox", key = "autoSwapInCombat", label = L["Automatic Weapon Swap"], default = DEFAULTS.autoSwapInCombat,
 				under = "swapInCombat",
-				tooltip = L["Equips your weapons as soon as you enter combat, without pressing your fishing key."] },
+				tooltip = L["Automatically equip your weapons when you enter combat."] },
 		} },
 		{ heading = AUDIO_LABEL, place = "blizzard", rows = {
 			{ kind = "checkbox", key = "quietWhileFishing", label = L["Lower Other Sounds"], default = DEFAULTS.quietWhileFishing,
-				tooltip = L["Lowers the music, ambient and dialog volume while your fishing pole is equipped. The bobber's splash is easier to hear."],
+				tooltip = L["Lower the music, ambient and dialog volume while your fishing pole is equipped, to help you hear the splash."],
 				onChange = ns.UpdateSound },
 		} },
 	}
-	--@debug@
 	if ns.testIconSection then table.insert(sections, ns.testIconSection) end -- Troubleshooting.lua
-	--@end-debug@
-	toolkit:BuildOptions(module, ns.charDB, sections)
+	toolkit:BuildOptions(module, ns.db, sections)
 	toolkit:RegisterCommands(module, ns.commands)
 	toolkit:FinishModule(module)
 end
+
+-- What a report needs of Tackletron; the kit writes it as one state line.
+ns.module.state = function()
+	local skill = ns.FishingSkillInfo()
+	local _, step = ns.NextStep()
+	local options = ns.db
+	return "lures", options.lureMode, "swap_in_combat", options.swapInCombat, "auto_swap", options.autoSwapInCombat,
+		"quiet", options.quietWhileFishing, "chat_alerts", options.chatAlerts, "quick_equip", options.padQuickEquip,
+		"key", table.concat({ GetBindingKey(ns.BINDING) }, ","), "fishing_key", ns.fishingKey, "pole", ns.PoleEquipped(),
+		"lure", ns.LureOn(), "lure_wanted", ns.ZoneNeedsLure(), "next", step, "line_out", ns.IsHooking(),
+		"bobber", ns.BobberTargeted(), "sound_lowered", ns.SoundLowered(), "skill", skill and skill.rank, "mod", skill and skill.modifier
+end
+ns.module.stateCVars = { "SoftTargetInteract", "SoftTargetInteractRange", "SoftTargetInteractArc", "ActionButtonUseKeyDown",
+	"Sound_SFXVolume", "Sound_MusicVolume", "Sound_AmbienceVolume", "Sound_DialogVolume" }

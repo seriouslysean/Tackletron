@@ -39,23 +39,23 @@ You'll find these under AddOns, in Jig Boltgrip's Toolkit.
 
 **Fish with Tackletron** lets you bind your own key. Without one for the device you're on, your Interact key fishes while your pole is on, or F if it has none, or your Interact button on a controller.
 
-**Use Lures** picks when your fishing key puts a lure on your pole.
+**Use Lures** chooses when your fishing key applies a lure to your fishing pole.
 
-- **Always** puts one on every cast without one
-- **Auto** puts one on after a fish gets away
-- **Never** never puts one on
+- **Always** applies a lure when your fishing pole has none
+- **Auto** only applies a lure after a fish gets away or when your skill is too low
+- **Never** does not apply lures
 
-**Time Left Style** shows the time left on your lure and food as an action button cooldown or a buff duration counter.
+**Time Left Style** displays the time left on your lure and food as an action button cooldown or a buff duration.
 
-**Show Chat Alerts** says in chat when you need a lure, a fight starts or you reach new water.
+**Show Chat Alerts** displays a message in chat when you need a lure, reach new water or enter combat while fishing.
 
-**Gamepad Quick Equip** lets you hold B (Circle on PlayStation), then press up to put your pole on.
+**Gamepad Quick Equip** lets you hold down Back (B, or Circle on PlayStation) and press Up to equip your fishing pole.
 
-**Combat Weapon Swap** equips your weapons when you press your fishing key in combat.
+**Combat Weapon Swap** uses your fishing key to equip your weapons in combat.
 
-**Automatic Weapon Swap** equips them as soon as combat starts.
+**Automatic Weapon Swap** automatically equips your weapons when you enter combat.
 
-**Lower Other Sounds** lowers music, ambience and dialog while your pole is on.
+**Lower Other Sounds** lowers the music, ambient and dialog volume while your fishing pole is equipped, to help you hear the splash.
 
 ## Install
 

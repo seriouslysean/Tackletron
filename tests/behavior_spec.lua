@@ -245,7 +245,7 @@ date = os.date
 GetSubZoneText = function() return "" end
 UnitName = UnitName or function() return "Jig" end
 ScriptErrorsFrame = {}
-C_AddOns = { IsAddOnLoaded = function(name) return name == state.otherAddon end, GetAddOnMetadata = function() return "Tackletron" end }
+C_AddOns = { IsAddOnLoaded = function(name) return name == state.otherAddon end, GetAddOnMetadata = function(_, field) return field == "Version" and state.version or "Tackletron" end }
 C_KeyBindings = { GetBindingIndex = function() return 1 end }
 GetBindingName = function(a) return a end
 GameTooltip_Hide, GameTooltip_SetTitle = inert, inert
@@ -433,8 +433,12 @@ local ns = {}
 local function Load()
 	LibStub = nil -- a login starts with no libraries; kept ones would hold the last login's module record
 	EventRegistry.owners = {} -- nor with the last login's callbacks
+	local debugBlock = false
 	for line in io.lines(repo .. "/Tackletron.toc") do
-		if line:match("%.lua$") then
+		if line:find("debug@", 1, true) then
+			debugBlock = line == "#@debug@"
+		-- A tagged version ships without the debug block, as the packager leaves it.
+		elseif line:match("%.lua$") and not (debugBlock and state.version) then
 			assert(loadfile(repo .. "/" .. line:gsub("\\", "/")))("Tackletron", ns)
 		end
 	end
@@ -556,7 +560,7 @@ do
 	_, macro = Press("G")
 	check("after a fish got away: the lure's square is highlighted and the key applies the lure, then the pole",
 		macro == "/use item:6529\n/use 16" and ns.lureSquare.highlighted)
-	ns.charDB.lureMode = ns.LURE_NEVER
+	ns.db.lureMode = ns.LURE_NEVER
 	_, macro = Press("G")
 	ns.RefreshButton()
 	check("lures set to never: the key casts; the lure's square stays highlighted, with no corner marks",
@@ -565,10 +569,10 @@ do
 	state.chat = nil
 	ns.lureSquare.scripts.PostClick(ns.lureSquare, "RightButton")
 	check("right-click on the lure steps never to always, lights on, and says so in chat: the gear, the name in the shaman color, the action, in the family's teal",
-		ns.charDB.lureMode == ns.LURE_ALWAYS and ns.lureSquare.autoOn == true and state.chat == "|TInterface\\WorldMap\\GEAR_64GREY:0|t Boltgrip's |cff178adeTackletron|r whirs and clicks. Lure feeder armed! A lure for every cast!" and math.abs(state.chatRed - 0x5B / 255) < 1e-9)
+		ns.db.lureMode == ns.LURE_ALWAYS and ns.lureSquare.autoOn == true and state.chat == "|TInterface\\WorldMap\\GEAR_64GREY:0|t Boltgrip's |cff178adeTackletron|r whirs and clicks. Lure feeder armed! A lure for every cast!" and math.abs(state.chatRed - 0x5B / 255) < 1e-9)
 	ns.lureSquare.scripts.PostClick(ns.lureSquare, "RightButton")
 	check("right-click again: when fish get away, corner marks without lights",
-		ns.charDB.lureMode == ns.LURE_NEEDED and ns.lureSquare.autoMarks == true and ns.lureSquare.autoOn == false)
+		ns.db.lureMode == ns.LURE_NEEDED and ns.lureSquare.autoMarks == true and ns.lureSquare.autoOn == false)
 	-- Logging in with the row shown sent 134 of these in one frame, each a full refresh: a 42 ms frame (Deck, 2026-11-28).
 	local refreshes, refresh = 0, ns.RefreshButton
 	ns.RefreshButton = function() refreshes = refreshes + 1; refresh() end
@@ -582,12 +586,12 @@ do
 	Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
 	_, macro = Press("G")
 	local wornOff = macro == "/cast Fishing" and not ns.lureSquare.highlighted
-	ns.charDB.lureMode = ns.LURE_ALWAYS
+	ns.db.lureMode = ns.LURE_ALWAYS
 	_, macro = Press("G")
 	ns.RefreshButton()
 	check("lures set to always: the key applies one with no fish lost, and the square is highlighted",
 		macro == "/use item:6529\n/use 16" and ns.lureSquare.highlighted)
-	ns.charDB.lureMode = ns.LURE_NEEDED
+	ns.db.lureMode = ns.LURE_NEEDED
 	Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
 	_, macro = Press("G")
 	check("lure worn off: the key casts and nothing is highlighted until another fish gets away, then it applies one",
@@ -638,7 +642,7 @@ end
 -- Combat with the pole in hand: one chat line.
 do
 	Fresh()
-	TackletronCharDB.autoSwapInCombat = false -- the fallback path: the key
+	TackletronDB.autoSwapInCombat = false -- the fallback path: the key
 	EquipPole()
 	state.chat = nil
 	Fire("PLAYER_REGEN_DISABLED")
@@ -806,7 +810,7 @@ do
 	state.chat = nil
 	EquipPole()
 	check("every volume already 0: the pole says nothing of lowering, and says it once a volume can be lowered",
-		silent and state.chat and state.chat:find("World audio dampened!", 1, true) ~= nil)
+		silent and state.chat and state.chat:find("Surrounding noise dampened until the pole is stowed!", 1, true) ~= nil)
 end
 
 -- A slider moved in Blizzard's options while Tackletron's volume stood did not take (Mac, 2026-12-04), so the
@@ -818,7 +822,7 @@ do
 	state.chat = nil
 	state.settingsShown()
 	local own = GetCVar("Sound_MusicVolume") == "0.5"
-	local told = state.chat and state.chat:find("World audio restored!", 1, true) ~= nil
+	local told = state.chat and state.chat:find("Surrounding noise restored!", 1, true) ~= nil
 	state.cvars.Sound_MusicVolume = "0.8"
 	EventRegistry.callbacks["SettingsPanel.OnHide"]()
 	check("options open with sound lowered: the player's volumes stand and it is said; on close, lowered again",
@@ -986,7 +990,7 @@ do
 	Fresh()
 	EquipPole()
 	state.cvars.buffDurations = "1"
-	ns.charDB.timeLeftStyle = ns.TIME_LEFT_BUFFS
+	ns.db.timeLeftStyle = ns.TIME_LEFT_BUFFS
 	state.lureOn = true
 	Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
 	local square = ns.lureSquare
@@ -998,7 +1002,7 @@ do
 	check("Buff Durations: under 31 s the text is white and the icon flashes",
 		square.duration.text == "20 s" and square.duration.color[3] == 1 and square.icon.alpha < 1,
 		tostring(square.duration.text) .. " " .. tostring(square.icon.alpha))
-	ns.charDB.timeLeftStyle = ns.TIME_LEFT_COOLDOWNS
+	ns.db.timeLeftStyle = ns.TIME_LEFT_COOLDOWNS
 	ns.RefreshButton()
 	check("Cooldowns, chosen again: the fill is back and the text is gone",
 		type(square.cooldown.duration) == "number" and not square.duration.shown)
@@ -1029,10 +1033,6 @@ do
 	ns = {}; Load()
 	check("a wider window: the row stays centred over the bar",
 		ns.holder.point[3] == "BOTTOM" and ns.holder.point[4] == 0)
-	TackletronCharDB.castBarSpot = { x = 500, y = 100 }
-	TackletronCharDB.schema = 5
-	ns = {}; Load()
-	check("a spot saved from the bottom-left: it is dropped on load and the row waits on the bar's container", ns.holder.point[2] == "container")
 end
 
 -- Restricted snippets, run here as plain Lua against the stand-in frames.
@@ -1081,12 +1081,12 @@ do
 	local calm = RunWrap(dismiss, { self = ns.dismissButton, owner = owner, PlayerInCombat = function() return false end })
 	check("the dismiss square clicked in combat hides the row; out of combat it does not", inCombat and calm == nil
 		and ns.holder.shown == true)
-	TackletronCharDB.swapInCombat = false
+	TackletronDB.swapInCombat = false
 	ns.ApplyBindings()
 	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
 	local _, quiet = RunSnippet(state.wrap.pre, { self = fishing, owner = owner, button = "LeftButton", down = true })
 	check("setting off: a press in combat is not a swap", quiet == nil)
-	TackletronCharDB.swapInCombat = true
+	TackletronDB.swapInCombat = true
 	ns.ApplyBindings()
 	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "combat" })
 	ns.holder:Hide()
@@ -1138,14 +1138,14 @@ do
 		state.chat and state.chat:find("Hostile contact detected! Pole retraction engaged!", 1, true) ~= nil)
 	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
-	TackletronCharDB.autoSwapInCombat = false
+	TackletronDB.autoSwapInCombat = false
 	state.equips = nil
 	Fire("PLAYER_REGEN_DISABLED")
 	check("Automatic Weapon Swap off: nothing is equipped and the row shows", state.equips == nil
 		and ns.holder.shown == true)
 	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
-	TackletronCharDB.autoSwapInCombat = true
+	TackletronDB.autoSwapInCombat = true
 	StartChannel()
 	state.equips = nil
 	state.chat = nil
@@ -1340,25 +1340,19 @@ do
 	check("Low: gone once a lure or food lifts the skill past the escapes", not ns.lowText.shown)
 end
 
--- A working build's Test Icon shows the warning or the refused shade in easy water; a release build has no such setting.
-do
-	local file = assert(io.open(repo .. "/UI.lua"))
-	local working = file:read("*a"):find("--@debug@", 1, true) ~= nil
-	file:close()
-	for _, case in ipairs({ { "possible", true, 1 }, { "impossible", true, 0.4 } }) do
-		local value, shown, shade = unpack(case)
-		if not working then
-			shown, shade = false, 1
-		end
-		Fresh()
-		state.map, state.rank, state.modifier = 1411, 140, 0
-		EquipPole()
-		ns.charDB.testIcon = value
-		ns.RefreshButton()
-		check("Test Icon " .. value .. (working and "" or ", release build"),
-			(ns.lowText.shown or false) == shown and ns.button.icon.shade == shade,
-			tostring(ns.lowText.shown) .. " " .. tostring(ns.button.icon.shade))
-	end
+-- A working build's Test Icon shows the warning or the refused shade in easy water; a beta takes no notice of one saved.
+for _, case in ipairs({ { "possible", nil, true, 1 }, { "impossible", nil, true, 0.4 }, { "impossible", "v0.1.0-beta.9", false, 1 } }) do
+	local value, version, shown, shade = unpack(case, 1, 4)
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}
+	state.version = version
+	Load()
+	state.map, state.rank, state.modifier = 1411, 140, 0
+	EquipPole()
+	ns.db.testIcon = value
+	ns.RefreshButton()
+	check("Test Icon " .. value .. ", " .. (version or "a working build"),
+		(ns.lowText.shown or false) == shown and ns.button.icon.shade == shade,
+		tostring(ns.lowText.shown) .. " " .. tostring(ns.button.icon.shade))
 end
 
 -- Where no level is known, a skill a little over a refused one was told it is too low, with the button bright.
@@ -1388,7 +1382,7 @@ do
 	state.map = 1434 -- Stranglethorn Vale, base 130: casts land from 126, none get away from 225
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
 	check("possible: sensors report an aquatic anomaly in the zone",
-		Said():find("pings twice. Sensors detect aquatic anomaly in Map 1434, Expert angling skill insufficient, some fish will snap the line and escape!", 1, true) ~= nil)
+		Said():find("pings twice. Sensors detect aquatic anomaly in Map 1434, Expert angling skill insufficient, some fish will escape!", 1, true) ~= nil)
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
 	check("the same zone again this login: nothing more", Said() == "")
 	state.map = 1411 -- Durotar: no fish get away at 140
@@ -1409,7 +1403,7 @@ do
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
 	local said = Said()
 	check("impossible, and the best lure would not help: no lure named",
-		said:find("Sensors detect crafty fish in Map 1445, Expert angling skill insufficient!", 1, true) ~= nil
+		said:find("Sensors detect crafty fish in Map 1445, Expert angling skill insufficient to cast!", 1, true) ~= nil
 			and not said:find("Shiny Bauble", 1, true))
 	state.rank = 105
 	state.map = 1437 -- Wetlands, base 55: 105 is possible, a Shiny Bauble makes 130, still short of 150
@@ -1459,7 +1453,7 @@ do
 		and Said():find("in Map 1416", 1, true) ~= nil, late)
 	-- A line waiting on loading data was still said after Chat Alerts went off or the pole came off.
 	for _, row in ipairs({
-		{ "Chat Alerts turned off", 1424, function() TackletronCharDB.chatAlerts = false end },
+		{ "Chat Alerts turned off", 1424, function() TackletronDB.chatAlerts = false end },
 		{ "the pole taken off", 1417, function() state.equipped[16] = 1001; Fire("PLAYER_EQUIPMENT_CHANGED", 16) end },
 	}) do
 		state.rank, state.map, state.spellLoading, state.spellLoad = 100, row[2], true, nil
@@ -1468,16 +1462,16 @@ do
 		state.spellLoading = nil
 		if state.spellLoad then state.spellLoad() end
 		check("the rank name still loading, then " .. row[1] .. ": nothing said", Said() == "")
-		TackletronCharDB.chatAlerts = true
+		TackletronDB.chatAlerts = true
 		EquipPole()
 		Said()
 	end
-	TackletronCharDB.chatAlerts = false
+	TackletronDB.chatAlerts = false
 	state.map = 1440
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
 	check("Chat Alerts off: nothing said", Said() == "")
 	check("possible, and the best lure would make it easy: the lure is named with what it does",
-		lureLine:find("Sensors detect aquatic anomaly in Map 1442, Expert angling skill insufficient, some fish will snap the line and escape! Countermeasure available, recommending |cffffffff|Hitem:6529|h[Shiny Bauble]|h|r!", 1, true) ~= nil)
+		lureLine:find("Sensors detect aquatic anomaly in Map 1442, Expert angling skill insufficient, some fish will escape! Countermeasure available, recommending |cffffffff|Hitem:6529|h[Shiny Bauble]|h|r!", 1, true) ~= nil)
 end
 
 -- A pole on before Fishing is learned: no rank to name, and asking for its name was a Lua error.
@@ -1490,28 +1484,27 @@ do
 		ok and not (state.chat or ""):find("Sensors", 1, true))
 end
 
--- Saved data upgrades in order; the cast bar's spot moves to the character's own save.
+-- The last beta kept options on each character; they move to the account, and the gear stays.
 do
-	reset(); TackletronDB, TackletronCharDB = { useLures = false, fishingLevels = 3, castBarSpot = { dx = 1, y = 2 } }, nil; ns = {}; Load()
-	check("an old save upgrades in order: lures off on this character, the spot moved here too, schema 6",
-		TackletronCharDB.lureMode == ns.LURE_NEVER and TackletronDB.lureMode == nil and TackletronDB.castBarSpot == nil
-			and TackletronCharDB.castBarSpot and TackletronCharDB.castBarSpot.dx == 1 and TackletronDB.schema == 6
-			and TackletronDB.fishingLevels == nil)
+	reset()
+	TackletronDB = { schema = 6, newCharacter = { lureMode = 2, chatAlerts = false }, zoneFishing = { [1429] = { minLanded = 9 } } }
+	TackletronCharDB = { schema = 6, lureMode = 3, padQuickEquip = true, castBarSpot = { dx = 1, y = 2 }, weapons = { main = 5 } }
+	ns = {}; Load()
+	check("a save from the last beta: the first character's options are the account's, else what a new character started with",
+		ns.db.lureMode == ns.LURE_NEVER and ns.db.padQuickEquip == true and ns.db.chatAlerts == false
+			and ns.db.swapInCombat == true and ns.db.newCharacter == nil and TackletronDB.schema == 7)
+	check("a save from the last beta: zone records, weapons and the row's spot stay, and the character keeps no options",
+		ns.db.zoneFishing[1429].minLanded == 9 and TackletronCharDB.castBarSpot.dx == 1 and TackletronCharDB.weapons ~= nil
+			and TackletronCharDB.lureMode == nil and TackletronCharDB.padQuickEquip == nil)
 	local saved = ns.holder.point[2] == UIParent
 	EventRegistry.callbacks["EditMode.Exit"]()
 	check("leaving Edit Mode: the row leaves the saved spot and follows the moved cast bar",
 		saved and ns.holder.point[2] == "container" and TackletronCharDB.castBarSpot == nil)
-end
 
--- Options are per character: another character's older save, with gear but no options, starts from the account's.
-do
 	local account = TackletronDB
-	reset(); TackletronDB, TackletronCharDB = account, { castBarSpot = { x = 3, y = 4 } }; ns = {}; Load()
-	local started = TackletronCharDB.lureMode
-	TackletronCharDB.lureMode = ns.LURE_ALWAYS
-	check("a second character starts from the account's options and changes only its own",
-		started == ns.LURE_NEVER and TackletronDB.newCharacter.lureMode == ns.LURE_NEVER and TackletronCharDB.chatAlerts == true
-			and TackletronCharDB.castBarSpot.x == 3)
+	reset(); TackletronDB, TackletronCharDB = account, { schema = 6, lureMode = 1, castBarSpot = { dx = 3, y = 4 } }; ns = {}; Load()
+	check("a second character logs in: the account's options stand, and its own spot is kept",
+		ns.db.lureMode == ns.LURE_NEVER and TackletronCharDB.lureMode == nil and TackletronCharDB.castBarSpot.dx == 3)
 end
 
 -- Controller mode: Blizzard's gamepad code owns the soft-target CVars, so Tackletron writes none.
@@ -1593,7 +1586,7 @@ end
 
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
-	TackletronCharDB.autoSwapInCombat = false
+	TackletronDB.autoSwapInCombat = false
 	EquipPole()
 	FlushFrame()
 	Fire("PLAYER_REGEN_DISABLED")
@@ -1734,13 +1727,13 @@ do
 
 	-- It spoke with Show Chat Alerts off.
 	Fresh()
-	TackletronDB.soundTold, TackletronCharDB.chatAlerts = true, false
+	TackletronDB.soundTold, TackletronDB.chatAlerts = true, false
 	EquipPole()
 	state.chat = nil
 	StartChannel()
 	local quiet = state.chat == nil
 	StopChannel()
-	TackletronCharDB.chatAlerts = true
+	TackletronDB.chatAlerts = true
 	StartChannel()
 	check("Chat Alerts off: the first line out says nothing, and is said once they are on", quiet
 		and (state.chat or ""):find("Angling protocol active!", 1, true) ~= nil, state.chat)
@@ -1808,7 +1801,7 @@ do
 	down.PAD2 = true; Frames(1)
 	check("option off: holding Back offers nothing", KeyAction("PADDUP") == nil)
 	down.PAD2 = false; Frames(0.2)
-	ns.charDB.padQuickEquip = true
+	ns.db.padQuickEquip = true
 	ns.RefreshButton()
 	state.cvars.GamepadTargetingModifierVisualDelay = "0.25"
 	Frames(0.1)
@@ -2267,7 +2260,7 @@ do
 		idle and hooks and shoulder == false and Prompts() == true)
 	state.soft = nil
 	StopChannel()
-	TackletronCharDB.autoSwapInCombat = false
+	TackletronDB.autoSwapInCombat = false
 	Fire("PLAYER_REGEN_DISABLED")
 	state.combat = true
 	ns.RefreshButton()
@@ -2311,7 +2304,7 @@ end
 do
 	-- Y and the D-pad stayed taken until the fight's restricted code ran, a frame into it.
 	HoldY()
-	TackletronCharDB.autoSwapInCombat = false
+	TackletronDB.autoSwapInCombat = false
 	Fire("PLAYER_REGEN_DISABLED")
 	check("controller mode, Y held as a fight starts: Y and the D-pad are the game's at once, and the fight's key stays armed",
 		KeyAction("PAD4") == nil and GameHasDpad() and state.wrap.header.attributes.combatkeys == "PAD3")
@@ -2449,11 +2442,12 @@ end
 -- A hand-edited or damaged saved file raised Lua errors at login or on the next catch.
 do
 	local rows = {
-		{ "lures setting not a number", { lureMode = "auto" }, {} },
-		{ "row spot with no height", { castBarSpot = { dx = 0 } }, {} },
-		{ "zone record with no hook counts", {}, { zoneFishing = { [1429] = { minLanded = 1 } } } },
-		{ "the account's start options of the wrong kind", { lureMode = "bad" }, { newCharacter = { lureMode = "auto" } } },
-		{ "the account's start options not a table", { lureMode = "bad" }, { newCharacter = 5 } },
+		{ "lures setting not a number", {}, { schema = 7, lureMode = "auto" } },
+		{ "row spot with no height", { schema = 7, castBarSpot = { dx = 0 } }, {} },
+		{ "zone record with no hook counts", {}, { schema = 7, zoneFishing = { [1429] = { minLanded = 1 } } } },
+		{ "a character's option of the wrong kind", { schema = 6, lureMode = "bad" }, { schema = 6 } },
+		{ "the account's start options of the wrong kind", { schema = 6 }, { schema = 6, newCharacter = { lureMode = "auto" } } },
+		{ "the account's start options not a table", { schema = 6 }, { schema = 6, newCharacter = 5 } },
 	}
 	for _, row in ipairs(rows) do
 		reset(); TackletronDB, TackletronCharDB = row[3], row[2]; ns = {}
@@ -2464,7 +2458,7 @@ do
 			ns.RecordHook(true)
 		end)
 		check("damaged save, " .. row[1] .. ": login and a catch run, the setting at its default",
-			ok and TackletronCharDB.lureMode == ns.LURE_NEEDED)
+			ok and ns.db.lureMode == ns.LURE_NEEDED)
 	end
 end
 
@@ -2514,7 +2508,7 @@ do
 		Fresh()
 		state.gamepad = true
 		state.padBindings = { PAD2 = "GAMEPADACTIONBUTTON7", PADDUP = "GAMEPADACTIONBUTTON2" }
-		ns.charDB.padQuickEquip = true
+		ns.db.padQuickEquip = true
 		if poleOn then EquipPole() end
 		ns.Reapply()
 		calls = Calls(menus, "IsOnlyCoreBindingSetActive", function()

@@ -162,7 +162,7 @@ function ns.LureMacro(lure)
 end
 
 local function KeyAppliesLure()
-	local mode = ns.charDB.lureMode
+	local mode = ns.db.lureMode
 	return not ns.LureOn() and (mode == ns.LURE_ALWAYS or mode == ns.LURE_NEEDED and ns.ZoneNeedsLure())
 end
 
@@ -187,7 +187,7 @@ function ns.NextStep()
 	return ns.CastMacro(), "cast", ns.FISHING_SPELL_ID
 end
 
--- Tackletron asked for the weapons; the hands have not changed since.
+-- Tackletron asked for the weapons; the hands have not changed since. For the log alone.
 local swapAsked
 
 -- Remember the weapons in hand whenever no pole is, so the dismiss square can put them back however the
@@ -195,7 +195,7 @@ local swapAsked
 local function RememberWeapons()
 	if swapAsked then
 		swapAsked = nil
-		ns.toolkit:Trace(ns.module, "swap landed", "main", GetInventoryItemID("player", INVSLOT_MAINHAND) or 0,
+		ns.module.log.beta("swap landed", "main", GetInventoryItemID("player", INVSLOT_MAINHAND) or 0,
 			"off", GetInventoryItemID("player", INVSLOT_OFFHAND) or 0)
 	end
 	if not ns.PoleEquipped() then
@@ -247,12 +247,12 @@ function ns.EquipWeapons(why)
 	local weapons = Weapons()
 	if not (ns.PoleEquipped() and not ns.IsHooking() and weapons and C_Item.EquipItemByName) then
 		if ns.PoleEquipped() then
-			ns.toolkit:Trace(ns.module, "swap skipped", "why", why, "line_out", ns.IsHooking(), "main", weapons and weapons.main)
+			ns.module.log.beta("swap skipped", "why", why, "line_out", ns.IsHooking(), "main", weapons and weapons.main)
 		end
 		return false
 	end
-	ns.toolkit:Trace(ns.module, "swap", "why", why, "main", weapons.main, "off", weapons.off)
-	swapAsked = true
+	ns.module.log.beta("swap", "why", why, "main", weapons.main, "off", weapons.off)
+	swapAsked = ns.module.log.BETA
 	C_Item.EquipItemByName("item:" .. weapons.main, INVSLOT_MAINHAND)
 	if weapons.off then
 		C_Item.EquipItemByName("item:" .. weapons.off, INVSLOT_OFFHAND)
@@ -262,7 +262,7 @@ end
 
 -- Runs before combat lockdown starts; with the line out the fishing key swaps instead.
 function ns.AutoSwapWeapons()
-	return ns.charDB.swapInCombat and ns.charDB.autoSwapInCombat and ns.EquipWeapons("combat") or false
+	return ns.db.swapInCombat and ns.db.autoSwapInCombat and ns.EquipWeapons("combat") or false
 end
 
 function ns.WeaponToPutBack()
@@ -327,11 +327,11 @@ local messageHandlers = {
 		ns.RecordHook(false)
 		local spot = LureSpot()
 		-- Said once, and only where the next press changes: lures set to Auto, one in bags.
-		local announce = not needsLure[spot] and ns.charDB.lureMode == ns.LURE_NEEDED and not ns.LureOn()
+		local announce = not needsLure[spot] and ns.db.lureMode == ns.LURE_NEEDED and not ns.LureOn()
 			and ns.FindLure() ~= nil
 		needsLure[spot] = true
 		ns.RefreshButton()
-		if announce and ns.charDB.chatAlerts then
+		if announce and ns.db.chatAlerts then
 			ns.toolkit:Say(ns.module, ns.voice.lureNeeded)
 		end
 	end,

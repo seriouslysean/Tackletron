@@ -85,10 +85,13 @@ end
 
 function ns.RecordHook(caught)
 	local skill = Learn(Note, caught)
-	if skill and caught then
-		ns.toolkit:Trace(ns.module, "catch", "skill", skill, ns.toolkit:Place(ns.module))
-	elseif skill then
-		ns.toolkit:Trace(ns.module, "escape", "skill", skill, ns.toolkit:Place(ns.module))
+	if not (skill and ns.module.log.WORKING) then
+		return
+	end
+	if caught then
+		ns.module.log.working("catch", "skill", skill, ns.toolkit:Place(ns.module))
+	else
+		ns.module.log.working("escape", "skill", skill, ns.toolkit:Place(ns.module))
 	end
 end
 
@@ -129,7 +132,9 @@ local catchHandlers = {
 			fishingSentAt = nil
 			local skill = Learn(Refused)
 			if skill then
-				ns.toolkit:Trace(ns.module, "refused", "skill", skill, ns.toolkit:Place(ns.module))
+				if ns.module.log.BETA then
+					ns.module.log.beta("refused", "skill", skill, ns.toolkit:Place(ns.module))
+				end
 				ns.RefreshButton()
 			end
 		end
@@ -307,9 +312,11 @@ local function Announce()
 	end
 	local better = lure and FishingState(skill + bonus)
 	local helps = better and state and RANK[better] > RANK[state]
-	ns.toolkit:Trace(ns.module, "zone alert", "skill", skill, "state", state, "rank", rank,
-		"lure", helps and lure or nil, ns.toolkit:Place(ns.module))
-	if state == "easy" or not ns.charDB.chatAlerts then
+	if ns.module.log.BETA then
+		ns.module.log.beta("zone alert", "skill", skill, "state", state, "rank", rank,
+			"lure", helps and lure or nil, ns.toolkit:Place(ns.module))
+	end
+	if state == "easy" or not ns.db.chatAlerts then
 		told[place] = true
 		return
 	end
@@ -325,7 +332,7 @@ local function Announce()
 	-- only once the line is said, so it is still said on the way back.
 	local function Wanted()
 		local zoneNow, areaNow = Where()
-		return not told[place] and ns.charDB.chatAlerts and ns.PoleEquipped() and zoneNow and Spot(zoneNow, areaNow) == place
+		return not told[place] and ns.db.chatAlerts and ns.PoleEquipped() and zoneNow and Spot(zoneNow, areaNow) == place
 	end
 	local spell = Spell:CreateFromSpellID(rank)
 	spell:ContinueOnSpellLoad(function()

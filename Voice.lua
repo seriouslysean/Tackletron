@@ -8,7 +8,7 @@ ns.voice = {
 	-- plain effect.
 	lureMode = {
 		{ noise = L["whirs and clicks"], report = L["Lure feeder armed! A lure for every cast!"] },
-		{ noise = L["whirs and clicks"], report = L["Escape sensors armed! Lures on escape only!"] },
+		{ noise = L["whirs and clicks"], report = L["Escape sensors armed! Lures only when needed!"] },
 		{ noise = L["whirs and clicks"], report = L["Lure feeder disabled! No lures on any cast!"] },
 	},
 	-- A fish got away and the next press will put a lure on.

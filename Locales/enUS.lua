@@ -19,7 +19,7 @@ L["Angling protocol active! Line extended, sensors monitoring bobber for splash 
 L["Lowers the music, ambient and dialog volume while your fishing pole is equipped. The bobber's splash is easier to hear."] = true
 L["<Right-click to change>"] = true
 L["Lure feeder armed! A lure for every cast!"] = true
-L["Escape sensors armed! Lures on escape only!"] = true
+L["Escape sensors armed! Lures only when needed!"] = true
 L["Lure feeder disabled! No lures on any cast!"] = true
 L["clicks rapidly"] = true
 L["Escape detected! Anti-escape countermeasures activated, lure application imminent!"] = true
@@ -29,7 +29,7 @@ L["Hostile contact detected! Press to retract pole!"] = true
 L["Hostile contact detected! Fishing pole still deployed!"] = true
 L["Fish with %s"] = true
 L["Your fishing key puts a lure on every cast without one."] = true
-L["Your fishing key puts a lure on after a fish gets away."] = true
+L["Your fishing key puts a lure on when fish escape or your skill is too low."] = true
 L["Your fishing key never puts a lure on."] = true
 L["Time Left Style"] = true
 L["Cooldowns"] = true

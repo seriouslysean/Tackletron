@@ -113,7 +113,7 @@ function ns.InitSettings()
 	local lureModes = {
 		{ value = ns.LURE_NEVER, label = ns.LURE_MODES[ns.LURE_NEVER], description = L["Your fishing key never puts a lure on."] },
 		{ value = ns.LURE_NEEDED, label = ns.LURE_MODES[ns.LURE_NEEDED],
-			description = L["Your fishing key puts a lure on after a fish gets away."] },
+			description = L["Your fishing key puts a lure on when fish escape or your skill is too low."] },
 		{ value = ns.LURE_ALWAYS, label = ns.LURE_MODES[ns.LURE_ALWAYS],
 			description = L["Your fishing key puts a lure on every cast without one."] },
 	}

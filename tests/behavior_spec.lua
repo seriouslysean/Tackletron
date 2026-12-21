@@ -365,7 +365,7 @@ tCompare = function(a, b)
 	return true
 end
 UnitExists = function(unit) return state.units and state.units[unit] ~= nil end
-UnitIsGameObject = function() return false end
+UnitIsGameObject = function() return state.softObject or false end
 UnitIsInInteractRange = function() return true end
 UnitHasLootInteraction = function() return false end
 UnitIsInteractable = function(unit) return state.units and state.units[unit] == "npc" end
@@ -673,6 +673,23 @@ do
 	state.mounted = true
 	Fire("PLAYER_MOUNT_DISPLAY_CHANGED"); StopChannel(); FlushFrame()
 	check("mounting with the line out: the pole stays on", state.equips == nil)
+end
+
+-- A dungeon hides the bobber's GUID, and a loading screen can swallow the line's end.
+do
+	Fresh()
+	EquipPole(); StartChannel()
+	local secret = {}
+	issecretvalue = function(value) return value == secret end
+	state.soft = secret; Fire("PLAYER_SOFT_INTERACT_CHANGED")
+	check("the line out, a hidden creature targeted: the key does nothing", KeyAction("F") == "CLICK TackletronGuardButton", KeyAction("F"))
+	state.softObject = true; Fire("PLAYER_SOFT_INTERACT_CHANGED")
+	check("the line out, a hidden game object targeted: the key hooks it", KeyAction("F") == "INTERACTTARGET", KeyAction("F"))
+	issecretvalue = function() return false end
+	state.soft, state.softObject, state.channel = nil, nil, nil
+	Fire("PLAYER_ENTERING_WORLD", false, false); FlushFrame()
+	check("a loading screen ends the line with no stop event: the key fishes again",
+		KeyAction("F") == "CLICK TackletronButton", KeyAction("F"))
 end
 
 -- Channel CVars: raised for the cast, put back after.

@@ -155,12 +155,15 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 - Leave out Wide-Brimmed Fishing Hat (259846): enchant 263, but worn.
 - Show a lure's or Well Fed's time left on its square as the action bar's cooldown, in its own child Cooldown over the item count as a bag's is (`ActionButtonTemplate.xml`, `ContainerFrame.xml`). Time Left Style's Buff Durations shows it as the buff frame shows a weapon enchant instead, as text above the square (`BuffFrame.lua`).
 - Read the pole's lure from `C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND)`, only while a pole is in that hand (a weapon's poison or stone is no lure): it gives `remainingTimeMs` and no total, so the sweep starts when first seen.
+- On Auto, put a lure on after a fish gets away, or where the cast is refused and the best lure makes it land. A refused cast lets no fish get away, so an escape never comes there.
+- A dungeon has no map, so an escape in one counts for all of them until the next lure.
 
 ## Poles
 
-- Find a pole by item class 2, subclass 20 (`Enum.ItemWeaponSubclass.Fishingpole`), and take the highest item level the character can use.
-- Keep each pole's needs in `Gear.lua` by ID: the client refuses to equip one short of its level or Fishing, and no API says what an item needs.
+- Find a pole by item class 2, subclass 20 (`Enum.ItemWeaponSubclass.Fishingpole`), and take the one with the most Fishing the character can use. Item level does not follow the bonus: Arcanite is level 20 with +35, Nat Pagle's 50 with +25, Big Iron 30 with +20.
+- Keep each pole's bonus and needs in `Gear.lua` by ID: no API says what an item needs, and the client refuses to equip a pole short of its level or Fishing.
 - Source, build 1.60.1.71542 (wago.tools, product `wowf`): `Item` rows with `ClassID` 2 and `SubclassID` 20, then `ItemSparse` `RequiredLevel`, `RequiredSkill` 356 and `RequiredSkillRank`. Six of the nine have an `ItemSparse` row. Fishing Pole 6256 needs nothing.
+- The bonus is stat 117 in `ItemSparse` (`StatModifier_bonusStat_0`), its `StatPercentEditor_0` times the `RandPropPoints` budget for the item level: +3 Blump, +5 Strong, +20 Big Iron, +25 Nat Pagle's, +35 Arcanite.
 - Check a lure, a food and a pole against the same needs: level and Fishing rank, without its bonus.
 
 ## Fishing food
@@ -183,6 +186,7 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 - Escapes: Darkshore (1439) at 27, Wetlands (1437) at 28+25 (2026-11-25).
 - Count a catch on `LOOT_READY` or `LOOT_OPENED` with `IsFishingLoot` true, once per cast: auto loot can raise `LOOT_READY` alone (toolkit `docs/game.md`, "Names, loot and places"); Blizzard's loot frame reads fishing loot on `LOOT_OPENED` only (`LootFrame.lua`). Seen: three catches each counted once, each from `LOOT_READY` with no `LOOT_OPENED` (Mac, 2026-12-04, auto loot on).
 - Keep a fact under the zone and the subzone, except in a subzone with its own base, whose facts say nothing of the zone: a refusal on Jaguero Isle (base 205) would raise Stranglethorn's minimum above its own 130.
+- Fall back to the zone's facts while the subzone's settle nothing: one catch in a new subzone says less than its zone's record.
 - Read an own-base subzone's facts alone, never falling back to its zone's; say the zone line once for it as well as once for its zone, and look again on `ZONE_CHANGED`.
 - Keep nothing while the map is a continent or larger (`mapType` below Zone): just after login it can still be the continent, and a fact kept there belongs to no zone. The zone line waits the same way.
 - Keep hooks under the zone when the area ID is nil: `GetExploredAreaIDsAtPosition` often gives none at the shore or on a dock.

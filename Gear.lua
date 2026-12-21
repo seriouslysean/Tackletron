@@ -21,8 +21,13 @@ local LURES = {
 }
 
 -- Zones where a fish got away since the last lure went on. A lure landing clears them, so a worn-off
--- lure is replaced only after another escape. Kept for the session only.
+-- lure is replaced only after another escape. Kept for the session only. A dungeon has no map, so all share one mark.
 local needsLure = {}
+local NO_MAP = 0
+
+local function LureSpot()
+	return C_Map.GetBestMapForUnit("player") or NO_MAP
+end
 
 local function IsPole(itemID)
 	if not itemID then
@@ -63,28 +68,28 @@ local function FirstOwned(list)
 	end
 end
 
--- What each pole needs; the basic Fishing Pole needs nothing. No API says (docs/design.md, "Poles").
-local POLE_NEEDS = {
-	[6365] = { level = 5, skill = 10 }, -- Strong Fishing Pole
-	[6367] = { level = 25, skill = 100 }, -- Big Iron Fishing Pole
-	[12225] = { skill = 1 }, -- Blump Family Fishing Pole
-	[19022] = { skill = 100 }, -- Nat Pagle's Extreme Angler FC-5000
-	[19970] = { skill = 300 }, -- Arcanite Fishing Pole
+-- The Fishing each pole adds and what it needs. No API says either, and item level does not follow the bonus
+-- (docs/design.md, "Poles").
+local POLES = {
+	[6256] = { bonus = 0 }, -- Fishing Pole
+	[6365] = { bonus = 5, level = 5, skill = 10 }, -- Strong Fishing Pole
+	[6367] = { bonus = 20, level = 25, skill = 100 }, -- Big Iron Fishing Pole
+	[12225] = { bonus = 3, skill = 1 }, -- Blump Family Fishing Pole
+	[19022] = { bonus = 25, skill = 100 }, -- Nat Pagle's Extreme Angler FC-5000
+	[19970] = { bonus = 35, skill = 300 }, -- Arcanite Fishing Pole
 }
-local NO_NEEDS = {}
+local UNLISTED_POLE = { bonus = 0 }
 
--- The pole in the bags with the highest item level that the character can use; the game marks poles, so a
--- pole missing from POLE_NEEDS still counts.
+-- The pole in the bags with the highest Fishing bonus that the character can use; the game marks poles, so a
+-- pole missing from POLES still counts.
 local function FindPole()
-	local bestBag, bestSlot, bestLevel
+	local bestBag, bestSlot, bestBonus
 	for bag = BACKPACK_CONTAINER, NUM_BAG_SLOTS do
 		for slot = 1, C_Container.GetContainerNumSlots(bag) do
 			local itemID = C_Container.GetContainerItemID(bag, slot)
-			if IsPole(itemID) and CanUse(POLE_NEEDS[itemID] or NO_NEEDS) then
-				local level = C_Item.GetCurrentItemLevel(ItemLocation:CreateFromBagAndSlot(bag, slot)) or 0
-				if not bestLevel or level > bestLevel then
-					bestBag, bestSlot, bestLevel = bag, slot, level
-				end
+			local pole = IsPole(itemID) and (POLES[itemID] or UNLISTED_POLE)
+			if pole and CanUse(pole) and (not bestBonus or pole.bonus > bestBonus) then
+				bestBag, bestSlot, bestBonus = bag, slot, pole.bonus
 			end
 		end
 	end
@@ -114,9 +119,18 @@ function ns.LureOn()
 	return ns.PoleEquipped() and C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND) ~= nil
 end
 
+-- A refused cast lets no fish get away, so there the best lure is needed when it is what makes the cast land.
+local function LureLandsCast()
+	local skill = ns.EffectiveSkill()
+	if not skill or ns.LureOn() or ns.FishingState(skill) ~= "impossible" then
+		return false
+	end
+	local _, bonus = ns.FindLure()
+	return bonus ~= nil and ns.FishingState(skill + bonus) ~= "impossible"
+end
+
 function ns.ZoneNeedsLure()
-	local zone = C_Map.GetBestMapForUnit("player")
-	return zone ~= nil and needsLure[zone] or false
+	return needsLure[LureSpot()] or LureLandsCast()
 end
 
 -- Best first, by the Fishing gained (+18 to +3), with the level needed to eat it. No API says what a food gives
@@ -293,8 +307,12 @@ end
 local FISH_ESCAPED_MESSAGE = "ERR_FISH_ESCAPED"
 
 local messageHandlers = {
-	-- A lure applied or worn off shows as the pole changing.
+	-- A lure applied or worn off shows as the pole changing. With the pole off its lure can't be read, and the same
+	-- one is still on when the pole is back.
 	UNIT_INVENTORY_CHANGED = function()
+		if not ns.PoleEquipped() then
+			return
+		end
 		local lureOn = ns.LureOn()
 		if lureOn and not lureWasOn then
 			needsLure = {}
@@ -306,16 +324,14 @@ local messageHandlers = {
 			return
 		end
 		ns.RecordHook(false)
-		local zone = C_Map.GetBestMapForUnit("player")
-		if zone then
-			-- Said once, and only where the next press changes: lures set to Auto, one in bags.
-			local announce = not needsLure[zone] and ns.charDB.lureMode == ns.LURE_NEEDED and not ns.LureOn()
-				and ns.FindLure() ~= nil
-			needsLure[zone] = true
-			ns.RefreshButton()
-			if announce and ns.charDB.chatAlerts then
-				ns.toolkit:Say(ns.module, ns.voice.lureNeeded)
-			end
+		local spot = LureSpot()
+		-- Said once, and only where the next press changes: lures set to Auto, one in bags.
+		local announce = not needsLure[spot] and ns.charDB.lureMode == ns.LURE_NEEDED and not ns.LureOn()
+			and ns.FindLure() ~= nil
+		needsLure[spot] = true
+		ns.RefreshButton()
+		if announce and ns.charDB.chatAlerts then
+			ns.toolkit:Say(ns.module, ns.voice.lureNeeded)
 		end
 	end,
 }

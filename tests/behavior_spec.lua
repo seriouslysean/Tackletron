@@ -40,9 +40,8 @@ local function reset()
 end
 reset()
 
-local items = { [1001] = { 2, 7 }, [1002] = { 4, 6 }, [6256] = { 2, 20 }, [6367] = { 2, 20 }, [6529] = { 0, 8 },
+local items = { [1001] = { 2, 7 }, [1002] = { 4, 6 }, [6256] = { 2, 20 }, [6367] = { 2, 20 }, [19970] = { 2, 20 }, [6529] = { 0, 8 },
 	[4593] = { 0, 5 }, [4540] = { 0, 5 } } -- class, subclass
-local itemLevel = { [6256] = 1, [6367] = 30 }
 
 -- Frames: scripts, attributes and events are kept; the rest is inert.
 local function Region(known)
@@ -395,11 +394,9 @@ C_Item = {
 	GetItemNameByID = function(id) return id == 6529 and "Shiny Bauble" or nil end,
 	GetItemInfo = function(id) if id == 6529 then return "Shiny Bauble", "|cffffffff|Hitem:6529|h[Shiny Bauble]|h|r" end end,
 	GetItemInfoInstant = function(id) local i = items[id] return id, nil, nil, nil, nil, i and i[1], i and i[2] end,
-	GetCurrentItemLevel = function(loc) return itemLevel[state.bags[loc.bag][loc.slot]] end,
 	GetItemCount = function(id) for _, bag in pairs(state.bags) do for _, i in pairs(bag) do if i == id then return 1 end end end return 0 end,
 	GetItemIconByID = inert,
 }
-ItemLocation = { CreateFromBagAndSlot = function(_, bag, slot) return { bag = bag, slot = slot } end }
 C_Container = {
 	GetContainerNumSlots = function(bag) return state.bags[bag] and 4 or 0 end,
 	GetContainerItemID = function(bag, slot) return state.bags[bag] and state.bags[bag][slot] end,
@@ -539,7 +536,12 @@ do
 	_, macro = Press("G")
 	check("once the character can use it: the key equips the better pole",
 		macro == "/equipslot 16 0 3" and ns.PoleInBags() == 6367, tostring(macro))
-	state.bags[0][3], state.level, state.rank = nil, nil, nil
+	-- Item level 20 to the Big Iron's 30, but +35 Fishing to its +20.
+	state.bags[0][4], state.rank = 19970, 300
+	Fire("BAG_UPDATE_DELAYED")
+	_, macro = Press("G")
+	check("a pole of a lower item level with more Fishing: the key equips it", macro == "/equipslot 16 0 4", tostring(macro))
+	state.bags[0][3], state.bags[0][4], state.level, state.rank = nil, nil, nil, nil
 	Fire("BAG_UPDATE_DELAYED")
 	EquipPole()
 	_, macro = Press("G")
@@ -590,6 +592,36 @@ do
 	_, macro = Press("G")
 	check("lure worn off: the key casts and nothing is highlighted until another fish gets away, then it applies one",
 		wornOff and macro == "/use item:6529\n/use 16")
+end
+
+-- When Auto puts a lure on.
+do
+	local function Next(map, rank, before)
+		Fresh()
+		state.bindings.G = "CLICK TackletronButton:LeftButton"
+		state.map, state.rank = map, rank
+		EquipPole()
+		if before then before() end
+		ns.RefreshButton()
+		local _, macro = Press("G")
+		return macro == "/use item:6529\n/use 16" and ns.lureSquare.highlighted
+	end
+	local function Escape() Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED) end
+	-- Stranglethorn takes casts from 126; the Shiny Bauble adds 25.
+	check("casts refused at 110 and the lure makes them land: the key applies it", Next(1434, 110))
+	check("casts refused at 90, too low for the lure as well: the key casts", not Next(1434, 90))
+	check("a fish got away in a dungeon, which has no map: the key applies the lure", Next(nil, 60, Escape))
+	check("the pole off and on with its lure running, then the lure ends: the lost fish still counts", Next(1429, 60, function()
+		state.lureOn = true
+		Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
+		Escape()
+		state.equipped[16] = 1001
+		Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
+		state.equipped[16] = 6256
+		Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
+		state.lureOn = false
+		Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
+	end))
 end
 
 -- A press in combat, where the step can't be picked, does nothing.
@@ -1239,6 +1271,18 @@ do
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
 	check("a refused cast there: the alert says impossible at that skill",
 		(state.chat or ""):find("Sensors detect crafty fish in Map 99999", 1, true) ~= nil)
+end
+
+-- The first catch in a subzone says less than its zone's record, and hid it.
+do
+	Fresh()
+	state.map, state.rank, state.modifier = 99999, 140, 0
+	Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
+	local zone = ns.FishingState(140)
+	state.area, state.fishingLoot = 88888, true
+	Loot("LOOT_OPENED")
+	check("no built-in level, a first catch in a subzone: the zone's record still answers",
+		zone == "possible" and ns.FishingState(140) == "possible", tostring(ns.FishingState(140)))
 end
 
 -- "Low" stays over the fishing button while a cast is refused (red) or some fish get away (orange), and goes

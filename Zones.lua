@@ -22,6 +22,7 @@ local function Where()
 	local areas = position and C_MapExplorationInfo.GetExploredAreaIDsAtPosition(zone, position)
 	return zone, areas and areas[1]
 end
+ns.Where = Where
 
 -- A subzone with a base of its own is told apart from its zone.
 local function OwnBase(area)
@@ -89,154 +90,19 @@ end
 
 function ns.RecordHook(caught)
 	local skill = Learn(Note, caught)
-	if skill and caught then
-		ns.toolkit:Trace(ns.module, "catch", "skill", skill, ns.toolkit:Place(ns.module))
-	elseif skill then
-		ns.toolkit:Trace(ns.module, "escape", "skill", skill, ns.toolkit:Place(ns.module))
-	end
-end
-
--- Probes for a fishing level the client might give: read once per zone each session, in a log that keeps
--- the line (docs/design.md, "Not seen or measured").
-local probed = {}
-local function Probe(spellID)
-	local zone = C_Map.GetBestMapForUnit("player")
-	if not zone or probed[zone] or not ns.toolkit:Keeps(ns.module, "fishing probe") then
+	if not (skill and ns.module.log.WORKING) then
 		return
 	end
-	probed[zone] = true
-	local line = ns.FishingSkillInfo() or {}
-	-- Fishing is no recipe: the call may refuse the spell, which says no as well.
-	local ok, gathering = pcall(C_TradeSkillUI and C_TradeSkillUI.GetGatheringOperationInfo or error, spellID)
-	gathering = ok and gathering or {}
-	ns.toolkit:Trace(ns.module, "fishing probe", "spell", spellID, "min_level", line.minLevel, "step_cost",
-		line.stepCost, "rank_cost", line.rankCost, "max_rank", line.maxRank, "max_difficulty", gathering.maxDifficulty,
-		"base_skill", gathering.baseSkill, "bonus_skill", gathering.bonusSkill, ns.toolkit:Place(ns.module))
-end
-
--- Clues the game shows before a cast, logged to measure against the zone's fishing level (docs/design.md,
--- "Not seen or measured"): the map's level range, the hostile creatures and world objects looked at in the last two
--- minutes, and the quest log's levels.
--- UnitLevel gives -1 for a creature shown as "??", 10 or more levels above the player.
-local CLUE_SECONDS = 120
-local creatures = {}
-local function SeeCreature(unit)
-	if not ns.toolkit:Keeps(ns.module, "fishing clues") or not UnitExists(unit) or UnitIsPlayer(unit)
-		or not UnitCanAttack("player", unit) then
-		return
+	if caught then
+		ns.module.log.working("catch", "skill", skill, ns.toolkit:Place(ns.module))
+	else
+		ns.module.log.working("escape", "skill", skill, ns.toolkit:Place(ns.module))
 	end
-	local level, guid = UnitLevel(unit), UnitGUID(unit)
-	if ns.toolkit.Readable(level) and ns.toolkit.Readable(guid) and guid then
-		creatures[guid] = { level = level, at = GetTime() }
-	end
-end
-
-local function CreatureClues()
-	local now, count, unknown, low, high = GetTime(), 0, 0, nil, nil
-	for guid, seen in pairs(creatures) do
-		if now - seen.at > CLUE_SECONDS then
-			creatures[guid] = nil
-		elseif seen.level < 0 then
-			count, unknown = count + 1, unknown + 1
-		else
-			count = count + 1
-			low, high = math.min(low or seen.level, seen.level), math.max(high or seen.level, seen.level)
-		end
-	end
-	return count, unknown, low, high
-end
-
--- World objects under the cursor (herbs, veins, pools, chests), by game object ID from the GUID's sixth field.
--- A gathering node's skill is in Blizzard's Lock table, read against the ID offline.
-local objects, objectSeen = {}, {}
-local function SeeObject()
-	if not ns.toolkit:Keeps(ns.module, "fishing clues") or not (C_TooltipInfo and C_TooltipInfo.GetWorldCursor) then
-		return
-	end
-	local data = C_TooltipInfo.GetWorldCursor()
-	if not data or data.type ~= Enum.TooltipDataType.Object or not ns.toolkit.Readable(data.guid) then
-		return
-	end
-	local id = data.guid and tonumber((select(6, strsplit("-", data.guid)))) or data.id
-	if not ns.toolkit.Readable(id) or not id then
-		return
-	end
-	objects[id] = GetTime()
-	local zone, area = Where()
-	local key = tostring(zone) .. ":" .. tostring(area) .. ":" .. id
-	if objectSeen[key] then
-		return
-	end
-	objectSeen[key] = true
-	local text = {}
-	for i, line in ipairs(data.lines or {}) do
-		if i > 4 then
-			break
-		end
-		if ns.toolkit.Readable(line.leftText) and line.leftText then
-			text[#text + 1] = line.leftText
-		end
-	end
-	ns.toolkit:Trace(ns.module, "object seen", "id", id, "text", table.concat(text, " / "), ns.toolkit:Place(ns.module))
-end
-
-local function ObjectClues()
-	local now, ids = GetTime(), {}
-	for id, at in pairs(objects) do
-		if now - at > CLUE_SECONDS then
-			objects[id] = nil
-		else
-			ids[#ids + 1] = id
-		end
-	end
-	table.sort(ids)
-	return #ids > 0 and table.concat(ids, "/") or nil
-end
-
--- Levels of the quests in the log, all of them and those under the zone's own header.
-local function QuestClues()
-	if not (C_QuestLog and C_QuestLog.GetNumQuestLogEntries) then
-		return
-	end
-	local zoneName, header = GetZoneText(), nil
-	local count, low, high, zoneCount, zoneLow, zoneHigh = 0, nil, nil, 0, nil, nil
-	for i = 1, C_QuestLog.GetNumQuestLogEntries() do
-		local info = C_QuestLog.GetInfo(i)
-		if info and info.isHeader then
-			header = info.title
-		elseif info and ns.toolkit.Readable(info.level) and info.level then
-			count, low, high = count + 1, math.min(low or info.level, info.level), math.max(high or info.level, info.level)
-			if header and header == zoneName then
-				zoneCount = zoneCount + 1
-				zoneLow, zoneHigh = math.min(zoneLow or info.level, info.level), math.max(zoneHigh or info.level, info.level)
-			end
-		end
-	end
-	return count, low, high, zoneCount, zoneLow, zoneHigh
-end
-
-local clued = {}
-local function Clues()
-	local zone, area = Where()
-	local key = tostring(zone) .. ":" .. tostring(area)
-	if not zone or clued[key] or not ns.toolkit:Keeps(ns.module, "fishing clues") then
-		return
-	end
-	clued[key] = true
-	local mapMin, mapMax = C_Map.GetMapLevels(zone)
-	local count, unknown, low, high = CreatureClues()
-	local quests, questMin, questMax, zoneQuests, zoneQuestMin, zoneQuestMax = QuestClues()
-	ns.toolkit:Trace(ns.module, "fishing clues", "level", UnitLevel("player"), "skill", ns.EffectiveSkill(), "map_min",
-		mapMin, "map_max", mapMax, "creatures", count, "creature_min", low, "creature_max", high, "creature_unknown",
-		unknown, "objects", ObjectClues(), "quests", quests, "quest_min", questMin, "quest_max", questMax,
-		"zone_quests", zoneQuests, "zone_quest_min", zoneQuestMin, "zone_quest_max", zoneQuestMax,
-		ns.toolkit:Place(ns.module))
 end
 
 -- The Fishing channel starts only once the bobber is in the water.
-function ns.RecordLanded(spellID)
+function ns.RecordLanded()
 	Learn(Landed)
-	Probe(spellID)
 end
 
 function ns.ZoneFishing(zone, area)
@@ -268,29 +134,17 @@ local catchHandlers = {
 		fishingSentAt = ns.IsFishingSpell(spellID) and GetTime() or nil
 		if fishingSentAt then
 			counted = false
-			Clues()
 		end
 	end,
-	UPDATE_MOUSEOVER_UNIT = function()
-		SeeCreature("mouseover")
-	end,
-	PLAYER_TARGET_CHANGED = function()
-		SeeCreature("target")
-	end,
-	NAME_PLATE_UNIT_ADDED = SeeCreature,
-	CURSOR_CHANGED = SeeObject,
-	UI_ERROR_MESSAGE = function(errorType, message)
-		local afterCast = fishingSentAt and GetTime() - fishingSentAt <= REFUSAL_WINDOW
-			and ns.toolkit.Readable(message)
-		-- Whether the game ever names the level ("Requires Fishing %d") is unseen: keep the whole text.
-		if afterCast and ns.toolkit:Keeps(ns.module, "cast error") then
-			ns.toolkit:Trace(ns.module, "cast error", "type", errorType, "text", message)
-		end
-		if afterCast and message == SPELL_FAILED_LOW_CASTLEVEL then
+	UI_ERROR_MESSAGE = function(_, message)
+		if fishingSentAt and GetTime() - fishingSentAt <= REFUSAL_WINDOW and ns.toolkit.Readable(message)
+			and message == SPELL_FAILED_LOW_CASTLEVEL then
 			fishingSentAt = nil
 			local skill = Learn(Refused)
 			if skill then
-				ns.toolkit:Trace(ns.module, "refused", "skill", skill, ns.toolkit:Place(ns.module))
+				if ns.module.log.BETA then
+					ns.module.log.beta("refused", "skill", skill, ns.toolkit:Place(ns.module))
+				end
 				ns.RefreshButton()
 			end
 		end
@@ -345,14 +199,8 @@ local function CommunityBase(zone, area)
 	return levels.zones[zone]
 end
 
--- Nil when nothing is known.
-function ns.FishingEstimate()
-	local zone, area = Where()
-	if not zone then
-		return nil
-	end
-	local seen = ns.ZoneFishing(zone, area)
-	local expected = CommunityBase(zone, area)
+-- The base that best fits a record, or nil when nothing known picks one.
+local function PickBase(seen, expected)
 	local byRate = BaseFromRate(seen)
 	local fitting = {}
 	for _, base in ipairs(TIERS) do
@@ -373,10 +221,14 @@ function ns.FishingEstimate()
 	elseif #fitting == 1 and seen then
 		pick = fitting[1]
 	end
-	if not pick then
-		return nil
-	end
-	return { base = pick, minimum = CastFrom(pick), noEscape = pick + NO_ESCAPE_GAP }
+	return pick
+end
+
+-- Nil when nothing is known.
+function ns.FishingEstimate()
+	local zone, area = Where()
+	local pick = zone and PickBase(ns.ZoneFishing(zone, area), CommunityBase(zone, area))
+	return pick and { base = pick, minimum = CastFrom(pick), noEscape = pick + NO_ESCAPE_GAP } or nil
 end
 
 local function StateAt(skill, base)
@@ -386,16 +238,12 @@ local function StateAt(skill, base)
 	return skill >= base + NO_ESCAPE_GAP and "easy" or "possible"
 end
 
--- How the zone's fish fare against a skill: "impossible" below the cast minimum, "easy" when none get
--- away, else "possible"; nil while nothing known settles it. With no level to pick, every tier that fits
--- what was seen must agree.
-local function FishingState(skill)
-	local estimate = ns.FishingEstimate()
-	if estimate then
-		return StateAt(skill, estimate.base)
-	end
-	local seen = ns.ZoneFishing(Where())
-	if not seen then
+-- With no level to pick, every tier that fits what was seen must agree.
+local function StateFrom(seen, expected, skill)
+	local pick = PickBase(seen, expected)
+	if pick then
+		return StateAt(skill, pick)
+	elseif not seen then
 		return nil
 	end
 	local state
@@ -409,6 +257,19 @@ local function FishingState(skill)
 		end
 	end
 	return state
+end
+
+-- How the zone's fish fare against a skill: "impossible" below the cast minimum, "easy" when none get
+-- away, else "possible"; nil while nothing known settles it. A subzone's own record comes first, and the zone's
+-- answers while that settles nothing, except for a subzone with a base of its own.
+local function FishingState(skill)
+	local zone, area = Where()
+	if not zone then
+		return nil
+	end
+	local expected = CommunityBase(zone, area)
+	return StateFrom(ns.ZoneFishing(zone, area), expected, skill)
+		or not OwnBase(area) and StateFrom(ns.db.zoneFishing[zone], expected, skill) or nil
 end
 ns.FishingState = FishingState
 
@@ -461,9 +322,11 @@ local function Announce()
 	end
 	local better = lure and FishingState(skill + bonus)
 	local helps = better and state and RANK[better] > RANK[state]
-	ns.toolkit:Trace(ns.module, "zone alert", "skill", skill, "state", state, "rank", rank,
-		"lure", helps and lure or nil, ns.toolkit:Place(ns.module))
-	if state == "easy" or not ns.charDB.chatAlerts then
+	if ns.module.log.BETA then
+		ns.module.log.beta("zone alert", "skill", skill, "state", state, "rank", rank,
+			"lure", helps and lure or nil, ns.toolkit:Place(ns.module))
+	end
+	if state == "easy" or not ns.db.chatAlerts then
 		told[place] = true
 		return
 	end
@@ -479,7 +342,7 @@ local function Announce()
 	-- only once the line is said, so it is still said on the way back.
 	local function Wanted()
 		local zoneNow, areaNow = Where()
-		return not told[place] and ns.charDB.chatAlerts and ns.PoleEquipped() and zoneNow and Spot(zoneNow, areaNow) == place
+		return not told[place] and ns.db.chatAlerts and ns.PoleEquipped() and zoneNow and Spot(zoneNow, areaNow) == place
 	end
 	local spell = Spell:CreateFromSpellID(rank)
 	spell:ContinueOnSpellLoad(function()

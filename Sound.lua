@@ -6,30 +6,33 @@ local _, ns = ...
 -- Share of each volume kept while fishing: lower, not muted.
 local QUIET_SHARE = 0.2
 local QUIET_CVARS = { "Sound_MusicVolume", "Sound_AmbienceVolume", "Sound_DialogVolume" }
--- Volumes are read back as text, so a value counts as ours within this much.
+-- Volumes are read back as text, so a value counts as Tackletron's within this much.
 local SAME = 0.0001
 
 -- The temporary volume Tackletron set for each name, and the player's own volume it lowered.
 local lowered, own = {}, {}
+-- Each volume set raises CVAR_UPDATE at once, inside Lower's own loop.
+local lowering = false
 
---@debug@
 -- The three volumes as the game reads them, after each step.
-local function TraceSound(step)
-	ns.toolkit:Trace(ns.module, "sound", "step", step, "music", GetCVar("Sound_MusicVolume"),
-		"ambience", GetCVar("Sound_AmbienceVolume"), "dialog", (GetCVar("Sound_DialogVolume")))
+local function LogSound(step)
+	if ns.module.log.BETA then
+		ns.module.log.beta("sound", "step", step, "music", GetCVar("Sound_MusicVolume"),
+			"ambience", GetCVar("Sound_AmbienceVolume"), "dialog", (GetCVar("Sound_DialogVolume")))
+	end
 end
---@end-debug@
 
 -- The temporary value is shared with every addon: lower a volume again when it is no longer Tackletron's.
 -- Another addon's set raises CVAR_UPDATE; its removal raises no event and waits for the next equip
 -- or fight's end (docs/design.md, "Temporary CVars").
 local function Lower()
 	local quieter = false
+	lowering = true
 	for _, name in ipairs(QUIET_CVARS) do
 		local current = tonumber(GetCVar(name)) or 0
 		if not (lowered[name] and math.abs(current - lowered[name]) < SAME) then
 			-- Only the player's own volume is remembered, so another addon's temporary value is dropped before the
-			-- read; ours replaces it anyway.
+			-- read; Tackletron's replaces it anyway.
 			if not lowered[name] then
 				C_CVar.RemoveTempCVar(name)
 				own[name] = tonumber(GetCVar(name)) or 0
@@ -37,11 +40,10 @@ local function Lower()
 			lowered[name] = current * QUIET_SHARE
 			C_CVar.SetTempCVar(name, tostring(lowered[name]))
 			quieter = quieter or lowered[name] < current
-			--@debug@
-			TraceSound("lowered " .. name)
-			--@end-debug@
+			LogSound("lowered " .. name)
 		end
 	end
+	lowering = false
 	-- A volume already at 0 has nothing to lower, and the line says what the player hears.
 	if quieter then
 		ns.toolkit:SayOnce(ns.module, ns.db, "soundTold", ns.voice.soundLowered)
@@ -49,9 +51,7 @@ local function Lower()
 end
 
 local function Restore()
-	--@debug@
 	local had = next(lowered) ~= nil
-	--@end-debug@
 	for name in pairs(lowered) do
 		lowered[name] = nil
 		C_CVar.RemoveTempCVar(name)
@@ -62,11 +62,9 @@ local function Restore()
 		end
 		own[name] = nil
 	end
-	--@debug@
 	if had then
-		TraceSound("restored")
+		LogSound("restored")
 	end
-	--@end-debug@
 end
 
 function ns.SoundLowered()
@@ -78,7 +76,7 @@ end
 local settingsOpen = false
 
 function ns.UpdateSound()
-	if ns.charDB.quietWhileFishing and ns.PoleEquipped() and not settingsOpen then
+	if ns.db.quietWhileFishing and ns.PoleEquipped() and not settingsOpen then
 		Lower()
 	else
 		Restore()
@@ -88,9 +86,7 @@ end
 if SettingsPanel then
 	SettingsPanel:HookScript("OnShow", function()
 		settingsOpen = true
-		--@debug@
-		TraceSound("options open")
-		--@end-debug@
+		LogSound("options open")
 		if next(lowered) then
 			Restore()
 			ns.toolkit:SayOnce(ns.module, ns.db, "soundPanelTold", ns.voice.soundRestoredForOptions)
@@ -99,9 +95,7 @@ if SettingsPanel then
 end
 EventRegistry:RegisterCallback("SettingsPanel.OnHide", function()
 	settingsOpen = false
-	--@debug@
-	TraceSound("options closed")
-	--@end-debug@
+	LogSound("options closed")
 	ns.UpdateSound()
 end, ns.module)
 
@@ -117,10 +111,8 @@ local handlers = {
 		end
 	end,
 	CVAR_UPDATE = function(name)
-		if lowered[name] then
-			--@debug@
-			TraceSound("changed " .. name)
-			--@end-debug@
+		if lowered[name] and not lowering then
+			LogSound("changed " .. name)
 			ns.UpdateSound()
 		end
 	end,

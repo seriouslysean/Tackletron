@@ -13,39 +13,35 @@ This is a module of Jig Boltgrip's Toolkit.
 - Follow the toolkit's [rules](https://github.com/seriouslysean/JigBoltgripToolkit/blob/main/docs/rules.md).
 - Meet its [quality bar](https://github.com/seriouslysean/JigBoltgripToolkit/blob/main/docs/rules.md#part-4-quality-bar) before a release.
 - Add only this module's own rules below.
-- Never change `Libs/JigBoltgripToolkit` here. Change it in the toolkit repository.
+- Never change `Libs/JigBoltgripToolkit` here, and change it in the toolkit repository.
 
 Check.
 
-- Run `scripts/check` before every push. It runs everything CI runs.
-- Turn the hook on once per clone with `git config core.hooksPath .githooks`.
-- Never skip the hook.
-- Set `git config core.fileMode false` in a clone symlinked into the game's `AddOns` folder.
+- Run `scripts/check` before every push, which runs everything CI runs.
+- Turn the hook on once per clone with `git config core.hooksPath .githooks`, and never skip it.
+- Copy a build into the game with `scripts/deploy-deck` or `scripts/deploy-mac`, never a link.
 - Give a new script its bit with `git update-index --chmod=+x`.
 
 Build.
 
 - Find Blizzard's form for a job first, from its source.
-- Get a measured reason and the owner's approval before a departure.
-- Record a departure in `docs/design.md`, "Departs from Blizzard".
+- Get a measured reason and approval before a departure, and record it in `docs/design.md`, "Departs from Blizzard".
 - Check mouse and keyboard and gamepad in game before a release.
 - Read saved data and the game's data before stating a game fact or asking for one.
 - Put decisions in the toolkit's [docs/decisions](https://github.com/seriouslysean/JigBoltgripToolkit/tree/main/docs/decisions).
 
 Write.
 
-- Write short imperative lines.
-- Give each line one idea.
-- Use plain, everyday words.
-- State the fact. Cut filler, history and inline reasons.
+- Write short imperative lines with one idea each in plain, everyday words.
+- State the fact and cut filler, history and inline reasons.
 - Never join clauses with a colon or semicolon.
 - Keep exact names and numbers.
 - Write only what was asked.
-- Say why or a measurement in a comment. Never history.
+- Say why or a measurement in a comment, never history.
 
 Answer.
 
-- Restate a missed point in one line. Wait for a yes.
+- Restate a missed point in one line and wait for a yes.
 - Answer why, or what something means, with the effect seen in game and one example.
 - Write the rule the first time a correction costs a round.
 
@@ -57,13 +53,13 @@ Test in game.
 - Never ask to press every one of something.
 - Ask for no Reload UI or settings change unless it is the test.
 
-Skills are in `~/Developer/JigBoltgripToolkit/.claude/skills/<name>/SKILL.md`.
+Skills are in the toolkit repository, cloned beside the module, at `.claude/skills/<name>/SKILL.md`.
 
 - Load `module-build` before building or changing a feature or a pattern.
 - Load `module-review` after every committed batch, and before every release and Deck copy.
 - Load `module-profile` to debug, profile or measure in game.
   - Read the module's records and logs first.
-  - Ask the owner only for what they do not hold.
+  - Ask only what no file, log or test can answer.
   - Ask one question per run.
 - Load `client-audit` on every client update, and when Gethe's `forever` branch moves.
 
@@ -84,7 +80,7 @@ Skills are in `~/Developer/JigBoltgripToolkit/.claude/skills/<name>/SKILL.md`.
 - Write docs and comments imperatively in one voice: no third person, no attributions or quotes of who decided (toolkit decision 0081).
 - Globals: only those `.luacheckrc` lists, `TackletronButton`, `TackletronGuardButton`, `TackletronChoiceButton`, `TackletronDismissButton`, `TackletronLureSquare`, `TackletronFoodSquare`, their template children, and the `BINDING_NAME_*` string.
 - Change `Libs/JigBoltgripToolkit` in the toolkit with a MINOR bump, then copy it here; never edit these copies.
-- One key setting, Tackletron's binding: bound, it is always active and equips the pole; unbound, the Interact key fishes while a pole is equipped (F when Interact has none; the Interact button on a controller). No checkboxes for keys, no key capture of our own. One exception, Gamepad Quick Equip, off by default: idle with no pole on, Back held past Blizzard's visual delay takes up, and up equips the pole once the 0.5 s ring is full.
+- One key setting, Tackletron's binding: bound, it is always active and equips the pole; unbound, the Interact key fishes while a pole is equipped (F when Interact has none; the Interact button on a controller). No checkboxes for keys, no key capture of Tackletron's own. One exception, Gamepad Quick Equip, off by default: idle with no pole on, Back held past Blizzard's visual delay takes up, and up equips the pole once the 0.5 s ring is full.
 
 ## Layout
 
@@ -100,8 +96,8 @@ Skills are in `~/Developer/JigBoltgripToolkit/.claude/skills/<name>/SKILL.md`.
 - `Art/Icon.tga`: The TOC's `IconTexture`, for the AddOns list and the addon menu
 - `UI.lua`: The row: button, lure and food squares, dismiss square, hold ring, pad pictures, tooltips
 - `Sound.lua`: Music, ambience and dialog lowered while a pole is equipped (temporary CVars)
-- `Settings.lua`: Saved options and their migrations; the options page; the addon menu's functions
-- `Troubleshooting.lua`: The log: the state line and the lines a tester build keeps; status and probe commands
+- `Settings.lua`: Saved options and their migrations; the options page; what the log's state line says
+- `Troubleshooting.lua`: A working build's alone: status and probe commands, its log handlers and questions, Test Icon
 - `Libs/JigBoltgripToolkit`: The toolkit's core and `Work.lua`, which loads into this addon's namespace as `ns.toolkit`; its `tests` folder is the shared checks
 - `Libs/AceLocale-3.0`, `Libs/LibStub`: The libraries the toolkit and the locale load on
 - `tests/behavior_spec.lua`: Loads the real files against a stand-in client and checks what the player would see: keys, next step, row, CVars, sound, chat lines
@@ -118,6 +114,6 @@ Skills are in `~/Developer/JigBoltgripToolkit/.claude/skills/<name>/SKILL.md`.
 ## Checks
 
 - Run `scripts/check` before every commit; the pre-push hook and CI run the same.
-- Steps: Lua 5.1 syntax, ShellCheck and shfmt, well-formed XML, file modes, luacheck, conformance, the release build, and the specs on the source and the release build.
+- Steps: Lua 5.1 syntax, ShellCheck and shfmt, well-formed XML, file modes, luacheck, conformance as a working build, a beta and a release, and the specs.
 - Lua is PUC 5.1, the client's and CI's; the toolkit's `tools/setup-lua.sh` builds it with CI's busted and luacheck (toolkit decision 0082).
 - Protected actions (casting, equipping, hooking) run only in the client.

@@ -4,9 +4,6 @@
 local addonName, ns = ...
 -- A RAID_CLASS_COLORS key, for the device's name in chat.
 ns.module = ns.toolkit:NewModule(addonName, "SHAMAN")
---@debug@
-ns.loadStarted = debugprofilestop()
---@end-debug@
 ns.L = LibStub("AceLocale-3.0"):GetLocale(addonName)
 local L = ns.L
 local IsGamepadUI = ns.toolkit.IsGamepadUI
@@ -156,11 +153,15 @@ local function IsFishingChannel()
 	return ns.IsFishingSpell(spellID)
 end
 
--- The bobber's GUID can be secret in restricted areas; then the key stays inert. The ID is measured
--- (docs/design.md, "The bobber").
+-- The bobber's GUID can be secret in restricted areas; then any game object targeted while the line is out is
+-- taken for it. The ID is measured (docs/design.md, "The bobber").
 local BOBBER_ID = 35591
 function ns.BobberTargeted()
-	local kind, id = ns.toolkit.GUID(UnitGUID("softinteract"))
+	local guid = UnitGUID("softinteract")
+	if guid ~= nil and not ns.toolkit.Readable(guid) then
+		return hooking and UnitIsGameObject("softinteract") or false
+	end
+	local kind, id = ns.toolkit.GUID(guid)
 	return kind == "GameObject" and id == BOBBER_ID
 end
 
@@ -199,8 +200,8 @@ function ns.BarTriggerHeld()
 end
 
 -- Interact first loots, uses or attacks what is near, in the pad's order (MainActionBarFrame.lua,
--- interactActions); fishing comes after all of them. The pad also attacks reticle enemies and confirms
--- pet orders.
+-- interactActions); fishing comes after all of them. The pad also confirms pet orders. A mob that only
+-- passes under the reticle or the cursor takes nothing, so fishing goes on past it; a target still does.
 local function InteractBusy()
 	local pad = IsGamepadUI()
 	if pad and C_PetInfo.IsPetOrderMoveToPending() then
@@ -209,16 +210,8 @@ local function InteractBusy()
 	if (UnitExists("softinteract") or UnitIsGameObject("softinteract")) and UnitIsInInteractRange("softinteract") then
 		return true
 	end
-	if UnitExists("target") and (UnitHasLootInteraction("target") or UnitIsInteractable("target")
-		or UnitCanAttack("player", "target")) then
-		return true
-	end
-	for _, unit in ipairs(pad and { "mouseover", "softenemy" } or {}) do
-		if UnitExists(unit) and UnitCanAttack("player", unit) then
-			return true
-		end
-	end
-	return false
+	return UnitExists("target") and (UnitHasLootInteraction("target") or UnitIsInteractable("target")
+		or UnitCanAttack("player", "target"))
 end
 
 local function Unchorded(...)
@@ -281,7 +274,7 @@ local function InteractKeys()
 	if IsGamepadUI() then
 		keys = PadKeys(5)
 	else
-		keys = Unchorded(unpack(ns.toolkit.KeysHere(GetBindingKey(INTERACT))))
+		keys = ns.toolkit.KeysHere(GetBindingKey(INTERACT))
 	end
 	if #keys == 0 and not IsGamepadUI() then
 		return { DEFAULT_KEY }, false
@@ -289,9 +282,10 @@ local function InteractKeys()
 	return keys, true
 end
 
-local interactBusy, modifierHeld, choiceFree, borrowing
+-- What the keys were last bound for, so an event that changes no answer rebinds nothing.
+local interactBusy, modifierHeld, choiceFree, borrowing, menuOpen, onBobber
 
--- What each key of ours is bound to now, and the player's own bindings as last read.
+-- What each of Tackletron's keys is bound to now, and the player's own bindings as last read.
 local applied, bound = {}, nil
 
 local function ReadBound()
@@ -363,6 +357,7 @@ WaitForRelease = ns.toolkit:Coalesce(ns.module, function()
 			released = true
 			if key == ns.choiceKey then
 				ns.choosing = false
+				ns.EndChoiceHold()
 			end
 		end
 	end
@@ -395,13 +390,14 @@ local function ApplyBindings()
 		bound = ReadBound()
 	end
 	UpdateCVars()
+	menuOpen, onBobber = ns.GamepadMenuOpen(), hooking and ns.BobberTargeted()
 	local own, borrowed, combat = FishingKeys()
 	-- The phase that acts, where the fight's swap snippet can see it. The secure click reads the attribute
 	-- before the setting (SecureTemplates.lua).
 	button:SetAttribute("useOnKeyDown", ActsOnPress())
 	-- Kept ready even without a pole on, since one can be put on mid-fight.
 	local weapons = ns.WeaponsMacro()
-	local swap = ns.charDB.swapInCombat and weapons or nil
+	local swap = ns.db.swapInCombat and weapons or nil
 	owner:SetAttribute("combatmacro", swap)
 	owner:SetAttribute("combatkeys", swap and table.concat(combat, " ") or nil)
 	button:SetAttribute("combatswap", nil)
@@ -413,7 +409,6 @@ local function ApplyBindings()
 	ns.fishingKey = ownHere[1] or borrowed[1] or bound.interact[1]
 	local fishing, wanted = {}, {}
 	if hooking then
-		local onBobber = ns.BobberTargeted()
 		-- On a pad, Blizzard's own Interact hooks the bobber itself. Interact stays held beside an NPC, but
 		-- not where the game owns the pad's button.
 		local held = borrowing and ns.PoleEquipped() and not (IsGamepadUI() and PadBlocked()) and combat or {}
@@ -473,18 +468,18 @@ local function ApplyBindings()
 		end
 	end
 	if not tCompare(applied, wanted) then
-		--@debug@
-		local binds = {}
-		for key, target in pairs(wanted) do
-			table.insert(binds, key .. ">" .. target)
+		if ns.module.log.WORKING then
+			local binds = {}
+			for key, target in pairs(wanted) do
+				table.insert(binds, key .. ">" .. target)
+			end
+			table.sort(binds)
+			local bindsText = table.concat(binds, " ")
+			if bindsText ~= lastBinds then
+				lastBinds = bindsText
+				ns.module.log.working("pad bind", "to", bindsText)
+			end
 		end
-		table.sort(binds)
-		local bindsText = table.concat(binds, " ")
-		if bindsText ~= lastBinds then
-			lastBinds = bindsText
-			ns.toolkit:Trace(ns.module, "pad bind", "to", bindsText)
-		end
-		--@end-debug@
 		-- Key by key, so the choice key stays bound under its own press.
 		local before = applied
 		applied = wanted
@@ -507,7 +502,7 @@ local function ApplyBindings()
 	end
 	-- Whether the key's press fishes: Tackletron's casts, and either Interact hooks the bobber.
 	local elsewhere = IsGamepadUI() and #ownHere == 0 and PadBlocked()
-	ns.fishes = wanted[ns.fishingKey] == BUTTON_NAME or hooking and ns.BobberTargeted() and not elsewhere
+	ns.fishes = wanted[ns.fishingKey] == BUTTON_NAME or onBobber and not elsewhere
 	ns.padKeys = bound
 	ns.UpdatePrompts()
 end
@@ -524,15 +519,26 @@ choice:SetScript("OnClick", function(_, _, down)
 	if InCombatLockdown() then
 		return
 	end
-	--@debug@
-	ns.toolkit:Trace(ns.module, "pad choice", "held", down and true or false)
-	--@end-debug@
-	ns.choosing = down and ns.choiceKey ~= nil
-	if ns.choosing then
+	ns.module.log.working("pad choice", "held", down and true or false)
+	-- The directions come once the ring under the squares is full, as Blizzard's held prompts act (PromptedBinding.lua).
+	if down and ns.choiceKey ~= nil then
 		WaitFor(ns.choiceKey)
+		ns.BeginChoiceHold()
+		return
 	end
+	ns.EndChoiceHold()
+	ns.choosing = false
 	ApplyBindings()
 end)
+
+-- Y held until its ring filled: the directions take the squares.
+function ns.ChoiceHeld()
+	if InCombatLockdown() or ns.choiceKey == nil or not PadKeyDown(ns.choiceKey) then
+		return
+	end
+	ns.choosing = true
+	ApplyBindings()
+end
 
 -- With no pole on, no ring and no offer, nothing on the pad changes with its menus and triggers.
 local function PadMatters()
@@ -548,46 +554,30 @@ EventUtil.ContinueOnAddOnLoaded("Blizzard_Gamepad", function()
 	end)
 end)
 
-local ApplyBindingsNextFrame = ns.toolkit:Coalesce(ns.module, ApplyBindings, nil, "bindings next frame")
-
--- A gamepad menu opening or closing changes who may hold the pad's buttons; the gamepad bars announce
--- it. Never hook the binding stack itself (docs/design.md, "Taint").
-EventRegistry:RegisterCallback("Gamepad.PreferredGamepadInteractTargetChanged", function()
-	if PadMatters() then
-		ApplyBindingsNextFrame()
-	end
-end, ns)
-
---@debug@
--- Casts whose bobber never became the soft target: out of reach, or cancelled before it was.
+-- Casts whose bobber never became the soft target: out of reach, or cancelled before it was. Counted in a working build.
 ns.casts = { total = 0, neverTargeted = 0 }
 local bobberSeen
---@end-debug@
 
 local function StartHook()
-	--@debug@
-	bobberSeen = ns.BobberTargeted()
-	--@end-debug@
+	bobberSeen = ns.module.log.WORKING and ns.BobberTargeted()
 	hooking = true
-	Reapply()
+	ApplyBindings()
 end
 
 local swapAfterLine
 
 local function StopHook()
-	--@debug@
-	if hooking then
+	if ns.module.log.WORKING and hooking then
 		ns.casts.total = ns.casts.total + 1
 		if not bobberSeen then
 			ns.casts.neverTargeted = ns.casts.neverTargeted + 1
 		end
 	end
-	--@end-debug@
 	local wasHooking = hooking
 	hooking = false
-	Reapply()
-	-- Mounting ends the cast, and the swap waited for the line to come in; so did the hold's.
-	local why = swapAfterLine or wasHooking and IsMounted() and "mount"
+	ApplyBindings()
+	-- The hold's swap waited for the line to come in.
+	local why = swapAfterLine
 	swapAfterLine = nil
 	if wasHooking and why and not InCombatLockdown() then
 		ns.EquipWeapons(why)
@@ -626,6 +616,21 @@ local function TargetsChanged()
 	end
 end
 
+-- A gamepad menu opening or closing changes who may hold the pad's buttons; the gamepad bars announce it, and every
+-- target and equipment change with it. Never hook the binding stack itself (docs/design.md, "Taint").
+local PadAnnounced = ns.toolkit:Coalesce(ns.module, function()
+	if ns.GamepadMenuOpen() ~= menuOpen then
+		ApplyBindings()
+	else
+		TargetsChanged()
+	end
+end, nil, "bindings next frame")
+EventRegistry:RegisterCallback("Gamepad.PreferredGamepadInteractTargetChanged", function()
+	if PadMatters() then
+		PadAnnounced()
+	end
+end, ns)
+
 EventUtil.ContinueOnAddOnLoaded("Blizzard_Gamepad", function()
 	GamepadMode.RegisterTargetModifierStateChanged(TargetsChanged, ns)
 	GamepadMode.RegisterTargetModifierStateCancelled(TargetsChanged, ns)
@@ -636,14 +641,15 @@ local handlers = {
 	PLAYER_LOGIN = function()
 		fishingName = C_Spell.GetSpellName(ns.FISHING_SPELL_ID)
 		ns.InitSettings()
-		-- Defined inside debug markers, which the checks' release build drops.
-		if ns.StartWorkingLog then ns.StartWorkingLog() end
+		ns.toolkit:StartLog(ns.module, ns.db, { working = ns.workingEvents }) -- Troubleshooting.lua
 		WatchFights()
 		SyncChannel()
+		ns.RefreshButton()
 	end,
 	PLAYER_REGEN_DISABLED = function()
 		-- Before lockdown; the restricted code runs on the next frame (SecureStateDriver.lua).
 		fighting, ns.choosing, ns.offeringPole, ns.poleRingShown = true, false, false, false
+		ns.EndChoiceHold()
 		ApplyBindings()
 	end,
 	-- After combat, the secure frame has dropped the overrides; put them back.
@@ -655,27 +661,28 @@ local handlers = {
 	UNIT_SPELLCAST_CHANNEL_START = function()
 		SyncChannel()
 		if IsFishingChannel() then
-			ns.RecordLanded(select(8, UnitChannelInfo("player")))
+			ns.RecordLanded()
 		end
 		-- Neither input shows tutorial tips: the first line out says what happens next.
-		if IsFishingChannel() and ns.charDB.chatAlerts then
+		if IsFishingChannel() and ns.db.chatAlerts then
 			ns.toolkit:SayOnce(ns.module, ns.db, "firstCastTold", ns.voice.firstCast)
 		end
 	end,
 	UNIT_SPELLCAST_CHANNEL_STOP = SyncChannel,
+	-- The stop event can be lost behind a loading screen, so the channel is read again, as the cast bar does
+	-- (CastingBarFrame.lua).
+	PLAYER_ENTERING_WORLD = SyncChannel,
 	PLAYER_SOFT_INTERACT_CHANGED = function()
 		if not hooking then
 			TargetsChanged()
 			return
 		end
-		--@debug@
-		bobberSeen = bobberSeen or ns.BobberTargeted()
-		--@end-debug@
-		ApplyBindings()
+		bobberSeen = bobberSeen or ns.module.log.WORKING and ns.BobberTargeted()
+		if ns.BobberTargeted() ~= onBobber then
+			ApplyBindings()
+		end
 	end,
-	PLAYER_SOFT_ENEMY_CHANGED = TargetsChanged,
 	PLAYER_TARGET_CHANGED = TargetsChanged,
-	UPDATE_MOUSEOVER_UNIT = TargetsChanged,
 	PET_ORDER_MOVE_TO_PENDING_CHANGED = TargetsChanged,
 	-- The last lure or Fishing food used, or the first one picked up.
 	BAG_UPDATE_DELAYED = TargetsChanged,

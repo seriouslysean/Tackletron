@@ -40,9 +40,8 @@ local function reset()
 end
 reset()
 
-local items = { [1001] = { 2, 7 }, [1002] = { 4, 6 }, [6256] = { 2, 20 }, [6529] = { 0, 8 }, [4593] = { 0, 5 },
-	[4540] = { 0, 5 } } -- class, subclass
-local itemLevel = { [6256] = 1 }
+local items = { [1001] = { 2, 7 }, [1002] = { 4, 6 }, [6256] = { 2, 20 }, [6367] = { 2, 20 }, [19970] = { 2, 20 }, [6529] = { 0, 8 },
+	[4593] = { 0, 5 }, [4540] = { 0, 5 } } -- class, subclass
 
 -- Frames: scripts, attributes and events are kept; the rest is inert.
 local function Region(known)
@@ -57,11 +56,12 @@ local function NewFrame(_, name, parent)
 			SetShown = function(self, v) self.shown = v end })
 	end
 	f.icon = Region({ SetTexture = function(self, texture) self.texture = texture end,
-		SetVertexColor = function(self, r) self.shade = r end })
+		SetVertexColor = function(self, r) self.shade = r end, SetAlpha = function(self, a) self.alpha = a end })
 	f.HotKey = { SetText = function(self, text) self.text = text end, SetSize = function() end, SetPoint = function() end,
 		SetShown = function(self, v) self.shown = v end }
-	f.Count = Region({ SetText = function(self, text) self.text = text end })
-	f.cooldown = Region()
+	f.Count = Region({ SetText = function(self, text) self.text = text end, SetParent = function(self, v) self.parent = v end })
+	f.cooldown = Region({ SetReverse = function(self, v) self.reverse = v end,
+		SetSwipeColor = function(self, ...) self.swipe = { ... } end })
 	f.NewActionTexture = Region({ SetShown = function(_, v) f.highlighted = v and true or false end })
 	f.AutoCastOverlay = Region({ SetShown = function(_, v) f.autoMarks = v end, ShowAutoCastEnabled = function(_, v) f.autoOn = v end,
 		Corners = Region(), Mask = Region(), Shine = Region() })
@@ -75,10 +75,17 @@ local function NewFrame(_, name, parent)
 		texture.SetShown = function(_, v) texture.shown = v end
 		return texture
 	end
+	function f:CreateFontString()
+		return Region({ SetFormattedText = function(text, format, ...) text.text = format:format(...) end,
+			SetShown = function(text, v) text.shown = v and true or false end, Hide = function(text) text.shown = false end,
+			Show = function(text) text.shown = true end, SetText = function(text, v) text.text = v end,
+			SetTextColor = function(text, r, g, b) text.color = { r, g, b } end })
+	end
 	function f:CreateMaskTexture()
 		self.mask = Region({ SetShown = function(mask, v) mask.shown = v end })
 		return self.mask
 	end
+	function f:SetSwipeColor(...) self.swipe = { ... } end
 	function f:SetEnabled(v) self.enabled = v end
 	function f:SetChecked(v) self.checked = v and true or false end
 	function f:SetScript(event, fn) self.scripts[event] = fn end
@@ -204,8 +211,15 @@ GamepadSharedUtility = { InputBindingManager = {
 } }
 GetPhysicalScreenSize = function() return 1280, 800 end
 debugprofilestop = function() return 0 end
--- A zero delay runs on the next frame, as in the client; longer timers never come due in a spec.
-C_Timer = { After = function(delay, fn) if delay == 0 then table.insert(state.nextFrame, fn) end end }
+-- A zero delay runs on the next frame, as in the client; a longer timer comes due only when a spec waits (Wait).
+C_Timer = { After = function(delay, fn)
+	if delay == 0 then
+		table.insert(state.nextFrame, fn)
+	else
+		state.timers = state.timers or {}
+		table.insert(state.timers, { due = (state.now or 1000) + delay, fn = fn })
+	end
+end }
 strsplit = function(sep, text)
 	local parts = {}
 	for part in (text .. sep):gmatch("(.-)" .. sep:gsub("%p", "%%%0")) do parts[#parts + 1] = part end
@@ -218,7 +232,7 @@ geterrorhandler = function() return error end
 EventRegistry = { callbacks = {} }
 -- Blizzard's options panel: its show is hooked, and its hide arrives through EventRegistry.
 SettingsPanel = { HookScript = function(_, script, fn) if script == "OnShow" then state.settingsShown = fn end end }
--- Every owner's callback runs, as in the client; the kit listens to the panel's hide too.
+-- Every registered callback runs, as in the client; the kit listens to the panel's hide too.
 EventRegistry.owners = {}
 function EventRegistry:RegisterCallback(name, fn, owner)
 	local owners = self.owners[name] or {}
@@ -231,7 +245,7 @@ date = os.date
 GetSubZoneText = function() return "" end
 UnitName = UnitName or function() return "Jig" end
 ScriptErrorsFrame = {}
-C_AddOns = { IsAddOnLoaded = function(name) return name == state.otherAddon end, GetAddOnMetadata = function() return "Tackletron" end }
+C_AddOns = { IsAddOnLoaded = function(name) return name == state.otherAddon end, GetAddOnMetadata = function(_, field) return field == "Version" and state.version or "Tackletron" end }
 C_KeyBindings = { GetBindingIndex = function() return 1 end }
 GetBindingName = function(a) return a end
 GameTooltip_Hide, GameTooltip_SetTitle = inert, inert
@@ -279,7 +293,15 @@ INVSLOT_MAINHAND, INVSLOT_OFFHAND, BACKPACK_CONTAINER, NUM_BAG_SLOTS = 16, 17, 0
 ALWAYS, NEVER, SHOW = "Always", "Never", "Show"
 ERR_FISH_ESCAPED = "Your fish got away!"
 GetGameMessageInfo = function(messageType) if messageType == 418 then return "ERR_FISH_ESCAPED" end end
-NORMAL_FONT_COLOR = { WrapTextInColorCode = function(_, text) return text end }
+NORMAL_FONT_COLOR = { WrapTextInColorCode = function(_, text) return text end, GetRGB = function() return 1, 0.82, 0 end }
+HIGHLIGHT_FONT_COLOR = { GetRGB = function() return 1, 1, 1 end }
+BUFF_DURATION_WARNING_TIME, BUFF_WARNING_TIME, DEFAULT_AURA_DURATION_FONT = 90, 31, "GameFontNormalSmall"
+LOW, strlower = "Low", string.lower
+QuestDifficultyColors = { impossible = { r = 1, g = 0.1, b = 0.1 }, verydifficult = { r = 1, g = 0.5, b = 0.25 } }
+SecondsToTimeAbbrev = function(seconds)
+	if seconds >= 60 then return "%d m", math.ceil(seconds / 60) end
+	return "%d s", math.floor(seconds)
+end
 InCombatLockdown = function() return state.combat end
 RegisterStateDriver = function(_, name, rule) state.drivers = state.drivers or {} state.drivers[name] = rule end
 SecureHandlerWrapScript = function(frame, _, header, pre, post)
@@ -343,7 +365,7 @@ tCompare = function(a, b)
 	return true
 end
 UnitExists = function(unit) return state.units and state.units[unit] ~= nil end
-UnitIsGameObject = function() return false end
+UnitIsGameObject = function() return state.softObject or false end
 UnitIsInInteractRange = function() return true end
 UnitHasLootInteraction = function() return false end
 UnitIsInteractable = function(unit) return state.units and state.units[unit] == "npc" end
@@ -373,11 +395,9 @@ C_Item = {
 	GetItemNameByID = function(id) return id == 6529 and "Shiny Bauble" or nil end,
 	GetItemInfo = function(id) if id == 6529 then return "Shiny Bauble", "|cffffffff|Hitem:6529|h[Shiny Bauble]|h|r" end end,
 	GetItemInfoInstant = function(id) local i = items[id] return id, nil, nil, nil, nil, i and i[1], i and i[2] end,
-	GetCurrentItemLevel = function(loc) return itemLevel[state.bags[loc.bag][loc.slot]] end,
 	GetItemCount = function(id) for _, bag in pairs(state.bags) do for _, i in pairs(bag) do if i == id then return 1 end end end return 0 end,
 	GetItemIconByID = inert,
 }
-ItemLocation = { CreateFromBagAndSlot = function(_, bag, slot) return { bag = bag, slot = slot } end }
 C_Container = {
 	GetContainerNumSlots = function(bag) return state.bags[bag] and 4 or 0 end,
 	GetContainerItemID = function(bag, slot) return state.bags[bag] and state.bags[bag][slot] end,
@@ -395,10 +415,12 @@ UnitClass, UnitRace = function() return "Warrior", "WARRIOR", 1 end, function() 
 GetProfessions, GetProfessionInfo = function() end, function() end
 IsInInstance = function() return false end
 IsMounted = function() return state.mounted or false end
-GetUnitSpeed = function() return state.speed or 0 end
+IsPlayerMoving = function() return (state.speed or 0) > 0 end
+-- A value the client hides in a fight or a dungeon.
+local SECRET = setmetatable({}, { __index = function() error("read a hidden value") end })
 IsSwimming = function() return state.swimming or false end
 UnitOnTaxi = function() return false end
-UnitCastingInfo = function() end
+UnitCastingInfo = function() if state.hiddenCast then return SECRET end end
 SpellIsTargeting = function() return false end
 GetTime = function() return state.now or 1000 end
 GetServerTime = os.time
@@ -412,8 +434,12 @@ local ns = {}
 local function Load()
 	LibStub = nil -- a login starts with no libraries; kept ones would hold the last login's module record
 	EventRegistry.owners = {} -- nor with the last login's callbacks
+	local debugBlock = false
 	for line in io.lines(repo .. "/Tackletron.toc") do
-		if line:match("%.lua$") then
+		if line:find("debug@", 1, true) then
+			debugBlock = line == "#@debug@"
+		-- A tagged version ships without the debug block, as the packager leaves it.
+		elseif line:match("%.lua$") and not (debugBlock and state.version) then
 			assert(loadfile(repo .. "/" .. line:gsub("\\", "/")))("Tackletron", ns)
 		end
 	end
@@ -503,6 +529,25 @@ do
 	state.bindings.G = "CLICK TackletronButton:LeftButton"
 	local _, macro = Press("G")
 	check("no pole in hand: the key equips the pole from its bag slot", macro == "/equipslot 16 0 1")
+	-- Big Iron Fishing Pole needs level 25 and Fishing 100: until then the key and Quick Equip take the basic pole.
+	state.bags[0][3] = 6367
+	state.level, state.rank = 10, 60
+	Fire("BAG_UPDATE_DELAYED")
+	_, macro = Press("G")
+	check("a better pole the character can't use yet: the key equips the one it can",
+		macro == "/equipslot 16 0 1" and ns.PoleInBags() == 6256, tostring(macro))
+	state.level, state.rank = 25, 100
+	Fire("SKILL_LINES_CHANGED")
+	_, macro = Press("G")
+	check("once the character can use it: the key equips the better pole",
+		macro == "/equipslot 16 0 3" and ns.PoleInBags() == 6367, tostring(macro))
+	-- Item level 20 to the Big Iron's 30, but +35 Fishing to its +20.
+	state.bags[0][4], state.rank = 19970, 300
+	Fire("BAG_UPDATE_DELAYED")
+	_, macro = Press("G")
+	check("a pole of a lower item level with more Fishing: the key equips it", macro == "/equipslot 16 0 4", tostring(macro))
+	state.bags[0][3], state.bags[0][4], state.level, state.rank = nil, nil, nil, nil
+	Fire("BAG_UPDATE_DELAYED")
 	EquipPole()
 	_, macro = Press("G")
 	check("pole in hand: the key casts", macro == "/cast Fishing")
@@ -516,7 +561,7 @@ do
 	_, macro = Press("G")
 	check("after a fish got away: the lure's square is highlighted and the key applies the lure, then the pole",
 		macro == "/use item:6529\n/use 16" and ns.lureSquare.highlighted)
-	ns.charDB.lureMode = ns.LURE_NEVER
+	ns.db.lureMode = ns.LURE_NEVER
 	_, macro = Press("G")
 	ns.RefreshButton()
 	check("lures set to never: the key casts; the lure's square stays highlighted, with no corner marks",
@@ -525,10 +570,10 @@ do
 	state.chat = nil
 	ns.lureSquare.scripts.PostClick(ns.lureSquare, "RightButton")
 	check("right-click on the lure steps never to always, lights on, and says so in chat: the gear, the name in the shaman color, the action, in the family's teal",
-		ns.charDB.lureMode == ns.LURE_ALWAYS and ns.lureSquare.autoOn == true and state.chat == "|TInterface\\WorldMap\\GEAR_64GREY:0|t Boltgrip's |cff178adeTackletron|r whirs and clicks. Lure feeder armed! A lure for every cast!" and math.abs(state.chatRed - 0x5B / 255) < 1e-9)
+		ns.db.lureMode == ns.LURE_ALWAYS and ns.lureSquare.autoOn == true and state.chat == "|TInterface\\WorldMap\\GEAR_64GREY:0|t Boltgrip's |cff178adeTackletron|r whirs and clicks. Lure feeder armed! A lure for every cast!" and math.abs(state.chatRed - 0x5B / 255) < 1e-9)
 	ns.lureSquare.scripts.PostClick(ns.lureSquare, "RightButton")
 	check("right-click again: when fish get away, corner marks without lights",
-		ns.charDB.lureMode == ns.LURE_NEEDED and ns.lureSquare.autoMarks == true and ns.lureSquare.autoOn == false)
+		ns.db.lureMode == ns.LURE_NEEDED and ns.lureSquare.autoMarks == true and ns.lureSquare.autoOn == false)
 	-- Logging in with the row shown sent 134 of these in one frame, each a full refresh: a 42 ms frame (Deck, 2026-11-28).
 	local refreshes, refresh = 0, ns.RefreshButton
 	ns.RefreshButton = function() refreshes = refreshes + 1; refresh() end
@@ -542,16 +587,46 @@ do
 	Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
 	_, macro = Press("G")
 	local wornOff = macro == "/cast Fishing" and not ns.lureSquare.highlighted
-	ns.charDB.lureMode = ns.LURE_ALWAYS
+	ns.db.lureMode = ns.LURE_ALWAYS
 	_, macro = Press("G")
 	ns.RefreshButton()
 	check("lures set to always: the key applies one with no fish lost, and the square is highlighted",
 		macro == "/use item:6529\n/use 16" and ns.lureSquare.highlighted)
-	ns.charDB.lureMode = ns.LURE_NEEDED
+	ns.db.lureMode = ns.LURE_NEEDED
 	Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
 	_, macro = Press("G")
 	check("lure worn off: the key casts and nothing is highlighted until another fish gets away, then it applies one",
 		wornOff and macro == "/use item:6529\n/use 16")
+end
+
+-- When Auto puts a lure on.
+do
+	local function Next(map, rank, before)
+		Fresh()
+		state.bindings.G = "CLICK TackletronButton:LeftButton"
+		state.map, state.rank = map, rank
+		EquipPole()
+		if before then before() end
+		ns.RefreshButton()
+		local _, macro = Press("G")
+		return macro == "/use item:6529\n/use 16" and ns.lureSquare.highlighted
+	end
+	local function Escape() Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED) end
+	-- Stranglethorn takes casts from 126; the Shiny Bauble adds 25.
+	check("casts refused at 110 and the lure makes them land: the key applies it", Next(1434, 110))
+	check("casts refused at 90, too low for the lure as well: the key casts", not Next(1434, 90))
+	check("a fish got away in a dungeon, which has no map: the key applies the lure", Next(nil, 60, Escape))
+	check("the pole off and on with its lure running, then the lure ends: the lost fish still counts", Next(1429, 60, function()
+		state.lureOn = true
+		Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
+		Escape()
+		state.equipped[16] = 1001
+		Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
+		state.equipped[16] = 6256
+		Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
+		state.lureOn = false
+		Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
+	end))
 end
 
 -- A press in combat, where the step can't be picked, does nothing.
@@ -568,7 +643,7 @@ end
 -- Combat with the pole in hand: one chat line.
 do
 	Fresh()
-	TackletronCharDB.autoSwapInCombat = false -- the fallback path: the key
+	TackletronDB.autoSwapInCombat = false -- the fallback path: the key
 	EquipPole()
 	state.chat = nil
 	Fire("PLAYER_REGEN_DISABLED")
@@ -593,6 +668,33 @@ do
 	StartChannel()
 	check("dismiss with the line out: the cast stops first",
 		ns.WeaponsMacro() == "/stopcasting\n/equipslot 16 item:1001\n/equipslot 17 item:1002")
+end
+
+-- Riding from pool to pool took the pole off at each one.
+do
+	Fresh()
+	EquipPole(); StartChannel()
+	state.equips = nil
+	state.mounted = true
+	Fire("PLAYER_MOUNT_DISPLAY_CHANGED"); StopChannel(); FlushFrame()
+	check("mounting with the line out: the pole stays on", state.equips == nil)
+end
+
+-- A dungeon hides the bobber's GUID, and a loading screen can swallow the line's end.
+do
+	Fresh()
+	EquipPole(); StartChannel()
+	local secret = {}
+	issecretvalue = function(value) return value == secret end
+	state.soft = secret; Fire("PLAYER_SOFT_INTERACT_CHANGED")
+	check("the line out, a hidden creature targeted: the key does nothing", KeyAction("F") == "CLICK TackletronGuardButton", KeyAction("F"))
+	state.softObject = true; Fire("PLAYER_SOFT_INTERACT_CHANGED")
+	check("the line out, a hidden game object targeted: the key hooks it", KeyAction("F") == "INTERACTTARGET", KeyAction("F"))
+	issecretvalue = function() return false end
+	state.soft, state.softObject, state.channel = nil, nil, nil
+	Fire("PLAYER_ENTERING_WORLD", false, false); FlushFrame()
+	check("a loading screen ends the line with no stop event: the key fishes again",
+		KeyAction("F") == "CLICK TackletronButton", KeyAction("F"))
 end
 
 -- Channel CVars: raised for the cast, put back after.
@@ -647,7 +749,7 @@ do
 	Fresh()
 	EquipPole(); StartChannel()
 	state.gamepad = true
-	C_CVar.SetTempCVar("SoftTargetInteractRange", "20") -- Blizzard_Gamepad/Core.lua, before our transition handler
+	C_CVar.SetTempCVar("SoftTargetInteractRange", "20") -- Blizzard_Gamepad/Core.lua, before Tackletron's transition handler
 	Fire("CVAR_UPDATE", "SoftTargetInteractRange", "20")
 	Fire("INPUT_DEVICE_INTERFACE_TRANSITION")
 	check("switching to a controller with the line out: the pad keeps Blizzard's reach of 20",
@@ -709,7 +811,7 @@ do
 	state.chat = nil
 	EquipPole()
 	check("every volume already 0: the pole says nothing of lowering, and says it once a volume can be lowered",
-		silent and state.chat and state.chat:find("World audio dampened!", 1, true) ~= nil)
+		silent and state.chat and state.chat:find("Surrounding noise dampened until the pole is stowed!", 1, true) ~= nil)
 end
 
 -- A slider moved in Blizzard's options while Tackletron's volume stood did not take (Mac, 2026-12-04), so the
@@ -721,7 +823,7 @@ do
 	state.chat = nil
 	state.settingsShown()
 	local own = GetCVar("Sound_MusicVolume") == "0.5"
-	local told = state.chat and state.chat:find("World audio restored!", 1, true) ~= nil
+	local told = state.chat and state.chat:find("Surrounding noise restored!", 1, true) ~= nil
 	state.cvars.Sound_MusicVolume = "0.8"
 	EventRegistry.callbacks["SettingsPanel.OnHide"]()
 	check("options open with sound lowered: the player's volumes stand and it is said; on close, lowered again",
@@ -781,6 +883,12 @@ do
 	state.bindings.R = nil
 	Fire("UPDATE_BINDINGS")
 	check("Interact unbound: F fishes again", Press("R") == nil and Press("F") == "macro")
+	-- Interact on a key with Shift was read as no key, so F was taken from its own action.
+	state.bindings["SHIFT-E"] = "INTERACTTARGET"
+	Fire("UPDATE_BINDINGS")
+	check("Interact on Shift-E: Shift-E fishes and F is left alone", Press("F") == nil and Press("SHIFT-E") == "macro")
+	state.bindings["SHIFT-E"] = nil
+	Fire("UPDATE_BINDINGS")
 	-- A pad's button on Interact took F from the keyboard.
 	state.bindings.PAD3 = "INTERACTTARGET"
 	Fire("UPDATE_BINDINGS")
@@ -824,6 +932,16 @@ do
 	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
 	check("Fishing food in the bags: its square shows, and a click eats it",
 		ns.foodSquare.shown and ns.foodSquare.item == 4593 and ns.foodSquare.attributes.macrotext == "/use item:4593")
+	-- Eating the last one hid the square, and Well Fed's time with it.
+	state.bags[0][3], state.bags[0][4] = nil, nil
+	state.fed = { duration = 900, expirationTime = GetTime() + 900 }
+	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
+	check("the last food eaten: its square stays while Well Fed lasts, and a click does nothing",
+		ns.foodSquare.shown and rawget(ns.foodSquare, "item") == nil and ns.foodSquare.attributes.macrotext == ""
+		and ns.foodSquare.cooldown.duration == 900)
+	state.fed = nil
+	Fire("UNIT_AURA", "player"); FlushFrame()
+	check("Well Fed over with no food left: the square goes", not ns.foodSquare.shown)
 end
 
 -- The squares shown sit centered over the cast bar; an absent one closes up. Every stand-in frame is 45 wide.
@@ -860,6 +978,35 @@ do
 	Fire("UNIT_AURA", "player")
 	check("Well Fed: the food square counts down from when it began",
 		ns.foodSquare.cooldown.start == 1200 and ns.foodSquare.cooldown.duration == 900)
+	check("lure and Well Fed: the fill and its numbers sit over the item count, as a bag's cooldown does",
+		ns.lureSquare.cooldown.parent == ns.lureSquare and ns.foodSquare.cooldown.parent == ns.foodSquare
+		and ns.lureSquare.Count.parent == ns.lureSquare and ns.foodSquare.Count.parent == ns.foodSquare)
+	check("lure and Well Fed: the squares fill as the action bar's cooldowns do, a shade darker",
+		rawget(ns.lureSquare.cooldown, "reverse") == nil and rawget(ns.foodSquare.cooldown, "reverse") == nil
+		and ns.lureSquare.cooldown.swipe[4] == 0.7 and ns.foodSquare.cooldown.swipe[4] == 0.7)
+end
+
+-- Time Left Style, Buff Durations: the lure's time is text above the square, with no fill.
+do
+	Fresh()
+	EquipPole()
+	state.cvars.buffDurations = "1"
+	ns.db.timeLeftStyle = ns.TIME_LEFT_BUFFS
+	state.lureOn = true
+	Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
+	local square = ns.lureSquare
+	check("Buff Durations: the lure's time is text above the square, no fill",
+		square.duration.shown and square.duration.text == "10 m" and type(square.cooldown.duration) ~= "number",
+		tostring(square.duration.text) .. " " .. tostring(square.cooldown.duration))
+	state.now = 1000 + 600 - 20
+	FlushFrame()
+	check("Buff Durations: under 31 s the text is white and the icon flashes",
+		square.duration.text == "20 s" and square.duration.color[3] == 1 and square.icon.alpha < 1,
+		tostring(square.duration.text) .. " " .. tostring(square.icon.alpha))
+	ns.db.timeLeftStyle = ns.TIME_LEFT_COOLDOWNS
+	ns.RefreshButton()
+	check("Cooldowns, chosen again: the fill is back and the text is gone",
+		type(square.cooldown.duration) == "number" and not square.duration.shown)
 end
 
 -- First login, bar never shown: the button sits on the bar's container, not on the pointless bar.
@@ -887,10 +1034,6 @@ do
 	ns = {}; Load()
 	check("a wider window: the row stays centred over the bar",
 		ns.holder.point[3] == "BOTTOM" and ns.holder.point[4] == 0)
-	TackletronCharDB.castBarSpot = { x = 500, y = 100 }
-	TackletronCharDB.schema = 5
-	ns = {}; Load()
-	check("a spot saved from the bottom-left: it is dropped on load and the row waits on the bar's container", ns.holder.point[2] == "container")
 end
 
 -- Restricted snippets, run here as plain Lua against the stand-in frames.
@@ -939,12 +1082,12 @@ do
 	local calm = RunWrap(dismiss, { self = ns.dismissButton, owner = owner, PlayerInCombat = function() return false end })
 	check("the dismiss square clicked in combat hides the row; out of combat it does not", inCombat and calm == nil
 		and ns.holder.shown == true)
-	TackletronCharDB.swapInCombat = false
+	TackletronDB.swapInCombat = false
 	ns.ApplyBindings()
 	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
 	local _, quiet = RunSnippet(state.wrap.pre, { self = fishing, owner = owner, button = "LeftButton", down = true })
 	check("setting off: a press in combat is not a swap", quiet == nil)
-	TackletronCharDB.swapInCombat = true
+	TackletronDB.swapInCombat = true
 	ns.ApplyBindings()
 	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "combat" })
 	ns.holder:Hide()
@@ -996,14 +1139,14 @@ do
 		state.chat and state.chat:find("Hostile contact detected! Pole retraction engaged!", 1, true) ~= nil)
 	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
-	TackletronCharDB.autoSwapInCombat = false
+	TackletronDB.autoSwapInCombat = false
 	state.equips = nil
 	Fire("PLAYER_REGEN_DISABLED")
 	check("Automatic Weapon Swap off: nothing is equipped and the row shows", state.equips == nil
 		and ns.holder.shown == true)
 	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
-	TackletronCharDB.autoSwapInCombat = true
+	TackletronDB.autoSwapInCombat = true
 	StartChannel()
 	state.equips = nil
 	state.chat = nil
@@ -1068,8 +1211,7 @@ end
 do
 	Fresh()
 	local lines = {}
-	ns.toolkit.Keeps = function() return true end
-	ns.toolkit.Trace = function(_, _, event, ...)
+	ns.module.log.working = function(event, ...)
 		local line = { event = event }
 		local args = { ... }
 		for i = 1, #args - 1, 2 do
@@ -1199,22 +1341,59 @@ do
 		(state.chat or ""):find("Sensors detect crafty fish in Map 99999", 1, true) ~= nil)
 end
 
--- The fishing button warns only where some of the zone's fish get away, and dims where a cast is refused.
+-- The first catch in a subzone says less than its zone's record, and hid it.
+do
+	Fresh()
+	state.map, state.rank, state.modifier = 99999, 140, 0
+	Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
+	local zone = ns.FishingState(140)
+	state.area, state.fishingLoot = 88888, true
+	Loot("LOOT_OPENED")
+	check("no built-in level, a first catch in a subzone: the zone's record still answers",
+		zone == "possible" and ns.FishingState(140) == "possible", tostring(ns.FishingState(140)))
+end
+
+-- "Low" stays over the fishing button while a cast is refused (red) or some fish get away (orange), and goes
+-- once the skill is enough; the button dims where a cast is refused.
 do
 	for _, zone in ipairs({
-		{ "easy", 1411, 140, false, 1 },
-		{ "some get away", 1434, 140, true, 1 },
-		{ "refused", 1434, 100, false, 0.4 },
-		{ "no data", 99999, 140, false, 1 },
+		{ "easy", 1411, 140, nil, 1 },
+		{ "some get away", 1434, 140, 0.5, 1 },
+		{ "refused", 1434, 100, 0.1, 0.4 },
+		{ "no data", 99999, 140, nil, 1 },
 	}) do
-		local name, map, rank, marked, shade = unpack(zone)
+		local name, map, rank, green, shade = unpack(zone)
 		Fresh()
 		state.map, state.rank, state.modifier = map, rank, 0
 		EquipPole()
 		ns.RefreshButton()
-		check("the fishing button's warning, " .. name, ns.escapeMark.shown == marked and ns.button.icon.shade == shade,
-			tostring(ns.escapeMark.shown) .. " " .. tostring(ns.button.icon.shade))
+		local low = ns.lowText
+		check("Low over the fishing button, " .. name,
+			low.text == "low" and (low.shown == (green ~= nil)) and (not green or low.color[2] == green) and ns.button.icon.shade == shade,
+			tostring(low.shown) .. " " .. tostring(ns.button.icon.shade))
 	end
+	Fresh()
+	state.map, state.rank, state.modifier = 1434, 140, 0
+	EquipPole()
+	ns.RefreshButton()
+	state.modifier = 200
+	ns.RefreshButton()
+	check("Low: gone once a lure or food lifts the skill past the escapes", not ns.lowText.shown)
+end
+
+-- A working build's Test Icon shows the warning or the refused shade in easy water; a beta takes no notice of one saved.
+for _, case in ipairs({ { "possible", nil, true, 1 }, { "impossible", nil, true, 0.4 }, { "impossible", "v0.1.0-beta.9", false, 1 } }) do
+	local value, version, shown, shade = unpack(case, 1, 4)
+	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}
+	state.version = version
+	Load()
+	state.map, state.rank, state.modifier = 1411, 140, 0
+	EquipPole()
+	ns.db.testIcon = value
+	ns.RefreshButton()
+	check("Test Icon " .. value .. ", " .. (version or "a working build"),
+		(ns.lowText.shown or false) == shown and ns.button.icon.shade == shade,
+		tostring(ns.lowText.shown) .. " " .. tostring(ns.button.icon.shade))
 end
 
 -- Where no level is known, a skill a little over a refused one was told it is too low, with the button bright.
@@ -1244,7 +1423,7 @@ do
 	state.map = 1434 -- Stranglethorn Vale, base 130: casts land from 126, none get away from 225
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
 	check("possible: sensors report an aquatic anomaly in the zone",
-		Said():find("pings twice. Sensors detect aquatic anomaly in Map 1434, Expert angling skill insufficient, some fish will snap the line and escape!", 1, true) ~= nil)
+		Said():find("pings twice. Sensors detect aquatic anomaly in Map 1434, Expert angling skill insufficient, some fish will escape!", 1, true) ~= nil)
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
 	check("the same zone again this login: nothing more", Said() == "")
 	state.map = 1411 -- Durotar: no fish get away at 140
@@ -1265,7 +1444,7 @@ do
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
 	local said = Said()
 	check("impossible, and the best lure would not help: no lure named",
-		said:find("Sensors detect crafty fish in Map 1445, Expert angling skill insufficient!", 1, true) ~= nil
+		said:find("Sensors detect crafty fish in Map 1445, Expert angling skill insufficient to cast!", 1, true) ~= nil
 			and not said:find("Shiny Bauble", 1, true))
 	state.rank = 105
 	state.map = 1437 -- Wetlands, base 55: 105 is possible, a Shiny Bauble makes 130, still short of 150
@@ -1315,7 +1494,7 @@ do
 		and Said():find("in Map 1416", 1, true) ~= nil, late)
 	-- A line waiting on loading data was still said after Chat Alerts went off or the pole came off.
 	for _, row in ipairs({
-		{ "Chat Alerts turned off", 1424, function() TackletronCharDB.chatAlerts = false end },
+		{ "Chat Alerts turned off", 1424, function() TackletronDB.chatAlerts = false end },
 		{ "the pole taken off", 1417, function() state.equipped[16] = 1001; Fire("PLAYER_EQUIPMENT_CHANGED", 16) end },
 	}) do
 		state.rank, state.map, state.spellLoading, state.spellLoad = 100, row[2], true, nil
@@ -1324,16 +1503,16 @@ do
 		state.spellLoading = nil
 		if state.spellLoad then state.spellLoad() end
 		check("the rank name still loading, then " .. row[1] .. ": nothing said", Said() == "")
-		TackletronCharDB.chatAlerts = true
+		TackletronDB.chatAlerts = true
 		EquipPole()
 		Said()
 	end
-	TackletronCharDB.chatAlerts = false
+	TackletronDB.chatAlerts = false
 	state.map = 1440
 	Fire("ZONE_CHANGED_NEW_AREA"); FlushFrame()
 	check("Chat Alerts off: nothing said", Said() == "")
 	check("possible, and the best lure would make it easy: the lure is named with what it does",
-		lureLine:find("Sensors detect aquatic anomaly in Map 1442, Expert angling skill insufficient, some fish will snap the line and escape! Countermeasure available, recommending |cffffffff|Hitem:6529|h[Shiny Bauble]|h|r!", 1, true) ~= nil)
+		lureLine:find("Sensors detect aquatic anomaly in Map 1442, Expert angling skill insufficient, some fish will escape! Countermeasure available, recommending |cffffffff|Hitem:6529|h[Shiny Bauble]|h|r!", 1, true) ~= nil)
 end
 
 -- A pole on before Fishing is learned: no rank to name, and asking for its name was a Lua error.
@@ -1346,28 +1525,27 @@ do
 		ok and not (state.chat or ""):find("Sensors", 1, true))
 end
 
--- Saved data upgrades in order; the cast bar's spot moves to the character's own save.
+-- The last beta kept options on each character; they move to the account, and the gear stays.
 do
-	reset(); TackletronDB, TackletronCharDB = { useLures = false, fishingLevels = 3, castBarSpot = { dx = 1, y = 2 } }, nil; ns = {}; Load()
-	check("an old save upgrades in order: lures off on this character, the spot moved here too, schema 6",
-		TackletronCharDB.lureMode == ns.LURE_NEVER and TackletronDB.lureMode == nil and TackletronDB.castBarSpot == nil
-			and TackletronCharDB.castBarSpot and TackletronCharDB.castBarSpot.dx == 1 and TackletronDB.schema == 6
-			and TackletronDB.fishingLevels == nil)
+	reset()
+	TackletronDB = { schema = 6, newCharacter = { lureMode = 2, chatAlerts = false }, zoneFishing = { [1429] = { minLanded = 9 } } }
+	TackletronCharDB = { schema = 6, lureMode = 3, padQuickEquip = true, castBarSpot = { dx = 1, y = 2 }, weapons = { main = 5 } }
+	ns = {}; Load()
+	check("a save from the last beta: the first character's options are the account's, else what a new character started with",
+		ns.db.lureMode == ns.LURE_NEVER and ns.db.padQuickEquip == true and ns.db.chatAlerts == false
+			and ns.db.swapInCombat == true and ns.db.newCharacter == nil and TackletronDB.schema == 7)
+	check("a save from the last beta: zone records, weapons and the row's spot stay, and the character keeps no options",
+		ns.db.zoneFishing[1429].minLanded == 9 and TackletronCharDB.castBarSpot.dx == 1 and TackletronCharDB.weapons ~= nil
+			and TackletronCharDB.lureMode == nil and TackletronCharDB.padQuickEquip == nil)
 	local saved = ns.holder.point[2] == UIParent
 	EventRegistry.callbacks["EditMode.Exit"]()
 	check("leaving Edit Mode: the row leaves the saved spot and follows the moved cast bar",
 		saved and ns.holder.point[2] == "container" and TackletronCharDB.castBarSpot == nil)
-end
 
--- Options are per character: another character's older save, with gear but no options, starts from the account's.
-do
 	local account = TackletronDB
-	reset(); TackletronDB, TackletronCharDB = account, { castBarSpot = { x = 3, y = 4 } }; ns = {}; Load()
-	local started = TackletronCharDB.lureMode
-	TackletronCharDB.lureMode = ns.LURE_ALWAYS
-	check("a second character starts from the account's options and changes only its own",
-		started == ns.LURE_NEVER and TackletronDB.newCharacter.lureMode == ns.LURE_NEVER and TackletronCharDB.chatAlerts == true
-			and TackletronCharDB.castBarSpot.x == 3)
+	reset(); TackletronDB, TackletronCharDB = account, { schema = 6, lureMode = 1, castBarSpot = { dx = 3, y = 4 } }; ns = {}; Load()
+	check("a second character logs in: the account's options stand, and its own spot is kept",
+		ns.db.lureMode == ns.LURE_NEVER and TackletronCharDB.lureMode == nil and TackletronCharDB.castBarSpot.dx == 3)
 end
 
 -- Controller mode: Blizzard's gamepad code owns the soft-target CVars, so Tackletron writes none.
@@ -1449,7 +1627,7 @@ end
 
 do
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}; Load()
-	TackletronCharDB.autoSwapInCombat = false
+	TackletronDB.autoSwapInCombat = false
 	EquipPole()
 	FlushFrame()
 	Fire("PLAYER_REGEN_DISABLED")
@@ -1590,13 +1768,13 @@ do
 
 	-- It spoke with Show Chat Alerts off.
 	Fresh()
-	TackletronDB.soundTold, TackletronCharDB.chatAlerts = true, false
+	TackletronDB.soundTold, TackletronDB.chatAlerts = true, false
 	EquipPole()
 	state.chat = nil
 	StartChannel()
 	local quiet = state.chat == nil
 	StopChannel()
-	TackletronCharDB.chatAlerts = true
+	TackletronDB.chatAlerts = true
 	StartChannel()
 	check("Chat Alerts off: the first line out says nothing, and is said once they are on", quiet
 		and (state.chat or ""):find("Angling protocol active!", 1, true) ~= nil, state.chat)
@@ -1664,7 +1842,7 @@ do
 	down.PAD2 = true; Frames(1)
 	check("option off: holding Back offers nothing", KeyAction("PADDUP") == nil)
 	down.PAD2 = false; Frames(0.2)
-	ns.charDB.padQuickEquip = true
+	ns.db.padQuickEquip = true
 	ns.RefreshButton()
 	state.cvars.GamepadTargetingModifierVisualDelay = "0.25"
 	Frames(0.1)
@@ -1686,6 +1864,11 @@ do
 	check("moving, holding Back offers nothing", KeyAction("PADDUP") == nil)
 	down.PAD2 = false; Frames(0.2)
 	state.speed = nil; Frames(0.1)
+	state.hiddenCast = true
+	down.PAD2 = true; Frames(1)
+	check("a cast the client hides in a dungeon: holding Back offers nothing", KeyAction("PADDUP") == nil)
+	down.PAD2 = false; Frames(0.2)
+	state.hiddenCast = nil; Frames(0.1)
 	state.targetModifier = true; Frames(0.1)
 	down.PAD2 = true; Frames(1)
 	check("a shoulder modifier held: holding Back offers nothing", KeyAction("PADDUP") == nil)
@@ -1776,6 +1959,19 @@ local function PadLogin()
 	Load()
 	EquipPole()
 	ns.RefreshButton()
+end
+
+do
+	-- A mob passing under the reticle took the Interact button, so its press attacked and targeted it.
+	PadLogin()
+	state.units = { softenemy = "enemy", mouseover = "enemy" }
+	Fire("PLAYER_TARGET_CHANGED"); FlushFrame()
+	check("controller mode, a mob under the reticle: the Interact button still fishes",
+		KeyAction("PAD3") == "CLICK TackletronButton", KeyAction("PAD3"))
+	state.units = { target = "enemy" }
+	Fire("PLAYER_TARGET_CHANGED"); FlushFrame()
+	check("controller mode, an enemy targeted: the Interact button is the game's", KeyAction("PAD3") == nil, KeyAction("PAD3"))
+	state.units = nil
 end
 
 do
@@ -1895,10 +2091,28 @@ do
 		held == nil and KeyAction("PAD3") == "CLICK TackletronButton")
 end
 
--- Holding Y, with the lure left and the food right.
-local function Y(down)
+-- Time passes: the timers it brings due run, then a frame.
+local function Wait(seconds)
+	state.now = (state.now or 1000) + seconds
+	local due, left = {}, {}
+	for _, timer in ipairs(state.timers or {}) do
+		table.insert(timer.due <= state.now and due or left, timer)
+	end
+	state.timers = left
+	for _, timer in ipairs(due) do
+		timer.fn()
+	end
+	FlushFrame()
+end
+
+-- Holding Y, with the lure left and the food right; a press is held until the ring fills unless told not to.
+local CHOICE_HOLD = 0.5
+local function Y(down, short)
 	state.down = down and { PAD4 = true } or nil
 	TackletronChoiceButton.scripts.OnClick(TackletronChoiceButton, "LeftButton", down)
+	if down and not short then
+		Wait(CHOICE_HOLD)
+	end
 end
 local function Picks()
 	return KeyAction("PADDLEFT") == "CLICK TackletronLureSquare", KeyAction("PADDRIGHT") == "CLICK TackletronFoodSquare"
@@ -1942,6 +2156,35 @@ do
 	check("controller mode: Y itself is never rebound while it is held", steady)
 	check("controller mode: the D-pad's press uses each square's own item",
 		TackletronLureSquare.attributes.macrotext == "/use item:6529\n/use 16" and TackletronFoodSquare.attributes.macrotext == "/use item:4593")
+end
+
+do
+	-- Y fills the rings under the squares as Back fills its own; the directions come once they are full.
+	PadLogin()
+	state.bags[0][3] = 4593
+	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
+	Y(true, true); FlushFrame()
+	local filling = ns.lurePicture.holding == CHOICE_HOLD and ns.foodPicture.holding == CHOICE_HOLD
+	local early = GameHasDpad()
+	Wait(CHOICE_HOLD)
+	local lure, food = Picks()
+	Y(false); FlushFrame()
+	check("controller mode, Y pressed: the rings under the lure and the food fill for half a second", filling)
+	check("controller mode, Y pressed: the D-pad stays the game's until the rings are full", early)
+	check("controller mode, Y held until the rings fill: left and right take the squares", lure and food)
+	Y(true, true); FlushFrame()
+	Y(false); FlushFrame()
+	Wait(CHOICE_HOLD)
+	check("controller mode, Y let go before the rings fill: the D-pad stays the game's, the rings empty",
+		GameHasDpad() and type(ns.lurePicture.holding) ~= "number")
+	-- Tapped twice, then held: the fill ended before the direction showed, or its end put the hold mark beside it.
+	Y(true, true); Y(false); FlushFrame()
+	Y(true, true); FlushFrame()
+	Wait(CHOICE_HOLD)
+	lure = Picks()
+	check("controller mode, Y tapped then held: the direction shows with no fill left on it",
+		lure and ns.lurePicture.inputKey == "PADDLEFT" and type(ns.lurePicture.holding) ~= "number")
+	Y(false); FlushFrame()
 end
 
 do
@@ -2058,7 +2301,7 @@ do
 		idle and hooks and shoulder == false and Prompts() == true)
 	state.soft = nil
 	StopChannel()
-	TackletronCharDB.autoSwapInCombat = false
+	TackletronDB.autoSwapInCombat = false
 	Fire("PLAYER_REGEN_DISABLED")
 	state.combat = true
 	ns.RefreshButton()
@@ -2102,7 +2345,7 @@ end
 do
 	-- Y and the D-pad stayed taken until the fight's restricted code ran, a frame into it.
 	HoldY()
-	TackletronCharDB.autoSwapInCombat = false
+	TackletronDB.autoSwapInCombat = false
 	Fire("PLAYER_REGEN_DISABLED")
 	check("controller mode, Y held as a fight starts: Y and the D-pad are the game's at once, and the fight's key stays armed",
 		KeyAction("PAD4") == nil and GameHasDpad() and state.wrap.header.attributes.combatkeys == "PAD3")
@@ -2240,11 +2483,12 @@ end
 -- A hand-edited or damaged saved file raised Lua errors at login or on the next catch.
 do
 	local rows = {
-		{ "lures setting not a number", { lureMode = "auto" }, {} },
-		{ "row spot with no height", { castBarSpot = { dx = 0 } }, {} },
-		{ "zone record with no hook counts", {}, { zoneFishing = { [1429] = { minLanded = 1 } } } },
-		{ "the account's start options of the wrong kind", { lureMode = "bad" }, { newCharacter = { lureMode = "auto" } } },
-		{ "the account's start options not a table", { lureMode = "bad" }, { newCharacter = 5 } },
+		{ "lures setting not a number", {}, { schema = 7, lureMode = "auto" } },
+		{ "row spot with no height", { schema = 7, castBarSpot = { dx = 0 } }, {} },
+		{ "zone record with no hook counts", {}, { schema = 7, zoneFishing = { [1429] = { minLanded = 1 } } } },
+		{ "a character's option of the wrong kind", { schema = 6, lureMode = "bad", chatAlerts = false }, { schema = 6 }, false },
+		{ "the account's start options of the wrong kind", { schema = 6 }, { schema = 6, newCharacter = { lureMode = "auto", chatAlerts = false } }, false },
+		{ "the account's start options not a table", { schema = 6, chatAlerts = false }, { schema = 6, newCharacter = 5 }, false },
 	}
 	for _, row in ipairs(rows) do
 		reset(); TackletronDB, TackletronCharDB = row[3], row[2]; ns = {}
@@ -2254,8 +2498,8 @@ do
 			EquipPole(); StartChannel()
 			ns.RecordHook(true)
 		end)
-		check("damaged save, " .. row[1] .. ": login and a catch run, the setting at its default",
-			ok and TackletronCharDB.lureMode == ns.LURE_NEEDED)
+		check("damaged save, " .. row[1] .. ": login and a catch run, that setting at its default and a good one kept",
+			ok and ns.db.lureMode == ns.LURE_NEEDED and ns.db.chatAlerts == (row[4] == nil))
 	end
 end
 
@@ -2266,4 +2510,55 @@ do
 	state.channel = 18248
 	Fire("UNIT_SPELLCAST_CHANNEL_START", "player")
 	check("an Artisan's rank Fishing channel is taken as the line out", ns.IsHooking() == true)
+end
+
+-- Work repeated for the same answer: a catch took a 5.9 ms frame, the pole going on 11 ms (Deck, 2026-12-14 to 20).
+do
+	-- Counts the calls to owner[name] while run runs.
+	local function Calls(owner, name, run)
+		local original, calls = owner[name], 0
+		owner[name] = function(...) calls = calls + 1; return original(...) end
+		run()
+		owner[name] = original
+		return calls
+	end
+	local function Announce() EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"](); FlushFrame() end
+	local function Bobber() state.soft = "GameObject-0-1-2-3-35591-6"; Fire("PLAYER_SOFT_INTERACT_CHANGED") end
+
+	PadLogin()
+	Announce()
+	local calls = Calls(_G, "ClearOverrideBindings", function() for _ = 1, 5 do Announce() end end)
+	check("the pad bars announce a target with no menu change: no rebind", calls == 0, calls)
+	StartChannel()
+	calls = Calls(_G, "ClearOverrideBindings", function() Bobber(); Bobber() end)
+	check("the bobber targeted, announced twice: one rebind", calls == 1, calls)
+	calls = Calls(ns, "RefreshButton", function() StopChannel(); StartChannel() end)
+	check("the line in and out: the row is not drawn again", calls == 0, calls)
+
+	Fresh()
+	local setTemp = C_CVar.SetTempCVar
+	C_CVar.SetTempCVar = function(name, value) setTemp(name, value); Fire("CVAR_UPDATE", name, value) end
+	calls = Calls(ns, "UpdateSound", function() state.equipped[16] = 6256; Fire("PLAYER_EQUIPMENT_CHANGED", 16) end)
+	C_CVar.SetTempCVar = setTemp
+	check("the pole going on lowers three volumes in one pass", calls == 1, calls)
+
+	-- One second at 60 frames, no key held.
+	local menus = GamepadSharedUtility.InputBindingManager
+	for _, case in ipairs({ { "the pole on", true }, { "Quick Equip waiting", false } }) do
+		local name, poleOn = unpack(case)
+		Fresh()
+		state.gamepad = true
+		state.padBindings = { PAD2 = "GAMEPADACTIONBUTTON7", PADDUP = "GAMEPADACTIONBUTTON2" }
+		ns.db.padQuickEquip = true
+		if poleOn then EquipPole() end
+		ns.Reapply()
+		calls = Calls(menus, "IsOnlyCoreBindingSetActive", function()
+			for _ = 1, 60 do
+				for _, f in ipairs(state.frames) do
+					if f.shown and f.scripts.OnUpdate and (f == ns.holdIcon) == poleOn then f.scripts.OnUpdate(f, 1 / 60) end
+				end
+			end
+		end)
+		check("a second with Back up, " .. name .. ": menus are read about ten times, not sixty", calls > 5 and calls <= 25, calls)
+	end
 end

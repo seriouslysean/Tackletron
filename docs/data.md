@@ -10,17 +10,17 @@ What Tackletron saves. It sends nothing.
   - `minCatch`: lowest skill with a catch.
   - `maxEscape`: highest skill with an escape.
   - `maxRefused`: highest refused skill.
-- `newCharacter`: the options a new character starts from.
+- `lureMode`, `timeLeftStyle`, `chatAlerts`, `padQuickEquip`, `swapInCombat`, `autoSwapInCombat`, `quietWhileFishing`: options.
+- `testIcon`: a working build's Test Icon.
 - `firstCastTold`, `soundTold`, `soundPanelTold`: lines said once; `onceKeys` lists them.
 - `characters`: how many characters were numbered.
 - `heldCVars`: soft-target values the toolkit held at a reload in a fight, taken back by the next load; empty otherwise.
-- `devLog`, `devLogRun`, `devLogKind`, `watch`: the log.
+- `log`, `logLevel`: the log, one text a session.
 - `schema`: steps in `Settings.lua`.
 
 ## Character, `TackletronCharDB`
 
 - `character`: the character's number.
-- `lureMode`, `chatAlerts`, `swapInCombat`, `autoSwapInCombat`, `quietWhileFishing`: options.
 - `weapons`: the item IDs last held with no pole on.
 - `castBarSpot`: where the cast bar shows.
 - `schema`.
@@ -30,4 +30,4 @@ What Tackletron saves. It sends nothing.
 - Zone and weapon records hold IDs and numbers, no names.
 - A beta or release numbers the player's characters in the log and writes no character ID.
 - A message or error's own text can still hold another player's name.
-- A tester build lists no line that carries the game's message text. A Lua error's text stays in.
+- A beta or release line never carries the game's message text. A Lua error's text stays in.

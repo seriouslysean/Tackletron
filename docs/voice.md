@@ -7,16 +7,16 @@ Each voiced line opens "Boltgrip's Tackletron", then a noise, then the report.
 Every line lives in `Voice.lua`.
 
 - "Escape detected! Anti-escape countermeasures activated, lure application imminent!": a fish got away, and the next press puts a lure on.
-- "Sensors detect aquatic anomaly in Wetlands, Journeyman angling skill insufficient, some fish will snap the line and escape!": the pole goes on in water where some fish escape.
-- "Sensors detect crafty fish in Dustwallow Marsh, Journeyman angling skill insufficient!": the pole goes on in water below the player's skill.
+- "Sensors detect aquatic anomaly in Wetlands, Journeyman angling skill insufficient, some fish will escape!": the pole goes on in water where some fish escape.
+- "Sensors detect crafty fish in Dustwallow Marsh, Journeyman angling skill insufficient to cast!": the pole goes on in water below the player's skill.
 - "Countermeasure available, recommending [Nightcrawlers]!" ends a zone line when the best lure in the bags would help.
 - "Sensors online, no readings for Riverglades!": nothing is known of the zone yet.
 - "Hostile contact detected! Pole retraction engaged!": a fight starts, and the weapons go on.
 - "Hostile contact detected! Press to retract pole!": a fight starts, and the next press puts the weapons on (Automatic Weapon Swap off, or the line out).
 - "Hostile contact detected! Fishing pole still deployed!": a fight starts, and the swap is off.
 - "Angling protocol active! Line extended, sensors monitoring bobber for splash coherence!": the first line out ever.
-- "Splash amplification modulator enabled! World audio dampened!": the first time a volume is lowered, never while music, ambience and dialog are all at 0.
-- "Splash amplification modulator disabled! World audio restored!": the first time Blizzard's options open while a volume is lowered.
+- "Splash amplification modulator enabled! Surrounding noise dampened until the pole is stowed!": the first time a volume is lowered, never while music, ambience and dialog are all at 0.
+- "Splash amplification modulator paused! Surrounding noise restored!": the first time Blizzard's options open while a volume is lowered.
 - A lure setting changes: "Lure feeder armed!", "Escape sensors armed!" or "Lure feeder disabled!", each with its plain effect.
 
 ## When lines are said

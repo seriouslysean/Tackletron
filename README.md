@@ -26,9 +26,9 @@ Hate "fishing" for your gear instead of just enjoying yourself? Tackletron keeps
 
 - Casts and hooks with one key
 - Equips your pole with a hotkey
-- Puts your best lure on when a fish gets away
+- Puts your best lure on when a fish gets away or your skill is too low
 - Keeps your best lure and Fishing food beside the button
-- Puts your weapons back on for a fight or a mount
+- Puts your weapons back on for a fight
 - Quiets music, ambience and dialog
 - Warns you when fish will get away or your skill is too low
 - Works with a controller
@@ -42,8 +42,10 @@ You'll find these under AddOns, in Jig Boltgrip's Toolkit.
 **Use Lures** picks when your fishing key puts a lure on your pole.
 
 - **Always** puts one on every cast without one
-- **Auto** puts one on after a fish gets away
+- **Auto** puts one on after a fish gets away or your skill is too low
 - **Never** never puts one on
+
+**Time Left Style** shows the time left on your lure and food as an action button cooldown or a buff duration counter.
 
 **Show Chat Alerts** says in chat when you need a lure, a fight starts or you reach new water.
 

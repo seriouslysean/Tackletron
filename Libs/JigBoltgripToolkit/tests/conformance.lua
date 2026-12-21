@@ -11,21 +11,16 @@ local LUA_NAMES = {}
 for name in pairs(_G) do LUA_NAMES[name] = true end
 
 -- Comments carry no history (docs/rules.md, "Comments").
--- Debug-only blocks are exempt; a packager marker line is not a comment.
 local HISTORY = { "20%d%d%-%d%d%-%d%d", "%f[%a][Oo]wner%f[%A]", "%f[%a][Rr]eview%f[%A]", "%f[%a]Astra%f[%A]" }
 local function CommentProblems(text)
-	local problems, open, number = {}, false, 0
+	local problems, number = {}, 0
 	for line in (text .. "\n"):gmatch("(.-)\n") do
 		number = number + 1
-		local marker = line:match("^%s*%-%-@([%a%-]+)@%s*$")
-		if marker == "debug" then open = true elseif marker == "end-debug" then open = false end
-		local comment = not marker and line:match("%-%-(.*)$")
-		if comment and not open then
-			for _, pattern in ipairs(HISTORY) do
-				if comment:find(pattern) then
-					problems[#problems + 1] = ("line %d: a comment carries history; it belongs in docs"):format(number)
-					break
-				end
+		local comment = line:match("%-%-(.*)$")
+		for _, pattern in ipairs(comment and HISTORY or {}) do
+			if comment:find(pattern) then
+				problems[#problems + 1] = ("line %d: a comment carries history; it belongs in docs"):format(number)
+				break
 			end
 		end
 	end
@@ -41,7 +36,7 @@ local function Prose(path, line)
 end
 
 -- Docs and comments are written in one imperative voice, with no attribution of who decided (docs/rules.md,
--- Ethos 7). The patterns match a person named as a source, never an API or log key.
+-- Ethos 9). The patterns match a person named as a source, never an API or log key.
 local ATTRIBUTION = { "%f[%a][Oo]wner,%s*%d%d%d%d%-", "%f[%a][Oo]wner:%s*\"", "%(owner[,;%s%)]",
 	"%f[%a][Tt]he assistant%f[%A]", "^## Owner's words" }
 -- One problem for each line `find` returns something for; `message` takes the path, the line number and what was found.
@@ -62,6 +57,24 @@ local function VoiceProblems(path, text)
 			if prose and prose:find(pattern) then return true end
 		end
 	end, "%s line %d: an attribution; write the rule and its reason instead")
+end
+
+-- Docs and comments name no person: rules are imperative and agnostic (docs/rules.md, Ethos 9). Code spans, quoted
+-- text, links and setting labels ("Share My Finds") are left out, so a quoted line or the log key `owner=` passes. The
+-- README's story is Jig's, in the first person (decision 0112); it is the blockquote.
+local PERSON_WORDS = { "[Ww]e", "[Oo]urs?", "[Oo]urselves", "[Uu]s", "[Mm]e", "[Mm]y", "[Oo]wners?'?s?" }
+local function PersonProblems(path, text)
+	return LineProblems(path, text, function(line)
+		if (path:find("README%.md$") or path:find("readme%-template%.md$")) and line:find("^>") then return nil end
+		local prose = Prose(path, line)
+		if not prose then return nil end
+		prose = prose:gsub("`[^`]*`", ""):gsub('"[^"]*"', ""):gsub("%b[]%b()", ""):gsub("%u%l+ M[ey] %u%l+", "")
+		for _, word in ipairs(PERSON_WORDS) do
+			local found = prose:match("%f[%w']" .. word .. "%f[^%w'%-]")
+			if found then return found end
+		end
+		if prose:find("%f[%w]I[ ']%a") then return "I" end
+	end, "%s line %d: %q is a person word; write the rule in the imperative, naming the player, module or game")
 end
 
 -- No other addon is cited as a source, model or comparison: an unreleased suite's sources read as copying
@@ -293,9 +306,10 @@ local SMALL_WORDS = { a = true, an = true, ["and"] = true, as = true, at = true,
 	["in"] = true, of = true, on = true, ["or"] = true, the = true, to = true }
 local NOT_GAME_WORDS = { "addon", "addons", "data", "database", "community", "server", "upload", "sync",
 	"author", "export", "record", "recorded", "records" }
-local DESCRIPTION_LIMIT = 60 -- a help row fits one chat line beside its command
+local DESCRIPTION_LIMIT = 78 -- 9 in 10 of Blizzard's own chat help lines fit (HELP_TEXT_LINE and its kin, 1.60.1.71542)
 local NOTE_LIMIT = 120 -- a note is a line or two under its row
 local SENTENCE_WORDS = 16 -- a simple sentence
+local TOOLTIP_WORDS = 20 -- 94 in 100 of the tooltips on Blizzard's options pages fit (1.60.1.71542)
 
 local RULES = {}
 function RULES.titleCase(text)
@@ -317,22 +331,22 @@ function RULES.gameTerms(text)
 		if lower:find("%f[%a]" .. word .. "%f[%A]") then return ("says %q, not a game term"):format(word) end
 	end
 end
-function RULES.plain(text)
-	if text:find("[:;]") then return "uses a colon or semicolon" end
-	for sentence in text:gmatch("[^%.!?]+") do
-		local words = select(2, sentence:gsub("%S+", ""))
-		if words > SENTENCE_WORDS then return ("has a sentence of %d words"):format(words) end
+local function Plain(limit)
+	return function(text)
+		if text:find("[:;]") then return "uses a colon or semicolon" end
+		for sentence in text:gmatch("[^%.!?]+") do
+			local words = select(2, sentence:gsub("%S+", ""))
+			if words > limit then return ("has a sentence of %d words"):format(words) end
+		end
 	end
 end
+RULES.plain, RULES.plainTooltip = Plain(SENTENCE_WORDS), Plain(TOOLTIP_WORDS)
 -- A choice's description in the shape every module's source choices share, so they read alike across modules. The Self
--- Found verb may be the one the module's finds really come from ("the chests you open yourself").
-local CHOICE_SHAPES = { "^Tracks only .+ this character %l+%.$", "^Tracks only .+ you see for yourself%.$", "^Tracks only .+ you %l+ yourself%.$",
-	"^Also tracks what your party, guild and friends find%.$",
-	"^Also tracks .+%.$" }
+-- Found verb may be the one the module's finds really come from ("chests you open yourself").
+local CHOICE_SHAPES = { "^Only track .+ you %l+ yourself%.$", "^Track .+ you, your party, your guild and your friends find%.$" }
 function RULES.choice(text)
-	local body = text:gsub("^%a+ range%. ", "", 1)
 	for _, shape in ipairs(CHOICE_SHAPES) do
-		if body:find(shape) then return end
+		if text:find(shape) then return end
 	end
 	return "is not in the source choices' sentence shape"
 end
@@ -342,6 +356,7 @@ end
 function RULES.description(text)
 	if #text > DESCRIPTION_LIMIT then return ("is %d characters, over %d"):format(#text, DESCRIPTION_LIMIT) end
 	if text:find("[<%[]") then return "puts arguments in the description, not in usage" end
+	if text:find("%.$") then return "ends in a period, which the kit adds to the button's tooltip" end
 end
 
 -- The problems the named rules find in one text, joined, or nil.
@@ -376,7 +391,7 @@ if arg[1] == "--voice" then
 	local problems = {}
 	for i = 2, #arg do
 		local text = assert(io.open(arg[i])):read("*a")
-		for _, list in ipairs({ VoiceProblems(arg[i], text), SourceProblems(arg[i], text), NameProblems(arg[i], text) }) do
+		for _, list in ipairs({ VoiceProblems(arg[i], text), PersonProblems(arg[i], text), SourceProblems(arg[i], text), NameProblems(arg[i], text) }) do
 			for _, problem in ipairs(list) do problems[#problems + 1] = problem end
 		end
 	end
@@ -416,6 +431,40 @@ if arg[1] == "--comments" then
 	os.exit(count == 0 and 0 or 1)
 end
 
+-- A player page's list lines are fragments: a Features or Settings bullet in the README and every CHANGELOG bullet end
+-- with no period, and a Settings bullet names its option in bold with no colon after it (rules.md, "README", "Changelog").
+local function ListProblems(text, changelog)
+	local problems, section, fenced = {}, nil, false
+	for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+		line = line:gsub("\r$", "")
+		if line:find("^%s*```") then fenced = not fenced end
+		section = not fenced and line:match("^## (.+)$") or section
+		local bullet = not fenced and line:match("^%s*[-*] (.*)$")
+		if bullet and (changelog or section == "Features" or section == "Settings") then
+			if bullet:find("%.%s*$") then problems[#problems + 1] = "ends with a period: " .. bullet end
+			if bullet:find("^%*%*[^*]+%*%*:") then problems[#problems + 1] = "a colon after the option: " .. bullet end
+		end
+	end
+	return problems
+end
+
+-- lua conformance.lua --lists <README.md> <CHANGELOG.md>: the list rules alone (the kit's specs use it).
+if arg[1] == "--lists" then
+	local count = 0
+	for index, changelog in ipairs({ false, true }) do
+		local file = arg[index + 1] and io.open(arg[index + 1])
+		if file then
+			for _, problem in ipairs(ListProblems(file:read("*a"), changelog)) do
+				print(("FAIL %s %s"):format(arg[index + 1], problem))
+				count = count + 1
+			end
+			file:close()
+		end
+	end
+	print(count == 0 and "LISTS PASS" or (count .. " LIST PROBLEMS"))
+	os.exit(count == 0 and 0 or 1)
+end
+
 -- lua conformance.lua --commands <file.lua>: the command text rules alone, on the entries the file returns (the kit's
 -- specs use it).
 if arg[1] == "--commands" then
@@ -451,20 +500,35 @@ local function Read(path)
 	return text
 end
 
--- The addon's own files, in load order, from its TOC (the library and other embedded libraries excluded).
+-- JBT_BUILD=beta or release: the addon as the packager ships that tag, its version the tag's and the TOC's debug block gone.
+local BUILD = os.getenv("JBT_BUILD")
+assert(BUILD == nil or BUILD == "beta" or BUILD == "release", "JBT_BUILD is beta or release")
+
+-- The addon's own files, in load order, from its TOC (the library and other embedded libraries excluded). debugFiles are
+-- those between "#@debug@" and "#@end-debug@", a working build's only: every build's checks read them, and only it loads them.
 local tocPath = assert(io.popen('ls "' .. addonDir .. '"/*.toc')):read("*l")
 local addonName = tocPath:match("([^/]+)%.toc$")
-local files, libraries = {}, {}
+local files, libraries, debugFiles, tocMarkers, inDebug = {}, {}, {}, {}, false
 for line in assert(Read(tocPath), "no TOC"):gmatch("[^\r\n]+") do
+	local marker = line:match("^#@([%a%-]+)@%s*$")
+	if marker then
+		if marker ~= (inDebug and "end-debug" or "debug") then tocMarkers[#tocMarkers + 1] = marker end
+		inDebug = marker == "debug"
+	end
 	local file = line:gsub("\\", "/"):match("^%s*([^#%s][^%s]*)%s*$")
 	if file then
+		debugFiles[file] = inDebug or nil
 		table.insert(file:find("^Libs/") and libraries or files, file)
 	end
 end
+if inDebug then tocMarkers[#tocMarkers + 1] = "an open debug block" end
+check("the TOC's debug blocks are closed, in pairs", #tocMarkers == 0, table.concat(tocMarkers, ", "))
+check("Troubleshooting.lua is in the TOC's debug block, so no player's build loads it",
+	Read(addonDir .. "/Troubleshooting.lua") == nil or debugFiles["Troubleshooting.lua"] == true,
+	"list it between #@debug@ and #@end-debug@")
 
--- 1. What the addon's own files may not do: the kit owns chat, options rows and the working-build setup,
--- and a packager marker stands alone on its line, in pairs (a marker in a comment cut most of the kit
--- out of release builds, MINOR 19 to 24).
+-- 1. What the addon's own files may not do: the kit owns chat, options rows and the working-build setup, and no Lua file
+-- holds a packager marker, which would cut code out of the build players get after every check ran.
 local FORBIDDEN = {
 	{ "DEFAULT_CHAT_FRAME", "chat goes through the kit (Say, Print)" },
 	{ "%f[%w_]print%s*%(", "chat goes through the kit (Say, Print)" },
@@ -487,9 +551,6 @@ end
 -- No tutorial tips: a pad never shows them, so first-use guidance is a once-only chat line (lib:SayOnce) on every device
 -- (decision 0074). HelpTip:Show also writes onto Blizzard's shared pool and taints the action bar in combat.
 table.insert(FORBIDDEN, { "%f[%w_]HelpTip", "a tutorial tip; first-use guidance is a once-only chat line (docs/rules.md, \"Voice\")" })
--- A module logs through lib:Trace(module, "event", key, value, ...) only; Log and LogAll take finished lines and are the
--- kit's own (decision 0074).
-table.insert(FORBIDDEN, { "toolkit:LogAll?%(", "a log line built by hand; call toolkit:Trace(module, \"event\", key, value, ...)" })
 -- A popup shown from addon code activates the Gamepad UI's popup bindings tainted (StaticPopupGamepad.lua, through
 -- InputBindingManager), the path that blocks the gamepad interact target. Tell the player in chat instead.
 table.insert(FORBIDDEN, { "%f[%w_]StaticPopup_Show%f[^%w_]", "activates the Gamepad UI's popup bindings tainted (docs/rules.md, \"Gamepad UI\")" })
@@ -509,7 +570,7 @@ end
 -- them on the namespace, and the locale files take the addon's name from the TOC.
 table.insert(FORBIDDEN, { "[GN][ew][tw]Locale%(%s*\"", "a locale table is named by the addon's name from the TOC, not a string" })
 
--- Player text outside working-build blocks goes through the addon's locale table, so it can be translated.
+-- Player text goes through the addon's locale table, so it can be translated; a working build's own file writes in place.
 local LITERAL_TEXT = { "%f[%w_]label%s*=%s*\"%a", "%f[%w_]tooltip%s*=%s*\"%a", "%f[%w_]note%s*=%s*\"%a",
 	"%f[%w_]description%s*=%s*\"%a", "%f[%w_]heading%s*=%s*\"%a", "%f[%w_]text%s*=%s*\"%a",
 	"%f[%w_]noise%s*=%s*\"%a", "%f[%w_]report%s*=%s*\"%a" }
@@ -518,8 +579,7 @@ for _, file in ipairs(files) do
 		check(file .. ": no XML of the addon's own", false, "build frames in Lua on Blizzard's templates")
 	else
 		local text = Read(addonDir .. "/" .. file) or ""
-		local problems, open = {}, false
-		local number = 0
+		local problems, number = {}, 0
 		for line in (text .. "\n"):gmatch("(.-)\n") do
 			number = number + 1
 			local code = line:gsub("%-%-.*$", "")
@@ -528,26 +588,16 @@ for _, file in ipairs(files) do
 					problems[#problems + 1] = ("line %d: %s"):format(number, rule[2])
 				end
 			end
-			if not open then
-				for _, pattern in ipairs(LITERAL_TEXT) do
-					if code:find(pattern) then
-						problems[#problems + 1] = ("line %d: player text is written in place, not looked up in the locale table"):format(number)
-						break
-					end
+			for _, pattern in ipairs(debugFiles[file] and {} or LITERAL_TEXT) do
+				if code:find(pattern) then
+					problems[#problems + 1] = ("line %d: player text is written in place, not looked up in the locale table"):format(number)
+					break
 				end
 			end
 			if line:find("%-%-@[%a%-]+@") then
-				local marker = line:match("^%s*%-%-@([%a%-]+)@%s*$")
-				if marker == "debug" and not open then
-					open = true
-				elseif marker == "end-debug" and open then
-					open = false
-				else
-					problems[#problems + 1] = ("line %d: a packager marker must stand alone, in pairs"):format(number)
-				end
+				problems[#problems + 1] = ("line %d: a packager marker; gate the code on module.log.WORKING, or put it in Troubleshooting.lua"):format(number)
 			end
 		end
-		if open then problems[#problems + 1] = "a debug block is never closed" end
 		check(file .. ": uses the kit for chat, options and working builds", #problems == 0, table.concat(problems, "; "))
 		local comments = CommentProblems(text)
 		check(file .. ": comments carry no history", #comments == 0, table.concat(comments, "; "))
@@ -594,14 +644,13 @@ for _, file in ipairs(KIT_FILES) do
 	check(file .. ": constants are declared before they are read", #problems == 0, table.concat(problems, "; "))
 end
 
--- Every log line is built by the kit (docs/rules.md, "Working build"): a Trace, Log, LogAll or LogLine call names its
--- event as a literal of one to three lowercase words, then passes its facts as pairs, each a string-literal key the logger's
--- own pattern accepts and exactly one value, so the logger never meets a key it refuses. Debug blocks are read too: a line
--- there runs only on a device. Limits: a call as the last value may expand to several, so it fails unless parenthesized;
--- a call or `...` as the last argument where a key belongs (`unpack(list)`, `:Place(module)`, a helper returning pairs) is
--- a list of pairs this cannot read, and only the logger checks it when it runs. Debug takes a finished string, so its keys
--- are not read.
-local LOG_CALLS = { Trace = 2, Log = 2, LogAll = 1, LogLine = 1 } -- the argument the event is, so the pairs follow it
+-- Every log line is built by the kit (docs/rules.md, "Working build"): log.release, log.beta, log.working or LogLine names
+-- its event as a literal of one to three lowercase words, then passes its facts as pairs, each a string-literal key the
+-- logger's own pattern accepts and exactly one value, so the logger never meets a key it refuses. Limits: a call as the last
+-- value may expand to several, so it fails unless parenthesized; a call or `...` as the last argument where a key belongs
+-- (`unpack(list)`, `:Place(module)`, a helper returning pairs) is a list of pairs this cannot read, and only the logger
+-- checks it when it runs. Debug takes a finished string, so its keys are not read.
+local LOG_LEVELS = { release = true, beta = true, working = true }
 
 -- The logger's own key rule, read from its source so the two never differ.
 local KEY_PATTERN = (Read(kitDir .. "/JigBoltgripToolkit.lua") or ""):match("function lib%.LogLine.-key:match%(\"([^\"]+)\"%)")
@@ -668,8 +717,11 @@ end
 
 local function LogCallProblems(text)
 	local problems, masked = {}, Masked(text)
-	for position, method in masked:gmatch("()[:.](%u%a+)%s*%(") do
-		local skip = LOG_CALLS[method]
+	for call, level in masked:gmatch("%f[%w_]log:((%l+))%s*%(") do
+		if LOG_LEVELS[level] then problems[#problems + 1] = ("log:%s is written log.%s, with a dot"):format(call, level) end
+	end
+	for position, method in masked:gmatch("()[:.](%a+)%s*%(") do
+		local skip = (method == "LogLine" or LOG_LEVELS[method] and masked:sub(1, position - 1):find("%f[%w_]log$")) and 1
 		local line = select(2, masked:sub(1, position):gsub("\n", "")) + 1
 		if skip and not masked:sub(1, position):find("function%s+[%w_.:]*$") then
 			local spans = ArgumentSpans(masked, masked:find("(", position, true))
@@ -725,6 +777,30 @@ do
 	local problems = ClientProblems(assert(dofile(kitDir .. "/tests/clientapi.lua"), "no client list"), addonDir, checked, others,
 		Read(addonDir .. "/.luacheckrc"), assert(dofile(kitDir .. "/tests/deprecated.lua"), "no deprecated list"))
 	check(CLIENT_CHECK, #problems == 0, table.concat(problems, "; ") .. CLIENT_FIX)
+end
+
+-- What the kit's work and sharing files put on ns.toolkit. A module calls nothing else: a name gone or misspelled would be
+-- nil, and an error only once a player reaches the line.
+do
+	local offered = {}
+	for _, file in ipairs({ "Work.lua", "Share.lua" }) do
+		local text = "\n" .. (Read(kitDir .. "/" .. file) or "")
+		for name in text:gmatch("\nfunction work[:.]([%w_]+)") do offered[name] = true end
+		for name in text:gmatch("\n%s*work%.([%w_]+)%s*=") do offered[name] = true end
+		for list in text:gmatch("\n(work%.[%w_., ]+)=") do
+			for name in list:gmatch("work%.([%w_]+)") do offered[name] = true end
+		end
+	end
+	EachFile("calls only what the kit has", function(text)
+		local problems, number = {}, 0
+		for line in (text .. "\n"):gmatch("(.-)\n") do
+			number = number + 1
+			for name in line:gsub("%-%-.*$", ""):gmatch("%f[%w_]toolkit[:.]([%a_][%w_]*)") do
+				if not offered[name] then problems[#problems + 1] = ("line %d: toolkit has no %s"):format(number, name) end
+			end
+		end
+		return problems
+	end)
 end
 
 -- The work file sets ns.toolkit when the TOC loads it, so no module file looks the kit up.
@@ -1057,30 +1133,77 @@ do
 		table.concat(unusedGlobals, ", ") .. ": remove it from .luacheckrc")
 end
 
--- 2. The embedded library: no XML, and the same file as the toolkit's own checkout when one sits beside the addon.
+-- 2. The embedded library: no XML, and the same file as the toolkit's at the commit the module's workflows pin, read from
+-- the toolkit's checkout when one sits beside the addon. CI and the release use that commit, so the local check agrees.
 local listing = assert(io.popen('find "' .. kitDir .. '" -name "*.xml"')):read("*a")
 check("the embedded kit has no XML", listing == "")
-local toolkitCheckout = addonDir .. "/../JigBoltgripToolkit"
+-- Beside the main clone, which git names even from a worktree inside it (.claude/worktrees/<name>, decision 0131).
+local function CloneRoot(dir)
+	local pipe = io.popen(('git -C %q rev-parse --path-format=absolute --git-common-dir 2>/dev/null'):format(dir))
+	local common = pipe and pipe:read("*l")
+	if pipe then pipe:close() end
+	return common and common:match("^(.*)/%.git$") or dir
+end
+local toolkitCheckout = CloneRoot(addonDir) .. "/../JigBoltgripToolkit"
 -- The embedded tests folder holds these shared files only: a stray copy is checked by nothing and goes stale.
-local SHARED = { "stubs.lua", "conformance.lua", "module-check.sh", "check-steps.sh", "deploy-deck.sh", "agents-opening.md",
+local SHARED = { "stubs.lua", "conformance.lua", "module-check.sh", "check-steps.sh", "deploy.sh", "deploy-deck.sh", "agents-opening.md",
 	"deprecated.lua", "globalstrings.lua", "clientapi.lua", "listing.lua" }
 local embedded, strays = { unpack(KIT_FILES) }, {}
 for _, name in ipairs(SHARED) do
 	SHARED[name] = true
 	embedded[#embedded + 1] = "tests/" .. name
 end
-for _, file in ipairs(embedded) do
-	local theirs = Read(toolkitCheckout .. "/" .. file)
-	if theirs then
-		check("the embedded " .. file .. " is the toolkit's", Read(kitDir .. "/" .. file) == theirs)
-	else
-		print("SKIP the embedded " .. file .. " against the toolkit: no checkout beside the addon")
+-- The kit commit tools/sync-modules.sh writes into every workflow of the module.
+local pins = {}
+for name in assert(io.popen('ls "' .. addonDir .. '/.github/workflows" 2>/dev/null')):lines() do
+	local text = Read(addonDir .. "/.github/workflows/" .. name) or ""
+	for sha in text:gmatch("JigBoltgripToolkit/%.github/workflows/module%-%a+%.yml@(%x+)") do
+		if #sha == 40 and not pins[sha] then
+			pins[sha] = true
+			pins[#pins + 1] = sha
+		end
 	end
 end
--- The Deck copy is the kit's for every module, so builds are copied and labeled one way: scripts/deploy-deck is the skeleton's.
-local deploy = Read(toolkitCheckout .. "/skeleton/scripts/deploy-deck")
-if deploy then
-	check("scripts/deploy-deck is the toolkit skeleton's", Read(addonDir .. "/scripts/deploy-deck") == deploy)
+local pin = #pins == 1 and pins[1] or nil
+local hasCheckout = Read(toolkitCheckout .. "/JigBoltgripToolkit.lua") ~= nil
+-- A file of the toolkit at the pin, from git's objects, so the checkout's own branch and edits play no part.
+local function Pinned(file)
+	local spec = ("%q"):format(pin .. ":" .. file)
+	if os.execute(("git -C %q cat-file -e %s 2>/dev/null"):format(toolkitCheckout, spec)) ~= 0 then return nil end
+	local pipe = assert(io.popen(("git -C %q show %s"):format(toolkitCheckout, spec)))
+	local text = pipe:read("*a")
+	pipe:close()
+	return text
+end
+local compared = hasCheckout and pin
+	and os.execute(("git -C %q cat-file -e %s^{commit} 2>/dev/null"):format(toolkitCheckout, pin)) == 0
+if not hasCheckout then
+	print("SKIP the embedded kit against the toolkit: no checkout beside the addon")
+else
+	check("the module's workflows pin one kit commit", pin ~= nil, #pins .. " pins")
+	if pin then
+		check("the toolkit's checkout has the pinned commit", compared, pin .. "; fetch the toolkit's checkout")
+	end
+end
+local ahead = false
+for _, file in ipairs(embedded) do
+	if compared then
+		local theirs = Pinned(file)
+		check("the embedded " .. file .. " is the toolkit's", theirs ~= nil and Read(kitDir .. "/" .. file) == theirs)
+		if Read(toolkitCheckout .. "/" .. file) ~= theirs then ahead = true end
+	end
+end
+-- The Deck and Mac copies are the kit's for every module, so builds are copied and labeled one way: the scripts are the skeleton's.
+for _, script in ipairs({ "scripts/deploy-deck", "scripts/deploy-mac" }) do
+	local deploy = compared and Pinned("skeleton/" .. script)
+	if deploy then
+		check(script .. " is the toolkit skeleton's", Read(addonDir .. "/" .. script) == deploy)
+		if Read(toolkitCheckout .. "/skeleton/" .. script) ~= deploy then ahead = true end
+	end
+end
+-- A newer kit is no fault of the module: it takes it with the kit's tools/sync-modules.sh when it is ready.
+if ahead then
+	print("NOTE the toolkit's checkout differs from the pinned kit " .. pin:sub(1, 7) .. "; tools/sync-modules.sh takes it")
 end
 
 -- The repository's agent notes open with the toolkit's section, word for word, so every module's
@@ -1145,7 +1268,8 @@ Tracked("no tracked file holds another addon's name", PROSE_FILES .. ' ".luachec
 -- (docs/rules.md, "Repository"). A module with no license file, icon or CI passed every other check.
 local missing = {}
 for _, file in ipairs({ "LICENSE", "README.md", "AGENTS.md", "CLAUDE.md", ".gitignore", ".editorconfig", ".pkgmeta", ".luacheckrc",
-	".busted", ".github/workflows/ci.yml", ".githooks/pre-push", "scripts/check", "scripts/deploy-deck" }) do
+	".busted", ".github/workflows/ci.yml", ".githooks/pre-push", "scripts/check", "scripts/deploy-deck",
+	"scripts/deploy-mac" }) do
 	if not Read(addonDir .. "/" .. file) then missing[#missing + 1] = file end
 end
 check("the repository has every root file", #missing == 0, table.concat(missing, ", "))
@@ -1155,19 +1279,32 @@ check("LICENSE is the GNU General Public License, version 3",
 local embedsAce = false
 for _, file in ipairs(libraries) do embedsAce = embedsAce or file:find("^Libs/Ace") ~= nil or file:find("^Libs/CallbackHandler") ~= nil end
 check("an embedded Ace3 library comes with Libs/Ace3-LICENSE.txt", not embedsAce or Read(addonDir .. "/Libs/Ace3-LICENSE.txt") ~= nil)
--- The folder, the TOC file and every name built from them are the title without its spaces, so one name serves all.
+-- The folder, the TOC file and every name built from them are the title's letters and digits, so one name serves all
+-- and stays a valid Lua name. Only the case may differ ("Grab-o-Matic" is GrabOMatic).
 local title = tocText:match("## Title:%s*([^\r\n]*)") or ""
-check(("the TOC file is named for its Title without spaces (%s.toc)"):format((title:gsub("%s", ""))),
-	addonName == title:gsub("%s", ""), ("%s.toc has the Title %q"):format(addonName, title))
+local titleLetters = title:gsub("[^%w]", "")
+check(("the TOC file is named for its Title's letters and digits (%q)"):format(title),
+	addonName:find("^%a%w*$") ~= nil and addonName:lower() == titleLetters:lower(),
+	("%s.toc has the Title %q"):format(addonName, title))
 local fields = {}
 for _, field in ipairs({ { "Title", "." }, { "Notes", "." }, { "Author", "." }, { "Category", "^Jig Boltgrip's Toolkit$" },
-	{ "Version", "^@project%-version@$" }, { "X-License", "^GPL%-3%.0$" } }) do
+	{ "Version", "^@project%-version@$" }, { "X-License", "^GPL%-3%.0$" },
+	-- The game's addon menu lists the module through the core's one set of functions (tools/sync-modules.sh writes them).
+	{ "AddonCompartmentFunc", "^JigBoltgripToolkit_OnAddonCompartmentClick$" },
+	{ "AddonCompartmentFuncOnEnter", "^JigBoltgripToolkit_OnAddonCompartmentEnter$" },
+	{ "AddonCompartmentFuncOnLeave", "^JigBoltgripToolkit_OnAddonCompartmentLeave$" } }) do
 	local value = tocText:match("## " .. field[1]:gsub("%-", "%%-") .. ":%s*([^\r\n]*)")
 	if not (value and value:find(field[2])) then fields[#fields + 1] = field[1] end
 end
 -- IconTexture is one of Blizzard's icons, or the module's own texture inside its folder: the file has to exist and ship,
 -- so the packager's ignore list is read from .pkgmeta (rules.md, "Repository").
 local pkgmeta = Read(addonDir .. "/.pkgmeta") or ""
+-- The .pkgmeta entry that keeps a file out of the zip, or nil.
+local function LeftOut(path)
+	for entry in (pkgmeta:match("\nignore:[^\n]*\n(.*)") or ""):gmatch("\n%s*%- ([^\r\n]+)") do
+		if path == entry or path:find("^" .. entry:gsub("%p", "%%%0") .. "/") then return entry end
+	end
+end
 local function IconProblem(icon)
 	if icon:find("^Interface\\Icons\\.") then return nil end
 	local inside = icon:match("^Interface\\AddOns\\" .. addonName:gsub("%p", "%%%0") .. "\\(.+)$")
@@ -1196,11 +1333,7 @@ local function IconProblem(icon)
 			end
 		end
 	end
-	for entry in (pkgmeta:match("\nignore:[^\n]*\n(.*)") or ""):gmatch("\n%s*%- ([^\r\n]+)") do
-		if found == entry or found:find("^" .. entry:gsub("%p", "%%%0") .. "/") then
-			return found .. " is left out by .pkgmeta (" .. entry .. ")"
-		end
-	end
+	if LeftOut(found) then return found .. " is left out by .pkgmeta (" .. LeftOut(found) .. ")" end
 end
 local iconProblem = IconProblem(tocText:match("## IconTexture:%s*([^\r\n]*)") or "")
 if iconProblem then fields[#fields + 1] = "IconTexture " .. iconProblem end
@@ -1209,15 +1342,27 @@ local workflow = Read(addonDir .. "/.github/workflows/ci.yml") or ""
 check("CI calls the toolkit's workflow at one pinned commit",
 	workflow:find("uses: seriouslysean/JigBoltgripToolkit/%.github/workflows/module%-ci%.yml@" .. ("%x"):rep(40) .. "%s") ~= nil)
 local unpackaged = {}
-for _, entry in ipairs({ "AGENTS.md", "CLAUDE.md", "docs", "scripts", "tests", "tools", "Libs/JigBoltgripToolkit/tests" }) do
+for _, entry in ipairs({ "AGENTS.md", "CLAUDE.md", "docs", "scripts", "tests", "tools", "Libs/JigBoltgripToolkit/tests",
+	Read(addonDir .. "/Troubleshooting.lua") and "Troubleshooting.lua" or nil }) do
 	if not pkgmeta:find("\n%s*%- " .. entry:gsub("%p", "%%%0") .. "%s*\n") then unpackaged[#unpackaged + 1] = entry end
 end
 check(".pkgmeta leaves out everything that is not the addon", #unpackaged == 0, table.concat(unpackaged, ", "))
+-- A file the TOC loads and .pkgmeta leaves out is missing from the zip alone.
+local lost = {}
+for _, list in ipairs({ files, libraries }) do
+	for _, file in ipairs(list) do
+		if LeftOut(file) and not debugFiles[file] then lost[#lost + 1] = file end
+	end
+end
+check("every file the TOC loads is in the zip", #lost == 0, table.concat(lost, ", ") .. " is left out by .pkgmeta")
 -- The README's two fixed parts: an Install section and the line that links the toolkit.
 local readme = Read(addonDir .. "/README.md") or ""
 check("README.md has an Install section", readme:find("\n## Install\n", 1, true) ~= nil)
 check("README.md links the toolkit",
 	readme:find("Part of [Jig Boltgrip's Toolkit](https://github.com/seriouslysean/JigBoltgripToolkit)", 1, true) ~= nil)
+local listProblems = ListProblems(readme, false)
+for _, problem in ipairs(ListProblems(Read(addonDir .. "/CHANGELOG.md") or "", true)) do listProblems[#listProblems + 1] = problem end
+check("README and CHANGELOG list lines are fragments", #listProblems == 0, table.concat(listProblems, "; "))
 for name in assert(io.popen('ls "' .. kitDir .. '/tests"')):lines() do
 	if not SHARED[name] then strays[#strays + 1] = name end
 end
@@ -1225,15 +1370,11 @@ check("the embedded tests folder holds only the toolkit's shared files", #strays
 
 -- 3. Load the addon on the kit's stand-ins and read what it hands the kit.
 local client = dofile(kitDir .. "/tests/stubs.lua")
--- JBT_BUILD=beta or release: the addon as a player gets it. The packager leaves the debug blocks in and stamps the TOC
--- (module-release.yml), so what is shown there is whatever the stamp does not switch off.
-local BUILD = os.getenv("JBT_BUILD")
-assert(BUILD == nil or BUILD == "beta" or BUILD == "release", "JBT_BUILD is beta or release")
+local interface = tostring((select(4, GetBuildInfo())))
+check("the TOC's Interface is the client's", tocText:match("## Interface:%s*(%S+)") == interface, "the client is " .. interface)
 if BUILD then
-	local version = BUILD == "beta" and "1.0.0-beta.1" or "1.0.0"
-	local real = C_AddOns.GetAddOnMetadata
+	local version, real = BUILD == "beta" and "1.0.0-beta.1" or "1.0.0", C_AddOns.GetAddOnMetadata
 	C_AddOns.GetAddOnMetadata = function(addon, field)
-		if field == "X-Toolkit-Build" then return "tester" end
 		if field == "Version" then return version end
 		return real(addon, field)
 	end
@@ -1278,7 +1419,12 @@ check("the TOC loads the kit's sharing file when the addon shares, and only then
 local kit = ns.toolkit or {}
 -- One page and one command table per module: a second call replaces the first, so nothing is checked twice.
 local pages, commandTables = {}, {}
-local buildOptions, registerCommands = kit.BuildOptions, kit.RegisterCommands
+local buildOptions, registerCommands, loadSaved = kit.BuildOptions, kit.RegisterCommands, kit.LoadSaved
+local savedAsked = {}
+function kit:LoadSaved(module, name, spec)
+	savedAsked[name], savedAsked[spec.character or name] = true, true
+	return loadSaved(self, module, name, spec)
+end
 function kit:BuildOptions(module, db, sections)
 	pages[module.addon] = sections
 	return buildOptions(self, module, db, sections)
@@ -1290,7 +1436,7 @@ function kit:RegisterCommands(module, name, entries)
 end
 local loaded, problem = pcall(function()
 	for _, file in ipairs(files) do
-		if file:find("%.lua$") then
+		if file:find("%.lua$") and not (BUILD and debugFiles[file]) then
 			assert(loadfile(addonDir .. "/" .. file))(addonName, ns)
 		end
 	end
@@ -1299,41 +1445,40 @@ end)
 check("the addon loads on the kit's stand-ins", loaded, tostring(problem))
 check("the addon's start-up events run without errors on the stand-ins", #client.errors == 0,
 	table.concat(client.errors, "; "))
+-- Without it a player's build keeps no error and no blocked action.
+check("the addon's log starts in this build", LibStub("JigBoltgripToolkit-2.0").logs[addonName] ~= nil,
+	"call ns.toolkit:StartLog from a file every build loads, such as Core.lua")
 for _, limit in ipairs(client.standInLimits) do
 	print("SKIP a start-up handler needs a number the stand-ins cannot give: " .. limit)
 end
 
+-- A saved variable the TOC does not name is lost at every logout, with no error.
+do
+	local named, wrong = {}, {}
+	for _, name in ipairs(savedNames) do
+		named[name] = true
+		if not savedAsked[name] then wrong[#wrong + 1] = name .. " is in the TOC and never loaded" end
+	end
+	for name in pairs(savedAsked) do
+		if not named[name] then wrong[#wrong + 1] = name .. " is loaded and not in the TOC" end
+	end
+	table.sort(wrong)
+	check("the TOC names the saved variables LoadSaved is given", #wrong == 0, table.concat(wrong, "; "))
+end
+
 -- Temporary lines (docs/rules.md, "Working build"): Troubleshooting.lua names each once, `-- question <event>:
--- <question>`. An entry no Trace writes is answered and goes; a listed Trace outside a debug block must be one a tester
--- build keeps, a beta's or a release's (read from the module as loaded above), or release code carries a line nobody reads.
-local questions, traced = {}, {}
-for line in ((Read(addonDir .. "/Troubleshooting.lua") or "") .. "\n"):gmatch("(.-)\n") do
-	local event, question = line:match("^%s*%-%- question ([a-z][a-z0-9 ]-): (%S.*)$")
-	if event then questions[#questions + 1], traced[event] = { event = event, question = question }, {} end
-end
-for _, file in ipairs(files) do
-	local inDebug = false
-	for line in ((Read(addonDir .. "/" .. file) or "") .. "\n"):gmatch("(.-)\n") do
-		local marker = line:match("^%s*%-%-@([%a%-]+)@%s*$")
-		if marker then inDebug = marker == "debug" end
-		local event = line:gsub("%-%-.*$", ""):match("[:.]Trace%s*%([^,]+,%s*[\"']([^\"']+)[\"']")
-		if event and traced[event] then table.insert(traced[event], { file = file, debug = inDebug }) end
+-- <question>`. An entry no line answers any more is done and goes.
+do
+	local written = {}
+	for _, file in ipairs(files) do
+		for event in (Read(addonDir .. "/" .. file) or ""):gsub("%-%-[^\n]*", ""):gmatch("%f[%w_]log%.%a+%(%s*[\"']([^\"']+)[\"']") do
+			written[event] = true
+		end
 	end
-end
-local kept = {}
-for _, field in ipairs({ "testerKeep", "releaseKeep" }) do
-	local list = type(ns.module) == "table" and type(ns.module[field]) == "table" and ns.module[field] or {}
-	for event in pairs(list) do kept[event] = true end
-end
-for _, entry in ipairs(questions) do
-	local loose = {}
-	for _, at in ipairs(traced[entry.event]) do
-		if not (at.debug or kept[entry.event]) then loose[#loose + 1] = at.file end
+	for event in ("\n" .. (Read(addonDir .. "/Troubleshooting.lua") or "")):gmatch("\n%s*%-%- question ([a-z][a-z0-9 ]-): %S") do
+		check(("temporary line %q is still written"):format(event), written[event] == true,
+			"no log call writes it: its question is answered, so delete its entry")
 	end
-	check(("temporary line %q is still written"):format(entry.event), #traced[entry.event] > 0,
-		"no Trace writes it: its question is answered, so delete its entry")
-	check(("temporary line %q is in a debug block or kept by a tester build"):format(entry.event), #loose == 0,
-		table.concat(loose, ", "))
 end
 
 -- The text with each name C_Spell.GetSpellName gave, the game's own words, as two plain ones: in game a label may read
@@ -1369,13 +1514,13 @@ for _, sections in pairs(pages) do
 			for _, choice in ipairs(row.kind == "choice" and row.values or {}) do
 				Text("choice", choice.label, { "gameTerms" })
 				if section.place == "sources" then
-					Text("choice " .. tostring(choice.label), choice.description, { "gameTerms", "plain", "choice" })
+					Text("choice " .. tostring(choice.label), choice.description, { "gameTerms", "plainTooltip", "choice" })
 				else
-					Text("choice " .. tostring(choice.label), choice.description, { "gameTerms", "plain" })
+					Text("choice " .. tostring(choice.label), choice.description, { "gameTerms", "plainTooltip" })
 				end
 			end
 			Text("label", row.label, { "titleCase", "gameTerms", "plain" })
-			Text("tooltip", row.tooltip, { "gameTerms", "plain" })
+			Text("tooltip", row.tooltip, { "gameTerms", "plainTooltip" })
 			Text("note", row.note, { "gameTerms", "plain", "note" })
 		end
 	end
@@ -1415,7 +1560,7 @@ if BUILD then
 			if not Named(section) then found[#found + 1] = ("%s %q"):format(addon, section.heading) end
 		end
 	end
-	check("a player's build has no working-build section (gate it on toolkit.IsTester)", #found == 0, table.concat(found, "; "))
+	check("a player's build has no working-build section (gate it on module.log.WORKING)", #found == 0, table.concat(found, "; "))
 end
 -- Each test gets (row, section, index of the row, list of problems, row name) and adds to the list.
 local OPTION_RULES = {

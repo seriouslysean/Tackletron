@@ -10,19 +10,24 @@ ns.SHINY_BAUBLE = 6529
 -- Best first: skill bonus, then the Fishing needed to use it. No API lists lures (docs/design.md,
 -- "Lures").
 local LURES = {
-	{ id = 6533, bonus = 100, req = 100 }, -- Aquadynamic Fish Attractor
-	{ id = 7307, bonus = 75, req = 100 }, -- Flesh Eating Worm
-	{ id = 6532, bonus = 75, req = 100 }, -- Bright Baubles
-	{ id = 291005, bonus = 60, req = 50 }, -- Camper's Lure
-	{ id = 6811, bonus = 50, req = 50 }, -- Aquadynamic Fish Lens
-	{ id = 6530, bonus = 50, req = 50 }, -- Nightcrawlers
-	{ id = ns.SHINY_BAUBLE, bonus = 25, req = 0 }, -- Shiny Bauble
-	{ id = 268880, bonus = 25, req = 0 }, -- "Secret" Bait
+	{ id = 6533, bonus = 100, skill = 100 }, -- Aquadynamic Fish Attractor
+	{ id = 7307, bonus = 75, skill = 100 }, -- Flesh Eating Worm
+	{ id = 6532, bonus = 75, skill = 100 }, -- Bright Baubles
+	{ id = 291005, bonus = 60, skill = 50 }, -- Camper's Lure
+	{ id = 6811, bonus = 50, skill = 50 }, -- Aquadynamic Fish Lens
+	{ id = 6530, bonus = 50, skill = 50 }, -- Nightcrawlers
+	{ id = ns.SHINY_BAUBLE, bonus = 25, skill = 0 }, -- Shiny Bauble
+	{ id = 268880, bonus = 25, skill = 0 }, -- "Secret" Bait
 }
 
 -- Zones where a fish got away since the last lure went on. A lure landing clears them, so a worn-off
--- lure is replaced only after another escape. Kept for the session only.
+-- lure is replaced only after another escape. Kept for the session only. A dungeon has no map, so all share one mark.
 local needsLure = {}
+local NO_MAP = 0
+
+local function LureSpot()
+	return C_Map.GetBestMapForUnit("player") or NO_MAP
+end
 
 local function IsPole(itemID)
 	if not itemID then
@@ -34,33 +39,6 @@ end
 
 function ns.PoleEquipped()
 	return IsPole(GetInventoryItemID("player", INVSLOT_MAINHAND))
-end
-
--- The pole in the bags with the highest item level; the game marks poles, so no pole list is needed.
-local function FindPole()
-	local bestBag, bestSlot, bestLevel
-	for bag = BACKPACK_CONTAINER, NUM_BAG_SLOTS do
-		for slot = 1, C_Container.GetContainerNumSlots(bag) do
-			if IsPole(C_Container.GetContainerItemID(bag, slot)) then
-				local level = C_Item.GetCurrentItemLevel(ItemLocation:CreateFromBagAndSlot(bag, slot)) or 0
-				if not bestLevel or level > bestLevel then
-					bestBag, bestSlot, bestLevel = bag, slot, level
-				end
-			end
-		end
-	end
-	return bestBag, bestSlot
-end
-
--- The pole the key would put on, for Gamepad Quick Equip (UI.lua). Read once per bag or hand change, since
--- the row refreshes far more often than the bags change.
-local poleInBags
-function ns.PoleInBags()
-	if poleInBags == nil then
-		local bag, slot = FindPole()
-		poleInBags = bag and C_Container.GetContainerItemID(bag, slot) or false
-	end
-	return poleInBags or nil
 end
 
 -- GetProfessions returns its professions in a different order on Forever, so read the skill line.
@@ -75,12 +53,64 @@ local function FishingRank()
 	return info and info.rank or 0
 end
 
-function ns.FindLure()
-	local rank = FishingRank()
-	for _, lure in ipairs(LURES) do
-		if lure.req <= rank and C_Item.GetItemCount(lure.id) > 0 then
-			return lure.id, lure.bonus
+-- Whether the character can use an item: the level and the Fishing it needs. The game refuses a lure, a food
+-- or a pole short of either.
+local function CanUse(needs)
+	return (needs.level or 0) <= UnitLevel("player") and (needs.skill or 0) <= FishingRank()
+end
+
+-- The first item of a best-first list the character can use and has in the bags.
+local function FirstOwned(list)
+	for _, item in ipairs(list) do
+		if C_Item.GetItemCount(item.id) > 0 and CanUse(item) then
+			return item
 		end
+	end
+end
+
+-- The Fishing each pole adds and what it needs. No API says either, and item level does not follow the bonus
+-- (docs/design.md, "Poles").
+local POLES = {
+	[6256] = { bonus = 0 }, -- Fishing Pole
+	[6365] = { bonus = 5, level = 5, skill = 10 }, -- Strong Fishing Pole
+	[6367] = { bonus = 20, level = 25, skill = 100 }, -- Big Iron Fishing Pole
+	[12225] = { bonus = 3, skill = 1 }, -- Blump Family Fishing Pole
+	[19022] = { bonus = 25, skill = 100 }, -- Nat Pagle's Extreme Angler FC-5000
+	[19970] = { bonus = 35, skill = 300 }, -- Arcanite Fishing Pole
+}
+local UNLISTED_POLE = { bonus = 0 }
+
+-- The pole in the bags with the highest Fishing bonus that the character can use; the game marks poles, so a
+-- pole missing from POLES still counts.
+local function FindPole()
+	local bestBag, bestSlot, bestBonus
+	for bag = BACKPACK_CONTAINER, NUM_BAG_SLOTS do
+		for slot = 1, C_Container.GetContainerNumSlots(bag) do
+			local itemID = C_Container.GetContainerItemID(bag, slot)
+			local pole = IsPole(itemID) and (POLES[itemID] or UNLISTED_POLE)
+			if pole and CanUse(pole) and (not bestBonus or pole.bonus > bestBonus) then
+				bestBag, bestSlot, bestBonus = bag, slot, pole.bonus
+			end
+		end
+	end
+	return bestBag, bestSlot
+end
+
+-- The pole the key would put on, for Gamepad Quick Equip (UI.lua). Read once per bag, hand, skill or level change, since
+-- the row refreshes far more often than the bags change.
+local poleInBags
+function ns.PoleInBags()
+	if poleInBags == nil then
+		local bag, slot = FindPole()
+		poleInBags = bag and C_Container.GetContainerItemID(bag, slot) or false
+	end
+	return poleInBags or nil
+end
+
+function ns.FindLure()
+	local lure = FirstOwned(LURES)
+	if lure then
+		return lure.id, lure.bonus
 	end
 end
 
@@ -89,9 +119,18 @@ function ns.LureOn()
 	return ns.PoleEquipped() and C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND) ~= nil
 end
 
+-- A refused cast lets no fish get away, so there the best lure is needed when it is what makes the cast land.
+local function LureLandsCast()
+	local skill = ns.EffectiveSkill()
+	if not skill or ns.LureOn() or ns.FishingState(skill) ~= "impossible" then
+		return false
+	end
+	local _, bonus = ns.FindLure()
+	return bonus ~= nil and ns.FishingState(skill + bonus) ~= "impossible"
+end
+
 function ns.ZoneNeedsLure()
-	local zone = C_Map.GetBestMapForUnit("player")
-	return zone ~= nil and needsLure[zone] or false
+	return needsLure[LureSpot()] or LureLandsCast()
 end
 
 -- Best first, by the Fishing gained (+18 to +3), with the level needed to eat it. No API says what a food gives
@@ -109,12 +148,8 @@ local FOODS = {
 ns.WELL_FED = 1249521
 
 function ns.FindFood()
-	local level = UnitLevel("player")
-	for _, food in ipairs(FOODS) do
-		if food.level <= level and C_Item.GetItemCount(food.id) > 0 then
-			return food.id
-		end
-	end
+	local food = FirstOwned(FOODS)
+	return food and food.id
 end
 
 function ns.FoodMacro(food)
@@ -127,7 +162,7 @@ function ns.LureMacro(lure)
 end
 
 local function KeyAppliesLure()
-	local mode = ns.charDB.lureMode
+	local mode = ns.db.lureMode
 	return not ns.LureOn() and (mode == ns.LURE_ALWAYS or mode == ns.LURE_NEEDED and ns.ZoneNeedsLure())
 end
 
@@ -152,7 +187,7 @@ function ns.NextStep()
 	return ns.CastMacro(), "cast", ns.FISHING_SPELL_ID
 end
 
--- Tackletron asked for the weapons; the hands have not changed since.
+-- Tackletron asked for the weapons; the hands have not changed since. For the log alone.
 local swapAsked
 
 -- Remember the weapons in hand whenever no pole is, so the dismiss square can put them back however the
@@ -160,7 +195,7 @@ local swapAsked
 local function RememberWeapons()
 	if swapAsked then
 		swapAsked = nil
-		ns.toolkit:Trace(ns.module, "swap landed", "main", GetInventoryItemID("player", INVSLOT_MAINHAND) or 0,
+		ns.module.log.beta("swap landed", "main", GetInventoryItemID("player", INVSLOT_MAINHAND) or 0,
 			"off", GetInventoryItemID("player", INVSLOT_OFFHAND) or 0)
 	end
 	if not ns.PoleEquipped() then
@@ -186,6 +221,13 @@ local equipmentHandlers = {
 	BAG_UPDATE_DELAYED = function()
 		poleInBags = nil
 	end,
+	-- A skill-up or a new level can make a better pole usable.
+	SKILL_LINES_CHANGED = function()
+		poleInBags = nil
+	end,
+	PLAYER_LEVEL_UP = function()
+		poleInBags = nil
+	end,
 }
 ns.toolkit:EventFrame(ns.module, equipmentHandlers)
 
@@ -205,12 +247,12 @@ function ns.EquipWeapons(why)
 	local weapons = Weapons()
 	if not (ns.PoleEquipped() and not ns.IsHooking() and weapons and C_Item.EquipItemByName) then
 		if ns.PoleEquipped() then
-			ns.toolkit:Trace(ns.module, "swap skipped", "why", why, "line_out", ns.IsHooking(), "main", weapons and weapons.main)
+			ns.module.log.beta("swap skipped", "why", why, "line_out", ns.IsHooking(), "main", weapons and weapons.main)
 		end
 		return false
 	end
-	ns.toolkit:Trace(ns.module, "swap", "why", why, "main", weapons.main, "off", weapons.off)
-	swapAsked = true
+	ns.module.log.beta("swap", "why", why, "main", weapons.main, "off", weapons.off)
+	swapAsked = ns.module.log.BETA
 	C_Item.EquipItemByName("item:" .. weapons.main, INVSLOT_MAINHAND)
 	if weapons.off then
 		C_Item.EquipItemByName("item:" .. weapons.off, INVSLOT_OFFHAND)
@@ -220,7 +262,7 @@ end
 
 -- Runs before combat lockdown starts; with the line out the fishing key swaps instead.
 function ns.AutoSwapWeapons()
-	return ns.charDB.swapInCombat and ns.charDB.autoSwapInCombat and ns.EquipWeapons("combat") or false
+	return ns.db.swapInCombat and ns.db.autoSwapInCombat and ns.EquipWeapons("combat") or false
 end
 
 function ns.WeaponToPutBack()
@@ -264,31 +306,34 @@ end
 -- The message's own string ID, since its type is an index a new build can move.
 local FISH_ESCAPED_MESSAGE = "ERR_FISH_ESCAPED"
 
+-- A lure applied or worn off shows as the pole changing, which redraws the row (UI.lua). With the pole off its lure
+-- can't be read, and the same one is still on when the pole is back.
+function ns.NoteLure()
+	if not ns.PoleEquipped() then
+		return
+	end
+	local lureOn = ns.LureOn()
+	if lureOn and not lureWasOn then
+		needsLure = {}
+	end
+	lureWasOn = lureOn
+end
+
 local messageHandlers = {
-	-- A lure applied or worn off shows as the pole changing.
-	UNIT_INVENTORY_CHANGED = function()
-		local lureOn = ns.LureOn()
-		if lureOn and not lureWasOn then
-			needsLure = {}
-		end
-		lureWasOn = lureOn
-	end,
 	UI_INFO_MESSAGE = function(messageType)
 		if GetGameMessageInfo(messageType) ~= FISH_ESCAPED_MESSAGE then
 			return
 		end
 		ns.RecordHook(false)
-		local zone = C_Map.GetBestMapForUnit("player")
-		if zone then
-			-- Said once, and only where the next press changes: lures set to Auto, one in bags.
-			local announce = not needsLure[zone] and ns.charDB.lureMode == ns.LURE_NEEDED and not ns.LureOn()
-				and ns.FindLure() ~= nil
-			needsLure[zone] = true
-			ns.RefreshButton()
-			if announce and ns.charDB.chatAlerts then
-				ns.toolkit:Say(ns.module, ns.voice.lureNeeded)
-			end
+		local spot = LureSpot()
+		-- Said once, and only where the next press changes: lures set to Auto, one in bags.
+		local announce = not needsLure[spot] and ns.db.lureMode == ns.LURE_NEEDED and not ns.LureOn()
+			and ns.FindLure() ~= nil
+		needsLure[spot] = true
+		ns.RefreshButton()
+		if announce and ns.db.chatAlerts then
+			ns.toolkit:Say(ns.module, ns.voice.lureNeeded)
 		end
 	end,
 }
-ns.toolkit:EventFrame(ns.module, messageHandlers, { unit = { UNIT_INVENTORY_CHANGED = "player" } })
+ns.toolkit:EventFrame(ns.module, messageHandlers)

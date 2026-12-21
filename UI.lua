@@ -136,13 +136,15 @@ button:SetScript("OnEnter", function(self)
 end)
 button:SetScript("OnLeave", GameTooltip_Hide)
 
--- Some of the zone's fish get away at the player's skill: Blizzard's warning, at two thirds of its size, on
--- the corner where an action button wears its item's quality (ActionButton.lua). The key's text has the other.
-local escapeMark = button:CreateTexture(nil, "OVERLAY", nil, 7)
-escapeMark:SetAtlas("Professions_Icon_Warning")
-escapeMark:SetSize(16, 14)
-escapeMark:SetPoint("CENTER", button, "TOPLEFT", 5, -5)
-ns.escapeMark = escapeMark
+-- "low" over the button while the zone's fish beat the player's skill, in a quest's difficulty colors: red
+-- where a cast is refused, orange where some get away.
+local LOW_COLORS = { impossible = QuestDifficultyColors.impossible, possible = QuestDifficultyColors.verydifficult }
+local low = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightOutline")
+low:SetPoint("BOTTOM", button, "TOP", 0, 3)
+-- Lowercase, as a readout rather than a label.
+low:SetText(strlower(LOW))
+low:Hide()
+ns.lowText = low
 
 -- Secure so its click can equip.
 local dismiss = CreateFrame("CheckButton", addonName .. "DismissButton", holder,
@@ -217,16 +219,16 @@ end
 -- events would block that press. Out of combat only, as the swap is no secure click. The time is
 -- PVPHelper.lua's.
 local HOLD_TIME = 0.5
+-- Only the key is read every frame; while it is up, the rest is read this often.
+local READ_EVERY = 0.1
 local hold = Prompt(dismiss)
 hold:SetIsHoldAction(true)
 ns.holdIcon = hold
 local holdKey, heldFor
 -- A press that closes a menu is the menu's, and the menu is already gone when this reads it, so a press
 -- counts only when no menu was open the frame before.
-local wasDown, wasMenu = true, true
---@debug@
+local wasDown, wasMenu, sinceRead = true, true, 0
 local wasBlocked
---@end-debug@
 
 local function EndHold()
 	if heldFor then
@@ -235,21 +237,16 @@ local function EndHold()
 	end
 end
 
-local function WatchHold(_, elapsed)
-	--@debug@
-	local started = debugprofilestop()
-	--@end-debug@
-	local down, menu = IsKeyDown(holdKey), ns.GamepadMenuOpen()
+local ReadHold = ns.toolkit:Timed(ns.module, "hold", function(down, elapsed)
+	local menu = ns.GamepadMenuOpen()
 	local pressed = down and not wasDown and not wasMenu
 	wasDown, wasMenu = down, menu
 	local blocked = menu or InCombatLockdown() or ns.BarTriggerHeld()
-	--@debug@
-	if blocked ~= wasBlocked then
+	if ns.module.log.WORKING and blocked ~= wasBlocked then
 		wasBlocked = blocked
-		ns.toolkit:Trace(ns.module, "back hold", "blocked", blocked, "menu", menu, "combat", InCombatLockdown(),
+		ns.module.log.working("back hold", "blocked", blocked, "menu", menu, "combat", InCombatLockdown(),
 			"trigger", (ns.BarTriggerHeld()))
 	end
-	--@end-debug@
 	hold:SetEnabled(not blocked)
 	local shade = blocked and UNUSABLE_SHADE or 1
 	dismiss.icon:SetVertexColor(shade, shade, shade)
@@ -271,11 +268,15 @@ local function WatchHold(_, elapsed)
 			end
 		end
 	end
-	--@debug@
-	ns.toolkit:Time(ns.module, "hold", started)
-	--@end-debug@
-end
-hold:SetScript("OnUpdate", WatchHold)
+end)
+hold:SetScript("OnUpdate", function(_, elapsed)
+	local down = IsKeyDown(holdKey)
+	sinceRead = sinceRead + elapsed
+	if down or wasDown or sinceRead >= READ_EVERY then
+		sinceRead = 0
+		ReadHold(down, elapsed)
+	end
+end)
 hold:SetScript("OnHide", function()
 	EndHold()
 	wasDown, wasMenu = true, true
@@ -297,21 +298,34 @@ local function ItemSquare(name)
 	square:RegisterForClicks("AnyUp")
 	square:SetAttribute("useOnKeyDown", false)
 	square:SetAttribute("type", "macro")
-	-- The time left on the player's own buff, as the Cooldown Manager's buff icons draw one: its dark fill
-	-- (copied, ITEM_COOLDOWN_COLOR, CooldownViewer.lua), numbers in aura form. Reversed, as a target's buffs
-	-- are, so the icon darkens as the time runs out.
-	square.cooldown:SetReverse(true)
+	-- The time left on the player's own buff, as a bag shows a cooldown: its own child Cooldown, a level over the item
+	-- count (ContainerFrame.xml), where the template's sits at the button's level under it. Drawn as the action bar's,
+	-- dark at first, the icon showing again clockwise, with no edge or bling (ActionButtonTemplate.xml). Numbers in
+	-- aura form.
+	square.cooldown = CreateFrame("Cooldown", nil, square, "CooldownFrameTemplate")
+	square.cooldown:SetAllPoints(square.icon)
+	square.cooldown:SetDrawEdge(false)
+	square.cooldown:SetDrawBling(false)
+	-- A shade darker than the template's, for the count under it: the Cooldown Manager's item cooldown (copied,
+	-- ITEM_COOLDOWN_COLOR, CooldownViewer.lua).
 	square.cooldown:SetSwipeColor(0, 0, 0, 0.7)
 	square.cooldown:SetUseAuraDisplayTime(true)
+	-- The count on the button, under the fill, as a bag's; the template lifts it into a text overlay over everything.
+	square.Count:SetParent(square)
+	-- Buff Durations: the time as the buff frame shows a weapon enchant (BuffFrame.lua), in the aura font above the
+	-- square, clear of its border, which buff icons lack.
+	square.duration = square:CreateFontString(nil, "OVERLAY", DEFAULT_AURA_DURATION_FONT)
+	square.duration:SetPoint("BOTTOM", square, "TOP", 0, 3)
+	square.duration:Hide()
 	-- The outlined font Blizzard gives an arena debuff's countdown, an icon this size (CompactArenaFrame.lua).
 	square.cooldown:SetCountdownFont("GameFontHighlightOutline")
-	--@debug@
-	square:SetScript("PreClick", function(self)
-		if ns.choosing then
-			ns.toolkit:Trace(ns.module, "pad choice", "pick", self:GetName(), "item", self.item)
-		end
-	end)
-	--@end-debug@
+	if ns.module.log.WORKING then
+		square:SetScript("PreClick", function(self)
+			if ns.choosing then
+				ns.module.log.working("pad choice", "pick", self:GetName(), "item", self.item)
+			end
+		end)
+	end
 	square:SetScript("PostClick", function(self)
 		self:SetChecked(false)
 	end)
@@ -356,6 +370,10 @@ local function UpdatePrompt(picture, frame, key, ours, isHold)
 		SetPictureKey(picture, key)
 		-- Setting it redraws the picture, so only on a change.
 		if holdRings[picture] ~= isHold then
+			-- A fill that ends after the switch puts the hold mark back (InputIconTexture.lua, SetHoldState), so it ends first.
+			if holdRings[picture] then
+				picture:EndHold()
+			end
 			holdRings[picture] = isHold
 			picture:SetIsHoldAction(isHold)
 		end
@@ -372,7 +390,7 @@ function ns.UpdatePrompts()
 	-- In a fight the key is armed to put the weapons back.
 	local fishing = ns.fishes
 	if fight then
-		fishing = ns.charDB.swapInCombat and ns.PoleEquipped() and ns.WeaponToPutBack() ~= nil
+		fishing = ns.db.swapInCombat and ns.PoleEquipped() and ns.WeaponToPutBack() ~= nil
 	end
 	UpdatePrompt(keyPicture, button, ns.fishingKey, fishing or false, false)
 	local keys = ns.padKeys or {}
@@ -389,6 +407,28 @@ function ns.UpdatePrompts()
 	end
 end
 
+-- Holding the choice key fills the squares' rings, as holding Back fills its own.
+local ChooseAfterHold, StopChoiceHold = ns.toolkit:Coalesce(ns.module, function()
+	ns.ChoiceHeld()
+end, HOLD_TIME, "choice hold")
+function ns.BeginChoiceHold()
+	StopChoiceHold()
+	for _, picture in ipairs({ lurePicture, foodPicture }) do
+		if picture:IsShown() and holdRings[picture] then
+			picture:BeginHold(HOLD_TIME)
+		end
+	end
+	ChooseAfterHold()
+end
+function ns.EndChoiceHold()
+	StopChoiceHold()
+	for _, picture in ipairs({ lurePicture, foodPicture }) do
+		if holdRings[picture] then
+			picture:EndHold()
+		end
+	end
+end
+
 -- Right-click steps through when the key uses the lure, shown as the pet bar shows autocast: corner
 -- marks while it may, circling lights for always. Left-click uses the lure.
 local LURE_CHANGE_HINT = L["<Right-click to change>"]
@@ -398,9 +438,9 @@ lureSquare:SetAttribute("type1", "macro")
 lureSquare:SetScript("PostClick", function(self, mouseButton)
 	self:SetChecked(false)
 	if mouseButton == "RightButton" then
-		ns.charDB.lureMode = ns.charDB.lureMode % #ns.LURE_MODES + 1
+		ns.db.lureMode = ns.db.lureMode % #ns.LURE_MODES + 1
 		ns.RefreshButton()
-		ns.toolkit:Say(ns.module, ns.voice.lureMode[ns.charDB.lureMode])
+		ns.toolkit:Say(ns.module, ns.voice.lureMode[ns.db.lureMode])
 		if GameTooltip:IsOwned(self) then
 			self:GetScript("OnEnter")(self)
 		end
@@ -416,7 +456,7 @@ SetTooltip(lureSquare, function(self)
 		GameTooltip:SetInventoryItem("player", INVSLOT_MAINHAND)
 		GameTooltip_AddBlankLineToTooltip(GameTooltip)
 	end
-	GameTooltip_AddHighlightLine(GameTooltip, ns.LURE_MODE_LABEL:format(ns.LURE_MODES[ns.charDB.lureMode]))
+	GameTooltip_AddHighlightLine(GameTooltip, ns.LURE_MODE_LABEL:format(ns.LURE_MODES[ns.db.lureMode]))
 	GameTooltip_AddInstructionLine(GameTooltip, LURE_CHANGE_HINT)
 	GameTooltip:Show()
 end)
@@ -435,21 +475,32 @@ local function LureForSquare()
 	end
 end
 
+-- Well Fed while its time can be read. Aura numbers can be secret in restricted areas.
+local function WellFed()
+	local fed = C_UnitAuras.GetPlayerAuraBySpellID(ns.WELL_FED)
+	return fed and ns.toolkit.Readable(fed.duration) and fed.duration > 0 and fed or nil
+end
+
+local PLACEHOLDER_FOOD = 4593 -- Bristle Whisker Catfish, for its icon only
+local wasFed = false
+
 local function UpdateSquares()
 	local lure, lureInBags = LureForSquare()
-	local food = ns.FindFood()
+	local food, fed = ns.FindFood(), WellFed()
+	wasFed = fed ~= nil
+	-- The last food eaten leaves its square, so the time left still shows.
 	for _, entry in ipairs({
-		{ lureSquare, lure, lureInBags, ns.LureMacro },
-		{ foodSquare, food, food ~= nil, ns.FoodMacro },
+		{ lureSquare, lure, lureInBags, ns.LureMacro, ns.LureIcon },
+		{ foodSquare, food or fed and PLACEHOLDER_FOOD or nil, food ~= nil, ns.FoodMacro, function() return fed and ns.toolkit.Readable(fed.icon) and fed.icon end },
 	}) do
-		local square, item, inBags, macro = unpack(entry)
+		local square, item, inBags, macro, standInIcon = unpack(entry, 1, 5)
 		-- A stand-in has no item of its own: no item tooltip, and a click uses nothing.
 		square.item = inBags and item or nil
 		-- A controller's empty slot shows its direction; on mouse and keyboard nothing is drawn.
 		square.icon:SetShown(item ~= nil)
 		if item then
 			shades[square] = inBags and 1 or UNUSABLE_SHADE
-			square.icon:SetTexture(not inBags and ns.LureIcon() or C_Item.GetItemIconByID(item))
+			square.icon:SetTexture(not inBags and standInIcon() or C_Item.GetItemIconByID(item))
 			square.Count:SetText(inBags and C_Item.GetItemCount(item) or 0)
 		else
 			square.Count:SetText("")
@@ -479,6 +530,42 @@ local function UpdateNumbers()
 end
 CVarCallbackRegistry:RegisterCallback(COUNTDOWN_NUMBERS, UpdateNumbers)
 
+-- Buff Durations: white under BUFF_DURATION_WARNING_TIME, flashing under BUFF_WARNING_TIME, with no sweep, as the
+-- buff frame does.
+local FLASH_PERIOD, FLASH_MIN_ALPHA = 1.5, 0.3 -- copied, BuffFrameTemplates.xml
+local textEnds = {}
+local texts = CreateFrame("Frame", nil, holder)
+local function ShowTimes()
+	local now, any = GetTime(), false
+	for _, square in ipairs({ lureSquare, foodSquare }) do
+		local left = textEnds[square] and textEnds[square] - now
+		local shown = left ~= nil and left > 0
+		local alpha = 1
+		if shown then
+			any = true
+			square.duration:SetFormattedText(SecondsToTimeAbbrev(left))
+			local color = left < BUFF_DURATION_WARNING_TIME and HIGHLIGHT_FONT_COLOR or NORMAL_FONT_COLOR
+			square.duration:SetTextColor(color:GetRGB())
+			if left < BUFF_WARNING_TIME then
+				alpha = FLASH_MIN_ALPHA + (1 - FLASH_MIN_ALPHA) * (math.cos(now * 2 * math.pi / FLASH_PERIOD) + 1) / 2
+			end
+		end
+		square.duration:SetShown(shown and CVarCallbackRegistry:GetCVarValueBool("buffDurations"))
+		square.icon:SetAlpha(alpha)
+	end
+	if not any then
+		texts:SetScript("OnUpdate", nil)
+	end
+end
+-- Returns whether the times show as text, so the cooldowns stay clear.
+local function ShowAsText(lureEnds, fedEnds)
+	local on = ns.db.timeLeftStyle == ns.TIME_LEFT_BUFFS
+	textEnds[lureSquare], textEnds[foodSquare] = on and lureEnds or nil, on and fedEnds or nil
+	texts:SetScript("OnUpdate", on and ShowTimes or nil)
+	ShowTimes()
+	return on
+end
+
 local function UpdateActive()
 	-- GetWeaponEnchantInfo is a deprecated shim over this call.
 	local lure = C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND)
@@ -489,14 +576,21 @@ local function UpdateActive()
 		if not lureEnd or math.abs(ends - lureEnd) > LURE_END_SLACK then
 			lureStart, lureLength, lureEnd = GetTime(), msLeft / 1000, ends
 		end
-		CooldownFrame_Set(lureSquare.cooldown, lureStart, lureLength, true)
 	else
 		lureEnd = nil
+	end
+	local fed = WellFed()
+	if ShowAsText(lureEnd, fed and fed.expirationTime) then
+		CooldownFrame_Clear(lureSquare.cooldown)
+		CooldownFrame_Clear(foodSquare.cooldown)
+		return
+	end
+	if lureEnd then
+		CooldownFrame_Set(lureSquare.cooldown, lureStart, lureLength, true)
+	else
 		CooldownFrame_Clear(lureSquare.cooldown)
 	end
-	local fed = C_UnitAuras.GetPlayerAuraBySpellID(ns.WELL_FED)
-	-- Aura numbers can be secret in restricted areas; then the time isn't shown.
-	if fed and ns.toolkit.Readable(fed.duration) and fed.duration > 0 then
+	if fed then
 		CooldownFrame_Set(foodSquare.cooldown, fed.expirationTime - fed.duration, fed.duration, true)
 	else
 		CooldownFrame_Clear(foodSquare.cooldown)
@@ -509,9 +603,9 @@ local function UpdateCombatLine()
 	local poleInFight = inCombat and not ns.dismissed and ns.PoleEquipped() and ns.WeaponToPutBack() ~= nil
 	if poleInFight and not combatSaid then
 		combatSaid = true
-		if ns.charDB.chatAlerts then
+		if ns.db.chatAlerts then
 			local voice = ns.voice
-			ns.toolkit:Say(ns.module, not ns.charDB.swapInCombat and voice.combat
+			ns.toolkit:Say(ns.module, not ns.db.swapInCombat and voice.combat
 				or autoSwapped and voice.combatSwap or voice.combatPress)
 		end
 	end
@@ -550,13 +644,14 @@ backPicture:SetIsHoldAction(true)
 local watch = CreateFrame("Frame")
 watch:Hide()
 local backKey, backFor
-local backWasDown, backWasMenu, backWasIdle = true, true, false
+local backWasDown, backWasMenu, backWasIdle, backSinceRead = true, true, false, 0
 
 -- Back with a target clears it, with a cast or a targeting cursor stops it, on its press and before this reads it, so a
--- press counts only when the frame before it was idle.
+-- press counts only when the frame before it was idle. In a fight or a dungeon the client may hide a cast (UnitDocumentation.lua),
+-- so a cast is tested against nil only, and a hidden one counts as a cast.
 local function Idle()
-	return GetUnitSpeed("player") == 0 and not UnitExists("target") and not UnitCastingInfo("player")
-		and not UnitChannelInfo("player") and not SpellIsTargeting() and not IsMounted() and not IsSwimming()
+	return not IsPlayerMoving() and not UnitExists("target") and UnitCastingInfo("player") == nil
+		and UnitChannelInfo("player") == nil and not SpellIsTargeting() and not IsMounted() and not IsSwimming()
 		and not UnitOnTaxi("player") and not ns.PadBlocked()
 end
 
@@ -610,16 +705,20 @@ local function SetOffering(on)
 end
 
 watch:SetScript("OnUpdate", function(_, elapsed)
-	local down, menu, idle = IsKeyDown(backKey), ns.GamepadMenuOpen(), Idle()
+	local down = IsKeyDown(backKey)
+	backSinceRead = backSinceRead + elapsed
+	if not down and not backWasDown and backSinceRead < READ_EVERY then
+		return
+	end
+	backSinceRead = 0
+	local menu, idle = ns.GamepadMenuOpen(), Idle()
 	local pressed = down and not backWasDown and not backWasMenu and backWasIdle
 	backWasDown, backWasMenu, backWasIdle = down, menu, idle
 	if not down or not idle then
-		--@debug@
-		if backFor then
-			ns.toolkit:Trace(ns.module, "back press", "held_s", ("%.2f"):format(backFor), "shown", offer:IsShown(),
+		if backFor and ns.module.log.WORKING then
+			ns.module.log.working("back press", "held_s", ("%.2f"):format(backFor), "shown", offer:IsShown(),
 				"idle", idle, "delay_s", (CVarCallbackRegistry:GetCVarNumberOrDefault(VISUAL_DELAY)))
 		end
-		--@end-debug@
 		backFor = nil
 		SetOffering(false)
 	elseif pressed then
@@ -637,7 +736,7 @@ end)
 -- Also on a key bound in Keybindings (Core.lua). Bag events can arrive before the saved settings load.
 local function UpdateWatch()
 	backKey = ns.BackKey()
-	local on = ns.charDB ~= nil and ns.charDB.padQuickEquip and backKey ~= nil and ns.padKeys ~= nil
+	local on = ns.db ~= nil and ns.db.padQuickEquip and backKey ~= nil and ns.padKeys ~= nil
 		and ns.padKeys.up ~= nil and not inCombat and not InCombatLockdown() and not ns.PoleEquipped()
 		and ns.PoleInBags() ~= nil
 	watch:SetShown(on)
@@ -658,19 +757,29 @@ function ns.RefreshButton()
 		end
 		return
 	end
+	ns.NoteLure()
 	-- Fishing's icon even while the key hooks; the cast bar shows the line is out.
 	button.icon:SetTexture(C_Spell.GetSpellTexture(ns.FISHING_SPELL_ID))
-	-- The zone line's answer: dimmed where a cast is refused, marked where some fish get away.
+	-- The zone line's answer: "Low" where a cast is refused or some fish get away, dimmed where refused.
 	local skill = ns.EffectiveSkill()
 	local state = skill and ns.FishingState(skill)
+	-- A working build's own setting (Troubleshooting.lua).
+	local test = ns.module.log.WORKING and ns.db.testIcon
+	if test and test ~= "off" then
+		state = test
+	end
 	shades[button] = state == "impossible" and UNUSABLE_SHADE or 1
-	escapeMark:SetShown(state == "possible")
+	local color = LOW_COLORS[state]
+	if color then
+		low:SetTextColor(color.r, color.g, color.b)
+	end
+	low:SetShown(color ~= nil)
 	-- A needed lure gets the template's steady "new" frame, not the animated alert. Marked whether or not
 	-- the key applies lures; the setting only decides that.
 	local lure = LureForSquare() ~= nil
-	lureSquare.NewActionTexture:SetShown(lure and not ns.LureOn() and (ns.ZoneNeedsLure() or ns.charDB.lureMode == ns.LURE_ALWAYS))
-	lureSquare.AutoCastOverlay:SetShown(lure and ns.charDB.lureMode ~= ns.LURE_NEVER)
-	lureSquare.AutoCastOverlay:ShowAutoCastEnabled(ns.charDB.lureMode == ns.LURE_ALWAYS)
+	lureSquare.NewActionTexture:SetShown(lure and not ns.LureOn() and (ns.ZoneNeedsLure() or ns.db.lureMode == ns.LURE_ALWAYS))
+	lureSquare.AutoCastOverlay:SetShown(lure and ns.db.lureMode ~= ns.LURE_NEVER)
+	lureSquare.AutoCastOverlay:ShowAutoCastEnabled(ns.db.lureMode == ns.LURE_ALWAYS)
 	ShowKey(ns.fishingKey)
 	UpdateNumbers()
 	UpdateActive()
@@ -713,13 +822,6 @@ local handlers = {
 	ZONE_CHANGED = RefreshSoon,
 	SKILL_LINES_CHANGED = RefreshSoon,
 	UNIT_INVENTORY_CHANGED = RefreshSoon,
-	-- Mounting up ends the fishing, and a pad has no press for the dismiss square.
-	PLAYER_MOUNT_DISPLAY_CHANGED = function()
-		if IsMounted() and not InCombatLockdown() then
-			ns.EquipWeapons("mount")
-		end
-		ns.RefreshButton()
-	end,
 	PLAYER_REGEN_DISABLED = function()
 		-- Lockdown starts after this event, so InCombatLockdown can't be asked yet.
 		inCombat = true
@@ -739,10 +841,13 @@ local handlers = {
 		ns.RefreshButton()
 	end,
 	-- Well Fed coming or going. Auras change constantly in combat, so only the sweeps are updated, and
-	-- only while the row shows them.
+	-- only while the row shows them. The food square itself stays or goes with Well Fed.
 	UNIT_AURA = function()
 		if holder:IsShown() then
 			UpdateActive()
+			if (WellFed() ~= nil) ~= wasFed and not InCombatLockdown() then
+				RefreshSoon()
+			end
 		end
 	end,
 }

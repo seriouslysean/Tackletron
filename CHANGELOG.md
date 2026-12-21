@@ -1,20 +1,22 @@
 # Changelog
 
-## v0.1.0-beta.4 (2026-12-15)
+## v0.1.0-beta.4 (2026-12-18)
 
 ### Added
 
 - See a warning on the fishing button where some fish get away at your skill
+- Choose how your lure and food show their time left, with Time Left Style in Options
 
 ### Changed
 
-- Show the hold ring on Y under your lure and food
-- Match the countdown on your lure and food to Blizzard's dark one
+- Hold Y until its ring fills, then press left or right to use your lure or food
+- Count down your lure and food as an action bar cooldown does, over the stack count as in your bags
 - Turning off Show Chat Alerts now also silences the first cast's line
 
 ### Fixed
 
 - Putting your pole on mid-fight no longer leaves the dismiss button doing nothing
+- A creature walking in front of you no longer turns the Interact button into an attack
 - Changing your Interact key with your pole on now takes effect right away
 - Binding Interact to a controller button no longer stops F from fishing on your keyboard
 - Another addon that changes the Interact settings no longer undoes Tackletron's
@@ -46,18 +48,18 @@
 
 ### Fixed
 
-- Your music, ambience and dialog no longer get quieter each time you fish after opening Audio options. If yours dropped, set them once in Options.
-- Catches with Auto Loot on now count toward your zone's fishing level.
-- A spot with its own fishing level, like Jaguero Isle, no longer changes its zone's.
-- On a controller, menus, bar triggers and shoulder holds get the Interact button while your line is out.
-- Putting your pole on mid-fight lets X swap your weapons back.
-- Another spell's "skill too low" error no longer counts as fishing.
-- Turning off Chat Alerts, or taking your pole off, now also stops a zone alert that was about to appear.
+- Your music, ambience and dialog no longer get quieter each time you fish after opening Audio options. If yours dropped, set them once in Options
+- Catches with Auto Loot on now count toward your zone's fishing level
+- A spot with its own fishing level, like Jaguero Isle, no longer changes its zone's
+- On a controller, menus, bar triggers and shoulder holds get the Interact button while your line is out
+- Putting your pole on mid-fight lets X swap your weapons back
+- Another spell's "skill too low" error no longer counts as fishing
+- Turning off Chat Alerts, or taking your pole off, now also stops a zone alert that was about to appear
 
 ### Changed
 
-- Opening Options while fishing gives your real volumes back until you close it.
-- Fishing levels match the current client.
+- Opening Options while fishing gives your real volumes back until you close it
+- Fishing levels match the current client
 
 ## v0.1.0-beta.1 (2026-12-02)
 

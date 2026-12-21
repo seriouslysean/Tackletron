@@ -24,14 +24,15 @@ Each also works as `/boltgrip tackletron <command>`.
 ## Development commands
 
 - `/tackletron help` lists them in a checkout. Type them in chat. A beta or release has none.
-- A beta or release writes what `/tackletron status` shows into its log's state line.
+- A beta or release writes most of what `/tackletron status` shows into its log's state line.
 - `/boltgrip log` shows each addon's run.
 
 ## Working build
 
-- Code between `--@debug@` and `--@end-debug@` runs in a checkout and in every beta and release (tester builds; toolkit `docs/rules.md`, "Tester build").
-- A tester build's log keeps only the lines the kit and `Troubleshooting.lua` list, and numbers characters.
-- In a checkout, `lib:StartLog` also turns on the game's Lua errors and taint log as temporary values, and a chat line naming any blocked action.
+- The version names the log level: a checkout or test copy is a working build (toolkit `docs/rules.md`, "Working build").
+- Every build loads the same Lua. `Troubleshooting.lua` alone is a working build's, in the TOC's debug block.
+- A beta keeps `refused`, `zone alert`, `swap`, `swap skipped`, `swap landed` and `sound`: a wrong fishing level, a weapon left off or a volume left low is found from them.
+- In a working build, `lib:StartLog` also turns on the game's Lua errors and taint log as temporary values, and a chat line naming any blocked action.
 - The log starts by itself and cannot be turned off. `/boltgrip log` shows it with every toolkit addon's.
 
 ## Fishing levels

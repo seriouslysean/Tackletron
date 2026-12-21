@@ -24,7 +24,7 @@ Each also works as `/boltgrip tackletron <command>`.
 ## Development commands
 
 - `/tackletron help` lists them in a checkout. Type them in chat. A beta or release has none.
-- A beta or release writes what `/tackletron status` shows into its log's state line.
+- A beta or release writes most of what `/tackletron status` shows into its log's state line.
 - `/boltgrip log` shows each addon's run.
 
 ## Working build

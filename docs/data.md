@@ -11,6 +11,7 @@ What Tackletron saves. It sends nothing.
   - `maxEscape`: highest skill with an escape.
   - `maxRefused`: highest refused skill.
 - `lureMode`, `timeLeftStyle`, `chatAlerts`, `padQuickEquip`, `swapInCombat`, `autoSwapInCombat`, `quietWhileFishing`: options.
+- `testIcon`: a working build's Test Icon.
 - `firstCastTold`, `soundTold`, `soundPanelTold`: lines said once; `onceKeys` lists them.
 - `characters`: how many characters were numbered.
 - `heldCVars`: soft-target values the toolkit held at a reload in a fight, taken back by the next load; empty otherwise.

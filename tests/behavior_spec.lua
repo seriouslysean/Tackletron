@@ -2445,9 +2445,9 @@ do
 		{ "lures setting not a number", {}, { schema = 7, lureMode = "auto" } },
 		{ "row spot with no height", { schema = 7, castBarSpot = { dx = 0 } }, {} },
 		{ "zone record with no hook counts", {}, { schema = 7, zoneFishing = { [1429] = { minLanded = 1 } } } },
-		{ "a character's option of the wrong kind", { schema = 6, lureMode = "bad" }, { schema = 6 } },
-		{ "the account's start options of the wrong kind", { schema = 6 }, { schema = 6, newCharacter = { lureMode = "auto" } } },
-		{ "the account's start options not a table", { schema = 6 }, { schema = 6, newCharacter = 5 } },
+		{ "a character's option of the wrong kind", { schema = 6, lureMode = "bad", chatAlerts = false }, { schema = 6 }, false },
+		{ "the account's start options of the wrong kind", { schema = 6 }, { schema = 6, newCharacter = { lureMode = "auto", chatAlerts = false } }, false },
+		{ "the account's start options not a table", { schema = 6, chatAlerts = false }, { schema = 6, newCharacter = 5 }, false },
 	}
 	for _, row in ipairs(rows) do
 		reset(); TackletronDB, TackletronCharDB = row[3], row[2]; ns = {}
@@ -2457,8 +2457,8 @@ do
 			EquipPole(); StartChannel()
 			ns.RecordHook(true)
 		end)
-		check("damaged save, " .. row[1] .. ": login and a catch run, the setting at its default",
-			ok and ns.db.lureMode == ns.LURE_NEEDED)
+		check("damaged save, " .. row[1] .. ": login and a catch run, that setting at its default and a good one kept",
+			ok and ns.db.lureMode == ns.LURE_NEEDED and ns.db.chatAlerts == (row[4] == nil))
 	end
 end
 

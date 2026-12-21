@@ -237,13 +237,7 @@ local function EndHold()
 	end
 end
 
-local function WatchHold(_, elapsed)
-	local down = IsKeyDown(holdKey)
-	sinceRead = sinceRead + elapsed
-	if not down and not wasDown and sinceRead < READ_EVERY then
-		return
-	end
-	sinceRead = 0
+local ReadHold = ns.toolkit:Timed(ns.module, "hold", function(down, elapsed)
 	local menu = ns.GamepadMenuOpen()
 	local pressed = down and not wasDown and not wasMenu
 	wasDown, wasMenu = down, menu
@@ -274,8 +268,15 @@ local function WatchHold(_, elapsed)
 			end
 		end
 	end
-end
-hold:SetScript("OnUpdate", ns.toolkit:Timed(ns.module, "hold", WatchHold))
+end)
+hold:SetScript("OnUpdate", function(_, elapsed)
+	local down = IsKeyDown(holdKey)
+	sinceRead = sinceRead + elapsed
+	if down or wasDown or sinceRead >= READ_EVERY then
+		sinceRead = 0
+		ReadHold(down, elapsed)
+	end
+end)
 hold:SetScript("OnHide", function()
 	EndHold()
 	wasDown, wasMenu = true, true

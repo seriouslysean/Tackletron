@@ -27,9 +27,10 @@ local MIGRATIONS = {
 	-- 7: options moved to the account, from the first character to log in, else from what a new character started with.
 	[7] = function(db, charDB)
 		local seeds = type(db.newCharacter) == "table" and db.newCharacter or {}
-		for key in pairs(DEFAULTS) do
-			db[key] = charDB[key]
-			if db[key] == nil then
+		for key, value in pairs(DEFAULTS) do
+			if type(charDB[key]) == type(value) then
+				db[key] = charDB[key]
+			else
 				db[key] = seeds[key]
 			end
 		end

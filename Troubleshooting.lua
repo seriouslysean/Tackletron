@@ -92,6 +92,10 @@ table.insert(ns.commands, { action = "probe", label = "Fishing Food and Lure Dat
 -- question bobber reach: is the bobber the soft target on every cast with the controller's reach on mouse and keyboard?
 -- question back hold: does holding B come back as soon as a fight, menu or bar trigger ends?
 -- question sound: does each lower, restore and options open and close leave the player's own volumes as set?
+-- question catch: does a zone's level fit the skills fish are caught at?
+-- question escape: does a zone's level fit the skills fish get away at?
+-- question back press: does Back held past the ring equip the pole every time, and a shorter press never?
+-- question test icon: was a mark in the log forced by Test Icon?
 -- question pad: can GetBindingKey skip Tackletron's own overrides, so Interact's keys are read without clearing them?
 local GAMEPAD_CONTEXT = Enum.BindingContext and Enum.BindingContext.GamepadModeInGameCore
 local function PadState()

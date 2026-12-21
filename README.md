@@ -42,7 +42,7 @@ You'll find these under AddOns, in Jig Boltgrip's Toolkit.
 **Use Lures** picks when your fishing key puts a lure on your pole.
 
 - **Always** puts one on every cast without one
-- **Auto** puts one on after a fish gets away
+- **Auto** puts one on after a fish gets away or your skill is too low
 - **Never** never puts one on
 
 **Time Left Style** shows the time left on your lure and food as an action button cooldown or a buff duration counter.

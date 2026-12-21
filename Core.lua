@@ -4,9 +4,6 @@
 local addonName, ns = ...
 -- A RAID_CLASS_COLORS key, for the device's name in chat.
 ns.module = ns.toolkit:NewModule(addonName, "SHAMAN")
---@debug@
-ns.loadStarted = debugprofilestop()
---@end-debug@
 ns.L = LibStub("AceLocale-3.0"):GetLocale(addonName)
 local L = ns.L
 local IsGamepadUI = ns.toolkit.IsGamepadUI
@@ -400,7 +397,7 @@ local function ApplyBindings()
 	button:SetAttribute("useOnKeyDown", ActsOnPress())
 	-- Kept ready even without a pole on, since one can be put on mid-fight.
 	local weapons = ns.WeaponsMacro()
-	local swap = ns.charDB.swapInCombat and weapons or nil
+	local swap = ns.db.swapInCombat and weapons or nil
 	owner:SetAttribute("combatmacro", swap)
 	owner:SetAttribute("combatkeys", swap and table.concat(combat, " ") or nil)
 	button:SetAttribute("combatswap", nil)
@@ -471,18 +468,18 @@ local function ApplyBindings()
 		end
 	end
 	if not tCompare(applied, wanted) then
-		--@debug@
-		local binds = {}
-		for key, target in pairs(wanted) do
-			table.insert(binds, key .. ">" .. target)
+		if ns.module.log.WORKING then
+			local binds = {}
+			for key, target in pairs(wanted) do
+				table.insert(binds, key .. ">" .. target)
+			end
+			table.sort(binds)
+			local bindsText = table.concat(binds, " ")
+			if bindsText ~= lastBinds then
+				lastBinds = bindsText
+				ns.module.log.working("pad bind", "to", bindsText)
+			end
 		end
-		table.sort(binds)
-		local bindsText = table.concat(binds, " ")
-		if bindsText ~= lastBinds then
-			lastBinds = bindsText
-			ns.toolkit:Trace(ns.module, "pad bind", "to", bindsText)
-		end
-		--@end-debug@
 		-- Key by key, so the choice key stays bound under its own press.
 		local before = applied
 		applied = wanted
@@ -522,9 +519,7 @@ choice:SetScript("OnClick", function(_, _, down)
 	if InCombatLockdown() then
 		return
 	end
-	--@debug@
-	ns.toolkit:Trace(ns.module, "pad choice", "held", down and true or false)
-	--@end-debug@
+	ns.module.log.working("pad choice", "held", down and true or false)
 	-- The directions come once the ring under the squares is full, as Blizzard's held prompts act (PromptedBinding.lua).
 	if down and ns.choiceKey ~= nil then
 		WaitFor(ns.choiceKey)
@@ -559,16 +554,12 @@ EventUtil.ContinueOnAddOnLoaded("Blizzard_Gamepad", function()
 	end)
 end)
 
---@debug@
--- Casts whose bobber never became the soft target: out of reach, or cancelled before it was.
+-- Casts whose bobber never became the soft target: out of reach, or cancelled before it was. Counted in a working build.
 ns.casts = { total = 0, neverTargeted = 0 }
 local bobberSeen
---@end-debug@
 
 local function StartHook()
-	--@debug@
-	bobberSeen = ns.BobberTargeted()
-	--@end-debug@
+	bobberSeen = ns.module.log.WORKING and ns.BobberTargeted()
 	hooking = true
 	ApplyBindings()
 end
@@ -576,14 +567,12 @@ end
 local swapAfterLine
 
 local function StopHook()
-	--@debug@
-	if hooking then
+	if ns.module.log.WORKING and hooking then
 		ns.casts.total = ns.casts.total + 1
 		if not bobberSeen then
 			ns.casts.neverTargeted = ns.casts.neverTargeted + 1
 		end
 	end
-	--@end-debug@
 	local wasHooking = hooking
 	hooking = false
 	ApplyBindings()
@@ -652,8 +641,7 @@ local handlers = {
 	PLAYER_LOGIN = function()
 		fishingName = C_Spell.GetSpellName(ns.FISHING_SPELL_ID)
 		ns.InitSettings()
-		-- Defined inside debug markers, which the checks' release build drops.
-		if ns.StartWorkingLog then ns.StartWorkingLog() end
+		ns.toolkit:StartLog(ns.module, ns.db, { working = ns.workingEvents }) -- Troubleshooting.lua
 		WatchFights()
 		SyncChannel()
 		ns.RefreshButton()
@@ -673,7 +661,7 @@ local handlers = {
 	UNIT_SPELLCAST_CHANNEL_START = function()
 		SyncChannel()
 		-- Neither input shows tutorial tips: the first line out says what happens next.
-		if IsFishingChannel() and ns.charDB.chatAlerts then
+		if IsFishingChannel() and ns.db.chatAlerts then
 			ns.toolkit:SayOnce(ns.module, ns.db, "firstCastTold", ns.voice.firstCast)
 		end
 	end,
@@ -686,9 +674,7 @@ local handlers = {
 			TargetsChanged()
 			return
 		end
-		--@debug@
-		bobberSeen = bobberSeen or ns.BobberTargeted()
-		--@end-debug@
+		bobberSeen = bobberSeen or ns.module.log.WORKING and ns.BobberTargeted()
 		if ns.BobberTargeted() ~= onBobber then
 			ApplyBindings()
 		end

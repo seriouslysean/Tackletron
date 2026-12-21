@@ -29,4 +29,6 @@ Sound.lua
 Art.lua
 UI.lua
 Settings.lua
+#@debug@
 Troubleshooting.lua
+#@end-debug@

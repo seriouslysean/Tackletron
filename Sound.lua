@@ -14,13 +14,13 @@ local lowered, own = {}, {}
 -- Each volume set raises CVAR_UPDATE at once, inside Lower's own loop.
 local lowering = false
 
---@debug@
 -- The three volumes as the game reads them, after each step.
-local function TraceSound(step)
-	ns.toolkit:Trace(ns.module, "sound", "step", step, "music", GetCVar("Sound_MusicVolume"),
-		"ambience", GetCVar("Sound_AmbienceVolume"), "dialog", (GetCVar("Sound_DialogVolume")))
+local function LogSound(step)
+	if ns.module.log.BETA then
+		ns.module.log.beta("sound", "step", step, "music", GetCVar("Sound_MusicVolume"),
+			"ambience", GetCVar("Sound_AmbienceVolume"), "dialog", (GetCVar("Sound_DialogVolume")))
+	end
 end
---@end-debug@
 
 -- The temporary value is shared with every addon: lower a volume again when it is no longer Tackletron's.
 -- Another addon's set raises CVAR_UPDATE; its removal raises no event and waits for the next equip
@@ -40,9 +40,7 @@ local function Lower()
 			lowered[name] = current * QUIET_SHARE
 			C_CVar.SetTempCVar(name, tostring(lowered[name]))
 			quieter = quieter or lowered[name] < current
-			--@debug@
-			TraceSound("lowered " .. name)
-			--@end-debug@
+			LogSound("lowered " .. name)
 		end
 	end
 	lowering = false
@@ -53,9 +51,7 @@ local function Lower()
 end
 
 local function Restore()
-	--@debug@
 	local had = next(lowered) ~= nil
-	--@end-debug@
 	for name in pairs(lowered) do
 		lowered[name] = nil
 		C_CVar.RemoveTempCVar(name)
@@ -66,11 +62,9 @@ local function Restore()
 		end
 		own[name] = nil
 	end
-	--@debug@
 	if had then
-		TraceSound("restored")
+		LogSound("restored")
 	end
-	--@end-debug@
 end
 
 function ns.SoundLowered()
@@ -82,7 +76,7 @@ end
 local settingsOpen = false
 
 function ns.UpdateSound()
-	if ns.charDB.quietWhileFishing and ns.PoleEquipped() and not settingsOpen then
+	if ns.db.quietWhileFishing and ns.PoleEquipped() and not settingsOpen then
 		Lower()
 	else
 		Restore()
@@ -92,9 +86,7 @@ end
 if SettingsPanel then
 	SettingsPanel:HookScript("OnShow", function()
 		settingsOpen = true
-		--@debug@
-		TraceSound("options open")
-		--@end-debug@
+		LogSound("options open")
 		if next(lowered) then
 			Restore()
 			ns.toolkit:SayOnce(ns.module, ns.db, "soundPanelTold", ns.voice.soundRestoredForOptions)
@@ -103,9 +95,7 @@ if SettingsPanel then
 end
 EventRegistry:RegisterCallback("SettingsPanel.OnHide", function()
 	settingsOpen = false
-	--@debug@
-	TraceSound("options closed")
-	--@end-debug@
+	LogSound("options closed")
 	ns.UpdateSound()
 end, ns.module)
 
@@ -122,9 +112,7 @@ local handlers = {
 	end,
 	CVAR_UPDATE = function(name)
 		if lowered[name] and not lowering then
-			--@debug@
-			TraceSound("changed " .. name)
-			--@end-debug@
+			LogSound("changed " .. name)
 			ns.UpdateSound()
 		end
 	end,

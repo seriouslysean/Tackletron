@@ -434,6 +434,40 @@ if arg[1] == "--comments" then
 	os.exit(count == 0 and 0 or 1)
 end
 
+-- A player page's list lines are fragments: a Features or Settings bullet in the README and every CHANGELOG bullet end
+-- with no period, and a Settings bullet names its option in bold with no colon after it (rules.md, "README", "Changelog").
+local function ListProblems(text, changelog)
+	local problems, section, fenced = {}, nil, false
+	for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+		line = line:gsub("\r$", "")
+		if line:find("^%s*```") then fenced = not fenced end
+		section = not fenced and line:match("^## (.+)$") or section
+		local bullet = not fenced and line:match("^%s*[-*] (.*)$")
+		if bullet and (changelog or section == "Features" or section == "Settings") then
+			if bullet:find("%.%s*$") then problems[#problems + 1] = "ends with a period: " .. bullet end
+			if bullet:find("^%*%*[^*]+%*%*:") then problems[#problems + 1] = "a colon after the option: " .. bullet end
+		end
+	end
+	return problems
+end
+
+-- lua conformance.lua --lists <README.md> <CHANGELOG.md>: the list rules alone (the kit's specs use it).
+if arg[1] == "--lists" then
+	local count = 0
+	for index, changelog in ipairs({ false, true }) do
+		local file = arg[index + 1] and io.open(arg[index + 1])
+		if file then
+			for _, problem in ipairs(ListProblems(file:read("*a"), changelog)) do
+				print(("FAIL %s %s"):format(arg[index + 1], problem))
+				count = count + 1
+			end
+			file:close()
+		end
+	end
+	print(count == 0 and "LISTS PASS" or (count .. " LIST PROBLEMS"))
+	os.exit(count == 0 and 0 or 1)
+end
+
 -- lua conformance.lua --commands <file.lua>: the command text rules alone, on the entries the file returns (the kit's
 -- specs use it).
 if arg[1] == "--commands" then
@@ -1221,10 +1255,13 @@ check("LICENSE is the GNU General Public License, version 3",
 local embedsAce = false
 for _, file in ipairs(libraries) do embedsAce = embedsAce or file:find("^Libs/Ace") ~= nil or file:find("^Libs/CallbackHandler") ~= nil end
 check("an embedded Ace3 library comes with Libs/Ace3-LICENSE.txt", not embedsAce or Read(addonDir .. "/Libs/Ace3-LICENSE.txt") ~= nil)
--- The folder, the TOC file and every name built from them are the title without its spaces, so one name serves all.
+-- The folder, the TOC file and every name built from them are the title's letters and digits, so one name serves all
+-- and stays a valid Lua name. Only the case may differ ("Grab-o-Matic" is GrabOMatic).
 local title = tocText:match("## Title:%s*([^\r\n]*)") or ""
-check(("the TOC file is named for its Title without spaces (%s.toc)"):format((title:gsub("%s", ""))),
-	addonName == title:gsub("%s", ""), ("%s.toc has the Title %q"):format(addonName, title))
+local titleLetters = title:gsub("[^%w]", "")
+check(("the TOC file is named for its Title's letters and digits (%q)"):format(title),
+	addonName:find("^%a%w*$") ~= nil and addonName:lower() == titleLetters:lower(),
+	("%s.toc has the Title %q"):format(addonName, title))
 local fields = {}
 for _, field in ipairs({ { "Title", "." }, { "Notes", "." }, { "Author", "." }, { "Category", "^Jig Boltgrip's Toolkit$" },
 	{ "Version", "^@project%-version@$" }, { "X-License", "^GPL%-3%.0$" },
@@ -1288,6 +1325,9 @@ local readme = Read(addonDir .. "/README.md") or ""
 check("README.md has an Install section", readme:find("\n## Install\n", 1, true) ~= nil)
 check("README.md links the toolkit",
 	readme:find("Part of [Jig Boltgrip's Toolkit](https://github.com/seriouslysean/JigBoltgripToolkit)", 1, true) ~= nil)
+local listProblems = ListProblems(readme, false)
+for _, problem in ipairs(ListProblems(Read(addonDir .. "/CHANGELOG.md") or "", true)) do listProblems[#listProblems + 1] = problem end
+check("README and CHANGELOG list lines are fragments", #listProblems == 0, table.concat(listProblems, "; "))
 for name in assert(io.popen('ls "' .. kitDir .. '/tests"')):lines() do
 	if not SHARED[name] then strays[#strays + 1] = name end
 end

@@ -184,14 +184,8 @@ local function CommunityBase(zone, area)
 	return levels.zones[zone]
 end
 
--- Nil when nothing is known.
-function ns.FishingEstimate()
-	local zone, area = Where()
-	if not zone then
-		return nil
-	end
-	local seen = ns.ZoneFishing(zone, area)
-	local expected = CommunityBase(zone, area)
+-- The base that best fits a record, or nil when nothing known picks one.
+local function PickBase(seen, expected)
 	local byRate = BaseFromRate(seen)
 	local fitting = {}
 	for _, base in ipairs(TIERS) do
@@ -212,10 +206,14 @@ function ns.FishingEstimate()
 	elseif #fitting == 1 and seen then
 		pick = fitting[1]
 	end
-	if not pick then
-		return nil
-	end
-	return { base = pick, minimum = CastFrom(pick), noEscape = pick + NO_ESCAPE_GAP }
+	return pick
+end
+
+-- Nil when nothing is known.
+function ns.FishingEstimate()
+	local zone, area = Where()
+	local pick = zone and PickBase(ns.ZoneFishing(zone, area), CommunityBase(zone, area))
+	return pick and { base = pick, minimum = CastFrom(pick), noEscape = pick + NO_ESCAPE_GAP } or nil
 end
 
 local function StateAt(skill, base)
@@ -225,16 +223,12 @@ local function StateAt(skill, base)
 	return skill >= base + NO_ESCAPE_GAP and "easy" or "possible"
 end
 
--- How the zone's fish fare against a skill: "impossible" below the cast minimum, "easy" when none get
--- away, else "possible"; nil while nothing known settles it. With no level to pick, every tier that fits
--- what was seen must agree.
-local function FishingState(skill)
-	local estimate = ns.FishingEstimate()
-	if estimate then
-		return StateAt(skill, estimate.base)
-	end
-	local seen = ns.ZoneFishing(Where())
-	if not seen then
+-- With no level to pick, every tier that fits what was seen must agree.
+local function StateFrom(seen, expected, skill)
+	local pick = PickBase(seen, expected)
+	if pick then
+		return StateAt(skill, pick)
+	elseif not seen then
 		return nil
 	end
 	local state
@@ -248,6 +242,19 @@ local function FishingState(skill)
 		end
 	end
 	return state
+end
+
+-- How the zone's fish fare against a skill: "impossible" below the cast minimum, "easy" when none get
+-- away, else "possible"; nil while nothing known settles it. A subzone's own record comes first, and the zone's
+-- answers while that settles nothing, except for a subzone with a base of its own.
+local function FishingState(skill)
+	local zone, area = Where()
+	if not zone then
+		return nil
+	end
+	local expected = CommunityBase(zone, area)
+	return StateFrom(ns.ZoneFishing(zone, area), expected, skill)
+		or not OwnBase(area) and StateFrom(ns.db.zoneFishing[zone], expected, skill) or nil
 end
 ns.FishingState = FishingState
 

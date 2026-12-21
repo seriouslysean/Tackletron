@@ -819,13 +819,6 @@ local handlers = {
 	ZONE_CHANGED = RefreshSoon,
 	SKILL_LINES_CHANGED = RefreshSoon,
 	UNIT_INVENTORY_CHANGED = RefreshSoon,
-	-- Mounting up ends the fishing, and a pad has no press for the dismiss square.
-	PLAYER_MOUNT_DISPLAY_CHANGED = function()
-		if IsMounted() and not InCombatLockdown() then
-			ns.EquipWeapons("mount")
-		end
-		ns.RefreshButton()
-	end,
 	PLAYER_REGEN_DISABLED = function()
 		-- Lockdown starts after this event, so InCombatLockdown can't be asked yet.
 		inCombat = true

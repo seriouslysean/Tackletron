@@ -665,6 +665,16 @@ do
 		ns.WeaponsMacro() == "/stopcasting\n/equipslot 16 item:1001\n/equipslot 17 item:1002")
 end
 
+-- Riding from pool to pool took the pole off at each one.
+do
+	Fresh()
+	EquipPole(); StartChannel()
+	state.equips = nil
+	state.mounted = true
+	Fire("PLAYER_MOUNT_DISPLAY_CHANGED"); StopChannel(); FlushFrame()
+	check("mounting with the line out: the pole stays on", state.equips == nil)
+end
+
 -- A dungeon hides the bobber's GUID, and a loading screen can swallow the line's end.
 do
 	Fresh()

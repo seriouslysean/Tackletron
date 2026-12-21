@@ -28,7 +28,7 @@ Hate "fishing" for your gear instead of just enjoying yourself? Tackletron keeps
 - Equips your pole with a hotkey
 - Puts your best lure on when a fish gets away
 - Keeps your best lure and Fishing food beside the button
-- Puts your weapons back on for a fight or a mount
+- Puts your weapons back on for a fight
 - Quiets music, ambience and dialog
 - Warns you when fish will get away or your skill is too low
 - Works with a controller

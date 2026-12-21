@@ -11,6 +11,8 @@ local SAME = 0.0001
 
 -- The temporary volume Tackletron set for each name, and the player's own volume it lowered.
 local lowered, own = {}, {}
+-- Each volume set raises CVAR_UPDATE at once, inside Lower's own loop.
+local lowering = false
 
 --@debug@
 -- The three volumes as the game reads them, after each step.
@@ -25,6 +27,7 @@ end
 -- or fight's end (docs/design.md, "Temporary CVars").
 local function Lower()
 	local quieter = false
+	lowering = true
 	for _, name in ipairs(QUIET_CVARS) do
 		local current = tonumber(GetCVar(name)) or 0
 		if not (lowered[name] and math.abs(current - lowered[name]) < SAME) then
@@ -42,6 +45,7 @@ local function Lower()
 			--@end-debug@
 		end
 	end
+	lowering = false
 	-- A volume already at 0 has nothing to lower, and the line says what the player hears.
 	if quieter then
 		ns.toolkit:SayOnce(ns.module, ns.db, "soundTold", ns.voice.soundLowered)
@@ -117,7 +121,7 @@ local handlers = {
 		end
 	end,
 	CVAR_UPDATE = function(name)
-		if lowered[name] then
+		if lowered[name] and not lowering then
 			--@debug@
 			TraceSound("changed " .. name)
 			--@end-debug@

@@ -219,13 +219,15 @@ end
 -- events would block that press. Out of combat only, as the swap is no secure click. The time is
 -- PVPHelper.lua's.
 local HOLD_TIME = 0.5
+-- Only the key is read every frame; while it is up, the rest is read this often.
+local READ_EVERY = 0.1
 local hold = Prompt(dismiss)
 hold:SetIsHoldAction(true)
 ns.holdIcon = hold
 local holdKey, heldFor
 -- A press that closes a menu is the menu's, and the menu is already gone when this reads it, so a press
 -- counts only when no menu was open the frame before.
-local wasDown, wasMenu = true, true
+local wasDown, wasMenu, sinceRead = true, true, 0
 --@debug@
 local wasBlocked
 --@end-debug@
@@ -241,7 +243,13 @@ local function WatchHold(_, elapsed)
 	--@debug@
 	local started = debugprofilestop()
 	--@end-debug@
-	local down, menu = IsKeyDown(holdKey), ns.GamepadMenuOpen()
+	local down = IsKeyDown(holdKey)
+	sinceRead = sinceRead + elapsed
+	if not down and not wasDown and sinceRead < READ_EVERY then
+		return
+	end
+	sinceRead = 0
+	local menu = ns.GamepadMenuOpen()
 	local pressed = down and not wasDown and not wasMenu
 	wasDown, wasMenu = down, menu
 	local blocked = menu or InCombatLockdown() or ns.BarTriggerHeld()
@@ -645,7 +653,7 @@ backPicture:SetIsHoldAction(true)
 local watch = CreateFrame("Frame")
 watch:Hide()
 local backKey, backFor
-local backWasDown, backWasMenu, backWasIdle = true, true, false
+local backWasDown, backWasMenu, backWasIdle, backSinceRead = true, true, false, 0
 
 -- Back with a target clears it, with a cast or a targeting cursor stops it, on its press and before this reads it, so a
 -- press counts only when the frame before it was idle. In a fight or a dungeon the client may hide a cast (UnitDocumentation.lua),
@@ -706,7 +714,13 @@ local function SetOffering(on)
 end
 
 watch:SetScript("OnUpdate", function(_, elapsed)
-	local down, menu, idle = IsKeyDown(backKey), ns.GamepadMenuOpen(), Idle()
+	local down = IsKeyDown(backKey)
+	backSinceRead = backSinceRead + elapsed
+	if not down and not backWasDown and backSinceRead < READ_EVERY then
+		return
+	end
+	backSinceRead = 0
+	local menu, idle = ns.GamepadMenuOpen(), Idle()
 	local pressed = down and not backWasDown and not backWasMenu and backWasIdle
 	backWasDown, backWasMenu, backWasIdle = down, menu, idle
 	if not down or not idle then
@@ -754,6 +768,7 @@ function ns.RefreshButton()
 		end
 		return
 	end
+	ns.NoteLure()
 	-- Fishing's icon even while the key hooks; the cast bar shows the line is out.
 	button.icon:SetTexture(C_Spell.GetSpellTexture(ns.FISHING_SPELL_ID))
 	-- The zone line's answer: "Low" where a cast is refused or some fish get away, dimmed where refused.

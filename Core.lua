@@ -285,7 +285,8 @@ local function InteractKeys()
 	return keys, true
 end
 
-local interactBusy, modifierHeld, choiceFree, borrowing
+-- What the keys were last bound for, so an event that changes no answer rebinds nothing.
+local interactBusy, modifierHeld, choiceFree, borrowing, menuOpen, onBobber
 
 -- What each of Tackletron's keys is bound to now, and the player's own bindings as last read.
 local applied, bound = {}, nil
@@ -392,6 +393,7 @@ local function ApplyBindings()
 		bound = ReadBound()
 	end
 	UpdateCVars()
+	menuOpen, onBobber = ns.GamepadMenuOpen(), hooking and ns.BobberTargeted()
 	local own, borrowed, combat = FishingKeys()
 	-- The phase that acts, where the fight's swap snippet can see it. The secure click reads the attribute
 	-- before the setting (SecureTemplates.lua).
@@ -410,7 +412,6 @@ local function ApplyBindings()
 	ns.fishingKey = ownHere[1] or borrowed[1] or bound.interact[1]
 	local fishing, wanted = {}, {}
 	if hooking then
-		local onBobber = ns.BobberTargeted()
 		-- On a pad, Blizzard's own Interact hooks the bobber itself. Interact stays held beside an NPC, but
 		-- not where the game owns the pad's button.
 		local held = borrowing and ns.PoleEquipped() and not (IsGamepadUI() and PadBlocked()) and combat or {}
@@ -504,7 +505,7 @@ local function ApplyBindings()
 	end
 	-- Whether the key's press fishes: Tackletron's casts, and either Interact hooks the bobber.
 	local elsewhere = IsGamepadUI() and #ownHere == 0 and PadBlocked()
-	ns.fishes = wanted[ns.fishingKey] == BUTTON_NAME or hooking and ns.BobberTargeted() and not elsewhere
+	ns.fishes = wanted[ns.fishingKey] == BUTTON_NAME or onBobber and not elsewhere
 	ns.padKeys = bound
 	ns.UpdatePrompts()
 end
@@ -558,16 +559,6 @@ EventUtil.ContinueOnAddOnLoaded("Blizzard_Gamepad", function()
 	end)
 end)
 
-local ApplyBindingsNextFrame = ns.toolkit:Coalesce(ns.module, ApplyBindings, nil, "bindings next frame")
-
--- A gamepad menu opening or closing changes who may hold the pad's buttons; the gamepad bars announce
--- it. Never hook the binding stack itself (docs/design.md, "Taint").
-EventRegistry:RegisterCallback("Gamepad.PreferredGamepadInteractTargetChanged", function()
-	if PadMatters() then
-		ApplyBindingsNextFrame()
-	end
-end, ns)
-
 --@debug@
 -- Casts whose bobber never became the soft target: out of reach, or cancelled before it was.
 ns.casts = { total = 0, neverTargeted = 0 }
@@ -579,7 +570,7 @@ local function StartHook()
 	bobberSeen = ns.BobberTargeted()
 	--@end-debug@
 	hooking = true
-	Reapply()
+	ApplyBindings()
 end
 
 local swapAfterLine
@@ -595,7 +586,7 @@ local function StopHook()
 	--@end-debug@
 	local wasHooking = hooking
 	hooking = false
-	Reapply()
+	ApplyBindings()
 	-- The hold's swap waited for the line to come in.
 	local why = swapAfterLine
 	swapAfterLine = nil
@@ -636,6 +627,21 @@ local function TargetsChanged()
 	end
 end
 
+-- A gamepad menu opening or closing changes who may hold the pad's buttons; the gamepad bars announce it, and every
+-- target and equipment change with it. Never hook the binding stack itself (docs/design.md, "Taint").
+local PadAnnounced = ns.toolkit:Coalesce(ns.module, function()
+	if ns.GamepadMenuOpen() ~= menuOpen then
+		ApplyBindings()
+	else
+		TargetsChanged()
+	end
+end, nil, "bindings next frame")
+EventRegistry:RegisterCallback("Gamepad.PreferredGamepadInteractTargetChanged", function()
+	if PadMatters() then
+		PadAnnounced()
+	end
+end, ns)
+
 EventUtil.ContinueOnAddOnLoaded("Blizzard_Gamepad", function()
 	GamepadMode.RegisterTargetModifierStateChanged(TargetsChanged, ns)
 	GamepadMode.RegisterTargetModifierStateCancelled(TargetsChanged, ns)
@@ -650,6 +656,7 @@ local handlers = {
 		if ns.StartWorkingLog then ns.StartWorkingLog() end
 		WatchFights()
 		SyncChannel()
+		ns.RefreshButton()
 	end,
 	PLAYER_REGEN_DISABLED = function()
 		-- Before lockdown; the restricted code runs on the next frame (SecureStateDriver.lua).
@@ -682,7 +689,9 @@ local handlers = {
 		--@debug@
 		bobberSeen = bobberSeen or ns.BobberTargeted()
 		--@end-debug@
-		ApplyBindings()
+		if ns.BobberTargeted() ~= onBobber then
+			ApplyBindings()
+		end
 	end,
 	PLAYER_TARGET_CHANGED = TargetsChanged,
 	PET_ORDER_MOVE_TO_PENDING_CHANGED = TargetsChanged,

@@ -62,7 +62,7 @@ end
 -- The first item of a best-first list the character can use and has in the bags.
 local function FirstOwned(list)
 	for _, item in ipairs(list) do
-		if CanUse(item) and C_Item.GetItemCount(item.id) > 0 then
+		if C_Item.GetItemCount(item.id) > 0 and CanUse(item) then
 			return item
 		end
 	end
@@ -306,19 +306,20 @@ end
 -- The message's own string ID, since its type is an index a new build can move.
 local FISH_ESCAPED_MESSAGE = "ERR_FISH_ESCAPED"
 
+-- A lure applied or worn off shows as the pole changing, which redraws the row (UI.lua). With the pole off its lure
+-- can't be read, and the same one is still on when the pole is back.
+function ns.NoteLure()
+	if not ns.PoleEquipped() then
+		return
+	end
+	local lureOn = ns.LureOn()
+	if lureOn and not lureWasOn then
+		needsLure = {}
+	end
+	lureWasOn = lureOn
+end
+
 local messageHandlers = {
-	-- A lure applied or worn off shows as the pole changing. With the pole off its lure can't be read, and the same
-	-- one is still on when the pole is back.
-	UNIT_INVENTORY_CHANGED = function()
-		if not ns.PoleEquipped() then
-			return
-		end
-		local lureOn = ns.LureOn()
-		if lureOn and not lureWasOn then
-			needsLure = {}
-		end
-		lureWasOn = lureOn
-	end,
 	UI_INFO_MESSAGE = function(messageType)
 		if GetGameMessageInfo(messageType) ~= FISH_ESCAPED_MESSAGE then
 			return
@@ -335,4 +336,4 @@ local messageHandlers = {
 		end
 	end,
 }
-ns.toolkit:EventFrame(ns.module, messageHandlers, { unit = { UNIT_INVENTORY_CHANGED = "player" } })
+ns.toolkit:EventFrame(ns.module, messageHandlers)

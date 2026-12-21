@@ -2476,3 +2476,54 @@ do
 	Fire("UNIT_SPELLCAST_CHANNEL_START", "player")
 	check("an Artisan's rank Fishing channel is taken as the line out", ns.IsHooking() == true)
 end
+
+-- Work repeated for the same answer: a catch took a 5.9 ms frame, the pole going on 11 ms (Deck, 2026-12-14 to 20).
+do
+	-- Counts the calls to owner[name] while run runs.
+	local function Calls(owner, name, run)
+		local original, calls = owner[name], 0
+		owner[name] = function(...) calls = calls + 1; return original(...) end
+		run()
+		owner[name] = original
+		return calls
+	end
+	local function Announce() EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"](); FlushFrame() end
+	local function Bobber() state.soft = "GameObject-0-1-2-3-35591-6"; Fire("PLAYER_SOFT_INTERACT_CHANGED") end
+
+	PadLogin()
+	Announce()
+	local calls = Calls(_G, "ClearOverrideBindings", function() for _ = 1, 5 do Announce() end end)
+	check("the pad bars announce a target with no menu change: no rebind", calls == 0, calls)
+	StartChannel()
+	calls = Calls(_G, "ClearOverrideBindings", function() Bobber(); Bobber() end)
+	check("the bobber targeted, announced twice: one rebind", calls == 1, calls)
+	calls = Calls(ns, "RefreshButton", function() StopChannel(); StartChannel() end)
+	check("the line in and out: the row is not drawn again", calls == 0, calls)
+
+	Fresh()
+	local setTemp = C_CVar.SetTempCVar
+	C_CVar.SetTempCVar = function(name, value) setTemp(name, value); Fire("CVAR_UPDATE", name, value) end
+	calls = Calls(ns, "UpdateSound", function() state.equipped[16] = 6256; Fire("PLAYER_EQUIPMENT_CHANGED", 16) end)
+	C_CVar.SetTempCVar = setTemp
+	check("the pole going on lowers three volumes in one pass", calls == 1, calls)
+
+	-- One second at 60 frames, no key held.
+	local menus = GamepadSharedUtility.InputBindingManager
+	for _, case in ipairs({ { "the pole on", true }, { "Quick Equip waiting", false } }) do
+		local name, poleOn = unpack(case)
+		Fresh()
+		state.gamepad = true
+		state.padBindings = { PAD2 = "GAMEPADACTIONBUTTON7", PADDUP = "GAMEPADACTIONBUTTON2" }
+		ns.charDB.padQuickEquip = true
+		if poleOn then EquipPole() end
+		ns.Reapply()
+		calls = Calls(menus, "IsOnlyCoreBindingSetActive", function()
+			for _ = 1, 60 do
+				for _, f in ipairs(state.frames) do
+					if f.shown and f.scripts.OnUpdate and (f == ns.holdIcon) == poleOn then f.scripts.OnUpdate(f, 1 / 60) end
+				end
+			end
+		end)
+		check("a second with Back up, " .. name .. ": menus are read about ten times, not sixty", calls > 5 and calls <= 25, calls)
+	end
+end

@@ -592,8 +592,8 @@ local function StopHook()
 	local wasHooking = hooking
 	hooking = false
 	Reapply()
-	-- Mounting ends the cast, and the swap waited for the line to come in; so did the hold's.
-	local why = swapAfterLine or wasHooking and IsMounted() and "mount"
+	-- The hold's swap waited for the line to come in.
+	local why = swapAfterLine
 	swapAfterLine = nil
 	if wasHooking and why and not InCombatLockdown() then
 		ns.EquipWeapons(why)

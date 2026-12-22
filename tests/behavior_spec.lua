@@ -1219,6 +1219,30 @@ do
 		and seen.maxEscape == 68 and ns.ZoneFishing(state.map, 87) == area)
 end
 
+-- A working build's log says what the client hid of a cast, and never the value.
+for _, hides in ipairs({ true, false }) do
+	Fresh()
+	EquipPole()
+	local line
+	ns.module.log.working = function(event, ...)
+		if event == "hidden values" then
+			line = { ... }
+		end
+	end
+	local value = "GameObject-0-1-2-3-35591-0000ABCD"
+	issecretvalue = function(read) return hides and (read == value or read == 7620) end
+	StartChannel()
+	state.soft, state.softObject = value, true
+	Fire("PLAYER_SOFT_INTERACT_CHANGED")
+	state.soft, state.softObject = nil, false
+	Fire("PLAYER_SOFT_INTERACT_CHANGED")
+	StopChannel()
+	local word = hides and "secret" or "readable"
+	check("the client " .. (hides and "hides" or "shows") .. " the bobber and the channel: one line says so when the line comes in",
+		line and line[2] == word and line[4] == word and line[6] == true and line[8] == not hides, line and table.concat({ tostringall(unpack(line, 1, 10)) }, " "))
+	issecretvalue = nil
+end
+
 -- The log keeps what a zone shows before a cast: world objects looked at by ID, and the quest log's levels.
 do
 	Fresh()

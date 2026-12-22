@@ -95,6 +95,7 @@ table.insert(ns.commands, { action = "probe", label = "Fishing Food and Lure Dat
 -- question fishing clues: does what a zone shows before a cast predict its fishing tier?
 -- question object seen: do gathering skills near the water line up with the zone's fishing tier?
 -- question cast error: does the game ever name the fishing level a cast needs?
+-- question hidden values: in a dungeon, does the client hide the bobber or the channel, and does the key still hook?
 
 -- Probes for a fishing level the client might give: read once per zone each session
 -- (docs/design.md, "Not seen or measured").
@@ -236,8 +237,23 @@ end
 local CAST_SECONDS = 1
 local castAt
 
+-- What the client hides of a cast, never the values: read as each soft target comes, since the bobber is gone when the
+-- line comes in. The first game object's answers stand. Not limited to Fishing, whose spell ID may be what is hidden.
+local cast
+local function Hidden(value)
+	return toolkit.Readable(value) and "readable" or value ~= nil and "secret" or "none"
+end
+
+local function ReadCast()
+	if cast and not cast.object then
+		cast.guid, cast.object = Hidden(UnitGUID("softinteract")), UnitIsGameObject("softinteract")
+		cast.hooking, cast.bobber = ns.IsHooking(), ns.BobberTargeted()
+	end
+end
+
 -- Core.lua starts the log with these.
 ns.workingEvents = {
+	PLAYER_SOFT_INTERACT_CHANGED = ReadCast,
 	UNIT_SPELLCAST_SENT = function(unit, _, _, spellID)
 		if unit == "player" then
 			castAt = ns.IsFishingSpell(spellID) and GetTime() or nil
@@ -248,8 +264,19 @@ ns.workingEvents = {
 	end,
 	UNIT_SPELLCAST_CHANNEL_START = function(unit)
 		local _, _, _, _, _, _, _, spellID = UnitChannelInfo("player")
+		if unit == "player" and ns.PoleEquipped() then
+			cast = { channel = Hidden(spellID) }
+			ReadCast()
+		end
 		if unit == "player" and ns.IsFishingSpell(spellID) then
 			ProbeLevel(spellID)
+		end
+	end,
+	UNIT_SPELLCAST_CHANNEL_STOP = function(unit)
+		if unit == "player" and cast then
+			ns.module.log.working("hidden values", "guid", cast.guid, "channel", cast.channel, "object", cast.object,
+				"line_out", cast.hooking, "bobber", cast.bobber, toolkit:Place(ns.module))
+			cast = nil
 		end
 	end,
 	UI_ERROR_MESSAGE = function(errorType, message)

@@ -822,7 +822,7 @@ do
 	state.chat = nil
 	state.settingsShown()
 	local own = GetCVar("Sound_MusicVolume") == "0.5"
-	local told = state.chat and state.chat:find("Surrounding noise restored!", 1, true) ~= nil
+	local told = state.chat and state.chat:find("Surrounding noise no longer dampened!", 1, true) ~= nil
 	state.cvars.Sound_MusicVolume = "0.8"
 	EventRegistry.callbacks["SettingsPanel.OnHide"]()
 	check("options open with sound lowered: the player's volumes stand and it is said; on close, lowered again",

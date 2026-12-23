@@ -47,10 +47,10 @@ local CHARACTER_MIGRATIONS = {
 	end,
 }
 
--- An option of the wrong kind, from a hand-edited or damaged file, gets its fallback.
+-- An option of the wrong kind, or a lure setting out of range, from a hand-edited or damaged file, gets its fallback.
 local function Repair(options, fallbacks)
 	for key, value in pairs(DEFAULTS) do
-		if type(options[key]) ~= type(value) then
+		if type(options[key]) ~= type(value) or key == "lureMode" and not ns.LURE_MODES[options[key]] then
 			options[key] = fallbacks[key]
 		end
 	end

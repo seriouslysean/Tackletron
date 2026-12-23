@@ -2476,6 +2476,7 @@ do
 		{ "the account's start options of the wrong kind", { schema = 6 }, { schema = 6, newCharacter = { lureMode = "auto", chatAlerts = false } }, false },
 		{ "the account's start options not a table", { schema = 6, chatAlerts = false }, { schema = 6, newCharacter = 5 }, false },
 		{ "a character's own option of the wrong kind", { schema = 7, characterSettings = true, settings = { lureMode = "bad", chatAlerts = false } }, { schema = 7 }, false },
+		{ "a character's own lure setting out of range", { schema = 7, characterSettings = true, settings = { lureMode = 4, chatAlerts = false } }, { schema = 7 }, false },
 		{ "a character's own options not a table", { schema = 7, characterSettings = true, settings = 5 }, { schema = 7, chatAlerts = false }, false },
 	}
 	for _, row in ipairs(rows) do
@@ -2507,12 +2508,15 @@ do
 	Fresh()
 	EquipPole()
 	settings.characterSettings:SetValue(true)
-	RightClick()
 	check("a character's own options on: a right-click on the lure changes only its own",
-		ns.options.lureMode == ns.LURE_NEVER and TackletronDB.lureMode == ns.LURE_NEEDED)
+		RightClick() and ns.options.lureMode == ns.LURE_NEVER and TackletronDB.lureMode == ns.LURE_NEEDED)
 	settings.characterSettings:SetValue(false)
-	check("own options off: the account's lure setting is back, and the character's is kept",
-		ns.options.lureMode == ns.LURE_NEEDED and TackletronCharDB.settings.lureMode == ns.LURE_NEVER)
+	check("own options off: the account's lure setting is back, and the square's corner marks with it",
+		ns.options.lureMode == ns.LURE_NEEDED and ns.lureSquare.autoMarks == true)
+	settings.characterSettings:SetValue(true)
+	check("own options on again: the character's lure setting was kept, and the marks go",
+		ns.options.lureMode == ns.LURE_NEVER and ns.lureSquare.autoMarks == false)
+	settings.characterSettings:SetValue(false)
 
 	local account = TackletronDB
 	reset(); TackletronDB, TackletronCharDB = account, { schema = 7 }; ns = {}; Load()

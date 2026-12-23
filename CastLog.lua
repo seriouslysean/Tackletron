@@ -31,7 +31,10 @@ local ReportNone, StopWaiting = ns.toolkit:Coalesce(ns.module, function()
 	end
 end, RESULT_SECONDS, "cast result")
 
+local Look
+
 local function Result(result)
+	Look() -- the press can be in this same frame
 	local cast = ended or out
 	if not cast or cast.reported then
 		return
@@ -52,6 +55,9 @@ local function Pressed(base)
 		return
 	end
 	local target, hooks, bobber = ns.LineKey(key)
+	if not target then
+		return
+	end
 	if hooks then
 		out.pressed = GetTime()
 	end
@@ -60,7 +66,7 @@ end
 
 -- The Interact binding tells no addon of a press, and a hook on its function could block it, so the keys are looked at:
 -- each frame with the line out, and before each change to what they are bound to.
-local function Look()
+function Look()
 	if not out then
 		return
 	end
@@ -73,8 +79,8 @@ local function Look()
 	for base in pairs(bases) do
 		local wasDown = out.down[base]
 		out.down[base] = IsKeyDown(base) or false
-		-- One first looked at while down is the press that cast.
-		if wasDown == false and out.down[base] and not GetCurrentKeyBoardFocus() then
+		-- One down as the line goes out is the press that cast.
+		if out.down[base] and not wasDown and not out.new and not GetCurrentKeyBoardFocus() then
 			Pressed(base)
 		end
 	end
@@ -82,7 +88,9 @@ end
 
 local watch = CreateFrame("Frame")
 watch:Hide()
-watch:SetScript("OnUpdate", Look)
+watch:SetScript("OnUpdate", function()
+	Look()
+end)
 
 local function Message(messageType)
 	local result = RESULTS[GetGameMessageInfo(messageType) or ""]
@@ -108,8 +116,10 @@ function ns.castLog.Out()
 	if out and out.start == start then
 		return
 	end
-	out = { start = start, began = GetTime(), down = {} }
+	ns.castLog.In() -- a cast whose stop never came
+	out = { start = start, began = GetTime(), down = {}, new = true }
 	Look()
+	out.new = nil
 	watch:Show()
 end
 

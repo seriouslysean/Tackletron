@@ -2109,6 +2109,14 @@ do
 	for _, row in ipairs({
 		{ "the key hooks", function() Bobber(); Tap("CTRL", "`"); Caught() end, HOOKED .. "; line in result=catch by=key" },
 		{ "the line in before the next frame", function() Bobber(); Hold("CTRL", "`"); Caught() end, HOOKED .. "; line in result=catch by=key" },
+		{ "the loot in before the next frame and the stop", function() Bobber(); Hold("CTRL", "`"); FishLoot(); StopChannel() end,
+			HOOKED .. "; line in result=catch by=key" },
+		{ "Interact's key bound to something else since", function() Bobber(); state.bindings.E = "ASSISTTARGET"; Tap("E"); Caught() end,
+			"line in result=catch by=click" },
+		{ "Interact's own key", function() Bobber(); Tap("E"); Caught() end,
+			"line key key=E bound=game bobber=true; line in result=catch by=key" },
+		{ "the key pressed in a fight", function() Bobber(); state.combat = true; Tap("CTRL", "`"); state.combat = false; StopChannel(); Wait(1) end,
+			"line key key=CTRL-` bound=fight bobber=true; line in result=none by=-" },
 		{ "a click hooks", function() Bobber(); Caught() end, "line in result=catch by=click" },
 		{ "the key pressed with no bobber picked, then a click", function() Tap("CTRL", "`"); Caught() end,
 			"line key key=CTRL-` bound=TackletronGuardButton bobber=false; line in result=catch by=click" },
@@ -2127,6 +2135,7 @@ do
 		reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}
 		state.version = row[4] or "v0.1.0-beta.9"
 		state.bindings["CTRL-`"], state.bindings.F = "CLICK TackletronButton:LeftButton", "ASSISTTARGET"
+		state.bindings.E = row[1]:find("Interact") and "INTERACTTARGET" or nil
 		Load()
 		EquipPole()
 		Hold("CTRL", "`") -- the press that cast is still held

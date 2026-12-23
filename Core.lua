@@ -394,11 +394,18 @@ function ns.LineKeys()
 end
 
 -- What one of them does now, whether that hooks, and whether the bobber was picked. "game" is Interact's own binding,
--- which a pad's menu, bar trigger or shoulder takes from it.
+-- which a pad's menu, bar trigger or shoulder takes from it; "fight" is what restricted code made of it. Nil for a key
+-- bound to something else since the line went out.
 function ns.LineKey(key)
-	local target = applied[key] or "game"
-	local hooks = target == INTERACT or target == "game" and onBobber and not (IsGamepadUI() and PadBlocked())
-	return target, hooks and not InCombatLockdown(), onBobber or false
+	if InCombatLockdown() then
+		return "fight", false, onBobber or false
+	end
+	local target = applied[key]
+	if not target and not IsGamepadUI() and GetBindingAction(key) ~= INTERACT then
+		return nil
+	end
+	local hooks = target == INTERACT or not target and onBobber and not (IsGamepadUI() and PadBlocked())
+	return target or "game", hooks, onBobber or false
 end
 
 local function ApplyBindings()

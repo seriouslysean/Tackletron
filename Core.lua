@@ -298,25 +298,6 @@ local function ReadBound()
 		left = PadKey(1), up = PadKey(2), right = PadKey(3) }
 end
 
--- For the log: the player's own keys and Interact's, as last read.
-function ns.LineKeys()
-	local keys = {}
-	for _, list in ipairs(bound and { bound.own, bound.interact } or {}) do
-		tAppendAll(keys, list)
-	end
-	return keys
-end
-
--- What a key does with the line out, and whether that hooks. One Tackletron leaves alone is "game", Interact's own on a pad.
--- In a fight restricted code holds the keys.
-function ns.LineKey(key)
-	if InCombatLockdown() then
-		return "fight", false
-	end
-	local target = applied[key] or "game"
-	return target, target == INTERACT or target == "game" and bound ~= nil and bound.isInteract and tContains(bound.interact, key)
-end
-
 -- A chord is not one key, so it is never read as held.
 local function PadKeyDown(key)
 	return IsGamepadUI() and not key:find("-", 1, true) and IsKeyDown(key)
@@ -397,9 +378,35 @@ local function WaitFor(key)
 	WaitForRelease()
 end
 
+-- For the log (CastLog.lua): the keys that fish or interact with the line out, by name. The same table until they are read again.
+local lineKeys, lineKeysOf = {}, nil
+function ns.LineKeys()
+	if lineKeysOf ~= bound then
+		lineKeys, lineKeysOf = {}, bound
+		local own = bound and OwnHere() or {}
+		for _, keys in ipairs({ own, bound and (bound.isInteract or #own == 0) and bound.interact or {} }) do
+			for _, key in ipairs(keys) do
+				lineKeys[key] = true
+			end
+		end
+	end
+	return lineKeys
+end
+
+-- What one of them does now, whether that hooks, and whether the bobber was picked. "game" is Interact's own binding,
+-- which a pad's menu, bar trigger or shoulder takes from it.
+function ns.LineKey(key)
+	local target = applied[key] or "game"
+	local hooks = target == INTERACT or target == "game" and onBobber and not (IsGamepadUI() and PadBlocked())
+	return target, hooks and not InCombatLockdown(), onBobber or false
+end
+
 local function ApplyBindings()
 	if InCombatLockdown() then
 		return
+	end
+	if ns.castLog then
+		ns.castLog.Look()
 	end
 	-- Overrides hide keys from GetBindingKey, so they are cleared to read it; not under a held pad key,
 	-- whose release may be lost with its binding, where the last reading stands.
@@ -579,6 +586,9 @@ end)
 local function StartHook()
 	hooking = true
 	ApplyBindings()
+	if ns.castLog then
+		ns.castLog.Out()
+	end
 end
 
 local swapAfterLine
@@ -587,6 +597,9 @@ local function StopHook()
 	local wasHooking = hooking
 	hooking = false
 	ApplyBindings()
+	if ns.castLog then
+		ns.castLog.In()
+	end
 	-- The hold's swap waited for the line to come in.
 	local why = swapAfterLine
 	swapAfterLine = nil

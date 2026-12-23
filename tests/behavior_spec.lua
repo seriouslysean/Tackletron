@@ -359,10 +359,8 @@ SetOverrideBinding = function(_, _, key, action) Override(key, action) end -- no
 SetOverrideBindingClick = function(_, _, key, name) Override(key, "CLICK " .. name) end
 ClearOverrideBindings = function() state.overrides = {} Fire("UPDATE_BINDINGS") end
 IsKeyDown = function(key) return state.down ~= nil and state.down[key] or false end
-IsShiftKeyDown, IsControlKeyDown, IsAltKeyDown = function() return IsKeyDown("SHIFT") end, function() return IsKeyDown("CTRL") end, function() return IsKeyDown("ALT") end
+CreateKeyChordStringUsingMetaKeyState = function(key) return (IsKeyDown("CTRL") and "CTRL-" or "") .. key end
 GetCurrentKeyBoardFocus = function() return state.typing end
-tAppendAll = function(list, more) for _, value in ipairs(more) do table.insert(list, value) end end
-tContains = function(list, wanted) for _, value in ipairs(list) do if value == wanted then return true end end return false end
 tCompare = function(a, b)
 	for key, value in pairs(a) do if b[key] ~= value then return false end end
 	for key in pairs(b) do if a[key] == nil then return false end end
@@ -1232,51 +1230,6 @@ do
 		and seen.maxEscape == 68 and ns.ZoneFishing(state.map, 87) == area)
 end
 
--- What a beta's log says of a cast: the key pressed with the line out, what it was bound to, and how the line came in.
-do
-	local messages = GetGameMessageInfo
-	GetGameMessageInfo = function(id) return id == 419 and "ERR_FISH_NOT_HOOKED" or messages(id) end
-	local function Bobber() state.soft = "GameObject-0-1-2-3-35591-6"; Fire("PLAYER_SOFT_INTERACT_CHANGED") end
-	local function Tap(...)
-		state.down = {}
-		FlushFrame() -- the last press let go
-		for _, key in ipairs({ ... }) do state.down[key] = true end
-		FlushFrame()
-		state.down = {}
-		FlushFrame()
-	end
-	local function Caught() StopChannel(); FlushFrame(); state.fishingLoot = true; Fire("LOOT_READY"); Fire("LOOT_OPENED") end
-	for _, row in ipairs({
-		{ "the key hooks", function() Bobber(); Tap("CTRL", "`"); Caught() end, "CTRL-` INTERACTTARGET true; catch key" },
-		{ "a click hooks", function() Bobber(); Caught() end, "catch click" },
-		{ "the key pressed with no bobber picked, then a click", function() Tap("CTRL", "`"); Caught() end,
-			"CTRL-` TackletronGuardButton false; catch click" },
-		{ "the key without its modifier", function() Bobber(); Tap("`"); Caught() end, "catch click" },
-		{ "the key typed in chat", function() Bobber(); state.typing = {}; Tap("CTRL", "`"); state.typing = nil; Caught() end, "catch click" },
-		{ "the key pressed too early", function() Bobber(); Tap("CTRL", "`"); StopChannel(); Fire("UI_ERROR_MESSAGE", 419, "") end,
-			"CTRL-` INTERACTTARGET true; not_hooked key" },
-		{ "the fish gets away", function() StopChannel(); Fire("UI_INFO_MESSAGE", 418, "") end, "escape click" },
-		{ "no answer", function() StopChannel(); FlushFrame(); state.now = 1002; FlushFrame() end, "none nil" },
-	}) do
-		Fresh()
-		state.bindings["CTRL-`"] = "CLICK TackletronButton:LeftButton"
-		Fire("UPDATE_BINDINGS")
-		EquipPole()
-		local lines = {}
-		ns.module.log.beta = function(event, _, first, _, second, _, third)
-			if event == "line key" then table.insert(lines, ("%s %s %s"):format(first, second, tostring(third))) end
-			if event == "line in" then table.insert(lines, ("%s %s"):format(first, tostring(second))) end
-		end
-		state.down = { CTRL = true, ["`"] = true } -- the press that cast is still held
-		StartChannel()
-		FlushFrame()
-		row[2]()
-		local got = table.concat(lines, "; ")
-		check("the cast in a beta's log: " .. row[1], got == row[3], got)
-	end
-	GetGameMessageInfo = messages
-end
-
 -- Auto loot raised LOOT_READY and not always LOOT_OPENED, so catches went uncounted (Mac, 2026-11-27: 23 against 6).
 do
 	Fresh()
@@ -2138,6 +2091,57 @@ local function Wait(seconds)
 		timer.fn()
 	end
 	FlushFrame()
+end
+
+-- What a beta's log says of a cast: the key pressed with the line out, what it was bound to, and how the line came in.
+do
+	local messages = GetGameMessageInfo
+	GetGameMessageInfo = function(id) return id == 419 and "ERR_FISH_NOT_HOOKED" or messages(id) end
+	local function Hold(...)
+		state.down = {}
+		for _, key in ipairs({ ... }) do state.down[key] = true end
+	end
+	local function Bobber() Hold(); FlushFrame(); state.soft = "GameObject-0-1-2-3-35591-6"; Fire("PLAYER_SOFT_INTERACT_CHANGED") end
+	local function Tap(...) Hold(); FlushFrame(); Hold(...); FlushFrame(); Hold(); FlushFrame() end
+	local function FishLoot() state.fishingLoot = true; Fire("LOOT_READY"); Fire("LOOT_OPENED"); state.fishingLoot = false end
+	local function Caught() StopChannel(); FishLoot() end
+	local HOOKED = "line key key=CTRL-` bound=INTERACTTARGET bobber=true"
+	for _, row in ipairs({
+		{ "the key hooks", function() Bobber(); Tap("CTRL", "`"); Caught() end, HOOKED .. "; line in result=catch by=key" },
+		{ "the line in before the next frame", function() Bobber(); Hold("CTRL", "`"); Caught() end, HOOKED .. "; line in result=catch by=key" },
+		{ "a click hooks", function() Bobber(); Caught() end, "line in result=catch by=click" },
+		{ "the key pressed with no bobber picked, then a click", function() Tap("CTRL", "`"); Caught() end,
+			"line key key=CTRL-` bound=TackletronGuardButton bobber=false; line in result=catch by=click" },
+		{ "the key bound to something else without its modifier", function() Bobber(); Tap("`"); Caught() end, "line in result=catch by=click" },
+		{ "F, bound to something else", function() Bobber(); Tap("F"); Caught() end, "line in result=catch by=click" },
+		{ "the key typed in chat", function() Bobber(); state.typing = {}; Tap("CTRL", "`"); state.typing = nil; Caught() end,
+			"line in result=catch by=click" },
+		{ "the key pressed too early", function() Bobber(); Tap("CTRL", "`"); StopChannel(); Fire("UI_ERROR_MESSAGE", 419, "") end,
+			HOOKED .. "; line in result=not_hooked by=key" },
+		{ "the fish gets away", function() StopChannel(); Fire("UI_INFO_MESSAGE", 418, "") end, "line in result=escape by=click" },
+		{ "no answer", function() StopChannel(); Wait(1) end, "line in result=none by=-" },
+		{ "cast again before the loot comes", function() Bobber(); Tap("CTRL", "`"); StopChannel(); StartChannel(); FishLoot() end,
+			HOOKED .. "; line in result=catch by=key" },
+		{ "a release", function() Bobber(); Tap("CTRL", "`"); Caught() end, "", "v0.1.0" },
+	}) do
+		reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}
+		state.version = row[4] or "v0.1.0-beta.9"
+		state.bindings["CTRL-`"], state.bindings.F = "CLICK TackletronButton:LeftButton", "ASSISTTARGET"
+		Load()
+		EquipPole()
+		Hold("CTRL", "`") -- the press that cast is still held
+		StartChannel()
+		FlushFrame()
+		row[2]()
+		Fire("PLAYER_LOGOUT")
+		local lines = {}
+		for line in table.concat(TackletronDB.log, "\n"):gmatch("line %l+ [^\n]+") do
+			table.insert(lines, (line:gsub(" out_s=.*", "")))
+		end
+		local got = table.concat(lines, "; ")
+		check("the cast in a beta's log: " .. row[1], got == row[3], got)
+	end
+	state.version, GetGameMessageInfo = nil, messages
 end
 
 -- Holding Y, with the lure left and the food right; a press is held until the ring fills unless told not to.

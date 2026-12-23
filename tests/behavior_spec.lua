@@ -894,6 +894,18 @@ do
 	check("Interact on a pad's button only: F still fishes on the keyboard", Press("F") == "macro" and state.overrides.PAD3 == nil)
 end
 
+-- A key bound with the line out fished once it was in, but the button named the old key until the row was next drawn.
+do
+	Fresh()
+	EquipPole()
+	StartChannel()
+	state.bindings.G = "CLICK TackletronButton:LeftButton"
+	Fire("UPDATE_BINDINGS")
+	StopChannel()
+	check("a key bound with the line out: once it is in, G fishes and the button says G",
+		Press("G") == "macro" and ns.button.HotKey.text == "G", ns.button.HotKey.text)
+end
+
 -- The lure square: the best lure in the bags, shown only when there is one.
 do
 	Fresh()
@@ -1181,7 +1193,7 @@ do
 		and seen.hooks[65][2] == 1)
 	state.fishingLoot = true
 	Loot("LOOT_OPENED")
-	check("fishing loot at skill 68 is kept as a catch", seen.minCatch == 68 and seen.hooks[65][1] == 1)
+	check("fishing loot at skill 68 is kept as a catch", seen.hooks[65][1] == 1)
 	state.fishingLoot = false
 	Loot("LOOT_OPENED")
 	check("other loot is not a catch", seen.hooks[65][1] == 1)

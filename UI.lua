@@ -228,7 +228,6 @@ local holdKey, heldFor
 -- A press that closes a menu is the menu's, and the menu is already gone when this reads it, so a press
 -- counts only when no menu was open the frame before.
 local wasDown, wasMenu, sinceRead = true, true, 0
-local wasBlocked
 
 local function EndHold()
 	if heldFor then
@@ -242,11 +241,6 @@ local ReadHold = ns.toolkit:Timed(ns.module, "hold", function(down, elapsed)
 	local pressed = down and not wasDown and not wasMenu
 	wasDown, wasMenu = down, menu
 	local blocked = menu or InCombatLockdown() or ns.BarTriggerHeld()
-	if ns.module.log.WORKING and blocked ~= wasBlocked then
-		wasBlocked = blocked
-		ns.module.log.working("back hold", "blocked", blocked, "menu", menu, "combat", InCombatLockdown(),
-			"trigger", (ns.BarTriggerHeld()))
-	end
 	hold:SetEnabled(not blocked)
 	local shade = blocked and UNUSABLE_SHADE or 1
 	dismiss.icon:SetVertexColor(shade, shade, shade)
@@ -319,13 +313,6 @@ local function ItemSquare(name)
 	square.duration:Hide()
 	-- The outlined font Blizzard gives an arena debuff's countdown, an icon this size (CompactArenaFrame.lua).
 	square.cooldown:SetCountdownFont("GameFontHighlightOutline")
-	if ns.module.log.WORKING then
-		square:SetScript("PreClick", function(self)
-			if ns.choosing then
-				ns.module.log.working("pad choice", "pick", self:GetName(), "item", self.item)
-			end
-		end)
-	end
 	square:SetScript("PostClick", function(self)
 		self:SetChecked(false)
 	end)
@@ -384,8 +371,29 @@ local function UpdatePrompt(picture, frame, key, ours, isHold)
 	frame.icon:SetVertexColor(shade, shade, shade)
 end
 
+-- The text's size and place are copied from ActionButton.lua, UpdateHotkeys.
+local shownKey
+local function ShowKey(key)
+	shownKey = key
+	local hotkey = button.HotKey
+	hotkey:SetShown(not HasPicture(key))
+	local width = button:GetWidth()
+	if key and IsBindingForGamePad(key) then
+		hotkey:SetSize(width, 16)
+		hotkey:SetPoint("TOPRIGHT", button, "TOPRIGHT", button.hotkeyTextGamepadX, button.hotkeyTextGamepadY)
+	else
+		hotkey:SetSize(width - 8, 10)
+		hotkey:SetPoint("TOPRIGHT", button, "TOPRIGHT", button.hotkeyTextKeyboardX, button.hotkeyTextKeyboardY)
+	end
+	hotkey:SetText(key and GetBindingText(key, 1) or "")
+end
+
 function ns.UpdatePrompts()
 	UpdateBackHold()
+	-- A key bound with the line out is read as the line comes in, which draws no row.
+	if ns.fishingKey ~= shownKey then
+		ShowKey(ns.fishingKey)
+	end
 	local fight = inCombat or InCombatLockdown()
 	-- In a fight the key is armed to put the weapons back.
 	local fishing = ns.fishes
@@ -611,21 +619,6 @@ local function UpdateCombatLine()
 	end
 end
 
--- The text's size and place are copied from ActionButton.lua, UpdateHotkeys.
-local function ShowKey(key)
-	local hotkey = button.HotKey
-	hotkey:SetShown(not HasPicture(key))
-	local width = button:GetWidth()
-	if key and IsBindingForGamePad(key) then
-		hotkey:SetSize(width, 16)
-		hotkey:SetPoint("TOPRIGHT", button, "TOPRIGHT", button.hotkeyTextGamepadX, button.hotkeyTextGamepadY)
-	else
-		hotkey:SetSize(width - 8, 10)
-		hotkey:SetPoint("TOPRIGHT", button, "TOPRIGHT", button.hotkeyTextKeyboardX, button.hotkeyTextKeyboardY)
-	end
-	hotkey:SetText(key and GetBindingText(key, 1) or "")
-end
-
 -- Gamepad Quick Equip: with no pole on, hold Back, then press up to put one on. Back is read each frame,
 -- as the dismiss hold reads it, so Blizzard's own press stands; up is taken only while the pole shows
 -- (Core.lua). Watched only while a pole could go on, and shown only while the player stands idle. While
@@ -715,10 +708,6 @@ watch:SetScript("OnUpdate", function(_, elapsed)
 	local pressed = down and not backWasDown and not backWasMenu and backWasIdle
 	backWasDown, backWasMenu, backWasIdle = down, menu, idle
 	if not down or not idle then
-		if backFor and ns.module.log.WORKING then
-			ns.module.log.working("back press", "held_s", ("%.2f"):format(backFor), "shown", offer:IsShown(),
-				"idle", idle, "delay_s", (CVarCallbackRegistry:GetCVarNumberOrDefault(VISUAL_DELAY)))
-		end
 		backFor = nil
 		SetOffering(false)
 	elseif pressed then

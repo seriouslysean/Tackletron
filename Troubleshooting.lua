@@ -18,7 +18,6 @@ local function Status()
 		"Line out (key hooks): " .. tostring(ns.IsHooking()),
 		"Bobber soft-targeted: " .. tostring(ns.BobberTargeted()),
 		"Sound lowered: " .. tostring(ns.SoundLowered()),
-		("Casts this session: %d, bobber never soft-targeted: %d"):format(ns.casts.total, ns.casts.neverTargeted),
 		"Channel: " .. tostring((UnitChannelInfo("player"))),
 	}
 	for _, cvar in ipairs(ns.module.stateCVars) do
@@ -87,54 +86,11 @@ end
 table.insert(ns.commands, { action = "probe", label = "Fishing Food and Lure Data", button = "List", description = "List what the game reports for your fishing food and lures",
 	troubleshooting = true, run = Probe })
 
--- question pad choice: does a direction pressed while the choice key is held use its square, and is either release lost?
 -- question pad bind: is a key rebound while it is held, or left to the game when it should be Tackletron's?
--- question bobber reach: is the bobber the soft target on every cast with the controller's reach on mouse and keyboard?
--- question back hold: does holding B come back as soon as a fight, menu or bar trigger ends?
 -- question sound: does each lower, restore and options open and close leave the player's own volumes as set?
 -- question catch: does a zone's level fit the skills fish are caught at?
 -- question escape: does a zone's level fit the skills fish get away at?
--- question back press: does Back held past the ring equip the pole every time, and a shorter press never?
 -- question test icon: was a mark in the log forced by Test Icon?
--- question pad: can GetBindingKey skip Tackletron's own overrides, so Interact's keys are read without clearing them?
-local GAMEPAD_CONTEXT = Enum.BindingContext and Enum.BindingContext.GamepadModeInGameCore
-local function PadState()
-	local function Keys(action, context)
-		return table.concat({ tostringall(GetBindingKey(action, nil, context)) }, ",")
-	end
-	return { "style", C_InputInterfaceStyle and C_InputInterfaceStyle.GetCurrentStyle(),
-		"consoleport", C_AddOns.IsAddOnLoaded("ConsolePort"), "x", Keys("GAMEPADACTIONBUTTON5"),
-		"x_pad", Keys("GAMEPADACTIONBUTTON5", GAMEPAD_CONTEXT), "left_mod", Keys("GAMEPADLEFTMOD", GAMEPAD_CONTEXT),
-		"right_mod", Keys("GAMEPADRIGHTMOD", GAMEPAD_CONTEXT), "emulate_shift", GetCVar("GamePadEmulateShift"),
-		"emulate_ctrl", GetCVar("GamePadEmulateCtrl"), "soft_interact", GetCVar("SoftTargetInteract"),
-		"object_icon", GetCVar("SoftTargetIconGameObject"),
-		"interact_keys", table.concat({ tostringall(GetBindingKey("INTERACTTARGET")) }, ","),
-		"interact_keys_override", table.concat({ tostringall(GetBindingKey("INTERACTTARGET", true)) }, ","),
-		"interact_keys_plain", Keys("INTERACTTARGET") }
-end
-
-local function LogPad()
-	ns.module.log.working("pad", unpack(PadState(), 1, 26))
-end
-local LogPadNextFrame = toolkit:Coalesce(ns.module, LogPad, nil, "log pad")
-
--- Core.lua starts the log with these.
-ns.workingEvents = {
-	PLAYER_SOFT_INTERACT_CHANGED = function()
-		if ns.IsHooking() then
-			ns.module.log.working("bobber reach", "targeted", ns.BobberTargeted(), "range", GetCVar("SoftTargetInteractRange"),
-				"arc", GetCVar("SoftTargetInteractArc"), "casts", ns.casts.total, "casts_untargeted", ns.casts.neverTargeted)
-		end
-	end,
-	PLAYER_EQUIPMENT_CHANGED = function(slot)
-		if slot == INVSLOT_MAINHAND then
-			-- A frame later, once Tackletron has set or removed its own values for the new hand.
-			LogPadNextFrame()
-		end
-	end,
-	INPUT_DEVICE_INTERFACE_TRANSITION = LogPadNextFrame,
-	PLAYER_ENTERING_WORLD = LogPad,
-}
 
 -- Test Icon forces the button's zone answer, so "Low" and the refused shade can be judged in any water.
 ns.testIconSection = { heading = "Working Build", place = "working", rows = {

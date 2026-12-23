@@ -48,7 +48,6 @@ local function Note(seen, skill, caught)
 	end
 	if caught then
 		counts[1] = counts[1] + 1
-		seen.minCatch = math.min(seen.minCatch or skill, skill)
 	else
 		counts[2] = counts[2] + 1
 		seen.maxEscape = math.max(seen.maxEscape or skill, skill)

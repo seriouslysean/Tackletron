@@ -519,7 +519,6 @@ choice:SetScript("OnClick", function(_, _, down)
 	if InCombatLockdown() then
 		return
 	end
-	ns.module.log.working("pad choice", "held", down and true or false)
 	-- The directions come once the ring under the squares is full, as Blizzard's held prompts act (PromptedBinding.lua).
 	if down and ns.choiceKey ~= nil then
 		WaitFor(ns.choiceKey)
@@ -554,12 +553,7 @@ EventUtil.ContinueOnAddOnLoaded("Blizzard_Gamepad", function()
 	end)
 end)
 
--- Casts whose bobber never became the soft target: out of reach, or cancelled before it was. Counted in a working build.
-ns.casts = { total = 0, neverTargeted = 0 }
-local bobberSeen
-
 local function StartHook()
-	bobberSeen = ns.module.log.WORKING and ns.BobberTargeted()
 	hooking = true
 	ApplyBindings()
 end
@@ -567,12 +561,6 @@ end
 local swapAfterLine
 
 local function StopHook()
-	if ns.module.log.WORKING and hooking then
-		ns.casts.total = ns.casts.total + 1
-		if not bobberSeen then
-			ns.casts.neverTargeted = ns.casts.neverTargeted + 1
-		end
-	end
 	local wasHooking = hooking
 	hooking = false
 	ApplyBindings()
@@ -641,7 +629,7 @@ local handlers = {
 	PLAYER_LOGIN = function()
 		fishingName = C_Spell.GetSpellName(ns.FISHING_SPELL_ID)
 		ns.InitSettings()
-		ns.toolkit:StartLog(ns.module, ns.db, { working = ns.workingEvents }) -- Troubleshooting.lua
+		ns.toolkit:StartLog(ns.module, ns.db)
 		WatchFights()
 		SyncChannel()
 		ns.RefreshButton()
@@ -674,7 +662,6 @@ local handlers = {
 			TargetsChanged()
 			return
 		end
-		bobberSeen = bobberSeen or ns.module.log.WORKING and ns.BobberTargeted()
 		if ns.BobberTargeted() ~= onBobber then
 			ApplyBindings()
 		end

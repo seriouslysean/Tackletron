@@ -64,12 +64,13 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 ## Interact's reach
 
 - Mouse and keyboard: set `SoftTargetInteractRange` 20 and `SoftTargetInteractArc` 1 while the line is out. These are the controller's values (source). The defaults are 10 and 0 ([Ketho/BlizzardInterfaceResources, `forever`](https://github.com/Ketho/BlizzardInterfaceResources/tree/forever)).
+- Hold the arc at exactly 1, with both of the toolkit's bounds: a wider one, another addon's or the player's own, could give the key a person beside the player. It comes back when the line is in. Not seen in game.
 - Controller: set nothing. Blizzard's targeting sets `SoftTargetInteract` (source). Seen: it covered a Deck with Enable Interact Key off (2026-11-27).
 
 ## Temporary CVars
 
 - Hold the soft-target values through the toolkit, which shares them with its other addons (toolkit decision 0127): it waits out a fight, keeps a claim through a reload, and holds none on a controller. Not seen in game.
-- Keep the volumes in `Sound.lua`: the toolkit's highest value wins, and a lowered volume needs the lowest.
+- Keep the volumes in `Sound.lua`: the toolkit holds no value on a controller and waits out a fight, and the volumes do neither.
 - Another addon's removal was not seen to raise `CVAR_UPDATE`: ask for soft interact again at the next `ApplyBindings`, a volume at the next main-hand change or fight's end.
 - `CVAR_UPDATE` counts (Deck and Mac, build 71139, 2026-11-27 and 28, two frames listening):
   - Pole on, three sets: 6 nearly every time.

@@ -294,7 +294,7 @@ ALWAYS, NEVER, SHOW = "Always", "Never", "Show"
 ERR_FISH_ESCAPED = "Your fish got away!"
 GetGameMessageInfo = function(messageType) if messageType == 418 then return "ERR_FISH_ESCAPED" end end
 NORMAL_FONT_COLOR = { WrapTextInColorCode = function(_, text) return text end, GetRGB = function() return 1, 0.82, 0 end }
-HIGHLIGHT_FONT_COLOR = { GetRGB = function() return 1, 1, 1 end }
+HIGHLIGHT_FONT_COLOR = { WrapTextInColorCode = function(_, text) return text end, GetRGB = function() return 1, 1, 1 end }
 BUFF_DURATION_WARNING_TIME, BUFF_WARNING_TIME, DEFAULT_AURA_DURATION_FONT = 90, 31, "GameFontNormalSmall"
 LOW, strlower = "Low", string.lower
 QuestDifficultyColors = { impossible = { r = 1, g = 0.1, b = 0.1 }, verydifficult = { r = 1, g = 0.5, b = 0.25 } }
@@ -2475,6 +2475,8 @@ do
 		{ "a character's option of the wrong kind", { schema = 6, lureMode = "bad", chatAlerts = false }, { schema = 6 }, false },
 		{ "the account's start options of the wrong kind", { schema = 6 }, { schema = 6, newCharacter = { lureMode = "auto", chatAlerts = false } }, false },
 		{ "the account's start options not a table", { schema = 6, chatAlerts = false }, { schema = 6, newCharacter = 5 }, false },
+		{ "a character's own option of the wrong kind", { schema = 7, characterSettings = true, settings = { lureMode = "bad", chatAlerts = false } }, { schema = 7 }, false },
+		{ "a character's own options not a table", { schema = 7, characterSettings = true, settings = 5 }, { schema = 7, chatAlerts = false }, false },
 	}
 	for _, row in ipairs(rows) do
 		reset(); TackletronDB, TackletronCharDB = row[3], row[2]; ns = {}
@@ -2485,8 +2487,45 @@ do
 			ns.RecordHook(true)
 		end)
 		check("damaged save, " .. row[1] .. ": login and a catch run, that setting at its default and a good one kept",
-			ok and ns.db.lureMode == ns.LURE_NEEDED and ns.db.chatAlerts == (row[4] == nil))
+			ok and ns.options.lureMode == ns.LURE_NEEDED and ns.options.chatAlerts == (row[4] == nil))
 	end
+end
+
+-- Character Specific Settings: one character keeps its own options, and the account's stay as they were.
+do
+	local register, settings = rawget(Settings, "RegisterAddOnSetting"), {}
+	Settings.RegisterAddOnSetting = function(_, _, key, store)
+		local setting = setmetatable({}, { __index = inert })
+		function setting:SetValueChangedCallback(fn) self.changed = fn end
+		function setting:GetValue() return store[key] end
+		function setting:NotifyUpdate() if self.changed then self.changed(self, store[key]) end end
+		function setting:SetValue(value) store[key] = value; self:NotifyUpdate() end
+		settings[key] = setting
+		return setting
+	end
+	local function RightClick() return pcall(ns.lureSquare.scripts.PostClick, ns.lureSquare, "RightButton") end
+	Fresh()
+	EquipPole()
+	settings.characterSettings:SetValue(true)
+	RightClick()
+	check("a character's own options on: a right-click on the lure changes only its own",
+		ns.options.lureMode == ns.LURE_NEVER and TackletronDB.lureMode == ns.LURE_NEEDED)
+	settings.characterSettings:SetValue(false)
+	check("own options off: the account's lure setting is back, and the character's is kept",
+		ns.options.lureMode == ns.LURE_NEEDED and TackletronCharDB.settings.lureMode == ns.LURE_NEVER)
+
+	local account = TackletronDB
+	reset(); TackletronDB, TackletronCharDB = account, { schema = 7 }; ns = {}; Load()
+	check("another character logs in: it has the account's options", ns.options.lureMode == ns.LURE_NEEDED)
+
+	reset(); ns = {}
+	TackletronDB, TackletronCharDB = { schema = 7 }, { schema = 7, characterSettings = true, settings = { lureMode = 1 } }
+	Load()
+	EquipPole()
+	settings.characterSettings:SetValue(false)
+	check("own options off with none saved on the account: the lure setting is at its default and a right-click works",
+		RightClick() and ns.options.lureMode == ns.LURE_NEVER)
+	Settings.RegisterAddOnSetting = register
 end
 
 do

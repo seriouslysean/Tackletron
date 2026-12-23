@@ -47,18 +47,30 @@ local CHARACTER_MIGRATIONS = {
 	end,
 }
 
+-- An option of the wrong kind, from a hand-edited or damaged file, gets its fallback.
+local function Repair(options, fallbacks)
+	for key, value in pairs(DEFAULTS) do
+		if type(options[key]) ~= type(value) then
+			options[key] = fallbacks[key]
+		end
+	end
+end
+
 local function LoadSaved()
-	-- ns.db keeps the options and what the account learns (zone records, lines said once, the log); ns.charDB is this
-	-- character's weapons and cast bar spot.
+	-- ns.db keeps the account's options and what it learns (zone records, lines said once, the log); ns.charDB is this
+	-- character's weapons, cast bar spot and own options.
 	ns.db, ns.charDB = ns.toolkit:LoadSaved(ns.module, addonName .. "DB", { schema = SCHEMA, oldest = OLDEST,
 		migrations = MIGRATIONS, characterMigrations = CHARACTER_MIGRATIONS,
 		defaults = { zoneFishing = {}, areaFishing = {} }, character = addonName .. "CharDB" })
-	-- An option of the wrong kind, from a hand-edited or damaged file, goes back to its default.
-	for key, value in pairs(DEFAULTS) do
-		if type(ns.db[key]) ~= type(value) then
-			ns.db[key] = value
-		end
+	Repair(ns.db, DEFAULTS)
+	-- The character's own, even while not in use: turning them on needs no login. One left empty takes the account's.
+	if type(ns.charDB.settings) == "table" then
+		Repair(ns.charDB.settings, {})
+	else
+		ns.charDB.settings = nil
 	end
+	-- Every option is read and written here: the set in use, the account's or the character's own.
+	ns.options = ns.toolkit:CharacterSettings(ns.module, ns.db)
 end
 EventUtil.ContinueOnAddOnLoaded(addonName, ns.toolkit:Timed(ns.module, "saved load", LoadSaved))
 
@@ -118,7 +130,7 @@ function ns.InitSettings()
 		} },
 	}
 	if ns.testIconSection then table.insert(sections, ns.testIconSection) end -- Troubleshooting.lua
-	toolkit:BuildOptions(module, ns.db, sections)
+	toolkit:BuildOptions(module, ns.options, sections)
 	toolkit:RegisterCommands(module, ns.commands)
 	toolkit:FinishModule(module)
 end
@@ -127,7 +139,7 @@ end
 ns.module.state = function()
 	local skill = ns.FishingSkillInfo()
 	local _, step = ns.NextStep()
-	local options = ns.db
+	local options = ns.options
 	return "lures", options.lureMode, "swap_in_combat", options.swapInCombat, "auto_swap", options.autoSwapInCombat,
 		"quiet", options.quietWhileFishing, "chat_alerts", options.chatAlerts, "quick_equip", options.padQuickEquip,
 		"key", table.concat({ GetBindingKey(ns.BINDING) }, ","), "fishing_key", ns.fishingKey, "pole", ns.PoleEquipped(),

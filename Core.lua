@@ -185,7 +185,11 @@ local function UpdateCVars()
 		ns.PoleEquipped() and bit.bor(tonumber(GetCVar("SoftTargetInteract")) or 0, Enum.SoftTargetEnableFlags.Kbm))
 	Hold("SoftTargetIconGameObject", hooking and 1)
 	Hold("SoftTargetInteractRange", hooking and INTERACT_RANGE)
+	-- Exactly the arc: another addon's or the player's wider one could give the key a person beside the player.
 	Hold("SoftTargetInteractArc", hooking and INTERACT_ARC)
+	if hooking then
+		ns.toolkit:HoldCVar(ns.module, "SoftTargetInteractArc", INTERACT_ARC, "at most")
+	end
 end
 
 local GAMEPAD_BINDINGS = Enum.BindingContext and Enum.BindingContext.GamepadModeInGameCore

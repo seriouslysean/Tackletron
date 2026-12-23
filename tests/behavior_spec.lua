@@ -2148,7 +2148,8 @@ do
 			table.insert(lines, (line:gsub(" out_s=.*", "")))
 		end
 		local got = table.concat(lines, "; ")
-		check("the cast in a beta's log: " .. row[1], got == row[3], got)
+		-- A release has no cast log at all, or it would look at the keys each frame and write nothing.
+		check("the cast in a beta's log: " .. row[1], got == row[3] and (ns.castLog == nil) == (row[4] ~= nil), got)
 	end
 	state.version, GetGameMessageInfo = nil, messages
 end

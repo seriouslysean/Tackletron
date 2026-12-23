@@ -378,9 +378,42 @@ local function WaitFor(key)
 	WaitForRelease()
 end
 
+-- For the log (CastLog.lua): the keys that fish or interact with the line out, by name. The same table until they are read again.
+local lineKeys, lineKeysOf = {}, nil
+function ns.LineKeys()
+	if lineKeysOf ~= bound then
+		lineKeys, lineKeysOf = {}, bound
+		local own = bound and OwnHere() or {}
+		for _, keys in ipairs({ own, bound and (bound.isInteract or #own == 0) and bound.interact or {} }) do
+			for _, key in ipairs(keys) do
+				lineKeys[key] = true
+			end
+		end
+	end
+	return lineKeys
+end
+
+-- What one of them does now, whether that hooks, and whether the bobber was picked. "game" is Interact's own binding,
+-- which a pad's menu, bar trigger or shoulder takes from it; "fight" is what restricted code made of it. Nil for a key
+-- bound to something else since the line went out.
+function ns.LineKey(key)
+	if InCombatLockdown() then
+		return "fight", false, onBobber or false
+	end
+	local target = applied[key]
+	if not target and not IsGamepadUI() and GetBindingAction(key) ~= INTERACT then
+		return nil
+	end
+	local hooks = target == INTERACT or not target and onBobber and not (IsGamepadUI() and PadBlocked())
+	return target or "game", hooks, onBobber or false
+end
+
 local function ApplyBindings()
 	if InCombatLockdown() then
 		return
+	end
+	if ns.castLog then
+		ns.castLog.Look()
 	end
 	-- Overrides hide keys from GetBindingKey, so they are cleared to read it; not under a held pad key,
 	-- whose release may be lost with its binding, where the last reading stands.
@@ -560,6 +593,9 @@ end)
 local function StartHook()
 	hooking = true
 	ApplyBindings()
+	if ns.castLog then
+		ns.castLog.Out()
+	end
 end
 
 local swapAfterLine
@@ -568,6 +604,9 @@ local function StopHook()
 	local wasHooking = hooking
 	hooking = false
 	ApplyBindings()
+	if ns.castLog then
+		ns.castLog.In()
+	end
 	-- The hold's swap waited for the line to come in.
 	local why = swapAfterLine
 	swapAfterLine = nil
@@ -633,7 +672,7 @@ local handlers = {
 	PLAYER_LOGIN = function()
 		fishingName = C_Spell.GetSpellName(ns.FISHING_SPELL_ID)
 		ns.InitSettings()
-		ns.toolkit:StartLog(ns.module, ns.db)
+		ns.toolkit:StartLog(ns.module, ns.db, { beta = ns.castEvents })
 		WatchFights()
 		SyncChannel()
 		ns.RefreshButton()

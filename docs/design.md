@@ -38,6 +38,11 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 - With the pole on, let F only fish: F on Interact selected nearby players (seen).
 - Fish with F when Interact has no key; Forever binds none (seen).
 - Leave the splash to the player: no event or API reports it (source, `Blizzard_APIDocumentationGenerated`).
+- Log each cast in a beta (`CastLog.lua`), so a friend's log can say why a fish was missed:
+  - `line key`: a fishing key pressed with the line out, what it was bound to, and whether the bobber was picked.
+  - `line in`: `result` is `catch`, `escape`, `not_hooked`, or `none` when the line came in with no answer within a second.
+  - `by` is `key` when a key that hooks was pressed in the 2 seconds before, `click` when none was seen, and `-` with no result. A tap shorter than a frame and a key on the mouse wheel are never seen, so they read `click`.
+  - Not seen in game: that `ERR_FISH_NOT_HOOKED` comes for a press at the wrong moment.
 - Cast without a water check: no API says whether water is in range.
 
 ## Macros

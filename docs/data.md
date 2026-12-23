@@ -31,4 +31,5 @@ What Tackletron saves. It sends nothing.
 - Zone and weapon records hold IDs and numbers, no names.
 - A beta or release numbers the player's characters in the log and writes no character ID.
 - A message or error's own text can still hold another player's name.
+- A beta's log names a fishing key pressed with the line out, and no other key.
 - A beta or release line never carries the game's message text. A Lua error's text stays in.

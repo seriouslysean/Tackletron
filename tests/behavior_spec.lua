@@ -723,6 +723,21 @@ do
 		and state.temp.SoftTargetInteractRange == nil and state.temp.SoftTargetInteractArc == nil)
 end
 
+-- Another addon's wider arc could put a person beside the player under the key in place of the bobber.
+do
+	Fresh()
+	state.cvars.SoftTargetInteractArc = "0"
+	EquipPole()
+	ns.toolkit:HoldCVar({ addon = "OtherAddon" }, "SoftTargetInteractArc", 2)
+	local before = tonumber(GetCVar("SoftTargetInteractArc"))
+	StartChannel()
+	local during = tonumber(GetCVar("SoftTargetInteractArc"))
+	StopChannel()
+	local after = tonumber(GetCVar("SoftTargetInteractArc"))
+	check("another addon holds the interact arc at 2: 1 while the line is out, 2 again once it is in",
+		before == 2 and during == 1 and after == 2, ("%s, %s, %s"):format(tostring(before), tostring(during), tostring(after)))
+end
+
 -- A reload in a fight with the line out left reach 20 until the game closed: the next load never knew the claim.
 do
 	Fresh()

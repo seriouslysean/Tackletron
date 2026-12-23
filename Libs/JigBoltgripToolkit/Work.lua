@@ -109,8 +109,8 @@ end
 -- Forwarders: a module reaches the core only through this file.
 -- A temporary value for a CVar, shared with the other modules that want it: returns the value before it was raised, if this
 -- call raised it.
-function work:HoldCVar(module, name, value)
-	return core:HoldCVar(module, name, value)
+function work:HoldCVar(module, name, value, kind)
+	return core:HoldCVar(module, name, value, kind)
 end
 
 function work:ReleaseCVar(module, name)

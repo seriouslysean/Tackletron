@@ -7,7 +7,6 @@ What Tackletron saves. It sends nothing.
 - `zoneFishing[uiMapID]` and `areaFishing[areaID]`: what the account's characters saw, by effective skill.
   - `hooks[bucket]`: catches and escapes for each 5 points of skill.
   - `minLanded`: lowest skill with a hook.
-  - `minCatch`: lowest skill with a catch.
   - `maxEscape`: highest skill with an escape.
   - `maxRefused`: highest refused skill.
 - `lureMode`, `timeLeftStyle`, `chatAlerts`, `padQuickEquip`, `swapInCombat`, `autoSwapInCombat`, `quietWhileFishing`: options.

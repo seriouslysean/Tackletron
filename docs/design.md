@@ -65,6 +65,7 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 
 - Mouse and keyboard: set `SoftTargetInteractRange` 20 and `SoftTargetInteractArc` 1 while the line is out. These are the controller's values (source). The defaults are 10 and 0 ([Ketho/BlizzardInterfaceResources, `forever`](https://github.com/Ketho/BlizzardInterfaceResources/tree/forever)).
 - Hold the arc at exactly 1, with both of the toolkit's bounds: a wider one, another addon's or the player's own, could give the key a person beside the player. It comes back when the line is in. Not seen in game.
+- Hold `SoftTargetMatchLocked` at 0 while the line is out. At 1, the default, the pick follows the selected target ([Ketho/BlizzardInterfaceResources, `forever`](https://github.com/Ketho/BlizzardInterfaceResources/tree/forever): "Match appropriate soft target to locked target"). Seen, Mac, build 71619, 2026-12-23: with an NPC selected and standing beside the player, the pick was no game object for a whole cast, and the key stayed inert. Not seen in game: the bobber picked at 0, and the key hooking it, since `INTERACTTARGET` acts on `anyinteract`, the target or the pick (`Bindings_Camelot.xml`).
 - Controller: set nothing. Blizzard's targeting sets `SoftTargetInteract` (source). Seen: it covered a Deck with Enable Interact Key off (2026-11-27).
 
 ## Temporary CVars

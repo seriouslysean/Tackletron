@@ -189,6 +189,10 @@ local function UpdateCVars()
 	Hold("SoftTargetInteractArc", hooking and INTERACT_ARC)
 	if hooking then
 		ns.toolkit:HoldCVar(ns.module, "SoftTargetInteractArc", INTERACT_ARC, "at most")
+		-- A selected NPC in reach is otherwise picked in place of the bobber, wherever it stands.
+		ns.toolkit:HoldCVar(ns.module, "SoftTargetMatchLocked", 0, "at most")
+	else
+		ns.toolkit:ReleaseCVar(ns.module, "SoftTargetMatchLocked")
 	end
 end
 

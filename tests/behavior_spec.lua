@@ -739,6 +739,17 @@ do
 		before == 2 and during == 1 and after == 2, ("%s, %s, %s"):format(tostring(before), tostring(during), tostring(after)))
 end
 
+-- A selected NPC in reach was picked in place of the bobber, so the key did nothing for the whole cast.
+do
+	Fresh()
+	state.cvars.SoftTargetMatchLocked = "1"
+	EquipPole(); StartChannel()
+	local during = tonumber(GetCVar("SoftTargetMatchLocked"))
+	StopChannel()
+	check("line out: the pick does not follow the selected target; line in: the player's own setting again",
+		during == 0 and state.temp.SoftTargetMatchLocked == nil, tostring(during))
+end
+
 -- A reload in a fight with the line out left reach 20 until the game closed: the next load never knew the claim.
 do
 	Fresh()

@@ -76,7 +76,7 @@ end
 local settingsOpen = false
 
 function ns.UpdateSound()
-	if ns.db.quietWhileFishing and ns.PoleEquipped() and not settingsOpen then
+	if ns.options.quietWhileFishing and ns.PoleEquipped() and not settingsOpen then
 		Lower()
 	else
 		Restore()

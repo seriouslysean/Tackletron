@@ -398,7 +398,7 @@ function ns.UpdatePrompts()
 	-- In a fight the key is armed to put the weapons back.
 	local fishing = ns.fishes
 	if fight then
-		fishing = ns.db.swapInCombat and ns.PoleEquipped() and ns.WeaponToPutBack() ~= nil
+		fishing = ns.options.swapInCombat and ns.PoleEquipped() and ns.WeaponToPutBack() ~= nil
 	end
 	UpdatePrompt(keyPicture, button, ns.fishingKey, fishing or false, false)
 	local keys = ns.padKeys or {}
@@ -446,9 +446,9 @@ lureSquare:SetAttribute("type1", "macro")
 lureSquare:SetScript("PostClick", function(self, mouseButton)
 	self:SetChecked(false)
 	if mouseButton == "RightButton" then
-		ns.db.lureMode = ns.db.lureMode % #ns.LURE_MODES + 1
+		ns.options.lureMode = ns.options.lureMode % #ns.LURE_MODES + 1
 		ns.RefreshButton()
-		ns.toolkit:Say(ns.module, ns.voice.lureMode[ns.db.lureMode])
+		ns.toolkit:Say(ns.module, ns.voice.lureMode[ns.options.lureMode])
 		if GameTooltip:IsOwned(self) then
 			self:GetScript("OnEnter")(self)
 		end
@@ -464,7 +464,7 @@ SetTooltip(lureSquare, function(self)
 		GameTooltip:SetInventoryItem("player", INVSLOT_MAINHAND)
 		GameTooltip_AddBlankLineToTooltip(GameTooltip)
 	end
-	GameTooltip_AddHighlightLine(GameTooltip, ns.LURE_MODE_LABEL:format(ns.LURE_MODES[ns.db.lureMode]))
+	GameTooltip_AddHighlightLine(GameTooltip, ns.LURE_MODE_LABEL:format(ns.LURE_MODES[ns.options.lureMode]))
 	GameTooltip_AddInstructionLine(GameTooltip, LURE_CHANGE_HINT)
 	GameTooltip:Show()
 end)
@@ -567,7 +567,7 @@ local function ShowTimes()
 end
 -- Returns whether the times show as text, so the cooldowns stay clear.
 local function ShowAsText(lureEnds, fedEnds)
-	local on = ns.db.timeLeftStyle == ns.TIME_LEFT_BUFFS
+	local on = ns.options.timeLeftStyle == ns.TIME_LEFT_BUFFS
 	textEnds[lureSquare], textEnds[foodSquare] = on and lureEnds or nil, on and fedEnds or nil
 	texts:SetScript("OnUpdate", on and ShowTimes or nil)
 	ShowTimes()
@@ -611,9 +611,9 @@ local function UpdateCombatLine()
 	local poleInFight = inCombat and not ns.dismissed and ns.PoleEquipped() and ns.WeaponToPutBack() ~= nil
 	if poleInFight and not combatSaid then
 		combatSaid = true
-		if ns.db.chatAlerts then
+		if ns.options.chatAlerts then
 			local voice = ns.voice
-			ns.toolkit:Say(ns.module, not ns.db.swapInCombat and voice.combat
+			ns.toolkit:Say(ns.module, not ns.options.swapInCombat and voice.combat
 				or autoSwapped and voice.combatSwap or voice.combatPress)
 		end
 	end
@@ -725,7 +725,7 @@ end)
 -- Also on a key bound in Keybindings (Core.lua). Bag events can arrive before the saved settings load.
 local function UpdateWatch()
 	backKey = ns.BackKey()
-	local on = ns.db ~= nil and ns.db.padQuickEquip and backKey ~= nil and ns.padKeys ~= nil
+	local on = ns.options ~= nil and ns.options.padQuickEquip and backKey ~= nil and ns.padKeys ~= nil
 		and ns.padKeys.up ~= nil and not inCombat and not InCombatLockdown() and not ns.PoleEquipped()
 		and ns.PoleInBags() ~= nil
 	watch:SetShown(on)
@@ -753,7 +753,7 @@ function ns.RefreshButton()
 	local skill = ns.EffectiveSkill()
 	local state = skill and ns.FishingState(skill)
 	-- A working build's own setting (Troubleshooting.lua).
-	local test = ns.module.log.WORKING and ns.db.testIcon
+	local test = ns.module.log.WORKING and ns.options.testIcon
 	if test and test ~= "off" then
 		state = test
 	end
@@ -766,9 +766,9 @@ function ns.RefreshButton()
 	-- A needed lure gets the template's steady "new" frame, not the animated alert. Marked whether or not
 	-- the key applies lures; the setting only decides that.
 	local lure = LureForSquare() ~= nil
-	lureSquare.NewActionTexture:SetShown(lure and not ns.LureOn() and (ns.ZoneNeedsLure() or ns.db.lureMode == ns.LURE_ALWAYS))
-	lureSquare.AutoCastOverlay:SetShown(lure and ns.db.lureMode ~= ns.LURE_NEVER)
-	lureSquare.AutoCastOverlay:ShowAutoCastEnabled(ns.db.lureMode == ns.LURE_ALWAYS)
+	lureSquare.NewActionTexture:SetShown(lure and not ns.LureOn() and (ns.ZoneNeedsLure() or ns.options.lureMode == ns.LURE_ALWAYS))
+	lureSquare.AutoCastOverlay:SetShown(lure and ns.options.lureMode ~= ns.LURE_NEVER)
+	lureSquare.AutoCastOverlay:ShowAutoCastEnabled(ns.options.lureMode == ns.LURE_ALWAYS)
 	ShowKey(ns.fishingKey)
 	UpdateNumbers()
 	UpdateActive()

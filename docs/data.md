@@ -22,6 +22,8 @@ What Tackletron saves. It sends nothing.
 - `character`: the character's number.
 - `weapons`: the item IDs last held with no pole on.
 - `castBarSpot`: where the cast bar shows.
+- `characterSettings`: whether this character uses its own options.
+- `settings`: its own options, under the account's names; kept while off, absent until first turned on.
 - `schema`.
 
 ## Privacy

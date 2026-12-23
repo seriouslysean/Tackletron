@@ -401,7 +401,7 @@ local function ApplyBindings()
 	button:SetAttribute("useOnKeyDown", ActsOnPress())
 	-- Kept ready even without a pole on, since one can be put on mid-fight.
 	local weapons = ns.WeaponsMacro()
-	local swap = ns.db.swapInCombat and weapons or nil
+	local swap = ns.options.swapInCombat and weapons or nil
 	owner:SetAttribute("combatmacro", swap)
 	owner:SetAttribute("combatkeys", swap and table.concat(combat, " ") or nil)
 	button:SetAttribute("combatswap", nil)
@@ -653,7 +653,7 @@ local handlers = {
 	UNIT_SPELLCAST_CHANNEL_START = function()
 		SyncChannel()
 		-- Neither input shows tutorial tips: the first line out says what happens next.
-		if IsFishingChannel() and ns.db.chatAlerts then
+		if IsFishingChannel() and ns.options.chatAlerts then
 			ns.toolkit:SayOnce(ns.module, ns.db, "firstCastTold", ns.voice.firstCast)
 		end
 	end,

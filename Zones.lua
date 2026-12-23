@@ -315,7 +315,7 @@ local function Announce()
 		ns.module.log.beta("zone alert", "skill", skill, "state", state, "rank", rank,
 			"lure", helps and lure or nil, ns.toolkit:Place(ns.module))
 	end
-	if state == "easy" or not ns.db.chatAlerts then
+	if state == "easy" or not ns.options.chatAlerts then
 		told[place] = true
 		return
 	end
@@ -331,7 +331,7 @@ local function Announce()
 	-- only once the line is said, so it is still said on the way back.
 	local function Wanted()
 		local zoneNow, areaNow = Where()
-		return not told[place] and ns.db.chatAlerts and ns.PoleEquipped() and zoneNow and Spot(zoneNow, areaNow) == place
+		return not told[place] and ns.options.chatAlerts and ns.PoleEquipped() and zoneNow and Spot(zoneNow, areaNow) == place
 	end
 	local spell = Spell:CreateFromSpellID(rank)
 	spell:ContinueOnSpellLoad(function()

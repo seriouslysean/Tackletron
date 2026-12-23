@@ -9,7 +9,7 @@ read_globals = {
 	"ALWAYS", "AUDIO_LABEL", "LOW", "QuestDifficultyColors", "strlower", "BUFF_DURATION_WARNING_TIME", "BUFF_WARNING_TIME", "DEFAULT_AURA_DURATION_FONT", "HIGHLIGHT_FONT_COLOR",
 	"SecondsToTimeAbbrev", "BACKPACK_CONTAINER", "bit", "GetBottomManagedFrameContainer", "C_AddOns", "CVarCallbackRegistry",
 	"C_Container", "C_CVar", "C_Item", "C_Map", "C_MapExplorationInfo",
-	"C_PaperDollInfo", "C_PetInfo", "C_SkillInfo", "C_Spell", "C_SpellBook", "C_TooltipInfo",
+	"C_PaperDollInfo", "C_PetInfo", "C_QuestLog", "C_SkillInfo", "C_TradeSkillUI", "C_Spell", "C_SpellBook", "C_TooltipInfo",
 	"C_UnitAuras", "ClearOverrideBindings", "COMBAT_LABEL", "CooldownFrame_Clear",
 	"CooldownFrame_Set", "CreateAtlasMarkup", "CreateFrame", "Enum",
 	"EventRegistry", "EventUtil", "FISHING", "GamepadMainActionBarFrame", "GamepadMode",
@@ -17,15 +17,15 @@ read_globals = {
 	"GameTooltip_AddHighlightLine",
 	"GameTooltip_AddInstructionLine", "GameTooltip_AddNormalLine", "GameTooltip_Hide",
 	"GameTooltip_SetDefaultAnchor", "GameTooltip_SetTitle", "GetBindingAction", "GetBindingKey", "GetBindingText", "GetBuildInfo", "GetCVar", "GetCVarBool",
-	"GetCVarDefault", "GetGameMessageInfo", "GetInventoryItemID", "GetSubZoneText", "GetTime", "hooksecurefunc", "InCombatLockdown", "InputIconTextureSetUtility", "IsBindingForGamePad",
+	"GetCVarDefault", "GetGameMessageInfo", "GetInventoryItemID", "GetSubZoneText", "GetZoneText", "GetTime", "hooksecurefunc", "InCombatLockdown", "InputIconTextureSetUtility", "IsBindingForGamePad",
 	"INVSLOT_MAINHAND", "INVSLOT_OFFHAND", "IsFishingLoot", "IsKeyDown", "IsMounted", "IsPlayerMoving", "IsSwimming",
-	"Item", "LibStub", "NEVER", "NORMAL_FONT_COLOR", "NUM_BAG_SLOTS",
+	"Item", "LibStub", "strsplit", "NEVER", "NORMAL_FONT_COLOR", "NUM_BAG_SLOTS",
 	"PET_DISMISS", "PlayerCastingBarFrame", "RegisterStateDriver", "SecureHandlerWrapScript",
 	"SetOverrideBinding", "SetOverrideBindingClick", "SettingsPanel", "SHOW", "SLASH_CAST1",
 	"SLASH_EQUIP_TO_SLOT1", "SpellIsTargeting", "SpellStopCasting", "SLASH_STOPCASTING1", "SLASH_USE1", "Spell", "SPELL_FAILED_LOW_CASTLEVEL",
 	"tCompare", "tostringall", "UIParent", "UnitCanAttack", "UnitCastingInfo", "UnitChannelInfo", "UnitExists", "UnitGUID",
 	"UnitHasLootInteraction", "UnitIsGameObject", "UnitIsInInteractRange", "UnitIsInteractable",
-	"UnitLevel", "UnitOnTaxi",
+	"UnitIsPlayer", "UnitLevel", "UnitOnTaxi",
 }
 -- The offline tests stand in for the client, so they set and read its globals on purpose.
 files["tests"] = { std = "+busted", ignore = { "111", "112", "113", "121", "122" } }

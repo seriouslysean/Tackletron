@@ -22,6 +22,7 @@ local function Where()
 	local areas = position and C_MapExplorationInfo.GetExploredAreaIDsAtPosition(zone, position)
 	return zone, areas and areas[1]
 end
+ns.Where = Where
 
 -- A subzone with a base of its own is told apart from its zone.
 local function OwnBase(area)
@@ -35,17 +36,21 @@ local function Seen(store, id)
 	return seen
 end
 
-local function Note(seen, skill, caught)
-	local bucket = math.floor(skill / BUCKET) * BUCKET
-	local counts = seen.hooks[bucket] or { 0, 0 }
-	seen.hooks[bucket] = counts
-	-- On Forever a cast below the minimum is refused, so any hook, catch or escape, means the minimum is
-	-- at or below this skill.
+-- On Forever a cast below the minimum is refused, so a bobber in the water means the minimum is at or
+-- below this skill.
+local function Landed(seen, skill)
 	seen.minLanded = math.min(seen.minLanded or skill, skill)
 	-- A landed cast at or below a refused skill proves that refusal wrong, and the newer fact stands.
 	if seen.maxRefused and skill <= seen.maxRefused then
 		seen.maxRefused = nil
 	end
+end
+
+local function Note(seen, skill, caught)
+	local bucket = math.floor(skill / BUCKET) * BUCKET
+	local counts = seen.hooks[bucket] or { 0, 0 }
+	seen.hooks[bucket] = counts
+	Landed(seen, skill)
 	if caught then
 		counts[1] = counts[1] + 1
 	else
@@ -92,6 +97,11 @@ function ns.RecordHook(caught)
 	else
 		ns.module.log.working("escape", "skill", skill, ns.toolkit:Place(ns.module))
 	end
+end
+
+-- The Fishing channel starts only once the bobber is in the water.
+function ns.RecordLanded()
+	Learn(Landed)
 end
 
 function ns.ZoneFishing(zone, area)

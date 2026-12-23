@@ -629,7 +629,7 @@ local handlers = {
 	PLAYER_LOGIN = function()
 		fishingName = C_Spell.GetSpellName(ns.FISHING_SPELL_ID)
 		ns.InitSettings()
-		ns.toolkit:StartLog(ns.module, ns.db)
+		ns.toolkit:StartLog(ns.module, ns.db, { working = ns.workingEvents }) -- Troubleshooting.lua
 		WatchFights()
 		SyncChannel()
 		ns.RefreshButton()
@@ -648,6 +648,9 @@ local handlers = {
 	end,
 	UNIT_SPELLCAST_CHANNEL_START = function()
 		SyncChannel()
+		if IsFishingChannel() then
+			ns.RecordLanded()
+		end
 		-- Neither input shows tutorial tips: the first line out says what happens next.
 		if IsFishingChannel() and ns.db.chatAlerts then
 			ns.toolkit:SayOnce(ns.module, ns.db, "firstCastTold", ns.voice.firstCast)

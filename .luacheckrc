@@ -24,7 +24,7 @@ read_globals = {
 	"SetOverrideBinding", "SetOverrideBindingClick", "SettingsPanel", "SHOW", "SLASH_CAST1",
 	"SLASH_EQUIP_TO_SLOT1", "SpellIsTargeting", "SpellStopCasting", "SLASH_STOPCASTING1", "SLASH_USE1", "Spell", "SPELL_FAILED_LOW_CASTLEVEL",
 	"tCompare", "tostringall", "UIParent", "UnitCanAttack", "UnitCastingInfo", "UnitChannelInfo", "UnitExists", "UnitGUID",
-	"UnitHasLootInteraction", "UnitIsGameObject", "UnitIsInInteractRange", "UnitIsInteractable",
+	"UnitHasLootInteraction", "UnitIsGameObject", "UnitIsInInteractRange", "UnitIsInteractable", "UnitIsUnit",
 	"UnitIsPlayer", "UnitLevel", "UnitOnTaxi",
 }
 -- The offline tests stand in for the client, so they set and read its globals on purpose.

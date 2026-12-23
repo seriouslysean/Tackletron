@@ -367,6 +367,7 @@ end
 UnitExists = function(unit) return state.units and state.units[unit] ~= nil end
 UnitIsGameObject = function() return state.softObject or false end
 UnitIsInInteractRange = function() return true end
+UnitIsUnit = function() return false end
 UnitHasLootInteraction = function() return false end
 UnitIsInteractable = function(unit) return state.units and state.units[unit] == "npc" end
 UnitCanAttack = function(_, unit) return state.units and state.units[unit] == "enemy" end

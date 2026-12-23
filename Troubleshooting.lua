@@ -96,6 +96,7 @@ table.insert(ns.commands, { action = "probe", label = "Fishing Food and Lure Dat
 -- question object seen: do gathering skills near the water line up with the zone's fishing tier?
 -- question cast error: does the game ever name the fishing level a cast needs?
 -- question hidden values: in a dungeon, does the client hide the bobber or the channel, and does the key still hook?
+-- question cast pick: with an NPC selected, does the bobber take the pick, and does the key hook it?
 
 -- Probes for a fishing level the client might give: read once per zone each session
 -- (docs/design.md, "Not seen or measured").
@@ -244,7 +245,22 @@ local function Hidden(value)
 	return toolkit.Readable(value) and "readable" or value ~= nil and "secret" or "none"
 end
 
+-- What holds the pick while the line is out: its kind and ID, never a name.
+local function LogPick()
+	if cast then
+		local kind, id = toolkit.GUID(UnitGUID("softinteract"))
+		local selected = UnitIsUnit("softinteract", "target")
+		if not toolkit.Readable(selected) then
+			selected = Hidden(selected)
+		end
+		ns.module.log.working("cast pick", "kind", kind or Hidden(UnitGUID("softinteract")), "id", id, "is_target",
+			selected, "has_target", UnitExists("target"),
+			"in_reach", UnitIsInInteractRange("softinteract"), "match_locked", (GetCVar("SoftTargetMatchLocked")))
+	end
+end
+
 local function ReadCast()
+	LogPick()
 	if cast and not cast.object then
 		cast.guid, cast.object = Hidden(UnitGUID("softinteract")), UnitIsGameObject("softinteract")
 		cast.hooking, cast.bobber = ns.IsHooking(), ns.BobberTargeted()

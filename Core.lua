@@ -298,6 +298,25 @@ local function ReadBound()
 		left = PadKey(1), up = PadKey(2), right = PadKey(3) }
 end
 
+-- For the log: the player's own keys and Interact's, as last read.
+function ns.LineKeys()
+	local keys = {}
+	for _, list in ipairs(bound and { bound.own, bound.interact } or {}) do
+		tAppendAll(keys, list)
+	end
+	return keys
+end
+
+-- What a key does with the line out, and whether that hooks. One Tackletron leaves alone is "game", Interact's own on a pad.
+-- In a fight restricted code holds the keys.
+function ns.LineKey(key)
+	if InCombatLockdown() then
+		return "fight", false
+	end
+	local target = applied[key] or "game"
+	return target, target == INTERACT or target == "game" and bound ~= nil and bound.isInteract and tContains(bound.interact, key)
+end
+
 -- A chord is not one key, so it is never read as held.
 local function PadKeyDown(key)
 	return IsGamepadUI() and not key:find("-", 1, true) and IsKeyDown(key)
@@ -633,7 +652,7 @@ local handlers = {
 	PLAYER_LOGIN = function()
 		fishingName = C_Spell.GetSpellName(ns.FISHING_SPELL_ID)
 		ns.InitSettings()
-		ns.toolkit:StartLog(ns.module, ns.db)
+		ns.toolkit:StartLog(ns.module, ns.db, { beta = ns.castEvents })
 		WatchFights()
 		SyncChannel()
 		ns.RefreshButton()

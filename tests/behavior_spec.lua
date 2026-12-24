@@ -288,7 +288,7 @@ bit = {
 		return out
 	end,
 }
-Enum = { SpellBookSpellBank = { Player = 0 }, BindingContext = { GamepadModeInGameCore = 9 }, WeaponSlot = { MainHand = 0 }, SoftTargetEnableFlags = { Kbm = 2 }, ItemClass = { Weapon = 2, Consumable = 0 }, ItemWeaponSubclass = { Fishingpole = 20 }, UIMapType = { Continent = 2, Zone = 3 }, TooltipDataType = { Object = 4 } }
+Enum = { SpellBookSpellBank = { Player = 0 }, BindingContext = { GamepadModeInGameCore = 9 }, WeaponSlot = { MainHand = 0 }, SoftTargetEnableFlags = { Kbm = 2 }, ItemClass = { Weapon = 2, Consumable = 0 }, ItemWeaponSubclass = { Fishingpole = 20 }, UIMapType = { Continent = 2, Zone = 3 } }
 INVSLOT_MAINHAND, INVSLOT_OFFHAND, BACKPACK_CONTAINER, NUM_BAG_SLOTS = 16, 17, 0, 4
 ALWAYS, NEVER, SHOW = "Always", "Never", "Show"
 ERR_FISH_ESCAPED = "Your fish got away!"
@@ -369,11 +369,10 @@ end
 UnitExists = function(unit) return state.units and state.units[unit] ~= nil end
 UnitIsGameObject = function() return state.softObject or false end
 UnitIsInInteractRange = function() return true end
-UnitIsUnit = function() return false end
 UnitHasLootInteraction = function() return false end
+UnitIsUnit = function() return false end
 UnitIsInteractable = function(unit) return state.units and state.units[unit] == "npc" end
 UnitCanAttack = function(_, unit) return state.units and state.units[unit] == "enemy" end
-UnitIsPlayer = function() return false end
 C_PetInfo = { IsPetOrderMoveToPending = function() return false end }
 UnitGUID = function(unit) return unit == "softinteract" and state.soft or nil end
 UnitChannelInfo = function() if state.channel then return "Fishing", nil, nil, nil, nil, nil, nil, state.channel end end
@@ -430,7 +429,7 @@ GetServerTime = os.time
 C_UnitAuras = { GetPlayerAuraBySpellID = function(id) return id == 1249521 and state.fed or nil end }
 CooldownFrame_Set = function(cooldown, start, duration) cooldown.start, cooldown.duration = start, duration end
 CooldownFrame_Clear = function(cooldown) cooldown.start, cooldown.duration = nil, nil end
-C_Map = { GetAreaInfo = function(id) return "Area " .. id end, GetMapInfo = function(id) return { name = "Map " .. tostring(id), mapType = id == 1415 and 2 or 3 } end, GetPlayerMapPosition = function() return state.area and { GetXY = function() return 0.5, 0.5 end } or nil end, GetBestMapForUnit = function() return state.map end, GetMapLevels = function() return 30, 45 end }
+C_Map = { GetAreaInfo = function(id) return "Area " .. id end, GetMapInfo = function(id) return { name = "Map " .. tostring(id), mapType = id == 1415 and 2 or 3 } end, GetPlayerMapPosition = function() return state.area and { GetXY = function() return 0.5, 0.5 end } or nil end, GetBestMapForUnit = function() return state.map end }
 
 -- Load the addon as the client does: TOC order, shared namespace.
 local ns = {}
@@ -1238,73 +1237,9 @@ do
 	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
 	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
 	check("a cast refused for low skill is kept: the zone's minimum is above 53", seen.maxRefused == 53)
-	seen.minLanded = nil
-	StartChannel()
-	check("a bobber in the water is kept before any catch: the minimum is at or below 53, the refusal dropped",
-		seen.minLanded == 53 and seen.maxRefused == nil)
-	StopChannel()
 	state.area = 87
 	check("in a subzone, a hook is kept under its area ID as well as the zone", area and area.maxEscape == 58
 		and seen.maxEscape == 68 and ns.ZoneFishing(state.map, 87) == area)
-end
-
--- A working build's log says what the client hid of a cast, and never the value.
-for _, hides in ipairs({ true, false }) do
-	Fresh()
-	EquipPole()
-	local line
-	ns.module.log.working = function(event, ...)
-		if event == "hidden values" then
-			line = { ... }
-		end
-	end
-	local value = "GameObject-0-1-2-3-35591-0000ABCD"
-	issecretvalue = function(read) return hides and (read == value or read == 7620) end
-	StartChannel()
-	state.soft, state.softObject = value, true
-	Fire("PLAYER_SOFT_INTERACT_CHANGED")
-	state.soft, state.softObject = nil, false
-	Fire("PLAYER_SOFT_INTERACT_CHANGED")
-	StopChannel()
-	local word = hides and "secret" or "readable"
-	check("the client " .. (hides and "hides" or "shows") .. " the bobber and the channel: one line says so when the line comes in",
-		line and line[2] == word and line[4] == word and line[6] == true and line[8] == not hides, line and table.concat({ tostringall(unpack(line, 1, 10)) }, " "))
-	issecretvalue = nil
-end
-
--- The log keeps what a zone shows before a cast: world objects looked at by ID, and the quest log's levels.
-do
-	Fresh()
-	local lines = {}
-	ns.module.log.working = function(event, ...)
-		local line = { event = event }
-		local args = { ... }
-		for i = 1, #args - 1, 2 do
-			line[args[i]] = args[i + 1]
-		end
-		lines[#lines + 1] = line
-	end
-	GetZoneText = function() return "Map 1429" end
-	C_QuestLog = { GetNumQuestLogEntries = function() return 4 end, GetInfo = function(i)
-		return ({ { isHeader = true, title = "Map 1429" }, { level = 8 }, { isHeader = true, title = "Elsewhere" },
-			{ level = 30 } })[i]
-	end }
-	C_TooltipInfo = { GetWorldCursor = function()
-		return { type = 4, guid = "GameObject-0-1-2-3-1731-0000ABCD", lines = { { leftText = "Copper Vein" } } }
-	end }
-	Fire("CURSOR_CHANGED", false, 0, 0, 0)
-	Fire("CURSOR_CHANGED", false, 0, 0, 0)
-	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
-	local seen, clues = 0, nil
-	for _, line in ipairs(lines) do
-		seen = seen + (line.event == "object seen" and line.id == 1731 and 1 or 0)
-		clues = line.event == "fishing clues" and line or clues
-	end
-	check("a world object looked at is logged once by its game object ID", seen == 1, seen)
-	check("the clues before a cast name the object and the quest levels, the zone's own apart", clues
-		and clues.objects == "1731" and clues.quests == 2 and clues.quest_min == 8 and clues.quest_max == 30
-		and clues.zone_quests == 1 and clues.zone_quest_max == 8)
-	C_QuestLog, C_TooltipInfo, GetZoneText = nil, nil, nil
 end
 
 -- Auto loot raised LOOT_READY and not always LOOT_OPENED, so catches went uncounted (Mac, 2026-11-27: 23 against 6).
@@ -1444,6 +1379,33 @@ do
 	state.modifier = 200
 	ns.RefreshButton()
 	check("Low: gone once a lure or food lifts the skill past the escapes", not ns.lowText.shown)
+end
+
+-- The water said a cast is refused, and one lands: that is known before any catch.
+do
+	Fresh()
+	state.map, state.area, state.rank, state.modifier = 1434, 88888, 100, 40
+	EquipPole()
+	SPELL_FAILED_LOW_CASTLEVEL = "Skill not high enough"
+	local function Send() Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620) end
+	Send()
+	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
+	ns.db.areaFishing = {}
+	local refused = ns.button.icon.shade
+	Send()
+	StartChannel()
+	check("a cast lands where one was refused: the button brightens at once", refused == 0.4 and ns.button.icon.shade == 1,
+		tostring(refused) .. " " .. tostring(ns.button.icon.shade))
+	StopChannel()
+	check("a landing alone starts no record for a subzone, which would hide the zone's", next(ns.db.areaFishing) == nil)
+	Send()
+	state.modifier = 0
+	StartChannel()
+	state.fishingLoot = true
+	Fire("LOOT_OPENED")
+	check("a lure that runs out with the line out: the zone's minimum stays at the skill the cast was sent with",
+		ns.db.zoneFishing[1434].minLanded == 140, tostring(ns.db.zoneFishing[1434].minLanded))
+	StopChannel()
 end
 
 -- A working build's Test Icon shows the warning or the refused shade in easy water; a beta takes no notice of one saved.

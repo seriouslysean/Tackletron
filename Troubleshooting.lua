@@ -91,152 +91,9 @@ table.insert(ns.commands, { action = "probe", label = "Fishing Food and Lure Dat
 -- question catch: does a zone's level fit the skills fish are caught at?
 -- question escape: does a zone's level fit the skills fish get away at?
 -- question test icon: was a mark in the log forced by Test Icon?
--- question fishing probe: does the client give a fishing level that changes with the zone?
--- question fishing clues: does what a zone shows before a cast predict its fishing tier?
--- question object seen: do gathering skills near the water line up with the zone's fishing tier?
--- question cast error: does the game ever name the fishing level a cast needs?
 -- question hidden values: in a dungeon, does the client hide the bobber or the channel, and does the key still hook?
 -- question cast pick: with an NPC selected, does the bobber take the pick, and does the key hook it?
-
--- Probes for a fishing level the client might give: read once per zone each session
--- (docs/design.md, "Not seen or measured").
-local probed = {}
-local function ProbeLevel(spellID)
-	local zone = C_Map.GetBestMapForUnit("player")
-	if not zone or probed[zone] then
-		return
-	end
-	probed[zone] = true
-	local line = ns.FishingSkillInfo() or {}
-	-- Fishing is no recipe: the call may refuse the spell, which says no as well.
-	local ok, gathering = pcall(C_TradeSkillUI and C_TradeSkillUI.GetGatheringOperationInfo or error, spellID)
-	gathering = ok and gathering or {}
-	ns.module.log.working("fishing probe", "spell", spellID, "min_level", line.minLevel, "step_cost",
-		line.stepCost, "rank_cost", line.rankCost, "max_rank", line.maxRank, "max_difficulty", gathering.maxDifficulty,
-		"base_skill", gathering.baseSkill, "bonus_skill", gathering.bonusSkill, toolkit:Place(ns.module))
-end
-
--- Clues the game shows before a cast, logged to measure against the zone's fishing level (docs/design.md,
--- "Not seen or measured"): the map's level range, the hostile creatures and world objects looked at in the last two
--- minutes, and the quest log's levels.
--- UnitLevel gives -1 for a creature shown as "??", 10 or more levels above the player.
-local CLUE_SECONDS = 120
-local creatures = {}
-local function SeeCreature(unit)
-	if not UnitExists(unit) or UnitIsPlayer(unit) or not UnitCanAttack("player", unit) then
-		return
-	end
-	local level, guid = UnitLevel(unit), UnitGUID(unit)
-	if toolkit.Readable(level) and toolkit.Readable(guid) and guid then
-		creatures[guid] = { level = level, at = GetTime() }
-	end
-end
-
-local function CreatureClues()
-	local now, count, unknown, low, high = GetTime(), 0, 0, nil, nil
-	for guid, seen in pairs(creatures) do
-		if now - seen.at > CLUE_SECONDS then
-			creatures[guid] = nil
-		elseif seen.level < 0 then
-			count, unknown = count + 1, unknown + 1
-		else
-			count = count + 1
-			low, high = math.min(low or seen.level, seen.level), math.max(high or seen.level, seen.level)
-		end
-	end
-	return count, unknown, low, high
-end
-
--- World objects under the cursor (herbs, veins, pools, chests), by game object ID from the GUID's sixth field.
--- A gathering node's skill is in Blizzard's Lock table, read against the ID offline.
-local objects, objectSeen = {}, {}
-local function SeeObject()
-	if not (C_TooltipInfo and C_TooltipInfo.GetWorldCursor) then
-		return
-	end
-	local data = C_TooltipInfo.GetWorldCursor()
-	if not data or data.type ~= Enum.TooltipDataType.Object or not toolkit.Readable(data.guid) then
-		return
-	end
-	local id = data.guid and tonumber((select(6, strsplit("-", data.guid)))) or data.id
-	if not toolkit.Readable(id) or not id then
-		return
-	end
-	objects[id] = GetTime()
-	local zone, area = ns.Where()
-	local key = tostring(zone) .. ":" .. tostring(area) .. ":" .. id
-	if objectSeen[key] then
-		return
-	end
-	objectSeen[key] = true
-	local text = {}
-	for i, line in ipairs(data.lines or {}) do
-		if i > 4 then
-			break
-		end
-		if toolkit.Readable(line.leftText) and line.leftText then
-			text[#text + 1] = line.leftText
-		end
-	end
-	ns.module.log.working("object seen", "id", id, "text", table.concat(text, " / "), toolkit:Place(ns.module))
-end
-
-local function ObjectClues()
-	local now, ids = GetTime(), {}
-	for id, at in pairs(objects) do
-		if now - at > CLUE_SECONDS then
-			objects[id] = nil
-		else
-			ids[#ids + 1] = id
-		end
-	end
-	table.sort(ids)
-	return #ids > 0 and table.concat(ids, "/") or nil
-end
-
--- Levels of the quests in the log, all of them and those under the zone's own header.
-local function QuestClues()
-	if not (C_QuestLog and C_QuestLog.GetNumQuestLogEntries) then
-		return
-	end
-	local zoneName, header = GetZoneText(), nil
-	local count, low, high, zoneCount, zoneLow, zoneHigh = 0, nil, nil, 0, nil, nil
-	for i = 1, C_QuestLog.GetNumQuestLogEntries() do
-		local info = C_QuestLog.GetInfo(i)
-		if info and info.isHeader then
-			header = info.title
-		elseif info and toolkit.Readable(info.level) and info.level then
-			count, low, high = count + 1, math.min(low or info.level, info.level), math.max(high or info.level, info.level)
-			if header and header == zoneName then
-				zoneCount = zoneCount + 1
-				zoneLow, zoneHigh = math.min(zoneLow or info.level, info.level), math.max(zoneHigh or info.level, info.level)
-			end
-		end
-	end
-	return count, low, high, zoneCount, zoneLow, zoneHigh
-end
-
-local clued = {}
-local function Clues()
-	local zone, area = ns.Where()
-	local key = tostring(zone) .. ":" .. tostring(area)
-	if not zone or clued[key] then
-		return
-	end
-	clued[key] = true
-	local mapMin, mapMax = C_Map.GetMapLevels(zone)
-	local count, unknown, low, high = CreatureClues()
-	local quests, questMin, questMax, zoneQuests, zoneQuestMin, zoneQuestMax = QuestClues()
-	ns.module.log.working("fishing clues", "level", UnitLevel("player"), "skill", ns.EffectiveSkill(), "map_min",
-		mapMin, "map_max", mapMax, "creatures", count, "creature_min", low, "creature_max", high, "creature_unknown",
-		unknown, "objects", ObjectClues(), "quests", quests, "quest_min", questMin, "quest_max", questMax,
-		"zone_quests", zoneQuests, "zone_quest_min", zoneQuestMin, "zone_quest_max", zoneQuestMax,
-		toolkit:Place(ns.module))
-end
-
--- A refusal comes with the game's one type for every failed cast, so only one right after a Fishing cast counts.
-local CAST_SECONDS = 1
-local castAt
+-- question zone record: does a lure that runs out with the line out leave the lowest skill a cast landed at alone?
 
 -- What the client hides of a cast, never the values: read as each soft target comes, since the bobber is gone when the
 -- line comes in. The first game object's answers stand. Not limited to Fishing, whose spell ID may be what is hidden.
@@ -267,25 +124,21 @@ local function ReadCast()
 	end
 end
 
+-- The zone's record once the catch or escape is counted.
+local RECORD_SECONDS = 2
+local LogRecord = toolkit:Coalesce(ns.module, function()
+	local seen = ns.db.zoneFishing[C_Map.GetBestMapForUnit("player")] or {}
+	ns.module.log.working("zone record", "skill_now", ns.EffectiveSkill(), "min_landed", seen.minLanded, "max_refused",
+		seen.maxRefused, "max_escape", seen.maxEscape, toolkit:Place(ns.module))
+end, RECORD_SECONDS, "zone record")
+
 -- Core.lua starts the log with these.
 ns.workingEvents = {
 	PLAYER_SOFT_INTERACT_CHANGED = ReadCast,
-	UNIT_SPELLCAST_SENT = function(unit, _, _, spellID)
-		if unit == "player" then
-			castAt = ns.IsFishingSpell(spellID) and GetTime() or nil
-			if castAt then
-				Clues()
-			end
-		end
-	end,
 	UNIT_SPELLCAST_CHANNEL_START = function(unit)
-		local _, _, _, _, _, _, _, spellID = UnitChannelInfo("player")
 		if unit == "player" and ns.PoleEquipped() then
-			cast = { channel = Hidden(spellID) }
+			cast = { channel = Hidden((select(8, UnitChannelInfo("player")))) }
 			ReadCast()
-		end
-		if unit == "player" and ns.IsFishingSpell(spellID) then
-			ProbeLevel(spellID)
 		end
 	end,
 	UNIT_SPELLCAST_CHANNEL_STOP = function(unit)
@@ -293,21 +146,9 @@ ns.workingEvents = {
 			ns.module.log.working("hidden values", "guid", cast.guid, "channel", cast.channel, "object", cast.object,
 				"line_out", cast.hooking, "bobber", cast.bobber, toolkit:Place(ns.module))
 			cast = nil
+			LogRecord()
 		end
 	end,
-	UI_ERROR_MESSAGE = function(errorType, message)
-		if castAt and GetTime() - castAt <= CAST_SECONDS and toolkit.Readable(message) then
-			ns.module.log.working("cast error", "type", errorType, "text", message)
-		end
-	end,
-	UPDATE_MOUSEOVER_UNIT = function()
-		SeeCreature("mouseover")
-	end,
-	PLAYER_TARGET_CHANGED = function()
-		SeeCreature("target")
-	end,
-	NAME_PLATE_UNIT_ADDED = SeeCreature,
-	CURSOR_CHANGED = SeeObject,
 }
 
 -- Test Icon forces the button's zone answer, so "Low" and the refused shade can be judged in any water.

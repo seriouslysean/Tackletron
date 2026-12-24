@@ -16,4 +16,4 @@ concurrency:
 
 jobs:
   test:
-    uses: seriouslysean/JigBoltgripToolkit/.github/workflows/module-ci.yml@d620a0b05bc82fb8ae168781b439bdc5c6a5c6cb
+    uses: seriouslysean/JigBoltgripToolkit/.github/workflows/module-ci.yml@e496571aeac553caa1c1ad28c2769b4b31855b67

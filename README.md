@@ -25,12 +25,10 @@ Hate "fishing" for your gear instead of just enjoying yourself? Tackletron keeps
 ## Features
 
 - Casts and hooks with one key
-- Equips your pole with a hotkey
-- Puts your best lure on when a fish gets away or your skill is too low
-- Keeps your best lure and Fishing food beside the button
-- Puts your weapons back on for a fight
+- Swaps between your pole and your weapons
+- Puts your best lure on when you need one
+- Warns you when fish will get away
 - Quiets music, ambience and dialog
-- Warns you when fish will get away or your skill is too low
 - Works with a controller
 
 ## Settings

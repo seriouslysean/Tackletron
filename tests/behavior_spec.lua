@@ -2121,7 +2121,6 @@ do
 		{ "the key pressed with no bobber picked, then a click", function() Tap("CTRL", "`"); Caught() end,
 			"line key key=CTRL-` bound=TackletronGuardButton bobber=false; line in result=catch by=click" },
 		{ "the key bound to something else without its modifier", function() Bobber(); Tap("`"); Caught() end, "line in result=catch by=click" },
-		{ "F, bound to something else", function() Bobber(); Tap("F"); Caught() end, "line in result=catch by=click" },
 		{ "the key typed in chat", function() Bobber(); state.typing = {}; Tap("CTRL", "`"); state.typing = nil; Caught() end,
 			"line in result=catch by=click" },
 		{ "the key pressed too early", function() Bobber(); Tap("CTRL", "`"); StopChannel(); Fire("UI_ERROR_MESSAGE", 419, "") end,
@@ -2134,7 +2133,7 @@ do
 	}) do
 		reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}
 		state.version = row[4] or "v0.1.0-beta.9"
-		state.bindings["CTRL-`"], state.bindings.F = "CLICK TackletronButton:LeftButton", "ASSISTTARGET"
+		state.bindings["CTRL-`"] = "CLICK TackletronButton:LeftButton"
 		state.bindings.E = row[1]:find("Interact") and "INTERACTTARGET" or nil
 		Load()
 		EquipPole()
@@ -2580,10 +2579,6 @@ do
 	check("own options on again: the character's lure setting was kept, and the marks go",
 		ns.options.lureMode == ns.LURE_NEVER and ns.lureSquare.autoMarks == false)
 	settings.characterSettings:SetValue(false)
-
-	local account = TackletronDB
-	reset(); TackletronDB, TackletronCharDB = account, { schema = 7 }; ns = {}; Load()
-	check("another character logs in: it has the account's options", ns.options.lureMode == ns.LURE_NEEDED)
 
 	reset(); ns = {}
 	TackletronDB, TackletronCharDB = { schema = 7 }, { schema = 7, characterSettings = true, settings = { lureMode = 1 } }

@@ -115,7 +115,7 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 
 ## Addon menu
 
-- The toolkit's three functions serve the TOC's addon menu lines. A press opens the options page out of combat. Hover shows the title.
+- The toolkit's three functions serve the TOC's addon menu lines. A press opens the options page out of combat, or under the Gamepad UI says where the page is. Hover shows the title.
 
 ## Row
 

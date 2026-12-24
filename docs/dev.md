@@ -2,8 +2,8 @@
 
 ## Setup
 
-- Link the repository into the client as `_forever_/Interface/AddOns/Tackletron`; `/reload` picks up a change.
-- Turn the hook on: `git config core.hooksPath .githooks`.
+- Copy a build into the client with `scripts/deploy-mac` or `scripts/deploy-deck`, never a link. `/reload` picks up a change, a new file needs a restart.
+- Turn on the pre-push hook once per clone with `git config core.hooksPath .githooks`, unless the machine's own pre-push hook already runs `scripts/check`.
 
 ## Checks
 
@@ -31,7 +31,7 @@ Each also works as `/boltgrip tackletron <command>`.
 
 - The version names the log level: a checkout or test copy is a working build (toolkit `docs/rules.md`, "Working build").
 - Every build loads the same Lua. `Troubleshooting.lua` alone is a working build's, in the TOC's debug block.
-- A beta keeps `refused`, `zone alert`, `swap`, `swap skipped`, `swap landed` and `sound`: a wrong fishing level, a weapon left off or a volume left low is found from them.
+- A beta keeps `line key`, `line in`, `refused`, `zone alert`, `swap`, `swap skipped`, `swap landed` and `sound`: a missed fish, a wrong fishing level, a weapon left off or a volume left low is found from them.
 - In a working build, `lib:StartLog` also turns on the game's Lua errors and taint log as temporary values, and a chat line naming any blocked action.
 - The log starts by itself and cannot be turned off. `/boltgrip log` shows it with every toolkit addon's.
 

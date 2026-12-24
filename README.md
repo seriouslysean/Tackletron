@@ -18,7 +18,7 @@ Hate "fishing" for your gear instead of just enjoying yourself? Tackletron keeps
 
 </details>
 
-> The name's Jig Boltgrip! I make gadgets to make my life easier. Why, you ask? It's simple. I may be smart, but I'm a warrior at heart. Every second saved is another for smashing!
+> The name's Jig Boltgrip! When something bugs me, I make a gadget for it. Why, you ask? It's simple. I may be smart, but I'm a warrior at heart. Every second saved is another for smashing!
 >
 > This morning it took so long to get set up that I ran out of time to fish. To be fair, I knew setup was a slog, so I proactively intervened: a servo, some gizmos, modulators and a few springs jammed in the tacklebox, and now it practically fishes for me! Next time will be MUCH faster, so I can get back to mashing!
 

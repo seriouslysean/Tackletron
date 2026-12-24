@@ -228,7 +228,6 @@ local holdKey, heldFor
 -- A press that closes a menu is the menu's, and the menu is already gone when this reads it, so a press
 -- counts only when no menu was open the frame before.
 local wasDown, wasMenu, sinceRead = true, true, 0
-local wasBlocked
 
 local function EndHold()
 	if heldFor then
@@ -242,11 +241,6 @@ local ReadHold = ns.toolkit:Timed(ns.module, "hold", function(down, elapsed)
 	local pressed = down and not wasDown and not wasMenu
 	wasDown, wasMenu = down, menu
 	local blocked = menu or InCombatLockdown() or ns.BarTriggerHeld()
-	if ns.module.log.WORKING and blocked ~= wasBlocked then
-		wasBlocked = blocked
-		ns.module.log.working("back hold", "blocked", blocked, "menu", menu, "combat", InCombatLockdown(),
-			"trigger", (ns.BarTriggerHeld()))
-	end
 	hold:SetEnabled(not blocked)
 	local shade = blocked and UNUSABLE_SHADE or 1
 	dismiss.icon:SetVertexColor(shade, shade, shade)
@@ -319,13 +313,6 @@ local function ItemSquare(name)
 	square.duration:Hide()
 	-- The outlined font Blizzard gives an arena debuff's countdown, an icon this size (CompactArenaFrame.lua).
 	square.cooldown:SetCountdownFont("GameFontHighlightOutline")
-	if ns.module.log.WORKING then
-		square:SetScript("PreClick", function(self)
-			if ns.choosing then
-				ns.module.log.working("pad choice", "pick", self:GetName(), "item", self.item)
-			end
-		end)
-	end
 	square:SetScript("PostClick", function(self)
 		self:SetChecked(false)
 	end)
@@ -384,13 +371,34 @@ local function UpdatePrompt(picture, frame, key, ours, isHold)
 	frame.icon:SetVertexColor(shade, shade, shade)
 end
 
+-- The text's size and place are copied from ActionButton.lua, UpdateHotkeys.
+local shownKey
+local function ShowKey(key)
+	shownKey = key
+	local hotkey = button.HotKey
+	hotkey:SetShown(not HasPicture(key))
+	local width = button:GetWidth()
+	if key and IsBindingForGamePad(key) then
+		hotkey:SetSize(width, 16)
+		hotkey:SetPoint("TOPRIGHT", button, "TOPRIGHT", button.hotkeyTextGamepadX, button.hotkeyTextGamepadY)
+	else
+		hotkey:SetSize(width - 8, 10)
+		hotkey:SetPoint("TOPRIGHT", button, "TOPRIGHT", button.hotkeyTextKeyboardX, button.hotkeyTextKeyboardY)
+	end
+	hotkey:SetText(key and GetBindingText(key, 1) or "")
+end
+
 function ns.UpdatePrompts()
 	UpdateBackHold()
+	-- A key bound with the line out is read as the line comes in, which draws no row.
+	if ns.fishingKey ~= shownKey then
+		ShowKey(ns.fishingKey)
+	end
 	local fight = inCombat or InCombatLockdown()
 	-- In a fight the key is armed to put the weapons back.
 	local fishing = ns.fishes
 	if fight then
-		fishing = ns.db.swapInCombat and ns.PoleEquipped() and ns.WeaponToPutBack() ~= nil
+		fishing = ns.options.swapInCombat and ns.PoleEquipped() and ns.WeaponToPutBack() ~= nil
 	end
 	UpdatePrompt(keyPicture, button, ns.fishingKey, fishing or false, false)
 	local keys = ns.padKeys or {}
@@ -438,9 +446,9 @@ lureSquare:SetAttribute("type1", "macro")
 lureSquare:SetScript("PostClick", function(self, mouseButton)
 	self:SetChecked(false)
 	if mouseButton == "RightButton" then
-		ns.db.lureMode = ns.db.lureMode % #ns.LURE_MODES + 1
+		ns.options.lureMode = ns.options.lureMode % #ns.LURE_MODES + 1
 		ns.RefreshButton()
-		ns.toolkit:Say(ns.module, ns.voice.lureMode[ns.db.lureMode])
+		ns.toolkit:Say(ns.module, ns.voice.lureMode[ns.options.lureMode])
 		if GameTooltip:IsOwned(self) then
 			self:GetScript("OnEnter")(self)
 		end
@@ -456,7 +464,7 @@ SetTooltip(lureSquare, function(self)
 		GameTooltip:SetInventoryItem("player", INVSLOT_MAINHAND)
 		GameTooltip_AddBlankLineToTooltip(GameTooltip)
 	end
-	GameTooltip_AddHighlightLine(GameTooltip, ns.LURE_MODE_LABEL:format(ns.LURE_MODES[ns.db.lureMode]))
+	GameTooltip_AddHighlightLine(GameTooltip, ns.LURE_MODE_LABEL:format(ns.LURE_MODES[ns.options.lureMode]))
 	GameTooltip_AddInstructionLine(GameTooltip, LURE_CHANGE_HINT)
 	GameTooltip:Show()
 end)
@@ -559,7 +567,7 @@ local function ShowTimes()
 end
 -- Returns whether the times show as text, so the cooldowns stay clear.
 local function ShowAsText(lureEnds, fedEnds)
-	local on = ns.db.timeLeftStyle == ns.TIME_LEFT_BUFFS
+	local on = ns.options.timeLeftStyle == ns.TIME_LEFT_BUFFS
 	textEnds[lureSquare], textEnds[foodSquare] = on and lureEnds or nil, on and fedEnds or nil
 	texts:SetScript("OnUpdate", on and ShowTimes or nil)
 	ShowTimes()
@@ -603,27 +611,12 @@ local function UpdateCombatLine()
 	local poleInFight = inCombat and not ns.dismissed and ns.PoleEquipped() and ns.WeaponToPutBack() ~= nil
 	if poleInFight and not combatSaid then
 		combatSaid = true
-		if ns.db.chatAlerts then
+		if ns.options.chatAlerts then
 			local voice = ns.voice
-			ns.toolkit:Say(ns.module, not ns.db.swapInCombat and voice.combat
+			ns.toolkit:Say(ns.module, not ns.options.swapInCombat and voice.combat
 				or autoSwapped and voice.combatSwap or voice.combatPress)
 		end
 	end
-end
-
--- The text's size and place are copied from ActionButton.lua, UpdateHotkeys.
-local function ShowKey(key)
-	local hotkey = button.HotKey
-	hotkey:SetShown(not HasPicture(key))
-	local width = button:GetWidth()
-	if key and IsBindingForGamePad(key) then
-		hotkey:SetSize(width, 16)
-		hotkey:SetPoint("TOPRIGHT", button, "TOPRIGHT", button.hotkeyTextGamepadX, button.hotkeyTextGamepadY)
-	else
-		hotkey:SetSize(width - 8, 10)
-		hotkey:SetPoint("TOPRIGHT", button, "TOPRIGHT", button.hotkeyTextKeyboardX, button.hotkeyTextKeyboardY)
-	end
-	hotkey:SetText(key and GetBindingText(key, 1) or "")
 end
 
 -- Gamepad Quick Equip: with no pole on, hold Back, then press up to put one on. Back is read each frame,
@@ -715,10 +708,6 @@ watch:SetScript("OnUpdate", function(_, elapsed)
 	local pressed = down and not backWasDown and not backWasMenu and backWasIdle
 	backWasDown, backWasMenu, backWasIdle = down, menu, idle
 	if not down or not idle then
-		if backFor and ns.module.log.WORKING then
-			ns.module.log.working("back press", "held_s", ("%.2f"):format(backFor), "shown", offer:IsShown(),
-				"idle", idle, "delay_s", (CVarCallbackRegistry:GetCVarNumberOrDefault(VISUAL_DELAY)))
-		end
 		backFor = nil
 		SetOffering(false)
 	elseif pressed then
@@ -736,7 +725,7 @@ end)
 -- Also on a key bound in Keybindings (Core.lua). Bag events can arrive before the saved settings load.
 local function UpdateWatch()
 	backKey = ns.BackKey()
-	local on = ns.db ~= nil and ns.db.padQuickEquip and backKey ~= nil and ns.padKeys ~= nil
+	local on = ns.options ~= nil and ns.options.padQuickEquip and backKey ~= nil and ns.padKeys ~= nil
 		and ns.padKeys.up ~= nil and not inCombat and not InCombatLockdown() and not ns.PoleEquipped()
 		and ns.PoleInBags() ~= nil
 	watch:SetShown(on)
@@ -764,7 +753,7 @@ function ns.RefreshButton()
 	local skill = ns.EffectiveSkill()
 	local state = skill and ns.FishingState(skill)
 	-- A working build's own setting (Troubleshooting.lua).
-	local test = ns.module.log.WORKING and ns.db.testIcon
+	local test = ns.module.log.WORKING and ns.options.testIcon
 	if test and test ~= "off" then
 		state = test
 	end
@@ -777,9 +766,9 @@ function ns.RefreshButton()
 	-- A needed lure gets the template's steady "new" frame, not the animated alert. Marked whether or not
 	-- the key applies lures; the setting only decides that.
 	local lure = LureForSquare() ~= nil
-	lureSquare.NewActionTexture:SetShown(lure and not ns.LureOn() and (ns.ZoneNeedsLure() or ns.db.lureMode == ns.LURE_ALWAYS))
-	lureSquare.AutoCastOverlay:SetShown(lure and ns.db.lureMode ~= ns.LURE_NEVER)
-	lureSquare.AutoCastOverlay:ShowAutoCastEnabled(ns.db.lureMode == ns.LURE_ALWAYS)
+	lureSquare.NewActionTexture:SetShown(lure and not ns.LureOn() and (ns.ZoneNeedsLure() or ns.options.lureMode == ns.LURE_ALWAYS))
+	lureSquare.AutoCastOverlay:SetShown(lure and ns.options.lureMode ~= ns.LURE_NEVER)
+	lureSquare.AutoCastOverlay:ShowAutoCastEnabled(ns.options.lureMode == ns.LURE_ALWAYS)
 	ShowKey(ns.fishingKey)
 	UpdateNumbers()
 	UpdateActive()

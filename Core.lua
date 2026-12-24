@@ -185,7 +185,11 @@ local function UpdateCVars()
 		ns.PoleEquipped() and bit.bor(tonumber(GetCVar("SoftTargetInteract")) or 0, Enum.SoftTargetEnableFlags.Kbm))
 	Hold("SoftTargetIconGameObject", hooking and 1)
 	Hold("SoftTargetInteractRange", hooking and INTERACT_RANGE)
+	-- Exactly the arc: another addon's or the player's wider one could give the key a person beside the player.
 	Hold("SoftTargetInteractArc", hooking and INTERACT_ARC)
+	if hooking then
+		ns.toolkit:HoldCVar(ns.module, "SoftTargetInteractArc", INTERACT_ARC, "at most")
+	end
 end
 
 local GAMEPAD_BINDINGS = Enum.BindingContext and Enum.BindingContext.GamepadModeInGameCore
@@ -374,9 +378,42 @@ local function WaitFor(key)
 	WaitForRelease()
 end
 
+-- For the log (CastLog.lua): the keys that fish or interact with the line out, by name. The same table until they are read again.
+local lineKeys, lineKeysOf = {}, nil
+function ns.LineKeys()
+	if lineKeysOf ~= bound then
+		lineKeys, lineKeysOf = {}, bound
+		local own = bound and OwnHere() or {}
+		for _, keys in ipairs({ own, bound and (bound.isInteract or #own == 0) and bound.interact or {} }) do
+			for _, key in ipairs(keys) do
+				lineKeys[key] = true
+			end
+		end
+	end
+	return lineKeys
+end
+
+-- What one of them does now, whether that hooks, and whether the bobber was picked. "game" is Interact's own binding,
+-- which a pad's menu, bar trigger or shoulder takes from it; "fight" is what restricted code made of it. Nil for a key
+-- bound to something else since the line went out.
+function ns.LineKey(key)
+	if InCombatLockdown() then
+		return "fight", false, onBobber or false
+	end
+	local target = applied[key]
+	if not target and not IsGamepadUI() and GetBindingAction(key) ~= INTERACT then
+		return nil
+	end
+	local hooks = target == INTERACT or not target and onBobber and not (IsGamepadUI() and PadBlocked())
+	return target or "game", hooks, onBobber or false
+end
+
 local function ApplyBindings()
 	if InCombatLockdown() then
 		return
+	end
+	if ns.castLog then
+		ns.castLog.Look()
 	end
 	-- Overrides hide keys from GetBindingKey, so they are cleared to read it; not under a held pad key,
 	-- whose release may be lost with its binding, where the last reading stands.
@@ -397,7 +434,7 @@ local function ApplyBindings()
 	button:SetAttribute("useOnKeyDown", ActsOnPress())
 	-- Kept ready even without a pole on, since one can be put on mid-fight.
 	local weapons = ns.WeaponsMacro()
-	local swap = ns.db.swapInCombat and weapons or nil
+	local swap = ns.options.swapInCombat and weapons or nil
 	owner:SetAttribute("combatmacro", swap)
 	owner:SetAttribute("combatkeys", swap and table.concat(combat, " ") or nil)
 	button:SetAttribute("combatswap", nil)
@@ -519,7 +556,6 @@ choice:SetScript("OnClick", function(_, _, down)
 	if InCombatLockdown() then
 		return
 	end
-	ns.module.log.working("pad choice", "held", down and true or false)
 	-- The directions come once the ring under the squares is full, as Blizzard's held prompts act (PromptedBinding.lua).
 	if down and ns.choiceKey ~= nil then
 		WaitFor(ns.choiceKey)
@@ -554,28 +590,23 @@ EventUtil.ContinueOnAddOnLoaded("Blizzard_Gamepad", function()
 	end)
 end)
 
--- Casts whose bobber never became the soft target: out of reach, or cancelled before it was. Counted in a working build.
-ns.casts = { total = 0, neverTargeted = 0 }
-local bobberSeen
-
 local function StartHook()
-	bobberSeen = ns.module.log.WORKING and ns.BobberTargeted()
 	hooking = true
 	ApplyBindings()
+	if ns.castLog then
+		ns.castLog.Out()
+	end
 end
 
 local swapAfterLine
 
 local function StopHook()
-	if ns.module.log.WORKING and hooking then
-		ns.casts.total = ns.casts.total + 1
-		if not bobberSeen then
-			ns.casts.neverTargeted = ns.casts.neverTargeted + 1
-		end
-	end
 	local wasHooking = hooking
 	hooking = false
 	ApplyBindings()
+	if ns.castLog then
+		ns.castLog.In()
+	end
 	-- The hold's swap waited for the line to come in.
 	local why = swapAfterLine
 	swapAfterLine = nil
@@ -641,7 +672,7 @@ local handlers = {
 	PLAYER_LOGIN = function()
 		fishingName = C_Spell.GetSpellName(ns.FISHING_SPELL_ID)
 		ns.InitSettings()
-		ns.toolkit:StartLog(ns.module, ns.db, { working = ns.workingEvents }) -- Troubleshooting.lua
+		ns.toolkit:StartLog(ns.module, ns.db, { beta = ns.castEvents })
 		WatchFights()
 		SyncChannel()
 		ns.RefreshButton()
@@ -664,7 +695,7 @@ local handlers = {
 			ns.RecordLanded()
 		end
 		-- Neither input shows tutorial tips: the first line out says what happens next.
-		if IsFishingChannel() and ns.db.chatAlerts then
+		if IsFishingChannel() and ns.options.chatAlerts then
 			ns.toolkit:SayOnce(ns.module, ns.db, "firstCastTold", ns.voice.firstCast)
 		end
 	end,
@@ -677,7 +708,6 @@ local handlers = {
 			TargetsChanged()
 			return
 		end
-		bobberSeen = bobberSeen or ns.module.log.WORKING and ns.BobberTargeted()
 		if ns.BobberTargeted() ~= onBobber then
 			ApplyBindings()
 		end

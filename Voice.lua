@@ -36,5 +36,5 @@ ns.voice = {
 		report = L["Splash amplification modulator enabled! Surrounding noise dampened until the pole is stowed!"] },
 	-- Said once, the first time the options open with the sound lowered.
 	soundRestoredForOptions = { noise = L["whirs and clicks"],
-		report = L["Splash amplification modulator paused! Surrounding noise restored!"] },
+		report = L["Splash amplification modulator paused! Surrounding noise no longer dampened!"] },
 }

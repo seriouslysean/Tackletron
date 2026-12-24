@@ -288,13 +288,13 @@ bit = {
 		return out
 	end,
 }
-Enum = { SpellBookSpellBank = { Player = 0 }, BindingContext = { GamepadModeInGameCore = 9 }, WeaponSlot = { MainHand = 0 }, SoftTargetEnableFlags = { Kbm = 2 }, ItemClass = { Weapon = 2, Consumable = 0 }, ItemWeaponSubclass = { Fishingpole = 20 }, UIMapType = { Continent = 2, Zone = 3 }, TooltipDataType = { Object = 4 } }
+Enum = { SpellBookSpellBank = { Player = 0 }, BindingContext = { GamepadModeInGameCore = 9 }, WeaponSlot = { MainHand = 0 }, SoftTargetEnableFlags = { Kbm = 2 }, ItemClass = { Weapon = 2, Consumable = 0 }, ItemWeaponSubclass = { Fishingpole = 20 }, UIMapType = { Continent = 2, Zone = 3 } }
 INVSLOT_MAINHAND, INVSLOT_OFFHAND, BACKPACK_CONTAINER, NUM_BAG_SLOTS = 16, 17, 0, 4
 ALWAYS, NEVER, SHOW = "Always", "Never", "Show"
 ERR_FISH_ESCAPED = "Your fish got away!"
 GetGameMessageInfo = function(messageType) if messageType == 418 then return "ERR_FISH_ESCAPED" end end
 NORMAL_FONT_COLOR = { WrapTextInColorCode = function(_, text) return text end, GetRGB = function() return 1, 0.82, 0 end }
-HIGHLIGHT_FONT_COLOR = { GetRGB = function() return 1, 1, 1 end }
+HIGHLIGHT_FONT_COLOR = { WrapTextInColorCode = function(_, text) return text end, GetRGB = function() return 1, 1, 1 end }
 BUFF_DURATION_WARNING_TIME, BUFF_WARNING_TIME, DEFAULT_AURA_DURATION_FONT = 90, 31, "GameFontNormalSmall"
 LOW, strlower = "Low", string.lower
 QuestDifficultyColors = { impossible = { r = 1, g = 0.1, b = 0.1 }, verydifficult = { r = 1, g = 0.5, b = 0.25 } }
@@ -359,6 +359,8 @@ SetOverrideBinding = function(_, _, key, action) Override(key, action) end -- no
 SetOverrideBindingClick = function(_, _, key, name) Override(key, "CLICK " .. name) end
 ClearOverrideBindings = function() state.overrides = {} Fire("UPDATE_BINDINGS") end
 IsKeyDown = function(key) return state.down ~= nil and state.down[key] or false end
+CreateKeyChordStringUsingMetaKeyState = function(key) return (IsKeyDown("CTRL") and "CTRL-" or "") .. key end
+GetCurrentKeyBoardFocus = function() return state.typing end
 tCompare = function(a, b)
 	for key, value in pairs(a) do if b[key] ~= value then return false end end
 	for key in pairs(b) do if a[key] == nil then return false end end
@@ -370,7 +372,6 @@ UnitIsInInteractRange = function() return true end
 UnitHasLootInteraction = function() return false end
 UnitIsInteractable = function(unit) return state.units and state.units[unit] == "npc" end
 UnitCanAttack = function(_, unit) return state.units and state.units[unit] == "enemy" end
-UnitIsPlayer = function() return false end
 C_PetInfo = { IsPetOrderMoveToPending = function() return false end }
 UnitGUID = function(unit) return unit == "softinteract" and state.soft or nil end
 UnitChannelInfo = function() if state.channel then return "Fishing", nil, nil, nil, nil, nil, nil, state.channel end end
@@ -427,7 +428,7 @@ GetServerTime = os.time
 C_UnitAuras = { GetPlayerAuraBySpellID = function(id) return id == 1249521 and state.fed or nil end }
 CooldownFrame_Set = function(cooldown, start, duration) cooldown.start, cooldown.duration = start, duration end
 CooldownFrame_Clear = function(cooldown) cooldown.start, cooldown.duration = nil, nil end
-C_Map = { GetAreaInfo = function(id) return "Area " .. id end, GetMapInfo = function(id) return { name = "Map " .. tostring(id), mapType = id == 1415 and 2 or 3 } end, GetPlayerMapPosition = function() return state.area and { GetXY = function() return 0.5, 0.5 end } or nil end, GetBestMapForUnit = function() return state.map end, GetMapLevels = function() return 30, 45 end }
+C_Map = { GetAreaInfo = function(id) return "Area " .. id end, GetMapInfo = function(id) return { name = "Map " .. tostring(id), mapType = id == 1415 and 2 or 3 } end, GetPlayerMapPosition = function() return state.area and { GetXY = function() return 0.5, 0.5 end } or nil end, GetBestMapForUnit = function() return state.map end }
 
 -- Load the addon as the client does: TOC order, shared namespace.
 local ns = {}
@@ -724,6 +725,21 @@ do
 		and state.temp.SoftTargetInteractRange == nil and state.temp.SoftTargetInteractArc == nil)
 end
 
+-- Another addon's wider arc could put a person beside the player under the key in place of the bobber.
+do
+	Fresh()
+	state.cvars.SoftTargetInteractArc = "0"
+	EquipPole()
+	ns.toolkit:HoldCVar({ addon = "OtherAddon" }, "SoftTargetInteractArc", 2)
+	local before = tonumber(GetCVar("SoftTargetInteractArc"))
+	StartChannel()
+	local during = tonumber(GetCVar("SoftTargetInteractArc"))
+	StopChannel()
+	local after = tonumber(GetCVar("SoftTargetInteractArc"))
+	check("another addon holds the interact arc at 2: 1 while the line is out, 2 again once it is in",
+		before == 2 and during == 1 and after == 2, ("%s, %s, %s"):format(tostring(before), tostring(during), tostring(after)))
+end
+
 -- A reload in a fight with the line out left reach 20 until the game closed: the next load never knew the claim.
 do
 	Fresh()
@@ -823,7 +839,7 @@ do
 	state.chat = nil
 	state.settingsShown()
 	local own = GetCVar("Sound_MusicVolume") == "0.5"
-	local told = state.chat and state.chat:find("Surrounding noise restored!", 1, true) ~= nil
+	local told = state.chat and state.chat:find("Surrounding noise no longer dampened!", 1, true) ~= nil
 	state.cvars.Sound_MusicVolume = "0.8"
 	EventRegistry.callbacks["SettingsPanel.OnHide"]()
 	check("options open with sound lowered: the player's volumes stand and it is said; on close, lowered again",
@@ -893,6 +909,18 @@ do
 	state.bindings.PAD3 = "INTERACTTARGET"
 	Fire("UPDATE_BINDINGS")
 	check("Interact on a pad's button only: F still fishes on the keyboard", Press("F") == "macro" and state.overrides.PAD3 == nil)
+end
+
+-- A key bound with the line out fished once it was in, but the button named the old key until the row was next drawn.
+do
+	Fresh()
+	EquipPole()
+	StartChannel()
+	state.bindings.G = "CLICK TackletronButton:LeftButton"
+	Fire("UPDATE_BINDINGS")
+	StopChannel()
+	check("a key bound with the line out: once it is in, G fishes and the button says G",
+		Press("G") == "macro" and ns.button.HotKey.text == "G", ns.button.HotKey.text)
 end
 
 -- The lure square: the best lure in the bags, shown only when there is one.
@@ -1182,7 +1210,7 @@ do
 		and seen.hooks[65][2] == 1)
 	state.fishingLoot = true
 	Loot("LOOT_OPENED")
-	check("fishing loot at skill 68 is kept as a catch", seen.minCatch == 68 and seen.hooks[65][1] == 1)
+	check("fishing loot at skill 68 is kept as a catch", seen.hooks[65][1] == 1)
 	state.fishingLoot = false
 	Loot("LOOT_OPENED")
 	check("other loot is not a catch", seen.hooks[65][1] == 1)
@@ -1205,41 +1233,6 @@ do
 	state.area = 87
 	check("in a subzone, a hook is kept under its area ID as well as the zone", area and area.maxEscape == 58
 		and seen.maxEscape == 68 and ns.ZoneFishing(state.map, 87) == area)
-end
-
--- The log keeps what a zone shows before a cast: world objects looked at by ID, and the quest log's levels.
-do
-	Fresh()
-	local lines = {}
-	ns.module.log.working = function(event, ...)
-		local line = { event = event }
-		local args = { ... }
-		for i = 1, #args - 1, 2 do
-			line[args[i]] = args[i + 1]
-		end
-		lines[#lines + 1] = line
-	end
-	GetZoneText = function() return "Map 1429" end
-	C_QuestLog = { GetNumQuestLogEntries = function() return 4 end, GetInfo = function(i)
-		return ({ { isHeader = true, title = "Map 1429" }, { level = 8 }, { isHeader = true, title = "Elsewhere" },
-			{ level = 30 } })[i]
-	end }
-	C_TooltipInfo = { GetWorldCursor = function()
-		return { type = 4, guid = "GameObject-0-1-2-3-1731-0000ABCD", lines = { { leftText = "Copper Vein" } } }
-	end }
-	Fire("CURSOR_CHANGED", false, 0, 0, 0)
-	Fire("CURSOR_CHANGED", false, 0, 0, 0)
-	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
-	local seen, clues = 0, nil
-	for _, line in ipairs(lines) do
-		seen = seen + (line.event == "object seen" and line.id == 1731 and 1 or 0)
-		clues = line.event == "fishing clues" and line or clues
-	end
-	check("a world object looked at is logged once by its game object ID", seen == 1, seen)
-	check("the clues before a cast name the object and the quest levels, the zone's own apart", clues
-		and clues.objects == "1731" and clues.quests == 2 and clues.quest_min == 8 and clues.quest_max == 30
-		and clues.zone_quests == 1 and clues.zone_quest_max == 8)
-	C_QuestLog, C_TooltipInfo, GetZoneText = nil, nil, nil
 end
 
 -- Auto loot raised LOOT_READY and not always LOOT_OPENED, so catches went uncounted (Mac, 2026-11-27: 23 against 6).
@@ -2105,6 +2098,66 @@ local function Wait(seconds)
 	FlushFrame()
 end
 
+-- What a beta's log says of a cast: the key pressed with the line out, what it was bound to, and how the line came in.
+do
+	local messages = GetGameMessageInfo
+	GetGameMessageInfo = function(id) return id == 419 and "ERR_FISH_NOT_HOOKED" or messages(id) end
+	local function Hold(...)
+		state.down = {}
+		for _, key in ipairs({ ... }) do state.down[key] = true end
+	end
+	local function Bobber() Hold(); FlushFrame(); state.soft = "GameObject-0-1-2-3-35591-6"; Fire("PLAYER_SOFT_INTERACT_CHANGED") end
+	local function Tap(...) Hold(); FlushFrame(); Hold(...); FlushFrame(); Hold(); FlushFrame() end
+	local function FishLoot() state.fishingLoot = true; Fire("LOOT_READY"); Fire("LOOT_OPENED"); state.fishingLoot = false end
+	local function Caught() StopChannel(); FishLoot() end
+	local HOOKED = "line key key=CTRL-` bound=INTERACTTARGET bobber=true"
+	for _, row in ipairs({
+		{ "the key hooks", function() Bobber(); Tap("CTRL", "`"); Caught() end, HOOKED .. "; line in result=catch by=key" },
+		{ "the line in before the next frame", function() Bobber(); Hold("CTRL", "`"); Caught() end, HOOKED .. "; line in result=catch by=key" },
+		{ "the loot in before the next frame and the stop", function() Bobber(); Hold("CTRL", "`"); FishLoot(); StopChannel() end,
+			HOOKED .. "; line in result=catch by=key" },
+		{ "Interact's key bound to something else since", function() Bobber(); state.bindings.E = "ASSISTTARGET"; Tap("E"); Caught() end,
+			"line in result=catch by=click" },
+		{ "Interact's own key", function() Bobber(); Tap("E"); Caught() end,
+			"line key key=E bound=game bobber=true; line in result=catch by=key" },
+		{ "the key pressed in a fight", function() Bobber(); state.combat = true; Tap("CTRL", "`"); state.combat = false; StopChannel(); Wait(1) end,
+			"line key key=CTRL-` bound=fight bobber=true; line in result=none by=-" },
+		{ "a click hooks", function() Bobber(); Caught() end, "line in result=catch by=click" },
+		{ "the key pressed with no bobber picked, then a click", function() Tap("CTRL", "`"); Caught() end,
+			"line key key=CTRL-` bound=TackletronGuardButton bobber=false; line in result=catch by=click" },
+		{ "the key bound to something else without its modifier", function() Bobber(); Tap("`"); Caught() end, "line in result=catch by=click" },
+		{ "the key typed in chat", function() Bobber(); state.typing = {}; Tap("CTRL", "`"); state.typing = nil; Caught() end,
+			"line in result=catch by=click" },
+		{ "the key pressed too early", function() Bobber(); Tap("CTRL", "`"); StopChannel(); Fire("UI_ERROR_MESSAGE", 419, "") end,
+			HOOKED .. "; line in result=not_hooked by=key" },
+		{ "the fish gets away", function() StopChannel(); Fire("UI_INFO_MESSAGE", 418, "") end, "line in result=escape by=click" },
+		{ "no answer", function() StopChannel(); Wait(1) end, "line in result=none by=-" },
+		{ "cast again before the loot comes", function() Bobber(); Tap("CTRL", "`"); StopChannel(); StartChannel(); FishLoot() end,
+			HOOKED .. "; line in result=catch by=key" },
+		{ "a release", function() Bobber(); Tap("CTRL", "`"); Caught() end, "", "v0.1.0" },
+	}) do
+		reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}
+		state.version = row[4] or "v0.1.0-beta.9"
+		state.bindings["CTRL-`"] = "CLICK TackletronButton:LeftButton"
+		state.bindings.E = row[1]:find("Interact") and "INTERACTTARGET" or nil
+		Load()
+		EquipPole()
+		Hold("CTRL", "`") -- the press that cast is still held
+		StartChannel()
+		FlushFrame()
+		row[2]()
+		Fire("PLAYER_LOGOUT")
+		local lines = {}
+		for line in table.concat(TackletronDB.log, "\n"):gmatch("line %l+ [^\n]+") do
+			table.insert(lines, (line:gsub(" out_s=.*", "")))
+		end
+		local got = table.concat(lines, "; ")
+		-- A release has no cast log at all, or it would look at the keys each frame and write nothing.
+		check("the cast in a beta's log: " .. row[1], got == row[3] and (ns.castLog == nil) == (row[4] ~= nil), got)
+	end
+	state.version, GetGameMessageInfo = nil, messages
+end
+
 -- Holding Y, with the lure left and the food right; a press is held until the ring fills unless told not to.
 local CHOICE_HOLD = 0.5
 local function Y(down, short)
@@ -2489,6 +2542,9 @@ do
 		{ "a character's option of the wrong kind", { schema = 6, lureMode = "bad", chatAlerts = false }, { schema = 6 }, false },
 		{ "the account's start options of the wrong kind", { schema = 6 }, { schema = 6, newCharacter = { lureMode = "auto", chatAlerts = false } }, false },
 		{ "the account's start options not a table", { schema = 6, chatAlerts = false }, { schema = 6, newCharacter = 5 }, false },
+		{ "a character's own option of the wrong kind", { schema = 7, characterSettings = true, settings = { lureMode = "bad", chatAlerts = false } }, { schema = 7 }, false },
+		{ "a character's own lure setting out of range", { schema = 7, characterSettings = true, settings = { lureMode = 4, chatAlerts = false } }, { schema = 7 }, false },
+		{ "a character's own options not a table", { schema = 7, characterSettings = true, settings = 5 }, { schema = 7, chatAlerts = false }, false },
 	}
 	for _, row in ipairs(rows) do
 		reset(); TackletronDB, TackletronCharDB = row[3], row[2]; ns = {}
@@ -2499,8 +2555,44 @@ do
 			ns.RecordHook(true)
 		end)
 		check("damaged save, " .. row[1] .. ": login and a catch run, that setting at its default and a good one kept",
-			ok and ns.db.lureMode == ns.LURE_NEEDED and ns.db.chatAlerts == (row[4] == nil))
+			ok and ns.options.lureMode == ns.LURE_NEEDED and ns.options.chatAlerts == (row[4] == nil))
 	end
+end
+
+-- Character Specific Settings: one character keeps its own options, and the account's stay as they were.
+do
+	local register, settings = rawget(Settings, "RegisterAddOnSetting"), {}
+	Settings.RegisterAddOnSetting = function(_, _, key, store)
+		local setting = setmetatable({}, { __index = inert })
+		function setting:SetValueChangedCallback(fn) self.changed = fn end
+		function setting:GetValue() return store[key] end
+		function setting:NotifyUpdate() if self.changed then self.changed(self, store[key]) end end
+		function setting:SetValue(value) store[key] = value; self:NotifyUpdate() end
+		settings[key] = setting
+		return setting
+	end
+	local function RightClick() return pcall(ns.lureSquare.scripts.PostClick, ns.lureSquare, "RightButton") end
+	Fresh()
+	EquipPole()
+	settings.characterSettings:SetValue(true)
+	check("a character's own options on: a right-click on the lure changes only its own",
+		RightClick() and ns.options.lureMode == ns.LURE_NEVER and TackletronDB.lureMode == ns.LURE_NEEDED)
+	settings.characterSettings:SetValue(false)
+	check("own options off: the account's lure setting is back, and the square's corner marks with it",
+		ns.options.lureMode == ns.LURE_NEEDED and ns.lureSquare.autoMarks == true)
+	settings.characterSettings:SetValue(true)
+	check("own options on again: the character's lure setting was kept, and the marks go",
+		ns.options.lureMode == ns.LURE_NEVER and ns.lureSquare.autoMarks == false)
+	settings.characterSettings:SetValue(false)
+
+	reset(); ns = {}
+	TackletronDB, TackletronCharDB = { schema = 7 }, { schema = 7, characterSettings = true, settings = { lureMode = 1 } }
+	Load()
+	EquipPole()
+	settings.characterSettings:SetValue(false)
+	check("own options off with none saved on the account: the lure setting is at its default and a right-click works",
+		RightClick() and ns.options.lureMode == ns.LURE_NEVER)
+	Settings.RegisterAddOnSetting = register
 end
 
 do

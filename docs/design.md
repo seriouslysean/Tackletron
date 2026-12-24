@@ -38,6 +38,11 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 - With the pole on, let F only fish: F on Interact selected nearby players (seen).
 - Fish with F when Interact has no key; Forever binds none (seen).
 - Leave the splash to the player: no event or API reports it (source, `Blizzard_APIDocumentationGenerated`).
+- Log each cast in a beta (`CastLog.lua`), so a friend's log can say why a fish was missed:
+  - `line key`: a fishing key pressed with the line out, what it was bound to, and whether the bobber was picked.
+  - `line in`: `result` is `catch`, `escape`, `not_hooked`, or `none` when the line came in with no answer within a second.
+  - `by` is `key` when a key that hooks was pressed in the 2 seconds before, `click` when none was seen, and `-` with no result. A tap shorter than a frame and a key on the mouse wheel are never seen, so they read `click`.
+  - Not seen in game: that `ERR_FISH_NOT_HOOKED` comes for a press at the wrong moment.
 - Cast without a water check: no API says whether water is in range.
 
 ## Macros
@@ -64,12 +69,13 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 ## Interact's reach
 
 - Mouse and keyboard: set `SoftTargetInteractRange` 20 and `SoftTargetInteractArc` 1 while the line is out. These are the controller's values (source). The defaults are 10 and 0 ([Ketho/BlizzardInterfaceResources, `forever`](https://github.com/Ketho/BlizzardInterfaceResources/tree/forever)).
+- Hold the arc at exactly 1, with both of the toolkit's bounds: a wider one, another addon's or the player's own, could give the key a person beside the player. It comes back when the line is in. Not seen in game.
 - Controller: set nothing. Blizzard's targeting sets `SoftTargetInteract` (source). Seen: it covered a Deck with Enable Interact Key off (2026-11-27).
 
 ## Temporary CVars
 
 - Hold the soft-target values through the toolkit, which shares them with its other addons (toolkit decision 0127): it waits out a fight, keeps a claim through a reload, and holds none on a controller. Not seen in game.
-- Keep the volumes in `Sound.lua`: the toolkit's highest value wins, and a lowered volume needs the lowest.
+- Keep the volumes in `Sound.lua`: the toolkit holds no value on a controller and waits out a fight, and the volumes do neither.
 - Another addon's removal was not seen to raise `CVAR_UPDATE`: ask for soft interact again at the next `ApplyBindings`, a volume at the next main-hand change or fight's end.
 - `CVAR_UPDATE` counts (Deck and Mac, build 71139, 2026-11-27 and 28, two frames listening):
   - Pole on, three sets: 6 nearly every time.
@@ -109,7 +115,7 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 
 ## Addon menu
 
-- The toolkit's three functions serve the TOC's addon menu lines. A press opens the options page out of combat. Hover shows the title.
+- The toolkit's three functions serve the TOC's addon menu lines. A press opens the options page out of combat, or under the Gamepad UI says where the page is. Hover shows the title.
 
 ## Row
 
@@ -196,6 +202,7 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 ## The estimate
 
 - Pick one Classic tier: base -70, -20, 55, 130, 205 or 330, built in `Data/FishingLevels.lua` (toolkit decision 0063).
+- The client gives no fishing level. Seen (Deck and Mac, 2026-12-18 to 24): `C_Map.GetMapLevels` 0 to 0, no `maxDifficulty` from `C_TradeSkillUI.GetGatheringOperationInfo` and the skill line's `minLevel` 0, the same in Teldrassil, Darkshore, Stormwind, Riverglades and Tanaris.
 - Casts land from base - 4. Seen (2026-11-25): every refusal below it, every landed cast at or above, Wetlands at 53 against base 55 among them.
 - No escapes from base + 95.
 - Use a subzone's own base for the five that differ, by area ID, never by name.
@@ -249,10 +256,7 @@ Each line: what to do in game, and what it settles. Remove a line once seen.
 - Fish with a pole that gives a bonus: does `modifier` show it?
 - Cast with your highest Fishing rank: does the line out still arm the key to hook (the channel's spell ID is in `ns.FISHING_RANKS`)?
 - Let a fish get away: does `GetGameMessageInfo` answer `ERR_FISH_ESCAPED`?
-- Cast in water far above your skill: does the game ever say "Requires Fishing %d" (`SPELL_FAILED_FISHING_TOO_LOW`) or "Requires %s (%d)" (`SPELL_FAILED_MIN_SKILL`)? The log's `cast error` line keeps the whole text.
-- Fish in a few zones, Jaguero Isle among them: do `fishing clues` (the map's level range, nearby creature levels, quest log levels, world objects looked at) predict the zone's fishing tier before a cast?
-- Point at herbs, veins and pools: does `object seen` give each one's game object ID (from `C_TooltipInfo.GetWorldCursor` on `CURSOR_CHANGED`), and do gathering skills near the water line up with the zone's fishing tier?
-- Fish in two zones: does `fishing probe` show a `max_difficulty` from `C_TradeSkillUI.GetGatheringOperationInfo`, or a skill line `min_level`, that changes with the zone?
+- Cast in water far above your skill: does the game ever say "Requires Fishing %d" (`SPELL_FAILED_FISHING_TOO_LOW`)?
 - Cast at exactly base - 4: does it land?
 
 - Hold B with the line out: does the cast stop and the weapons go back, with no blocked action in `taint.log`?

@@ -22,7 +22,6 @@ local function Where()
 	local areas = position and C_MapExplorationInfo.GetExploredAreaIDsAtPosition(zone, position)
 	return zone, areas and areas[1]
 end
-ns.Where = Where
 
 -- A subzone with a base of its own is told apart from its zone.
 local function OwnBase(area)
@@ -53,7 +52,6 @@ local function Note(seen, skill, caught)
 	Landed(seen, skill)
 	if caught then
 		counts[1] = counts[1] + 1
-		seen.minCatch = math.min(seen.minCatch or skill, skill)
 	else
 		counts[2] = counts[2] + 1
 		seen.maxEscape = math.max(seen.maxEscape or skill, skill)
@@ -100,7 +98,8 @@ function ns.RecordHook(caught)
 	end
 end
 
--- The Fishing channel starts only once the bobber is in the water.
+-- The Fishing channel starts only once the bobber is in the water: a cast that misses it gives an error and no channel
+-- (Deck, build 71542, 2026-12-18).
 function ns.RecordLanded()
 	Learn(Landed)
 end
@@ -326,7 +325,7 @@ local function Announce()
 		ns.module.log.beta("zone alert", "skill", skill, "state", state, "rank", rank,
 			"lure", helps and lure or nil, ns.toolkit:Place(ns.module))
 	end
-	if state == "easy" or not ns.db.chatAlerts then
+	if state == "easy" or not ns.options.chatAlerts then
 		told[place] = true
 		return
 	end
@@ -342,7 +341,7 @@ local function Announce()
 	-- only once the line is said, so it is still said on the way back.
 	local function Wanted()
 		local zoneNow, areaNow = Where()
-		return not told[place] and ns.db.chatAlerts and ns.PoleEquipped() and zoneNow and Spot(zoneNow, areaNow) == place
+		return not told[place] and ns.options.chatAlerts and ns.PoleEquipped() and zoneNow and Spot(zoneNow, areaNow) == place
 	end
 	local spell = Spell:CreateFromSpellID(rank)
 	spell:ContinueOnSpellLoad(function()

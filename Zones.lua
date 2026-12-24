@@ -82,7 +82,7 @@ local function Learn(fact, ...)
 	if not OwnBase(area) then
 		fact(Seen("zoneFishing", zone), skill, ...)
 	end
-	-- A landing alone starts no record for a subzone without its own base: it says so little that it would hide the zone's.
+	-- A landing alone starts no record for a subzone without its own base: it would hide the zone's, which says more.
 	if area and (fact ~= Landed or OwnBase(area) or ns.db.areaFishing[area]) then
 		fact(Seen("areaFishing", area), skill, ...)
 	end
@@ -101,8 +101,7 @@ function ns.RecordHook(caught)
 	end
 end
 
--- The Fishing channel starts only once the bobber is in the water: a cast that misses it gives an error and no channel
--- (Deck, build 71542, 2026-12-18).
+-- The Fishing channel starts only once the bobber is in the water (docs/design.md, "Zone levels").
 function ns.RecordLanded()
 	local skill = ns.EffectiveSkill()
 	local before = skill and ns.FishingState(skill)

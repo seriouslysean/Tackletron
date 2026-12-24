@@ -189,7 +189,7 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 
 - Keep facts, never a guessed level: the client has no table of them, and the server checks a subzone before its zone (toolkit decision 0061).
 - Catch chance is skill - base + 5 percent, as the Classic-era emulators rebuilt it (vmangos `GameObject.cpp`, `GAMEOBJECT_TYPE_FISHINGNODE`).
-- A bobber in the water bounds the minimum from above, at the skill the cast was sent with, before any catch. An escape bounds the no-escape level from below.
+- A bobber in the water bounds the minimum from above, at the skill the cast was sent with, before any catch. A cast that misses the water gives an error and no channel. Seen (Deck, build 71542, 2026-12-18). An escape bounds the no-escape level from below.
 - Start no record for a subzone from a landing alone, unless it has its own base: with the zone's built-in level it would answer in place of what the zone's record knows.
 - A refused cast puts the minimum above that skill. Forever refuses with `SPELL_FAILED_LOW_CASTLEVEL` and no number (Dustwallow Marsh, 1445, at 28+25); the emulators let it land and every fish escape.
 - Escapes: Darkshore (1439) at 27, Wetlands (1437) at 28+25 (2026-11-25).

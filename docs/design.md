@@ -189,7 +189,8 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 
 - Keep facts, never a guessed level: the client has no table of them, and the server checks a subzone before its zone (toolkit decision 0061).
 - Catch chance is skill - base + 5 percent, as the Classic-era emulators rebuilt it (vmangos `GameObject.cpp`, `GAMEOBJECT_TYPE_FISHINGNODE`).
-- A catch bounds the minimum from above; an escape bounds the no-escape level from below.
+- A bobber in the water bounds the minimum from above, at the skill the cast was sent with, before any catch. A cast that misses the water gives an error and no channel. Seen (Deck, build 71542, 2026-12-18). An escape bounds the no-escape level from below.
+- Start no record for a subzone from a landing alone, unless it has its own base: with the zone's built-in level it would answer in place of what the zone's record knows.
 - A refused cast puts the minimum above that skill. Forever refuses with `SPELL_FAILED_LOW_CASTLEVEL` and no number (Dustwallow Marsh, 1445, at 28+25); the emulators let it land and every fish escape.
 - Escapes: Darkshore (1439) at 27, Wetlands (1437) at 28+25 (2026-11-25).
 - Count a catch on `LOOT_READY` or `LOOT_OPENED` with `IsFishingLoot` true, once per cast: auto loot can raise `LOOT_READY` alone (toolkit `docs/game.md`, "Names, loot and places"); Blizzard's loot frame reads fishing loot on `LOOT_OPENED` only (`LootFrame.lua`). Seen: three catches each counted once, each from `LOOT_READY` with no `LOOT_OPENED` (Mac, 2026-12-04, auto loot on).
@@ -202,6 +203,7 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 ## The estimate
 
 - Pick one Classic tier: base -70, -20, 55, 130, 205 or 330, built in `Data/FishingLevels.lua` (toolkit decision 0063).
+- The client gives no fishing level. Seen (Deck and Mac, 2026-12-18 to 24): `C_Map.GetMapLevels` 0 to 0, no `maxDifficulty` from `C_TradeSkillUI.GetGatheringOperationInfo` and the skill line's `minLevel` 0, the same in Teldrassil, Darkshore, Stormwind, Riverglades and Tanaris.
 - Casts land from base - 4. Seen (2026-11-25): every refusal below it, every landed cast at or above, Wetlands at 53 against base 55 among them.
 - No escapes from base + 95.
 - Use a subzone's own base for the five that differ, by area ID, never by name.

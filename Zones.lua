@@ -1,7 +1,7 @@
 local _, ns = ...
 
 -- What Tackletron has seen of each zone's fishing level; the client has no table of them (docs/design.md,
--- "Zone levels"). A catch or escape bounds the level, and is kept under the zone's uiMapID and
+-- "Zone levels"). A landed cast, a catch or an escape bounds the level, and is kept under the zone's uiMapID and
 -- the subzone's area ID, since the game checks a subzone's own level first. A subzone with a base of its
 -- own keeps its facts to itself: they say nothing of its zone.
 local BUCKET = 5
@@ -35,17 +35,23 @@ local function Seen(store, id)
 	return seen
 end
 
-local function Note(seen, skill, caught)
-	local bucket = math.floor(skill / BUCKET) * BUCKET
-	local counts = seen.hooks[bucket] or { 0, 0 }
-	seen.hooks[bucket] = counts
-	-- On Forever a cast below the minimum is refused, so any hook, catch or escape, means the minimum is
-	-- at or below this skill.
+-- On Forever a cast below the minimum is refused, so a bobber in the water means the minimum is at or
+-- below the skill the cast was sent with: a lure or food can run out while the line is out.
+local castSkill
+local function Landed(seen, skill)
+	skill = castSkill or skill
 	seen.minLanded = math.min(seen.minLanded or skill, skill)
 	-- A landed cast at or below a refused skill proves that refusal wrong, and the newer fact stands.
 	if seen.maxRefused and skill <= seen.maxRefused then
 		seen.maxRefused = nil
 	end
+end
+
+local function Note(seen, skill, caught)
+	local bucket = math.floor(skill / BUCKET) * BUCKET
+	local counts = seen.hooks[bucket] or { 0, 0 }
+	seen.hooks[bucket] = counts
+	Landed(seen, skill)
 	if caught then
 		counts[1] = counts[1] + 1
 	else
@@ -76,7 +82,8 @@ local function Learn(fact, ...)
 	if not OwnBase(area) then
 		fact(Seen("zoneFishing", zone), skill, ...)
 	end
-	if area then
+	-- A landing alone starts no record for a subzone without its own base: it would hide the zone's, which says more.
+	if area and (fact ~= Landed or OwnBase(area) or ns.db.areaFishing[area]) then
 		fact(Seen("areaFishing", area), skill, ...)
 	end
 	return skill
@@ -91,6 +98,16 @@ function ns.RecordHook(caught)
 		ns.module.log.working("catch", "skill", skill, ns.toolkit:Place(ns.module))
 	else
 		ns.module.log.working("escape", "skill", skill, ns.toolkit:Place(ns.module))
+	end
+end
+
+-- The Fishing channel starts only once the bobber is in the water (docs/design.md, "Zone levels").
+function ns.RecordLanded()
+	local skill = ns.EffectiveSkill()
+	local before = skill and ns.FishingState(skill)
+	Learn(Landed)
+	if skill and ns.FishingState(skill) ~= before then
+		ns.RefreshButton()
 	end
 end
 
@@ -123,6 +140,7 @@ local catchHandlers = {
 		fishingSentAt = ns.IsFishingSpell(spellID) and GetTime() or nil
 		if fishingSentAt then
 			counted = false
+			castSkill = ns.EffectiveSkill()
 		end
 	end,
 	UI_ERROR_MESSAGE = function(_, message)

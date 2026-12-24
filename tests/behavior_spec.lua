@@ -1225,11 +1225,6 @@ do
 	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
 	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
 	check("a cast refused for low skill is kept: the zone's minimum is above 53", seen.maxRefused == 53)
-	seen.minLanded = nil
-	StartChannel()
-	check("a bobber in the water is kept before any catch: the minimum is at or below 53, the refusal dropped",
-		seen.minLanded == 53 and seen.maxRefused == nil)
-	StopChannel()
 	state.area = 87
 	check("in a subzone, a hook is kept under its area ID as well as the zone", area and area.maxEscape == 58
 		and seen.maxEscape == 68 and ns.ZoneFishing(state.map, 87) == area)
@@ -1372,6 +1367,33 @@ do
 	state.modifier = 200
 	ns.RefreshButton()
 	check("Low: gone once a lure or food lifts the skill past the escapes", not ns.lowText.shown)
+end
+
+-- The water said a cast is refused, and one lands: that is known before any catch.
+do
+	Fresh()
+	state.map, state.area, state.rank, state.modifier = 1434, 88888, 100, 40
+	EquipPole()
+	SPELL_FAILED_LOW_CASTLEVEL = "Skill not high enough"
+	local function Send() Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620) end
+	Send()
+	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
+	ns.db.areaFishing = {}
+	local refused = ns.button.icon.shade
+	Send()
+	StartChannel()
+	check("a cast lands where one was refused: the button brightens at once", refused == 0.4 and ns.button.icon.shade == 1,
+		tostring(refused) .. " " .. tostring(ns.button.icon.shade))
+	StopChannel()
+	check("a landing alone starts no record for a subzone, which would hide the zone's", next(ns.db.areaFishing) == nil)
+	Send()
+	state.modifier = 0
+	StartChannel()
+	state.fishingLoot = true
+	Fire("LOOT_OPENED")
+	check("a lure that runs out with the line out: the zone's minimum stays at the skill the cast was sent with",
+		ns.db.zoneFishing[1434].minLanded == 140, tostring(ns.db.zoneFishing[1434].minLanded))
+	StopChannel()
 end
 
 -- A working build's Test Icon shows the warning or the refused shade in easy water; a beta takes no notice of one saved.

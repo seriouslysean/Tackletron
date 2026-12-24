@@ -1,7 +1,7 @@
 local _, ns = ...
 
 -- What Tackletron has seen of each zone's fishing level; the client has no table of them (docs/design.md,
--- "Zone levels"). A catch or escape bounds the level, and is kept under the zone's uiMapID and
+-- "Zone levels"). A landed cast, a catch or an escape bounds the level, and is kept under the zone's uiMapID and
 -- the subzone's area ID, since the game checks a subzone's own level first. A subzone with a base of its
 -- own keeps its facts to itself: they say nothing of its zone.
 local BUCKET = 5
@@ -36,8 +36,10 @@ local function Seen(store, id)
 end
 
 -- On Forever a cast below the minimum is refused, so a bobber in the water means the minimum is at or
--- below this skill.
+-- below the skill the cast was sent with: a lure or food can run out while the line is out.
+local castSkill
 local function Landed(seen, skill)
+	skill = castSkill or skill
 	seen.minLanded = math.min(seen.minLanded or skill, skill)
 	-- A landed cast at or below a refused skill proves that refusal wrong, and the newer fact stands.
 	if seen.maxRefused and skill <= seen.maxRefused then
@@ -80,7 +82,8 @@ local function Learn(fact, ...)
 	if not OwnBase(area) then
 		fact(Seen("zoneFishing", zone), skill, ...)
 	end
-	if area then
+	-- A landing alone starts no record for a subzone without its own base: it says so little that it would hide the zone's.
+	if area and (fact ~= Landed or OwnBase(area) or ns.db.areaFishing[area]) then
 		fact(Seen("areaFishing", area), skill, ...)
 	end
 	return skill
@@ -101,7 +104,12 @@ end
 -- The Fishing channel starts only once the bobber is in the water: a cast that misses it gives an error and no channel
 -- (Deck, build 71542, 2026-12-18).
 function ns.RecordLanded()
+	local skill = ns.EffectiveSkill()
+	local before = skill and ns.FishingState(skill)
 	Learn(Landed)
+	if skill and ns.FishingState(skill) ~= before then
+		ns.RefreshButton()
+	end
 end
 
 function ns.ZoneFishing(zone, area)
@@ -133,6 +141,7 @@ local catchHandlers = {
 		fishingSentAt = ns.IsFishingSpell(spellID) and GetTime() or nil
 		if fishingSentAt then
 			counted = false
+			castSkill = ns.EffectiveSkill()
 		end
 	end,
 	UI_ERROR_MESSAGE = function(_, message)

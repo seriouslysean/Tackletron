@@ -63,6 +63,10 @@ end
 -- A cast refused for low skill: the zone's minimum is above this skill.
 local function Refused(seen, skill)
 	seen.maxRefused = math.max(seen.maxRefused or skill, skill)
+	-- It proves a landing at or below it wrong for this water, and the newer fact stands.
+	if seen.minLanded and skill >= seen.minLanded then
+		seen.minLanded = nil
+	end
 end
 
 -- Only a zone's own map or a smaller one names a place; a continent just after login is no zone.

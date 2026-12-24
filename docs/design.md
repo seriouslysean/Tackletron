@@ -204,10 +204,10 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 
 - Pick one Classic tier: base -70, -20, 55, 130, 205 or 330, built in `Data/FishingLevels.lua` (toolkit decision 0063).
 - The client gives no fishing level. Seen (Deck and Mac, 2026-12-18 to 24): `C_Map.GetMapLevels` 0 to 0, no `maxDifficulty` from `C_TradeSkillUI.GetGatheringOperationInfo` and the skill line's `minLevel` 0, the same in Teldrassil, Darkshore, Stormwind, Riverglades and Tanaris.
-- Casts land from base - 4. Seen (2026-11-25): every refusal below it, every landed cast at or above, Wetlands at 53 against base 55 among them.
+- Casts land from base - 4. Seen (2026-11-25): every refusal below it, every landed cast at or above, Wetlands at 53 against base 55 among them. One landed below it since, on Jaguero Isle (below).
 - No escapes from base + 95.
 - Use a subzone's own base for the five that differ, by area ID, never by name.
-- Keep only tiers that fit what was seen: a landed cast at or below a refused skill drops that refusal.
+- Keep only tiers that fit what was seen: a landed cast at or below a refused skill drops that refusal, and a refusal at or above a landed skill drops that landing. The newer fact stands. Seen: Jaguero Isle (base 205) refused 155 three times, then a cast landed at 155 close by (Mac, 2026-12-15). Assumed, not proven: that bobber lay in Stranglethorn's water (base 130).
 - With 10 or more hooks in buckets holding both catches and escapes, let the escape rate place the base at the nearest fitting tier.
 - A one-sided bucket only bounds it: ten catches at 300 in a base -70 zone would read as base 207.
 - Without a base, every fitting tier must agree, or the level is unknown.

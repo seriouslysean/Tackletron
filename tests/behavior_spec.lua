@@ -1394,6 +1394,10 @@ do
 	check("a lure that runs out with the line out: the zone's minimum stays at the skill the cast was sent with",
 		ns.db.zoneFishing[1434].minLanded == 140, tostring(ns.db.zoneFishing[1434].minLanded))
 	StopChannel()
+	state.modifier, state.fishingLoot = 40, false
+	Send()
+	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
+	check("a cast is refused where one landed: the button dims again", ns.button.icon.shade == 0.4, tostring(ns.button.icon.shade))
 end
 
 -- A working build's Test Icon shows the warning or the refused shade in easy water; a beta takes no notice of one saved.

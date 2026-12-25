@@ -25,7 +25,7 @@ end
 -- The temporary value is shared with every addon: lower a volume again when it is no longer Tackletron's.
 -- Another addon's set raises CVAR_UPDATE; its removal raises no event and waits for the next equip
 -- or fight's end (docs/design.md, "Temporary CVars").
-local function Lower()
+local Lower = ns.toolkit:Timed(ns.module, "volumes lowered", function()
 	local quieter = false
 	lowering = true
 	for _, name in ipairs(QUIET_CVARS) do
@@ -48,7 +48,7 @@ local function Lower()
 	if quieter then
 		ns.toolkit:SayOnce(ns.module, ns.db, "soundTold", ns.voice.soundLowered)
 	end
-end
+end)
 
 local function Restore()
 	local had = next(lowered) ~= nil

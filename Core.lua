@@ -552,9 +552,11 @@ end
 ns.ApplyBindings = ApplyBindings
 
 -- A change to what the key does or what the row shows.
+local ApplyTimed = ns.toolkit:Timed(ns.module, "keys applied", ApplyBindings)
+local RefreshTimed = ns.toolkit:Timed(ns.module, "row drawn", function() ns.RefreshButton() end)
 local function Reapply()
-	ApplyBindings()
-	ns.RefreshButton()
+	ApplyTimed()
+	RefreshTimed()
 end
 ns.Reapply = Reapply
 

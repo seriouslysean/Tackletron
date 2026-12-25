@@ -398,7 +398,7 @@ function ns.UpdatePrompts()
 	-- In a fight the key is armed to put the weapons back.
 	local fishing = ns.fishes
 	if fight then
-		fishing = ns.options.swapInCombat and ns.PoleEquipped() and ns.WeaponToPutBack() ~= nil
+		fishing = ns.swapArmed and ns.PoleEquipped()
 	end
 	UpdatePrompt(keyPicture, button, ns.fishingKey, fishing or false, false)
 	local keys = ns.padKeys or {}
@@ -613,7 +613,7 @@ local function UpdateCombatLine()
 		combatSaid = true
 		if ns.options.chatAlerts then
 			local voice = ns.voice
-			ns.toolkit:Say(ns.module, not ns.options.swapInCombat and voice.combat
+			ns.toolkit:Say(ns.module, not ns.swapArmed and voice.combat
 				or autoSwapped and voice.combatSwap or voice.combatPress)
 		end
 	end

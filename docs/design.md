@@ -223,8 +223,9 @@ Each gap matters when a player reports it.
 
 - With the Gamepad UI on, putting a lure on freezes the game for 87 to 161 ms (Deck, 2026-12-12 to 24, every freeze with at most 3.6 ms of Tackletron's own work). It matters if Blizzard changes how its bags open.
   - The game opens all bags while an item waits for its target and closes them after (source, `CURRENT_SPELL_CAST_CHANGED` in `ContainerFrame.lua`, registered in `InitializeGamepad`). Seen: another addon's log had the bags open and close in the second of the lure.
-  - No macro or secure button avoids it: the event runs inside the item's own use, before the pole can be named as its target (source, `SynchronousEvent` in `SpellBookDocumentation.lua`, `target-slot` in `SecureTemplates.lua`). A lure used from Blizzard's own bar or bags waits for its target the same way.
-  - Only stopping the bag frame from hearing the event would avoid it, and that changes the player's bags.
+  - No macro was found that avoids it. The square's macro names the pole on its next line, and the bags still opened (seen). Assumed: the event runs inside the item's use, as `SynchronousEvent` in `SpellBookDocumentation.lua` suggests.
+  - A lure on Blizzard's own bar should cost the same, since the wait for a target is the game's. Not timed.
+  - With a bag already open the game opens no others (source, `OpenAllBags`). Opening one first, or stopping the bag frame from hearing the event, changes the player's bags.
   - Mouse and keyboard never register the event (source).
 - The gamepad bars were blocked once in a dungeon fight, blamed on Tackletron (Deck, 2026-12-13, 453 refused calls). The cause was never found. It matters if a log shows a refused action or a mark in the gamepad bindings that names Tackletron.
   - Opening the options, stepping onto the key binding row, holding B and switching device in a fight did not bring it back.

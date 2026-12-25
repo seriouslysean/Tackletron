@@ -41,7 +41,7 @@ local castSkill
 local function Landed(seen, skill)
 	skill = castSkill or skill
 	seen.minLanded = math.min(seen.minLanded or skill, skill)
-	-- A landed cast at or below a refused skill proves that refusal wrong, and the newer fact stands.
+	-- A cast that worked at or below a refused skill proves that refusal wrong, and the newer fact stands.
 	if seen.maxRefused and skill <= seen.maxRefused then
 		seen.maxRefused = nil
 	end
@@ -63,7 +63,7 @@ end
 -- A cast refused for low skill: the zone's minimum is above this skill.
 local function Refused(seen, skill)
 	seen.maxRefused = math.max(seen.maxRefused or skill, skill)
-	-- It proves a landing at or below it wrong for this water, and the newer fact stands.
+	-- A cast that worked at or below it was no measure of this water, and the newer fact stands.
 	if seen.minLanded and skill >= seen.minLanded then
 		seen.minLanded = nil
 	end
@@ -86,7 +86,8 @@ local function Learn(fact, ...)
 	if not OwnBase(area) then
 		fact(Seen("zoneFishing", zone), skill, ...)
 	end
-	-- A landing alone starts no record for a subzone without its own base: it would hide the zone's, which says more.
+	-- A cast that worked starts no record by itself for a subzone without its own base: it would hide the zone's, which
+	-- says more.
 	if area and (fact ~= Landed or OwnBase(area) or ns.db.areaFishing[area]) then
 		fact(Seen("areaFishing", area), skill, ...)
 	end
@@ -233,13 +234,6 @@ local function PickBase(seen, expected)
 		pick = fitting[1]
 	end
 	return pick
-end
-
--- Nil when nothing is known.
-function ns.FishingEstimate()
-	local zone, area = Where()
-	local pick = zone and PickBase(ns.ZoneFishing(zone, area), CommunityBase(zone, area))
-	return pick and { base = pick, minimum = CastFrom(pick), noEscape = pick + NO_ESCAPE_GAP } or nil
 end
 
 local function StateAt(skill, base)

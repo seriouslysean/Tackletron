@@ -3,7 +3,7 @@
 Rules and choices, each with its test or measurement.
 
 - What the game does for any addon: the toolkit's [docs](https://github.com/seriouslysean/JigBoltgripToolkit/tree/main/docs).
-- "Seen" means seen in game on a 1.60.1 build. "Source" means read in [Blizzard's UI source](https://github.com/Gethe/wow-ui-source/tree/forever) at 733304d, build 71346, or in game data.
+- "Seen" means seen in game on a 1.60.1 build. "Source" means read in [Blizzard's UI source](https://github.com/Gethe/wow-ui-source/tree/forever) at 733304d, build 71346, or in game data. The files named here are unchanged at 2b3f09328, build 71619.
 
 ## Departs from Blizzard
 
@@ -99,6 +99,7 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 - Holding B with the line out stops the cast with `SpellStopCasting`, then swaps once the channel's stop event arrives; the hold runs out of combat only. Blizzard's own insecure code calls it: the pad's Back (`Blizzard_GamepadActionBars/MainActionBarFrame.lua`, `SetupNonBindableBack`), the Escape handler (`Blizzard_Game/Shared/Game.lua`) and `/stopcasting` (`Blizzard_ChatFrameBase/Shared/SlashCommands.lua`). The API documentation lists it with no restriction.
 - Run the fishing button's macro on the left button only (`type1`, as `SecureButton_GetModifiedAttribute` reads it, `SecureTemplates.lua`): a key arrives as a left click, a right-click opens the options out of combat and does nothing in a fight.
 - Arm the fight's swap key from the keys that would fish, pole or not: the state driver binds them once a pole is on, so a pole put on mid-fight is covered. Out of combat nothing more is borrowed.
+- In a fight the button's picture follows what the key was armed with, not the option: the options open in a fight (seen, Deck, 2026-12-13), and nothing can rearm the key there.
 - Equip the pole and weapons through `/equipslot` and `/use` in a secure macro (seen).
 
 ## Taint
@@ -156,7 +157,7 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 ## Lures
 
 - Keep the list in `Gear.lua` by ID: no API maps an item or spell to its effects, and item class and subclass do not separate lures or food.
-- Source, builds 1.60.1.71139 and 71346: `ItemSparse` `RequiredSkill` 356 and `RequiredSkillRank` (50 or 100; none for Shiny Bauble and "Secret" Bait). The use spell's enchant gives the bonus.
+- Source, builds 1.60.1.71139, 71346 and 71619: `ItemSparse` `RequiredSkill` 356 and `RequiredSkillRank` (50 or 100; none for Shiny Bauble and "Secret" Bait). The use spell's enchant gives the bonus.
 - Use spells (8087, 8088, 8089, 8090, 8532, 9092, 1331725) need a Fishing Pole: `SpellEquippedItems` class 2, subclass mask 1048576. Effect 54 applies enchant 263 to 266 ("Fishing Lure +25" to "+100") or 8773.
 - "Secret" Bait (268880) shares use spell 8087 and enchant 263: +25 for 10 minutes.
 - Camper's Lure (291005): 1331725 applies 8773 (`EffectPointsMin` 60) and buff 1331727 (`EffectAura` 30, skill 356): +60 for 5 minutes.
@@ -170,13 +171,13 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 
 - Find a pole by item class 2, subclass 20 (`Enum.ItemWeaponSubclass.Fishingpole`), and take the one with the most Fishing the character can use. Item level does not follow the bonus: Arcanite is level 20 with +35, Nat Pagle's 50 with +25, Big Iron 30 with +20.
 - Keep each pole's bonus and needs in `Gear.lua` by ID: no API says what an item needs, and the client refuses to equip a pole short of its level or Fishing.
-- Source, build 1.60.1.71542 (wago.tools, product `wowf`): `Item` rows with `ClassID` 2 and `SubclassID` 20, then `ItemSparse` `RequiredLevel`, `RequiredSkill` 356 and `RequiredSkillRank`. Six of the nine have an `ItemSparse` row. Fishing Pole 6256 needs nothing.
+- Source, builds 1.60.1.71542 and 71619 (wago.tools, product `wowf`): `Item` rows with `ClassID` 2 and `SubclassID` 20, then `ItemSparse` `RequiredLevel`, `RequiredSkill` 356 and `RequiredSkillRank`. Six of the nine have an `ItemSparse` row. Fishing Pole 6256 needs nothing.
 - The bonus is stat 117 in `ItemSparse` (`StatModifier_bonusStat_0`), its `StatPercentEditor_0` times the `RandPropPoints` budget for the item level: +3 Blump, +5 Strong, +20 Big Iron, +25 Nat Pagle's, +35 Arcanite.
 - Check a lure, a food and a pole against the same needs: level and Fishing rank, without its bonus.
 
 ## Fishing food
 
-- Keep the list in `Gear.lua` by ID, from build 1.60.1.71037, unchanged in 71139 and 71346 (wago.tools, product `wowf`, `https://wago.tools/db2/<Table>/csv?build=1.60.1.71037`):
+- Keep the list in `Gear.lua` by ID, from build 1.60.1.71037, unchanged in 71139, 71346 and 71619 (wago.tools, product `wowf`, `https://wago.tools/db2/<Table>/csv?build=1.60.1.71037`):
   1. Buffs: `SpellEffect` rows with `EffectAura` 30 and `EffectMiscValue_0` 356.
   2. Use spells: those whose `EffectTriggerSpell` is one of those buffs.
   3. Items: `ItemEffect.SpellID` and `ItemXItemEffect`; level from `ItemSparse.RequiredLevel`.
@@ -190,11 +191,11 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 - Keep facts, never a guessed level: the client has no table of them, and the server checks a subzone before its zone (toolkit decision 0061).
 - Catch chance is skill - base + 5 percent, as the Classic-era emulators rebuilt it (vmangos `GameObject.cpp`, `GAMEOBJECT_TYPE_FISHINGNODE`).
 - A bobber in the water bounds the minimum from above, at the skill the cast was sent with, before any catch. A cast that misses the water gives an error and no channel. Seen (Deck, build 71542, 2026-12-18). An escape bounds the no-escape level from below.
-- Start no record for a subzone from a landing alone, unless it has its own base: with the zone's built-in level it would answer in place of what the zone's record knows.
+- Start no record for a subzone from a cast that worked, unless it has its own base or a fish followed: with the zone's built-in level it would answer in place of what the zone's record knows.
 - A refused cast puts the minimum above that skill. Forever refuses with `SPELL_FAILED_LOW_CASTLEVEL` and no number (Dustwallow Marsh, 1445, at 28+25); the emulators let it land and every fish escape.
 - Escapes: Darkshore (1439) at 27, Wetlands (1437) at 28+25 (2026-11-25).
 - Count a catch on `LOOT_READY` or `LOOT_OPENED` with `IsFishingLoot` true, once per cast: auto loot can raise `LOOT_READY` alone (toolkit `docs/game.md`, "Names, loot and places"); Blizzard's loot frame reads fishing loot on `LOOT_OPENED` only (`LootFrame.lua`). Seen: three catches each counted once, each from `LOOT_READY` with no `LOOT_OPENED` (Mac, 2026-12-04, auto loot on).
-- Keep a fact under the zone and the subzone, except in a subzone with its own base, whose facts say nothing of the zone: a refusal on Jaguero Isle (base 205) would raise Stranglethorn's minimum above its own 130.
+- Keep a fact under the zone and the subzone, except in a subzone with its own base, whose facts say nothing of the zone: a cast refused on Jaguero Isle (base 205) would raise Stranglethorn's minimum above its own 130.
 - Fall back to the zone's facts while the subzone's settle nothing: one catch in a new subzone says less than its zone's record.
 - Read an own-base subzone's facts alone, never falling back to its zone's; say the zone line once for it as well as once for its zone, and look again on `ZONE_CHANGED`.
 - Keep nothing while the map is a continent or larger (`mapType` below Zone): just after login it can still be the continent, and a fact kept there belongs to no zone. The zone line waits the same way.
@@ -204,15 +205,14 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 
 - Pick one Classic tier: base -70, -20, 55, 130, 205 or 330, built in `Data/FishingLevels.lua` (toolkit decision 0063).
 - The client gives no fishing level. Seen (Deck and Mac, 2026-12-18 to 24): `C_Map.GetMapLevels` 0 to 0, no `maxDifficulty` from `C_TradeSkillUI.GetGatheringOperationInfo` and the skill line's `minLevel` 0, the same in Teldrassil, Darkshore, Stormwind, Riverglades and Tanaris.
-- Casts land from base - 4. Seen (2026-11-25): every refusal below it, every landed cast at or above, Wetlands at 53 against base 55 among them. One landed below it since, on Jaguero Isle (below).
+- Casts land from base - 4. Seen (2026-11-25): every refused cast below it, every cast that worked at or above, Wetlands at 53 against base 55 among them. One worked below it since, on Jaguero Isle (below).
 - No escapes from base + 95.
 - Use a subzone's own base for the five that differ, by area ID, never by name.
-- Keep only tiers that fit what was seen: a landed cast at or below a refused skill drops that refusal, and a refusal at or above a landed skill drops that landing. The newer fact stands. Seen: Jaguero Isle (base 205) refused 155 three times, then a cast landed at 155 close by (Mac, 2026-12-15). Assumed, not proven: that bobber lay in Stranglethorn's water (base 130).
+- Keep only tiers that fit what was seen: a cast that worked and a refused cast that contradict each other keep only the newer. Seen: Jaguero Isle (base 205) refused 155 three times, then a cast worked at 155 close by (Mac, 2026-12-15). Assumed, not proven: that bobber lay in Stranglethorn's water (base 130).
 - With 10 or more hooks in buckets holding both catches and escapes, let the escape rate place the base at the nearest fitting tier.
 - A one-sided bucket only bounds it: ten catches at 300 in a base -70 zone would read as base 207.
 - Without a base, every fitting tier must agree, or the level is unknown.
 - Show the state on the Fishing button: nothing when easy or unknown, dimmed when a cast is refused. Show "low" over it while that holds: red (`impossible`) where a cast is refused, orange (`verydifficult`) where some fish get away. The skill counts food and the lure on the pole.
-- Not seen in game: the text's size and place over the button, on either device.
 - Riverglades (130) and Mount Hyjal (330) take warcrafttavern.com/forever/guides/fishing-leveling (read 2026-12-16) until play measures them (`tools/fishing_levels.py`, `EXTRA`).
 - Zephras Isle (-70) takes the catches recorded under fishing:2521 in github.com/JIVESCORP/eg-link-output-wowf (CC BY 4.0, builds 70205 to 71427): only the starter fish of Elwynn Forest and Mulgore.
 - Forever's client data holds no zone fishing level (AreaTable at 71427 has no such column). Shen'dralas has fish but no level anywhere: learn it from play. Skip instances (no uiMap).
@@ -221,7 +221,14 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 
 Each gap matters when a player reports it.
 
-- Each lure put on takes one 89 to 124 ms frame that `C_AddOnProfiler` charges to Tackletron, 0.7 ms of it timed in Tackletron's code (Deck, 2026-12-02, build 41c38d3), about once per 10 minutes of lure use. Probably the game using the item through the square's macro; it matters if a Blizzard bar's lure costs less.
+- With the Gamepad UI on, putting a lure on freezes the game for 87 to 161 ms (Deck, 2026-12-12 to 24, every freeze with at most 3.6 ms of Tackletron's own work). It matters if Blizzard changes how its bags open.
+  - The game opens all bags while an item waits for its target and closes them after (source, `CURRENT_SPELL_CAST_CHANGED` in `ContainerFrame.lua`, registered in `InitializeGamepad`). Seen: another addon's log had the bags open and close in the second of the lure.
+  - No macro or secure button avoids it: the event runs inside the item's own use, before the pole can be named as its target (source, `SynchronousEvent` in `SpellBookDocumentation.lua`, `target-slot` in `SecureTemplates.lua`). A lure used from Blizzard's own bar or bags waits for its target the same way.
+  - Only stopping the bag frame from hearing the event would avoid it, and that changes the player's bags.
+  - Mouse and keyboard never register the event (source).
+- The gamepad bars were blocked once in a dungeon fight, blamed on Tackletron (Deck, 2026-12-13, 453 refused calls). The cause was never found. It matters if a log shows a refused action or a mark in the gamepad bindings that names Tackletron.
+  - Opening the options, stepping onto the key binding row, holding B and switching device in a fight did not bring it back.
+  - From 2026-12-14 to 24 no Deck log names Tackletron in a refused action, and no scan of the gamepad bindings found its mark.
 - A lure or food missing from the fixed list is never offered. `/tackletron probe` reads what an unlisted item says.
 - Shen'dralas starts with no level.
 - Unexplored spots in the five own-base subzones (Jaguero Isle, Bay of Storms, Jademir Lake, Hetaera's Clutch, Scalebeard's Cave) use the zone's base: only explored spots give an area ID (`C_MapExplorationInfo.GetExploredAreaIDsAtPosition`), and Blizzard's data has rectangles for two (`WorldMapOverlay`, builds 71139 and 71346). Catches and escapes still correct it.

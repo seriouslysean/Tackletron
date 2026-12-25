@@ -436,6 +436,8 @@ local function ApplyBindings()
 	local weapons = ns.WeaponsMacro()
 	local swap = ns.options.swapInCombat and weapons or nil
 	owner:SetAttribute("combatmacro", swap)
+	-- What the key does in a fight. The option can change in one, where the key can't.
+	ns.swapArmed = swap ~= nil
 	owner:SetAttribute("combatkeys", swap and table.concat(combat, " ") or nil)
 	button:SetAttribute("combatswap", nil)
 	-- The dismiss square's PreClick can't set it once combat has started.

@@ -1253,15 +1253,18 @@ end
 
 -- The fishing level where the player stands: expected from the zone's levels, then fitted to what is seen.
 do
+	-- What the player meets here: casts refused below the first skill, no fish lost from the second.
+	local function Water(castsFrom, noEscapes)
+		return ns.FishingState(castsFrom) == "possible" and (castsFrom == 1 or ns.FishingState(castsFrom - 1) == "impossible")
+			and (not noEscapes or ns.FishingState(noEscapes) == "easy" and ns.FishingState(noEscapes - 1) == "possible")
+	end
 	Fresh()
-	local estimate
 	for _, row in ipairs({
 		{ "Dustwallow with nothing seen: community data expects fishing from 126, no escapes from 225", 1445, nil, 126, 225 },
 		{ "Jaguero Isle, a subzone above its zone: community data uses its own 205, from 201", 1434, 297, 201, 300 },
 	}) do
 		state.map, state.area = row[2], row[3]
-		estimate = ns.FishingEstimate()
-		check(row[1], estimate.minimum == row[4] and estimate.noEscape == row[5])
+		check(row[1], Water(row[4], row[5]))
 	end
 	-- A refusal on Jaguero Isle (base 205) raised the mainland's minimum above its own base 130.
 	state.map, state.area = 1434, 297
@@ -1270,37 +1273,32 @@ do
 	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
 	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
 	state.area = nil
-	estimate = ns.FishingEstimate()
 	check("refused on Jaguero Isle at 180: the mainland of Stranglethorn is still from 126",
-		estimate.minimum == 126)
+		Water(126))
 	state.area = 297
-	estimate = ns.FishingEstimate()
-	check("refused on Jaguero Isle at 180: the isle itself is from 201", estimate.minimum == 201)
+	check("refused on Jaguero Isle at 180: the isle itself is from 201", Water(201))
 	-- The mainland's facts say nothing of the isle: a fish that got away at 150 on the mainland cannot lower the isle's 201.
 	Fresh()
 	state.map, state.area = 1434, nil
 	state.rank, state.modifier = 150, 0
 	Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
 	state.area = 297
-	estimate = ns.FishingEstimate()
 	check("an escape at 150 on the mainland: Jaguero Isle with nothing seen there is still from 201",
-		estimate.minimum == 201, estimate.minimum)
+		Water(201))
 	state.map, state.area = 1445, nil
 	state.equipped[16] = 6256
 	state.rank, state.modifier = 28, 25
 	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
 	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
-	estimate = ns.FishingEstimate()
-	check("refused at 53 there: still from 126", estimate.minimum == 126)
+	check("refused at 53 there: still from 126", Water(126))
 	ns.RefreshButton()
 	check("skill below the zone's level: the fishing button is dimmed", ns.button.icon.shade == 0.4)
 	Fresh()
 	state.map = 1437
 	state.rank, state.modifier = 28, 25
 	Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
-	estimate = ns.FishingEstimate()
 	check("Wetlands where a cast landed at 53: the 55 tier still fits, as casts land from 51",
-		estimate.minimum == 51 and estimate.noEscape == 150)
+		Water(51, 150))
 end
 
 -- Just after login the player's map can still be the continent (Deck, 2026-11-27): a catch read there is no zone's fact.
@@ -1695,9 +1693,8 @@ do
 	for _ = 1, 10 do
 		Loot("LOOT_OPENED")
 	end
-	local estimate = ns.FishingEstimate()
-	check("ten catches at 300 in Durotar, no escape: still its known level, from 1",
-		estimate and estimate.minimum == 1 and estimate.noEscape == 25)
+	check("ten catches at 300 in Durotar, no escape: still its known level, no fish lost from 25",
+		ns.FishingState(1) == "possible" and ns.FishingState(24) == "possible" and ns.FishingState(25) == "easy")
 
 	-- A refusal was kept for good, and any spell's "Skill not high enough" counted.
 	SPELL_FAILED_LOW_CASTLEVEL = "Skill not high enough"
@@ -2386,6 +2383,13 @@ do
 	ns.RefreshButton()
 	check("controller mode, a fight with the pole on: the lure's picture shows greyed",
 		ns.lurePicture.shown == true and ns.lurePicture.enabled == false)
+	-- The options open in a fight too, and the key keeps what the fight started with.
+	local armed = ns.keyPicture.enabled
+	TackletronDB.swapInCombat = false
+	ns.Reapply()
+	check("controller mode, Combat Weapon Swap turned off in a fight: the picture stays bright while the key still swaps",
+		armed == true and ns.keyPicture.enabled == true, tostring(armed) .. " " .. tostring(ns.keyPicture.enabled))
+	TackletronDB.swapInCombat = true
 	state.combat = false
 	state.gamepad = false
 	Fire("PLAYER_REGEN_ENABLED")

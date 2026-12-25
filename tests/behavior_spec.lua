@@ -2133,6 +2133,53 @@ local function Wait(seconds)
 	FlushFrame()
 end
 
+-- Test Clams, a working build's alone: at a vendor its open would sell the clam, and a blocked action would come again at
+-- each catch.
+do
+	local CLAM = 5523
+	C_PlayerInteractionManager = { IsInteractingWithNpcOfType = function(kind) return state.window == kind end }
+	Enum.PlayerInteractionType = { Merchant = 5 }
+	GetNumLootItems, GetCursorInfo = function() return 0 end, function() end
+	debugstack = function() return "Interface/AddOns/Tackletron/Troubleshooting.lua:1" end
+	issecurevariable = function() return true end
+	GRAY_FONT_COLOR = NORMAL_FONT_COLOR
+	C_Container.GetContainerNumFreeSlots = function(bag) return state.bags[bag] and 2 or 0 end
+	C_Container.UseContainerItem = function(bag, slot)
+		table.insert(state.used, bag .. " " .. slot)
+		if state.blocks then Fire("ADDON_ACTION_BLOCKED", "Tackletron", "UseContainerItem()") end
+	end
+	local function LootWindow(fishing, fromItem)
+		state.fishingLoot = fishing
+		Fire("LOOT_READY", true)
+		Fire("LOOT_OPENED", true, fromItem)
+		-- The Deck raises it twice for one window.
+		Fire("LOOT_CLOSED")
+		Fire("LOOT_CLOSED")
+		FlushFrame()
+		FlushFrame()
+	end
+	local function Catch()
+		StartChannel()
+		StopChannel()
+		LootWindow(true, false)
+	end
+	for _, case in ipairs({
+		{ "off: a catch opens nothing", function() ns.options.testClams = false; Catch() end, "" },
+		{ "on: each catch opens one clam", function() Catch(); LootWindow(true, true); Wait(3); Catch() end, "0 3,0 3" },
+		{ "at a vendor nothing is used", function() state.window = 5; Catch() end, "" },
+		{ "a blocked action turns the test off", function() state.blocks = true; Catch(); Wait(3); Catch() end, "0 3" },
+	}) do
+		Fresh()
+		Fire("PLAYER_ENTERING_WORLD", true, false)
+		state.used, state.bags[0][3] = {}, CLAM
+		EquipPole()
+		ns.options.testClams = true
+		case[2]()
+		local used = table.concat(state.used, ",")
+		check("Test Clams, " .. case[1], used == case[3], used)
+	end
+end
+
 -- What a beta's log says of a cast: the key pressed with the line out, what it was bound to, and how the line came in.
 do
 	local messages = GetGameMessageInfo

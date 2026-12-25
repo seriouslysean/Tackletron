@@ -101,7 +101,7 @@ Skills are in the toolkit repository, cloned beside the module, at `.claude/skil
 - `UI.lua`: The row: button, lure and food squares, dismiss square, hold ring, pad pictures, tooltips
 - `Sound.lua`: Music, ambience and dialog lowered while a pole is equipped (temporary CVars)
 - `Settings.lua`: Saved options and their migrations; the options page; what the log's state line says
-- `Troubleshooting.lua`: A working build's alone: status and probe commands, its log handlers and questions, Test Icon
+- `Troubleshooting.lua`: A working build's alone: status and probe commands, its log handlers and questions, Test Icon, Test Clams
 - `Libs/JigBoltgripToolkit`: The toolkit's core and `Work.lua`, which loads into this addon's namespace as `ns.toolkit`; its `tests` folder is the shared checks
 - `Libs/AceLocale-3.0`, `Libs/LibStub`: The libraries the toolkit and the locale load on
 - `tests/behavior_spec.lua`: Loads the real files against a stand-in client and checks what the player would see: keys, next step, row, CVars, sound, chat lines

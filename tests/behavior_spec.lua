@@ -211,6 +211,7 @@ GamepadSharedUtility = { InputBindingManager = {
 } }
 GetPhysicalScreenSize = function() return 1280, 800 end
 debugprofilestop = function() return 0 end
+issecurevariable = function() return true end
 -- A zero delay runs on the next frame, as in the client; a longer timer comes due only when a spec waits (Wait).
 C_Timer = { After = function(delay, fn)
 	if delay == 0 then
@@ -787,6 +788,8 @@ end
 do
 	Fresh()
 	EquipPole()
+	FlushFrame()
+	FlushFrame()
 	check("pole on: music, ambience, dialog at 20%, effects untouched",
 		tonumber(GetCVar("Sound_MusicVolume")) == 0.1 and tonumber(GetCVar("Sound_AmbienceVolume")) == 0.1
 			and tonumber(GetCVar("Sound_DialogVolume")) == 0.2 and GetCVar("Sound_SFXVolume") == "1")
@@ -799,6 +802,12 @@ do
 	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
 	check("pole off: saved volumes back",
 		GetCVar("Sound_MusicVolume") == "0.5" and GetCVar("Sound_AmbienceVolume") == "0.5")
+	EquipPole()
+	state.equipped[16] = 1001
+	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
+	FlushFrame()
+	check("pole off with one volume lowered so far: the rest stay the player's",
+		not (state.temp.Sound_MusicVolume or state.temp.Sound_AmbienceVolume or state.temp.Sound_DialogVolume))
 end
 
 -- The first lowering says so once, never again.
@@ -842,6 +851,7 @@ do
 	local told = state.chat and state.chat:find("Surrounding noise no longer dampened!", 1, true) ~= nil
 	state.cvars.Sound_MusicVolume = "0.8"
 	EventRegistry.callbacks["SettingsPanel.OnHide"]()
+	FlushFrame()
 	check("options open with sound lowered: the player's volumes stand and it is said; on close, lowered again",
 		lowered and own and told and math.abs(tonumber(GetCVar("Sound_MusicVolume")) - 0.16) < 0.0001, GetCVar("Sound_MusicVolume"))
 end
@@ -1729,6 +1739,7 @@ do
 	EquipPole()
 	C_CVar.SetTempCVar("Sound_MusicVolume", "0.5")
 	Fire("CVAR_UPDATE", "Sound_MusicVolume", "0.5")
+	FlushFrame()
 	check("another addon sets the lowered music back: it is lowered again while the pole is on",
 		tonumber(GetCVar("Sound_MusicVolume")) == 0.1)
 
@@ -2657,12 +2668,26 @@ do
 	calls = Calls(ns, "RefreshButton", function() StopChannel(); StartChannel() end)
 	check("the line in and out: the row is not drawn again", calls == 0, calls)
 
+	-- All three volumes in the pole's own frame took 5 ms of it. The other addon here puts its music back each time.
 	Fresh()
-	local setTemp = C_CVar.SetTempCVar
-	C_CVar.SetTempCVar = function(name, value) setTemp(name, value); Fire("CVAR_UPDATE", name, value) end
-	calls = Calls(ns, "UpdateSound", function() state.equipped[16] = 6256; Fire("PLAYER_EQUIPMENT_CHANGED", 16) end)
+	local setTemp, sets = C_CVar.SetTempCVar, 0
+	C_CVar.SetTempCVar = function(name, value)
+		setTemp(name, value)
+		if name:find("^Sound_") then sets = sets + 1 end
+		Fire("CVAR_UPDATE", name, value)
+		if name == "Sound_MusicVolume" then setTemp(name, "0.5"); Fire("CVAR_UPDATE", name, "0.5") end
+	end
+	state.equipped[16] = 6256
+	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
+	local perFrame = { sets }
+	for _ = 1, 5 do
+		sets = 0
+		FlushFrame()
+		perFrame[#perFrame + 1] = sets
+	end
 	C_CVar.SetTempCVar = setTemp
-	check("the pole going on lowers three volumes in one pass", calls == 1, calls)
+	perFrame = table.concat(perFrame, " ")
+	check("the pole going on lowers one volume a frame, each once", perFrame == "0 1 1 1 0 0", perFrame)
 
 	-- One second at 60 frames, no key held.
 	local menus = GamepadSharedUtility.InputBindingManager

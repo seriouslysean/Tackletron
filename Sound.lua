@@ -11,7 +11,7 @@ local SAME = 0.0001
 
 -- The temporary volume Tackletron set for each name, and the player's own volume it lowered.
 local lowered, own = {}, {}
--- Each volume set raises CVAR_UPDATE at once, inside Lower's own loop.
+-- A volume set raises CVAR_UPDATE at once, before the call returns.
 local lowering = false
 
 -- The three volumes as the game reads them, after each step.
@@ -25,10 +25,14 @@ end
 -- The temporary value is shared with every addon: lower a volume again when it is no longer Tackletron's.
 -- Another addon's set raises CVAR_UPDATE; its removal raises no event and waits for the next equip
 -- or fight's end (docs/design.md, "Temporary CVars").
-local function Lower()
-	local quieter = false
-	lowering = true
-	for _, name in ipairs(QUIET_CVARS) do
+-- One volume a frame, from the frame after the pole goes on: all three at once took 5.2 ms of that frame
+-- (Deck, build 71619). Each is visited once a pass, so an addon that answers with its own value is not fought.
+local position = 1
+local LowerSoon, StopLowering
+LowerSoon, StopLowering = ns.toolkit:Coalesce(ns.module, function()
+	while position <= #QUIET_CVARS do
+		local name = QUIET_CVARS[position]
+		position = position + 1
 		local current = tonumber(GetCVar(name)) or 0
 		if not (lowered[name] and math.abs(current - lowered[name]) < SAME) then
 			-- Only the player's own volume is remembered, so another addon's temporary value is dropped before the
@@ -38,19 +42,21 @@ local function Lower()
 				own[name] = tonumber(GetCVar(name)) or 0
 			end
 			lowered[name] = current * QUIET_SHARE
+			lowering = true
 			C_CVar.SetTempCVar(name, tostring(lowered[name]))
-			quieter = quieter or lowered[name] < current
+			lowering = false
 			LogSound("lowered " .. name)
+			-- A volume already at 0 has nothing to lower, and the line says what the player hears.
+			if lowered[name] < current then
+				ns.toolkit:SayOnce(ns.module, ns.db, "soundTold", ns.voice.soundLowered)
+			end
+			return LowerSoon()
 		end
 	end
-	lowering = false
-	-- A volume already at 0 has nothing to lower, and the line says what the player hears.
-	if quieter then
-		ns.toolkit:SayOnce(ns.module, ns.db, "soundTold", ns.voice.soundLowered)
-	end
-end
+end, nil, "volume lowered")
 
 local function Restore()
+	StopLowering()
 	local had = next(lowered) ~= nil
 	for name in pairs(lowered) do
 		lowered[name] = nil
@@ -77,7 +83,8 @@ local settingsOpen = false
 
 function ns.UpdateSound()
 	if ns.options.quietWhileFishing and ns.PoleEquipped() and not settingsOpen then
-		Lower()
+		position = 1
+		LowerSoon()
 	else
 		Restore()
 	end
@@ -87,8 +94,9 @@ if SettingsPanel then
 	SettingsPanel:HookScript("OnShow", function()
 		settingsOpen = true
 		LogSound("options open")
-		if next(lowered) then
-			Restore()
+		local wasLowered = next(lowered) ~= nil
+		Restore()
+		if wasLowered then
 			ns.toolkit:SayOnce(ns.module, ns.db, "soundPanelTold", ns.voice.soundRestoredForOptions)
 		end
 	end)

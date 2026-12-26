@@ -1878,8 +1878,15 @@ do
 	state.speed = 7
 	down.PAD2 = true; Frames(1)
 	check("moving, holding Back offers nothing", KeyAction("PADDUP") == nil)
+	-- Back pressed while coasting to a stop did nothing however long it was held.
+	state.speed = nil; Frames(1)
+	local stopped = KeyAction("PADDUP")
+	state.speed = 7; Frames(0.1)
+	local moved = KeyAction("PADDUP")
+	state.speed = nil; Frames(1)
+	check("Back held as the player stops, starts and stops again: the pole is offered each time they stand still",
+		stopped == "CLICK TackletronButton" and moved == nil and KeyAction("PADDUP") == stopped, stopped)
 	down.PAD2 = false; Frames(0.2)
-	state.speed = nil; Frames(0.1)
 	state.hiddenCast = true
 	down.PAD2 = true; Frames(1)
 	check("a cast the client hides in a dungeon: holding Back offers nothing", KeyAction("PADDUP") == nil)

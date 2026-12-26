@@ -211,6 +211,7 @@ GamepadSharedUtility = { InputBindingManager = {
 } }
 GetPhysicalScreenSize = function() return 1280, 800 end
 debugprofilestop = function() return 0 end
+GetFramerate, Screenshot = function() return 60 end, function() end
 issecurevariable = function() return true end
 -- A zero delay runs on the next frame, as in the client; a longer timer comes due only when a spec waits (Wait).
 C_Timer = { After = function(delay, fn)

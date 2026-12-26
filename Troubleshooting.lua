@@ -386,3 +386,17 @@ ns.testIconSection = { heading = "Working Build", place = "working", rows = {
 	{ kind = "checkbox", key = "testClams", label = "Test Clams", default = false,
 		tooltip = "Open one clam after each catch while your fishing pole is equipped. Turns off when you log in or reload, or when the game blocks an action." },
 } }
+
+-- The moment that shows each open test step. A row goes once its step has passed.
+toolkit:PictureWhen(ns.module, {
+	{ "tt-quick2", "back hold", shown = true, at_press = "moving" },
+	{ "tt-quick2-lost", "back hold", shown = false, still = true },
+	{ "tt-lure-ends", "zone record", lure_gone = true },
+	{ "tt-clam-open", "clam loot", auto = true },
+	{ "tt-clam-open-lost", "clam done", opened = false },
+	{ "tt-clam-cast", "clam cast", result = "line_out" },
+	{ "tt-clam-cast-lost", "clam cast", result = "refused" },
+	{ "tt-clam-loot", "clam loot", auto = false },
+	{ "tt-dock", "line press", has_target = true, bobber = true },
+	{ "tt-dock-lost", "line press", has_target = true, bobber = false },
+})

@@ -86,7 +86,7 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 ## Sound
 
 - Lower music, ambience and dialog to a fifth: the splash is a sound effect and no setting singles it out.
-- Lower one volume a frame, from the frame after the pole goes on. All three at once took 5.2 ms of a 10.0 ms frame (Deck, build 71619, 2026-12-25).
+- Lower one volume a frame, from the frame after the pole goes on. All three at once took 4.9 to 5.8 ms of a 9.4 to 10.2 ms frame. Split, that frame took 5.2 ms and each volume 2.5 ms at most (Deck, build 71619, 2026-12-25).
 - Restore them during combat lockdown. Seen: music returned at once, no blocked action in `taint.log` (Mac, 2026-11-27, pole on, F mid-fight).
 - Remember the player's volume once, when first lowering it: another addon's value set over Tackletron's is never saved as theirs.
 - Drop another addon's temporary volume before reading the player's own: no API says whether a value is temporary (a spec covers it, not seen in game).
@@ -145,7 +145,7 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 - Ask `IsHUDBindingModifierDown` as well as `IsTargetingModifierDown`, which is false while both shoulders are held (source, `HoldBindings.lua`).
 - Gamepad Quick Equip: with no pole on, hold Back 0.5 s, then press up (slot 2, `Blizzard_GamepadActionBars/Bindings.xml`) to equip the pole. Back acts on its press and does nothing with no target, cast or taxi (source, `MainActionBarFrame.lua`, `SetupNonBindableBack`), so the hold is read, never taken.
 - Offer it only while idle: still, no target, cast or targeting cursor, not mounted, swimming or on a taxi, no gamepad menu, held trigger or shoulder modifier. A held shoulder turns up into a target-group key (`GamepadPersistentInputLegend.lua`). No zone check: no API says where water is, and a zone missing from the data would block the pole.
-- Count the hold from when the player stands still with Back down, so Back pressed while coasting to a stop still offers the pole. A press that clears a target, stops a cast or closes a menu offers nothing, however long it is held.
+- Count the hold from when the player stands still with Back down, so Back pressed while coasting to a stop still offers the pole (seen, Deck, 2026-12-25). A press that clears a target, stops a cast or closes a menu offers nothing, however long it is held.
 - Watch Back only while the option is on, out of combat, with no pole on and one in the bags. Show nothing until `GamepadTargetingModifierVisualDelay` passes, Blizzard's wait before a held modifier's legend shows (`HoldBindings.lua`). Then show the pole with Back's hold ring (`InputIconTexture.lua`, `BeginHold`) for 0.5 s, the dismiss hold's time, then with up. No API says the player faces water.
 - Take up as soon as the ring shows, to the inert guard button, so the bar's up never runs during the hold. Keep up as it is until it is let go: its release would run another target.
 

@@ -95,6 +95,7 @@ table.insert(ns.commands, { action = "probe", label = "Fishing Food and Lure Dat
 -- question cast pick: with an NPC selected, does the bobber take the pick, and does the key hook it?
 -- question back hold: why does a held Back sometimes show no pole?
 -- question back watch: was Back being read at all when a hold showed nothing?
+-- question line press: with an NPC selected, was the bobber picked as the fishing key was pressed?
 -- question zone record: does a lure that runs out with the line out leave the lowest skill a cast landed at alone?
 -- question clam open: does the game let a clam be opened with no key press?
 -- question clam skipped: why was no clam opened after a catch?
@@ -105,7 +106,8 @@ table.insert(ns.commands, { action = "probe", label = "Fishing Food and Lure Dat
 -- question test clams: which blocked action turned Test Clams off?
 
 -- A held Back that shows no pole, with what stopped it: at_press is the frame before the press, during the first thing in
--- the way after it. Written as Back is let go, for a hold long enough to have shown the pole.
+-- the way after it, and still whether the player stood as Back was let go. Written then, for a hold long enough to have
+-- shown the pole. One that works writes its line as up takes over, the pole on the screen.
 local function InBacksWay()
 	return UnitExists("target") and "target"
 		or (UnitCastingInfo("player") ~= nil or UnitChannelInfo("player") ~= nil) and "cast"
@@ -121,11 +123,19 @@ function ns.LogBackHold(began, down, elapsed, shown)
 	elseif hold and down then
 		hold.seconds = hold.seconds + elapsed
 	end
+	local function Write(worked)
+		ns.module.log.working("back hold", "shown", worked, "at_press", hold.atPress, "during", hold.during, "still",
+			not IsPlayerMoving(), "held_s", hold.seconds)
+	end
 	if hold and down then
 		hold.during, hold.shown = hold.during or inWay, hold.shown or shown
+		if ns.offeringPole and not hold.offered then
+			hold.offered = true
+			Write(true)
+		end
 	elseif hold then
 		if not hold.shown and hold.seconds >= CVarCallbackRegistry:GetCVarNumberOrDefault("GamepadTargetingModifierVisualDelay") then
-			ns.module.log.working("back hold", "shown", false, "at_press", hold.atPress, "during", hold.during, "held_s", hold.seconds)
+			Write(false)
 		end
 		hold = nil
 	end
@@ -177,10 +187,12 @@ end
 
 -- The zone's record once the catch or escape is counted.
 local RECORD_SECONDS = 2
+local lureGone = false -- the lure came off with the line out
 local LogRecord = toolkit:Coalesce(ns.module, function()
 	local seen = ns.db.zoneFishing[C_Map.GetBestMapForUnit("player")] or {}
 	ns.module.log.working("zone record", "skill_now", ns.EffectiveSkill(), "min_landed", seen.minLanded, "max_refused",
-		seen.maxRefused, "max_escape", seen.maxEscape, toolkit:Place(ns.module))
+		seen.maxRefused, "max_escape", seen.maxEscape, "lure_gone", lureGone, toolkit:Place(ns.module))
+	lureGone = false
 end, RECORD_SECONDS, "zone record")
 
 -- Test Clams opens one clam after each catch, with no key press, to see what the game allows. Off at each login and reload,
@@ -343,7 +355,7 @@ ns.workingEvents = {
 	UNIT_SPELLCAST_CHANNEL_START = function(unit, _, spellID)
 		ClamCast("line_out", unit, spellID)
 		if unit == "player" and ns.PoleEquipped() then
-			cast = { channel = Hidden((select(8, UnitChannelInfo("player")))) }
+			cast = { channel = Hidden((select(8, UnitChannelInfo("player")))), lure = ns.LureOn() }
 			ReadCast()
 		end
 	end,
@@ -351,6 +363,7 @@ ns.workingEvents = {
 		if unit == "player" and cast then
 			ns.module.log.working("hidden values", "guid", cast.guid, "channel", cast.channel, "object", cast.object,
 				"line_out", cast.hooking, "bobber", cast.bobber, toolkit:Place(ns.module))
+			lureGone = lureGone or cast.lure and ns.PoleEquipped() and not ns.LureOn()
 			cast = nil
 			LogRecord()
 		end

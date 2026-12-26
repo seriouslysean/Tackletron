@@ -26,13 +26,14 @@ end
 -- Another addon's set raises CVAR_UPDATE; its removal raises no event and waits for the next equip
 -- or fight's end (docs/design.md, "Temporary CVars").
 -- One volume a frame, from the frame after the pole goes on: all three at once took about 5 ms of that
--- frame (Deck, build 71619). Each is visited once a pass, so an addon that answers with its own value is not fought.
-local position = 1
+-- frame (Deck, build 71619). Each update visits all three once, in turn from where the last one was, so an addon that
+-- keeps setting one of them cannot keep the others from being lowered.
+local position, left = 0, 0
 local LowerSoon, StopLowering
 LowerSoon, StopLowering = ns.toolkit:Coalesce(ns.module, function()
-	while position <= #QUIET_CVARS do
+	while left > 0 do
+		position, left = position % #QUIET_CVARS + 1, left - 1
 		local name = QUIET_CVARS[position]
-		position = position + 1
 		local current = tonumber(GetCVar(name)) or 0
 		if not (lowered[name] and math.abs(current - lowered[name]) < SAME) then
 			-- Only the player's own volume is remembered, so another addon's temporary value is dropped before the
@@ -50,13 +51,17 @@ LowerSoon, StopLowering = ns.toolkit:Coalesce(ns.module, function()
 			if lowered[name] < current then
 				ns.toolkit:SayOnce(ns.module, ns.db, "soundTold", ns.voice.soundLowered)
 			end
-			return LowerSoon()
+			if left > 0 then
+				LowerSoon()
+			end
+			return
 		end
 	end
 end, nil, "volume lowered")
 
 local function Restore()
 	StopLowering()
+	position = 0
 	local had = next(lowered) ~= nil
 	for name in pairs(lowered) do
 		lowered[name] = nil
@@ -83,7 +88,7 @@ local settingsOpen = false
 
 function ns.UpdateSound()
 	if ns.options.quietWhileFishing and ns.PoleEquipped() and not settingsOpen then
-		position = 1
+		left = #QUIET_CVARS
 		LowerSoon()
 	else
 		Restore()

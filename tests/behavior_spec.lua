@@ -802,12 +802,17 @@ do
 	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
 	check("pole off: saved volumes back",
 		GetCVar("Sound_MusicVolume") == "0.5" and GetCVar("Sound_AmbienceVolume") == "0.5")
-	EquipPole()
-	state.equipped[16] = 1001
-	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
-	FlushFrame()
-	check("pole off with one volume lowered so far: the rest stay the player's",
-		not (state.temp.Sound_MusicVolume or state.temp.Sound_AmbienceVolume or state.temp.Sound_DialogVolume))
+	for _, case in ipairs({
+		{ "the pole off", function() state.equipped[16] = 1001; Fire("PLAYER_EQUIPMENT_CHANGED", 16) end },
+		{ "the options open", function() state.settingsShown() end },
+	}) do
+		state.equipped[16] = 6256
+		Fire("PLAYER_EQUIPMENT_CHANGED", 16)
+		case[2]()
+		FlushFrame()
+		check(case[1] .. " before the first volume is lowered: all three stay the player's",
+			not (state.temp.Sound_MusicVolume or state.temp.Sound_AmbienceVolume or state.temp.Sound_DialogVolume))
+	end
 end
 
 -- The first lowering says so once, never again.
@@ -1739,7 +1744,7 @@ do
 	EquipPole()
 	C_CVar.SetTempCVar("Sound_MusicVolume", "0.5")
 	Fire("CVAR_UPDATE", "Sound_MusicVolume", "0.5")
-	FlushFrame()
+	for _ = 1, 3 do FlushFrame() end
 	check("another addon sets the lowered music back: it is lowered again while the pole is on",
 		tonumber(GetCVar("Sound_MusicVolume")) == 0.1)
 
@@ -1749,6 +1754,7 @@ do
 	EquipPole()
 	C_CVar.SetTempCVar("Sound_MusicVolume", "0.5")
 	Fire("CVAR_UPDATE", "Sound_MusicVolume", "0.5")
+	for _ = 1, 3 do FlushFrame() end
 	state.equipped[16] = 1001
 	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
 	check("another addon's temporary music replaced the lowered one: the pole off puts the player's 0.7 back",
@@ -2668,26 +2674,38 @@ do
 	calls = Calls(ns, "RefreshButton", function() StopChannel(); StartChannel() end)
 	check("the line in and out: the row is not drawn again", calls == 0, calls)
 
-	-- All three volumes in the pole's own frame took 5 ms of it. The other addon here puts its music back each time.
-	Fresh()
+	-- All three volumes in the pole's own frame took 5 ms of it, and an addon that put its music back each frame kept
+	-- ambience and dialog from being lowered.
 	local setTemp, sets = C_CVar.SetTempCVar, 0
-	C_CVar.SetTempCVar = function(name, value)
-		setTemp(name, value)
-		if name:find("^Sound_") then sets = sets + 1 end
-		Fire("CVAR_UPDATE", name, value)
-		if name == "Sound_MusicVolume" then setTemp(name, "0.5"); Fire("CVAR_UPDATE", name, "0.5") end
-	end
-	state.equipped[16] = 6256
-	Fire("PLAYER_EQUIPMENT_CHANGED", 16)
-	local perFrame = { sets }
-	for _ = 1, 5 do
+	local function OthersMusic() setTemp("Sound_MusicVolume", "0.5"); Fire("CVAR_UPDATE", "Sound_MusicVolume", "0.5") end
+	for _, case in ipairs({
+		{ "alone", nil, "0 1 1 1 0 0" },
+		{ "beside an addon that puts its music back each frame", "each frame", "0 1 1 1 1 1" },
+		{ "beside an addon that puts its music back at once", "at once", "0 1 1 1 0 0" },
+	}) do
+		local name, contested, expected = unpack(case)
+		Fresh()
+		C_CVar.SetTempCVar = function(cvar, value)
+			setTemp(cvar, value)
+			if cvar:find("^Sound_") then sets = sets + 1 end
+			Fire("CVAR_UPDATE", cvar, value)
+			if contested == "at once" and cvar == "Sound_MusicVolume" then OthersMusic() end
+		end
+		local perFrame = {}
+		local function Count()
+			perFrame[#perFrame + 1], sets = sets, 0
+			if contested == "each frame" then OthersMusic() end
+		end
 		sets = 0
-		FlushFrame()
-		perFrame[#perFrame + 1] = sets
+		state.equipped[16] = 6256
+		Fire("PLAYER_EQUIPMENT_CHANGED", 16)
+		Count()
+		for _ = 1, 5 do FlushFrame(); Count() end
+		C_CVar.SetTempCVar = setTemp
+		perFrame = table.concat(perFrame, " ")
+		check("the pole going on lowers one volume a frame, " .. name, perFrame == expected
+			and tonumber(GetCVar("Sound_AmbienceVolume")) == 0.1 and tonumber(GetCVar("Sound_DialogVolume")) == 0.2, perFrame)
 	end
-	C_CVar.SetTempCVar = setTemp
-	perFrame = table.concat(perFrame, " ")
-	check("the pole going on lowers one volume a frame, each once", perFrame == "0 1 1 1 0 0", perFrame)
 
 	-- One second at 60 frames, no key held.
 	local menus = GamepadSharedUtility.InputBindingManager

@@ -93,6 +93,8 @@ table.insert(ns.commands, { action = "probe", label = "Fishing Food and Lure Dat
 -- question test icon: was a mark in the log forced by Test Icon?
 -- question hidden values: in a dungeon, does the client hide the bobber or the channel, and does the key still hook?
 -- question cast pick: with an NPC selected, does the bobber take the pick, and does the key hook it?
+-- question back hold: why does a held Back sometimes show no pole?
+-- question back watch: was Back being read at all when a hold showed nothing?
 -- question zone record: does a lure that runs out with the line out leave the lowest skill a cast landed at alone?
 -- question clam open: does the game let a clam be opened with no key press?
 -- question clam skipped: why was no clam opened after a catch?
@@ -101,6 +103,48 @@ table.insert(ns.commands, { action = "probe", label = "Fishing Food and Lure Dat
 -- question clam message: what does the game say while a clam is opened?
 -- question clam done: was the clam opened, and how long did its loot window stay?
 -- question test clams: which blocked action turned Test Clams off?
+
+-- A held Back that shows no pole, with what stopped it: at_press is the frame before the press, during the first thing in
+-- the way after it. Written as Back is let go, for a hold long enough to have shown the pole.
+local function InBacksWay()
+	return UnitExists("target") and "target"
+		or (UnitCastingInfo("player") ~= nil or UnitChannelInfo("player") ~= nil) and "cast"
+		or SpellIsTargeting() and "targeting" or UnitOnTaxi("player") and "taxi"
+		or ns.PadBlocked() and (ns.GamepadMenuOpen() and "menu" or "trigger") or IsPlayerMoving() and "moving" or IsMounted() and "mounted"
+		or IsSwimming() and "swimming" or nil
+end
+local hold, lastInWay
+function ns.LogBackHold(began, down, elapsed, shown)
+	local inWay = InBacksWay()
+	if down and not hold then
+		hold = { seconds = 0, atPress = not began and "watch_off" or lastInWay }
+	elseif hold and down then
+		hold.seconds = hold.seconds + elapsed
+	end
+	if hold and down then
+		hold.during, hold.shown = hold.during or inWay, hold.shown or shown
+	elseif hold then
+		if not hold.shown and hold.seconds >= CVarCallbackRegistry:GetCVarNumberOrDefault("GamepadTargetingModifierVisualDelay") then
+			ns.module.log.working("back hold", "shown", false, "at_press", hold.atPress, "during", hold.during, "held_s", hold.seconds)
+		end
+		hold = nil
+	end
+	lastInWay = inWay
+end
+
+-- Back is read only while this is on. A hold it ends is not a miss: the pole went on, or a fight began.
+local watching
+function ns.LogBackWatch(on)
+	-- Bag events can arrive before the saved settings load.
+	if on == watching or not ns.options then
+		return
+	end
+	watching, hold = on, nil
+	local why = not on and (not ns.options.padQuickEquip and "option_off" or not ns.BackKey() and "no_back_key"
+		or not (ns.padKeys and ns.padKeys.up) and "no_up_key" or ns.PoleEquipped() and "pole_on"
+		or not ns.PoleInBags() and "no_pole" or "fight") or nil
+	ns.module.log.working("back watch", "on", on, "why", why)
+end
 
 -- What the client hides of a cast, never the values: read as each soft target comes, since the bobber is gone when the
 -- line comes in. The first game object's answers stand. Not limited to Fishing, whose spell ID may be what is hidden.

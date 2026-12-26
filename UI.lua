@@ -709,7 +709,8 @@ watch:SetScript("OnUpdate", function(_, elapsed)
 	end
 	backSinceRead = 0
 	local taken = BackTaken()
-	local pressed = down and not backWasDown and not backWasTaken
+	local began = down and not backWasDown
+	local pressed = began and not backWasTaken
 	backWasDown, backWasTaken = down, taken
 	if not down or taken then
 		backFor = nil
@@ -726,6 +727,9 @@ watch:SetScript("OnUpdate", function(_, elapsed)
 	elseif not offer:IsShown() then
 		ShowHold()
 	end
+	if ns.LogBackHold then
+		ns.LogBackHold(began, down, elapsed, offer:IsShown())
+	end
 end)
 -- Also on a key bound in Keybindings (Core.lua). Bag events can arrive before the saved settings load.
 local function UpdateWatch()
@@ -734,6 +738,9 @@ local function UpdateWatch()
 		and ns.padKeys.up ~= nil and not inCombat and not InCombatLockdown() and not ns.PoleEquipped()
 		and ns.PoleInBags() ~= nil
 	watch:SetShown(on)
+	if ns.LogBackWatch then
+		ns.LogBackWatch(on)
+	end
 	if not on then
 		backFor = nil
 		backWasDown, backWasTaken = true, true

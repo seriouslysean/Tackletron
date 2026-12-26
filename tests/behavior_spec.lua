@@ -1875,11 +1875,16 @@ do
 	down.PAD2 = true; Frames(1)
 	check("the press that cleared a target offers nothing however long it is held", KeyAction("PADDUP") == nil)
 	down.PAD2 = false; Frames(0.2)
-	state.speed = 7
+	state.speed = 7; Frames(0.2)
+	-- With no delay the pole would show at once.
+	state.cvars.GamepadTargetingModifierVisualDelay = "0"
 	down.PAD2 = true; Frames(1)
 	check("moving, holding Back offers nothing", KeyAction("PADDUP") == nil)
+	state.cvars.GamepadTargetingModifierVisualDelay = "0.25"
 	-- Back pressed while coasting to a stop did nothing however long it was held.
-	state.speed = nil; Frames(1)
+	state.speed = nil; Frames(0.3)
+	check("Back held as the player stops: the hold's time runs from the stop", KeyAction("PADDUP") == nil)
+	Frames(0.8)
 	local stopped = KeyAction("PADDUP")
 	state.speed = 7; Frames(0.1)
 	local moved = KeyAction("PADDUP")

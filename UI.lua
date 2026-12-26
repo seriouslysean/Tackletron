@@ -637,7 +637,7 @@ backPicture:SetIsHoldAction(true)
 local watch = CreateFrame("Frame")
 watch:Hide()
 local backKey, backFor
-local backWasDown, backWasTaken, backSinceRead = true, true, 0
+local backWasDown, backWasTaken, backWasStill, backSinceRead = true, true, false, 0
 
 -- Back with a target clears it, with a cast or a targeting cursor stops it, and closes a menu, on its press and before
 -- this reads it, so a press counts only when it had nothing else to do the frame before. In a fight or a dungeon the
@@ -708,22 +708,24 @@ watch:SetScript("OnUpdate", function(_, elapsed)
 		return
 	end
 	backSinceRead = 0
-	local taken = BackTaken()
+	local taken, still = BackTaken(), Still()
 	local pressed = down and not backWasDown and not backWasTaken
-	backWasDown, backWasTaken = down, taken
 	if not down or taken then
 		backFor = nil
 	elseif pressed then
 		backFor = 0
 	elseif backFor then
-		backFor = Still() and backFor + elapsed or 0
+		backFor = still and backWasStill and backFor + elapsed or 0
+	end
+	backWasDown, backWasTaken, backWasStill = down, taken, still
+	if not backFor or not still then
+		SetOffering(false)
+		return
 	end
 	local delay = CVarCallbackRegistry:GetCVarNumberOrDefault(VISUAL_DELAY)
-	if not backFor or backFor < delay then
-		SetOffering(false)
-	elseif backFor >= delay + HOLD_TIME then
+	if backFor >= delay + HOLD_TIME then
 		SetOffering(true)
-	elseif not offer:IsShown() then
+	elseif backFor >= delay and not offer:IsShown() then
 		ShowHold()
 	end
 end)

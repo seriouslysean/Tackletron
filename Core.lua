@@ -154,15 +154,13 @@ local function IsFishingChannel()
 end
 
 -- The bobber's GUID can be secret in restricted areas; then any game object targeted while the line is out is
--- taken for it. The ID is measured (docs/design.md, "The bobber").
-local BOBBER_ID = 35591
+-- taken for it (docs/design.md, "The bobber").
 function ns.BobberTargeted()
 	local guid = UnitGUID("softinteract")
 	if guid ~= nil and not ns.toolkit.Readable(guid) then
 		return hooking and UnitIsGameObject("softinteract") or false
 	end
-	local kind, id = ns.toolkit.GUID(guid)
-	return kind == "GameObject" and id == BOBBER_ID
+	return ns.toolkit.ObjectID(guid) == ns.toolkit.BOBBER_ID
 end
 
 -- Blizzard's own values for a controller (Blizzard_Gamepad/Core.lua), which no API exposes.

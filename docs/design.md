@@ -85,7 +85,7 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 ## Sound
 
 - Lower music, ambience and dialog to a fifth: the splash is a sound effect and no setting singles it out.
-- Lower one volume a frame, from the frame after the pole goes on. All three at once took 5.2 ms of a 10.0 ms frame (Deck, build 71619, 2026-12-25).
+- Lower one volume a frame, from the frame after the pole goes on. All three at once took 4.9 to 5.8 ms of a 9.4 to 10.2 ms frame. Split, that frame took 5.2 ms and each volume 2.5 ms at most (Deck, build 71619, 2026-12-25).
 - Restore them during combat lockdown. Seen: music returned at once, no blocked action in `taint.log` (Mac, 2026-11-27, pole on, F mid-fight).
 - Remember the player's volume once, when first lowering it: another addon's value set over Tackletron's is never saved as theirs.
 - Drop another addon's temporary volume before reading the player's own: no API says whether a value is temporary (a spec covers it, not seen in game).

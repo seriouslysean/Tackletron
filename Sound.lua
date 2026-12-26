@@ -25,8 +25,8 @@ end
 -- The temporary value is shared with every addon: lower a volume again when it is no longer Tackletron's.
 -- Another addon's set raises CVAR_UPDATE; its removal raises no event and waits for the next equip
 -- or fight's end (docs/design.md, "Temporary CVars").
--- One volume a frame, from the frame after the pole goes on: all three at once took 5.2 ms of that frame
--- (Deck, build 71619). Each is visited once a pass, so an addon that answers with its own value is not fought.
+-- One volume a frame, from the frame after the pole goes on: all three at once took about 5 ms of that
+-- frame (Deck, build 71619). Each is visited once a pass, so an addon that answers with its own value is not fought.
 local position = 1
 local LowerSoon, StopLowering
 LowerSoon, StopLowering = ns.toolkit:Coalesce(ns.module, function()

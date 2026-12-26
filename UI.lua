@@ -637,15 +637,19 @@ backPicture:SetIsHoldAction(true)
 local watch = CreateFrame("Frame")
 watch:Hide()
 local backKey, backFor
-local backWasDown, backWasMenu, backWasIdle, backSinceRead = true, true, false, 0
+local backWasDown, backWasTaken, backWasStill, backSinceRead = true, true, false, 0
 
--- Back with a target clears it, with a cast or a targeting cursor stops it, on its press and before this reads it, so a
--- press counts only when the frame before it was idle. In a fight or a dungeon the client may hide a cast (UnitDocumentation.lua),
--- so a cast is tested against nil only, and a hidden one counts as a cast.
-local function Idle()
-	return not IsPlayerMoving() and not UnitExists("target") and UnitCastingInfo("player") == nil
-		and UnitChannelInfo("player") == nil and not SpellIsTargeting() and not IsMounted() and not IsSwimming()
-		and not UnitOnTaxi("player") and not ns.PadBlocked()
+-- Back with a target clears it, with a cast or a targeting cursor stops it, and closes a menu, on its press and before
+-- this reads it, so a press counts only when it had nothing else to do the frame before. In a fight or a dungeon the
+-- client may hide a cast (UnitDocumentation.lua), so a cast is tested against nil only, and a hidden one counts as a cast.
+local function BackTaken()
+	return UnitExists("target") or UnitCastingInfo("player") ~= nil or UnitChannelInfo("player") ~= nil
+		or SpellIsTargeting() or UnitOnTaxi("player") or ns.PadBlocked()
+end
+
+-- These only put the hold off: its time runs from when the player stands still, B still down.
+local function Still()
+	return not IsPlayerMoving() and not IsMounted() and not IsSwimming()
 end
 
 -- The press: the pole shows with Back's ring filling.
@@ -704,22 +708,25 @@ watch:SetScript("OnUpdate", function(_, elapsed)
 		return
 	end
 	backSinceRead = 0
-	local menu, idle = ns.GamepadMenuOpen(), Idle()
-	local pressed = down and not backWasDown and not backWasMenu and backWasIdle
-	backWasDown, backWasMenu, backWasIdle = down, menu, idle
-	if not down or not idle then
+	local taken, still = BackTaken(), Still()
+	local pressed = down and not backWasDown and not backWasTaken
+	if not down or taken then
 		backFor = nil
-		SetOffering(false)
 	elseif pressed then
 		backFor = 0
 	elseif backFor then
-		backFor = backFor + elapsed
-		local delay = CVarCallbackRegistry:GetCVarNumberOrDefault(VISUAL_DELAY)
-		if backFor >= delay + HOLD_TIME then
-			SetOffering(true)
-		elseif backFor >= delay and not offer:IsShown() then
-			ShowHold()
-		end
+		backFor = still and backWasStill and backFor + elapsed or 0
+	end
+	backWasDown, backWasTaken, backWasStill = down, taken, still
+	if not backFor or not still then
+		SetOffering(false)
+		return
+	end
+	local delay = CVarCallbackRegistry:GetCVarNumberOrDefault(VISUAL_DELAY)
+	if backFor >= delay + HOLD_TIME then
+		SetOffering(true)
+	elseif backFor >= delay and not offer:IsShown() then
+		ShowHold()
 	end
 end)
 -- Also on a key bound in Keybindings (Core.lua). Bag events can arrive before the saved settings load.
@@ -731,7 +738,7 @@ local function UpdateWatch()
 	watch:SetShown(on)
 	if not on then
 		backFor = nil
-		backWasDown, backWasMenu = true, true
+		backWasDown, backWasTaken = true, true
 		SetOffering(false)
 	end
 end

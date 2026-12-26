@@ -116,10 +116,13 @@ local function InBacksWay()
 		or IsSwimming() and "swimming" or nil
 end
 local hold, lastInWay
+-- Back is read only while this is on, and offWhy is what last kept it off. A hold that ends as it goes off is not a miss: the
+-- pole went on, or a fight began.
+local watching, offWhy
 function ns.LogBackHold(began, down, elapsed, shown)
 	local inWay = InBacksWay()
 	if down and not hold then
-		hold = { seconds = 0, atPress = not began and "watch_off" or lastInWay }
+		hold = { seconds = 0, atPress = not began and (offWhy or "watch_off") or lastInWay }
 	elseif hold and down then
 		hold.seconds = hold.seconds + elapsed
 	end
@@ -134,7 +137,8 @@ function ns.LogBackHold(began, down, elapsed, shown)
 			Write(true)
 		end
 	elseif hold then
-		if not hold.shown and hold.seconds >= CVarCallbackRegistry:GetCVarNumberOrDefault("GamepadTargetingModifierVisualDelay") then
+		-- The hold that put the weapons back, still down.
+		if not hold.shown and hold.atPress ~= "pole_on" and hold.seconds >= CVarCallbackRegistry:GetCVarNumberOrDefault("GamepadTargetingModifierVisualDelay") then
 			Write(false)
 		end
 		hold = nil
@@ -142,8 +146,6 @@ function ns.LogBackHold(began, down, elapsed, shown)
 	lastInWay = inWay
 end
 
--- Back is read only while this is on. A hold it ends is not a miss: the pole went on, or a fight began.
-local watching
 function ns.LogBackWatch(on)
 	-- Bag events can arrive before the saved settings load.
 	if on == watching or not ns.options then
@@ -153,6 +155,7 @@ function ns.LogBackWatch(on)
 	local why = not on and (not ns.options.padQuickEquip and "option_off" or not ns.BackKey() and "no_back_key"
 		or not (ns.padKeys and ns.padKeys.up) and "no_up_key" or ns.PoleEquipped() and "pole_on"
 		or not ns.PoleInBags() and "no_pole" or "fight") or nil
+	offWhy = why or offWhy
 	ns.module.log.working("back watch", "on", on, "why", why)
 end
 
@@ -389,7 +392,6 @@ ns.testIconSection = { heading = "Working Build", place = "working", rows = {
 
 -- The moment that shows each open test step. A row goes once its step has passed.
 toolkit:PictureWhen(ns.module, {
-	{ "tt-quick2", "back hold", shown = true, at_press = "moving" },
 	{ "tt-quick2-lost", "back hold", shown = false, still = true },
 	{ "tt-lure-ends", "zone record", lure_gone = true },
 	{ "tt-clam-open", "clam loot", auto = true },

@@ -186,6 +186,13 @@ function work.GUID(guid)
 	return kind, tonumber(id)
 end
 
+-- A game object's ID, nil for anything else.
+function work.ObjectID(guid)
+	local kind, id = work.GUID(guid)
+	return kind == "GameObject" and id or nil
+end
+work.BOBBER_ID = 35591 -- the fishing bobber's object ID, read in game
+
 -- What a build logs, read once from the TOC's Version. A tag that names an alpha or a beta is a beta, the packager's own rule
 -- for a pre-release (BigWigsMods/packager release.sh, file_type), and any other tag is a release. The packager's token unfilled,
 -- as in a checkout, and the commit a copy is stamped with (tests/deploy.sh) are a working build.
@@ -599,6 +606,36 @@ function work:StartLog(module, saved, handlers)
 	if module.savedHeld then module.log.release("saved held", "reason", module.savedHeld, "sharing", false) end
 end
 
+-- Which moment shows each test step, in a working build: rows of { "step", "event", key = value, ... }. The kit takes a
+-- picture named for the step, once a session, as the log writes that event with those values.
+work.pictureRows, work.pictured = {}, {}
+function work:PictureWhen(module, rows)
+	if module.log.WORKING then self.pictureRows[module.addon] = rows end
+end
+
+local function HoldsAll(row, ...)
+	for key, wanted in pairs(row) do
+		local found = type(key) == "number"
+		for index = 1, found and 0 or select("#", ...), 2 do
+			local name, value = select(index, ...)
+			if name == key and core.Readable(value) and value == wanted then found = true end
+		end
+		if not found then return false end
+	end
+	return true
+end
+
+-- A picture the kit holds back, as in a fight, leaves its row for the next time.
+function work:LookForPicture(module, event, ...)
+	local rows = self.pictureRows[module.addon]
+	if not rows then return end
+	for _, row in ipairs(rows) do
+		if row[2] == event and not self.pictured[row] and HoldsAll(row, ...) then
+			core:TakePicture(module, row[1], function() self.pictured[row] = true end)
+		end
+	end
+end
+
 -- One line in the module's log, for module.log's three calls.
 function work:Write(module, event, ...)
 	if not core:IsLogging(module) then
@@ -612,6 +649,7 @@ function work:Write(module, event, ...)
 	end
 	if module.tester then return core:Log(module, core.LogLine(event, Labelled(...))) end
 	core:Log(module, core.LogLine(event, ...))
+	self:LookForPicture(module, event, ...)
 end
 
 -- Counts by name in one value, sorted, as name:count,... (the form of slow frame's ran=); nil for none.
@@ -966,7 +1004,7 @@ local VAR_TYPES = { boolean = "Boolean", number = "Number", string = "String" }
 
 -- One order on every page; each section says its place. The lead block is first and has no header, as the rows that
 -- open Blizzard's Controls page have none (Controls.lua). A section still titled Keybindings comes after the rest, then
--- Commands, then a working build's own section at the very bottom (cairn:9yrkm).
+-- Commands, then a working build's own section at the very bottom.
 local SECTION_PLACES = { lead = 0, sources = 1, features = 2, blizzard = 3, keys = 4, working = 5 }
 
 -- Blizzard's sections in the order of its own Settings pages, read from the game's order table
@@ -1138,9 +1176,15 @@ local function BuildRows(module, db, sections, settings, checkboxes)
 				initializer:AddEvaluateStateFrameEvent("CHAT_DISABLED_CHANGED")
 				initializer:AddEvaluateStateFrameEvent("CHAT_DISABLED_CHANGE_FAILED")
 			end
-			if setting and row.onChange then
+			if setting then
+				local was = setting:GetValue()
 				setting:SetValueChangedCallback(function(_, value)
-					row.onChange(row.kind == "choice" and row.values[value].value or value)
+					local changed = value ~= was -- the page's Defaults button calls this for every row
+					was = value
+					if row.kind == "choice" then value = row.values[value].value end
+					if row.onChange then row.onChange(value) end
+					-- The state line has the options at world entry only. A row with its own store writes its own line (CharacterRow).
+					if changed and not row.store then module.log.beta("setting changed", "key", row.key, "value", value) end
 				end)
 			end
 			if row.under then

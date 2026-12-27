@@ -11,7 +11,7 @@ local IsGamepadUI = ns.toolkit.IsGamepadUI
 local BUTTON_NAME = addonName .. "Button"
 ns.BINDING = "CLICK " .. BUTTON_NAME .. ":LeftButton"
 -- The gamepad bars' slots of the pad's buttons (Blizzard_GamepadActionBars/Bindings.xml).
-ns.SLOTS = { left = 1, up = 2, right = 3, y = 6, back = 7 }
+ns.SLOTS = { left = 1, up = 2, right = 3, down = 4, y = 6, back = 7 }
 -- The first rank's spell; cast by its name, the game uses the highest rank known.
 ns.FISHING_SPELL_ID = 7620
 -- Every rank's spell, lowest first (docs/design.md, "Fishing skill and messages").
@@ -240,14 +240,15 @@ local function PadBlocked()
 end
 
 -- Whether holding Y picks the lure or the food now: the toolkit holds Y for its addons, and leaves it to a menu, a
--- trigger, a shoulder and the player's own binding on it (SetPadChoice).
+-- trigger, a shoulder, a pet or stance bar and the player's own binding on it (SetPadChoice).
 local fighting = false
 local function ChoiceFree()
 	if fighting or hooking or ns.dismissed or not IsGamepadUI() or not ns.PoleEquipped() or PadBlocked() then
 		return false
 	end
-	local key = ns.toolkit.PadKey(ns.SLOTS.y)
-	return key ~= nil and not (GetBindingAction(key) or ""):find("^CLICK ")
+	local bars, key = GamepadMainActionBarFrame, ns.toolkit.PadKey(ns.SLOTS.y)
+	return key ~= nil and bars.PageUnit:GetActiveBar() == bars:GetActionBars().topBar
+		and not (GetBindingAction(key) or ""):find("^CLICK ")
 end
 
 -- Gamepad bar slot 5 in controller mode. Forever binds no key to Interact, so a keyboard without one

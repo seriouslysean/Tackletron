@@ -141,7 +141,8 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 - Show Y with Blizzard's hold ring under each square. Holding Y fills the ring for 0.5 s, the dismiss hold's time, then the direction shows without it (source, `InputIconTexture.lua`, `BeginHold`, and `PromptedBinding.lua`).
 - Blizzard also holds a button and picks with the D-pad (source, `GamepadPersistentInputLegend.lua`, `GamepadRadial.lua`).
 - Offer a direction only while its square has something to use and the line is in. With nothing offered, Y is the game's.
-- Never change an offer from a hold's callback: the toolkit walks the offers as it tells them (source, `TellPad`). An offer taken back hears no end of the hold, so end it here.
+- From Y's press until it is let go, every direction does nothing on the action bars, also while the ring fills: the toolkit holds them, so none pressed early or late runs an action (`SetPadChoice`).
+- Draw a direction only while the toolkit gave it: another addon may have it.
 - Never rebind a held Tackletron key. Take a key held from the game's own press only once it is let go.
 - An override click binding delivers the release as well as the press. Seen: 25 taps of Interact, acting on release, gave 25 casts with the bobber in reach (Deck, 2026-12-01, commit 7eeeb7d).
 - Ask `IsHUDBindingModifierDown` as well as `IsTargetingModifierDown`, which is false while both shoulders are held (source, `HoldBindings.lua`).

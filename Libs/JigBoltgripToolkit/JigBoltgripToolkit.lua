@@ -323,12 +323,13 @@ end
 -- two addons can't take one key. It takes Y before the press: the game opens the target's menu as Y is let go, so a tap is
 -- passed on as a click on the game's own button and a hold passes nothing (MainActionBarFrame.lua, SetupNonBindableInspect).
 local PAD_HOLD_TIME = 0.5 -- as PVPHelper.lua holds
-local PAD_READ_EVERY = 0.1 -- while neither Y nor a direction is down
+local PAD_READ_EVERY = 0.1 -- while nothing is held
 local PAD_Y, PAD_DIRECTIONS = 6, { left = 1, up = 2, right = 3, down = 4 } -- the gamepad bars' slots
 local PAD_FRAME, PAD_GUARD = "JigBoltgripToolkitPadHold", "Guard"
 lib.padChoices = lib.padChoices or {} -- by slot
 lib.padKeys = lib.padKeys or {} -- the key of each slot taken now, which its override hides from GetBindingKey
-lib.padTargets = lib.padTargets or {} -- what each direction taken now clicks
+lib.padTargets = lib.padTargets or {} -- what each key taken now clicks
+lib.padHooked = lib.padHooked or {} -- the addons' buttons whose clicks are heard
 
 -- A gamepad bar slot's key, also while it is taken here. None beside ConsolePort, which owns the pad's buttons.
 function lib:PadKey(slot)
@@ -349,42 +350,43 @@ local function LogPad(...)
 	end
 end
 
-local function TellPad(phase)
-	for _, choice in pairs(lib.padChoices) do
-		if choice.onHold then choice.onHold(phase) end
-	end
-end
-
+-- The hold as the addons see it, which can end before Y is let go. Told to those that offered something at its start.
 local function EndPadHold(why)
 	local state = lib.padState
-	if not state.pressedAt then return end
-	LogPad("pad hold end", "why", why, "held_s", ("%.2f"):format(GetTime() - state.pressedAt), "picked", state.picked or "-")
-	state.pressedAt, state.full, state.picked = nil, nil, nil
-	TellPad("end")
+	local hearers = state.hearers
+	if not hearers then return end
+	LogPad("pad hold end", "why", why, "held_s", ("%.2f"):format(GetTime() - state.startedAt), "picked", state.picked or "-")
+	state.hearers = nil
+	for onHold in pairs(hearers) do onHold("end") end
 end
 
--- Why the game keeps Y. A key binding of the player's own to an addon's button stays theirs.
+-- Why the game keeps Y. On a pet or stance bar, and with a trigger or shoulder held, Y is another action. A key binding of the
+-- player's own to an addon's button stays theirs.
 local function PadTaken(key)
+	local page = GamepadMainActionBarFrame
 	if not next(lib.padChoices) then return "no_choice" end
-	if not GamepadMainActionBarFrame or not key then return "no_key" end
+	if not (page and key) then return "no_key" end
 	if lib.GamepadMenuOpen() then return "menu" end
-	if GamepadMode.IsLeftModifierDown() or GamepadMode.IsRightModifierDown() or GamepadMode.IsTargetingModifierDown()
-		or GamepadMode.IsHUDBindingModifierDown() then
-		return "modifier"
-	end
+	if page.PageUnit:GetActiveBar() ~= page:GetActionBars().topBar then return "bar" end
+	if GamepadMode.IsTargetingModifierDown() or GamepadMode.IsHUDBindingModifierDown() then return "shoulder" end
 	if (GetBindingAction(key) or ""):find("^CLICK ") then return "own_binding" end
 end
 
 -- A key that is down keeps what it does until it is let go, or its release would run something else.
 local function TakePad(slot, target, mouseButton)
+	if lib.padTargets[slot] == target then return end
 	local key = lib.padKeys[slot] or lib:PadKey(slot)
-	if not key or lib.padTargets[slot] == target or IsKeyDown(key) then return end
+	if not key or IsKeyDown(key) then return end
 	lib.padTargets[slot], lib.padKeys[slot] = target, target and key or nil
-	if target then
-		SetOverrideBindingClick(lib.padWatch, true, key, target, mouseButton)
-	else
+	if not target then
 		SetOverrideBinding(lib.padWatch, true, key, nil)
+		return
 	end
+	if target ~= PAD_FRAME and not lib.padHooked[target] then
+		lib.padHooked[target] = true
+		_G[target]:HookScript("OnClick", function() lib:OnPadPick(target) end)
+	end
+	SetOverrideBindingClick(lib.padWatch, true, key, target, mouseButton)
 end
 
 -- Made out of a fight, where its attributes can be set.
@@ -399,74 +401,98 @@ end
 function lib:UpdatePadHold()
 	if InCombatLockdown() then return end
 	self.padButton = self.padButton or PadButton()
-	local state, key = self.padState, self:PadKey(PAD_Y)
-	local why = PadTaken(key)
-	if why ~= state.why then
+	local state, why = self.padState, PadTaken(self:PadKey(PAD_Y))
+	-- A bar or shoulder change comes with many presses in play, so it is not logged.
+	if why ~= state.why and why ~= "bar" and why ~= "shoulder" then
 		state.why = why
-		if why ~= "modifier" then LogPad("pad hold", "on", why == nil, "why", why) end
+		LogPad("pad hold", "on", why == nil, "why", why)
 	end
-	-- A release that never came.
-	if state.pressedAt and (why or not IsKeyDown(key)) then EndPadHold(why or "lost") end
-	if state.pressedAt and not state.full and GetTime() - state.pressedAt >= PAD_HOLD_TIME then
+	-- A press whose last choice is taken back can still be a tap.
+	if why and why ~= "no_choice" then EndPadHold(why) end
+	if state.hearers and not state.full and GetTime() - state.startedAt >= PAD_HOLD_TIME then
 		state.full = true
-		TellPad("full")
+		for onHold in pairs(state.hearers) do onHold("full") end
 	end
-	for direction, slot in pairs(PAD_DIRECTIONS) do
-		local choice, target = self.padChoices[slot], self.padTargets[slot]
-		-- One hold does one thing, so the other directions do nothing after it. Told by what was clicked, since the module
-		-- may have changed its choice in that click.
-		if state.full and not state.picked and target and target ~= PAD_FRAME and IsKeyDown(self.padKeys[slot]) then
-			state.picked = direction
-		end
-		if not (state.pressedAt and choice) then
-			if target then TakePad(slot, nil) end
-		elseif state.full and (not state.picked or state.picked == direction) then
+	state.busy = state.pressed
+	for _, slot in pairs(PAD_DIRECTIONS) do
+		local choice = self.padChoices[slot]
+		if not (state.hearers and choice) then
+			TakePad(slot, nil)
+		elseif state.full and not state.picked then
 			TakePad(slot, choice.button)
 		else
 			TakePad(slot, PAD_FRAME, PAD_GUARD)
 		end
+		state.busy = state.busy or self.padTargets[slot] ~= nil
 	end
 	TakePad(PAD_Y, why == nil and PAD_FRAME or nil)
 	self.padWatch:SetShown(next(self.padTargets) ~= nil or next(self.padChoices) ~= nil and GamepadUI())
 end
 
+-- One hold does one thing, so the other directions do nothing after it. Told by the click, since a press can start and end
+-- between two frames.
+function lib:OnPadPick(button)
+	local state, picked = self.padState, nil
+	for direction, slot in pairs(PAD_DIRECTIONS) do
+		if self.padTargets[slot] == button then picked = direction end
+	end
+	if not (picked and state.hearers) or state.picked or InCombatLockdown() then return end
+	state.picked = picked
+	for direction, slot in pairs(PAD_DIRECTIONS) do
+		if direction ~= picked and self.padTargets[slot] then TakePad(slot, PAD_FRAME, PAD_GUARD) end
+	end
+end
+
 function lib:OnPadUpdate(elapsed)
-	local state = self.padState
+	local state, key = self.padState, self.padKeys[PAD_Y]
+	-- A release that never came.
+	if state.pressed and not (key and IsKeyDown(key)) then
+		state.pressed = nil
+		EndPadHold("lost")
+	end
 	state.sinceRead = state.sinceRead + elapsed
-	if state.pressedAt or state.sinceRead >= PAD_READ_EVERY then
+	if state.busy or state.sinceRead >= PAD_READ_EVERY then
 		state.sinceRead = 0
 		self:UpdatePadHold()
 	end
 end
 
--- Bindings are protected in a fight, and this event is the last moment before it.
+-- Bindings are protected in a fight, and PLAYER_REGEN_DISABLED is the last moment before it.
 function lib:OnPadEvent(event)
-	if event == "PLAYER_REGEN_DISABLED" then
-		ClearOverrideBindings(self.padWatch)
-		self.padKeys, self.padTargets = {}, {}
-		EndPadHold("fight")
-	else
-		self.padWatch:SetShown(next(self.padTargets) ~= nil or next(self.padChoices) ~= nil and GamepadUI())
+	if event ~= "PLAYER_REGEN_DISABLED" then
+		self:UpdatePadHold()
+		return
 	end
+	ClearOverrideBindings(self.padWatch)
+	self.padKeys, self.padTargets = {}, {}
+	self.padState.pressed = nil
+	EndPadHold("fight")
+	self.padWatch:Hide()
 end
 
 function lib:OnPadPress(mouseButton, down)
 	if InCombatLockdown() or mouseButton == PAD_GUARD then return end
 	local state = self.padState
-	-- Attributes for the left button only, so the guard's clicks find none. Cleared at the press, as they can't be in a
-	-- fight that starts before the release.
 	if down then
+		-- Attributes for the left button only, so the guard's clicks find none. Cleared at the press, as they can't be in a
+		-- fight that starts before the release.
 		self.padButton:SetAttribute("type1", nil)
-		state.pressedAt, state.full, state.picked = GetTime(), nil, nil
-		TellPad("begin")
-		return
+		state.pressed, state.startedAt, state.full, state.picked, state.hearers = true, GetTime(), nil, nil, {}
+		for _, choice in pairs(self.padChoices) do
+			if choice.onHold then state.hearers[choice.onHold] = true end
+		end
+		for onHold in pairs(state.hearers) do onHold("begin") end
+	else
+		local tap = state.pressed and GetTime() - state.startedAt < PAD_HOLD_TIME
+		if tap then
+			self.padButton:SetAttribute("type1", "click")
+			self.padButton:SetAttribute("clickbutton1", GamepadMainActionBarFrame:GetActionBars().topBar.Right.ActionButton2)
+		end
+		state.pressed = nil
+		EndPadHold(tap and "tap" or "let_go")
 	end
-	local tap = state.pressedAt ~= nil and GetTime() - state.pressedAt < PAD_HOLD_TIME
-	if tap then
-		self.padButton:SetAttribute("type1", "click")
-		self.padButton:SetAttribute("clickbutton1", GamepadMainActionBarFrame:GetActionBars().topBar.Right.ActionButton2)
-	end
-	EndPadHold(tap and "tap" or "let_go")
+	-- At once, so a direction pressed with Y or right after it does what it should.
+	self:UpdatePadHold()
 end
 
 local function WatchPad()
@@ -474,8 +500,15 @@ local function WatchPad()
 	lib.padWatch = CreateFrame("Frame")
 	lib.padWatch:SetScript("OnEvent", function(_, event) lib:OnPadEvent(event) end)
 	lib.padWatch:SetScript("OnUpdate", function(_, elapsed) lib:OnPadUpdate(elapsed) end)
-	lib.padWatch:RegisterEvent("PLAYER_REGEN_DISABLED")
-	lib.padWatch:RegisterEvent("INPUT_DEVICE_INTERFACE_TRANSITION")
+	for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "INPUT_DEVICE_INTERFACE_TRANSITION" }) do
+		lib.padWatch:RegisterEvent(event)
+	end
+	-- A trigger or shoulder changes what Y does, so Y is given back or taken in the same moment (HoldBindings.lua).
+	EventUtil.ContinueOnAddOnLoaded("Blizzard_Gamepad", function()
+		for _, name in ipairs({ "OnCrossBarModifierChanged", "SetTargetModifier", "SetHUDBindingModifier" }) do
+			hooksecurefunc(GamepadMode, name, function() lib:UpdatePadHold() end)
+		end
+	end)
 end
 
 -- While Y is held, the direction ("left", "up", "right", "down") clicks the module's named button; nil gives it back. Asked
@@ -488,7 +521,9 @@ function lib:SetPadChoice(module, direction, button, onHold)
 	if not (button or choice) then return true end
 	self.padChoices[slot] = button and { module = module, button = button, onHold = onHold } or nil
 	if not self.padWatch then WatchPad() end
-	self.padWatch:Show()
+	-- Read on the next frame, as this is often called from the button's own click.
+	self.padState.sinceRead = PAD_READ_EVERY
+	if not InCombatLockdown() then self.padWatch:Show() end
 	return true
 end
 

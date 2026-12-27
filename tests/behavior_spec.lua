@@ -50,7 +50,7 @@ local function Region(known)
 	return setmetatable(known or {}, { __index = function() return function() return inert end end })
 end
 local function NewFrame(_, name, parent)
-	local f = { scripts = {}, attributes = {}, events = {}, shown = true, name = name, parent = parent }
+	local f = { scripts = {}, hooks = {}, attributes = {}, events = {}, shown = true, name = name, parent = parent }
 	for _, part in ipairs({ "IconMask", "SlotBackground", "SlotArt", "NormalTexture", "PushedTexture", "HighlightTexture",
 		"CheckedTexture" }) do
 		f[part] = Region({ atlas = "own " .. part, SetAtlas = function(self, atlas) self.atlas = atlas end,
@@ -92,7 +92,10 @@ local function NewFrame(_, name, parent)
 	function f:SetChecked(v) self.checked = v and true or false end
 	function f:SetScript(event, fn) self.scripts[event] = fn end
 	function f:GetScript(event) return self.scripts[event] end
-	function f:HookScript() end
+	function f:HookScript(event, fn)
+		self.hooks[event] = self.hooks[event] or {}
+		table.insert(self.hooks[event], fn)
+	end
 	function f:SetAttribute(k, v) self.attributes[k] = v end
 	function f:GetAttribute(k) return self.attributes[k] end
 	function f:SetFrameRef(k, v) self.attributes["frameref-" .. k] = v end
@@ -209,7 +212,8 @@ GamepadMode = {
 }
 -- The bars answer for an open menu, except in Edit Mode, which they keep to themselves.
 local topBar = { IsActionBarUsable = function() return not state.padMenu end, Right = {} }
-GamepadMainActionBarFrame = { PageUnit = { PageTracker = {} }, GetActionBars = function() return { topBar = topBar } end }
+GamepadMainActionBarFrame = { PageUnit = { PageTracker = {},
+	GetActiveBar = function() return not (state.rightTrigger or state.petBar) and topBar or nil end }, GetActionBars = function() return { topBar = topBar } end }
 GetPhysicalScreenSize = function() return 1280, 800 end
 debugprofilestop = function() return 0 end
 issecurevariable = function() return true end
@@ -2158,6 +2162,24 @@ for _, held in ipairs({ 0.2, 0.6 }) do
 end
 
 do
+	-- Left was drawn for the lure while another addon had it, and stayed so once that one gave it back.
+	LoginWithFood()
+	local other = { addon = "Another" }
+	state.gamepad = false; Fire("INPUT_DEVICE_INTERFACE_TRANSITION")
+	CreateFrame("Button", "OtherAddonButton")
+	local theirs = ns.toolkit:SetPadChoice(other, "left", "OtherAddonButton")
+	state.gamepad = true; Fire("INPUT_DEVICE_INTERFACE_TRANSITION")
+	Y(true); Seconds(0.6)
+	theirs = theirs and KeyAction("PADDLEFT") == "CLICK OtherAddonButton" and ns.lurePicture.inputKey ~= "PADDLEFT"
+	Y(false); Seconds(0.2)
+	ns.toolkit:SetPadChoice(other, "left", nil)
+	ns.RefreshButton()
+	Y(true); Seconds(0.6)
+	check("left another addon's: no picture says it uses the lure, and once given back it does",
+		theirs and Picks() and ns.lurePicture.inputKey == "PADDLEFT")
+end
+
+do
 	-- A direction with nothing to use took the action bar's button, or stayed taken after its item ran out.
 	HoldY()
 	state.bags[0][3] = nil
@@ -2179,6 +2201,10 @@ for _, case in ipairs({
 	{ "a shoulder held", function(on) state.targetModifier = on; state.onModifier() end },
 	{ "both shoulders held", function(on) state.hudModifier = on; state.onHudModifier() end },
 	{ "a trigger held", function(on) state.rightTrigger = on; GamepadMode.OnCrossBarModifierChanged("right", on) end },
+	{ "a pet bar in place of the bar", function(on)
+		state.petBar = on
+		EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"]()
+	end },
 	{ "another addon's key on Y", function(on)
 		state.bindings.PAD4 = on and "CLICK OtherAddonButton:LeftButton" or nil
 		ns.ApplyBindings()
@@ -2244,13 +2270,24 @@ do
 	Y(false); Seconds(0.2)
 	check("Y let go: the pole is gone and up is the game's", not pole.shown and GameHasDpad())
 	Y(true); Seconds(0.6)
-	state.down.PADDUP = true; Seconds(0.1)
+	state.down.PADDUP = true
+	for _, hook in ipairs(TackletronButton.hooks.OnClick or {}) do hook(TackletronButton, "LeftButton", true) end
 	EquipPole(); Seconds(0.6)
 	check("the pole on, Y still down: its picture is gone, and the same hold never uses the lure",
 		not pole.shown and ns.lurePicture.shown and KeyAction("PADDLEFT") ~= LURE)
 	state.down.PADDUP = nil; Y(false); Seconds(0.2)
 	Y(true); Seconds(0.6)
 	check("the next hold of Y picks the lure", (Picks()))
+	Y(false); Seconds(0.2)
+	-- The pole put on from the bags, not by up, in the middle of a hold.
+	for _, held in ipairs({ 0.2, 0.4 }) do
+		state.equipped[16] = 1001
+		Fire("PLAYER_EQUIPMENT_CHANGED", 16); FlushFrame()
+		Y(true); Seconds(held)
+		EquipPole(); Seconds(0.6)
+		check("the pole put on from the bags " .. held .. " s into a hold of Y: its picture is gone and stays away", not pole.shown)
+		Y(false); Seconds(0.2)
+	end
 end
 
 do

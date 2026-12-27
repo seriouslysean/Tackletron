@@ -388,8 +388,8 @@ local function ShowKey(key)
 	hotkey:SetText(key and GetBindingText(key, 1) or "")
 end
 
--- What the toolkit last said of a held Y: "begin", then "full" once the directions take the squares, nil when it is up.
-local holding
+-- What the toolkit gives a held Y's directions to, by direction; and whether Y was held until the squares have theirs.
+local offered, choosing = {}, false
 
 local function DrawPrompts()
 	UpdateBackHold()
@@ -404,49 +404,41 @@ local function DrawPrompts()
 		fishing = ns.swapArmed and ns.PoleEquipped()
 	end
 	UpdatePrompt(keyPicture, button, ns.fishingKey, fishing or false, false)
-	local choosing = holding == "full"
-	for _, entry in ipairs({ { lurePicture, lureSquare, ns.SLOTS.left }, { foodPicture, foodSquare, ns.SLOTS.right } }) do
+	for _, entry in ipairs({ { lurePicture, lureSquare, "left" }, { foodPicture, foodSquare, "right" } }) do
 		local picture, square, direction = unpack(entry)
-		local key = ns.SquareMacro(square) and ns.toolkit.PadKey(choosing and direction or ns.SLOTS.y)
-		UpdatePrompt(picture, square, key or nil, choosing or ns.choiceFree or false, not choosing)
+		local picks = choosing and offered[direction] ~= nil
+		local key = ns.SquareMacro(square) and ns.toolkit.PadKey(ns.SLOTS[picks and direction or "y"])
+		UpdatePrompt(picture, square, key or nil, picks or ns.choiceFree or false, not picks)
 	end
 end
 
 -- The toolkit holds Y for all its addons and gives each direction to one of them, for as long as it is offered
--- (SetPadChoice). It hears of a change only. Never offered from a hold's own callback, where the toolkit walks the offers.
-local offered = {}
+-- (SetPadChoice). It hears of a change only, and of a direction another addon has until that one gives it back.
 local function Offer(direction, frame, onHold)
 	local name = frame and IsGamepadUI() and frame:GetName() or nil
 	if offered[direction] ~= name then
-		offered[direction] = name
-		ns.toolkit:SetPadChoice(ns.module, direction, name, onHold)
+		offered[direction] = ns.toolkit:SetPadChoice(ns.module, direction, name, onHold) and name or nil
 	end
-	return name ~= nil
+	return offered[direction] ~= nil
 end
 
 -- Holding Y fills the ring under each square, as holding Back fills its own, and then shows the direction.
-local function SquareHold(picture)
-	return function(phase)
-		holding = phase ~= "end" and phase or nil
+local function SquaresHold(phase)
+	choosing = phase == "full"
+	for _, picture in ipairs({ lurePicture, foodPicture }) do
 		if holdRings[picture] and phase ~= "begin" then
 			picture:EndHold()
 		elseif holdRings[picture] and picture:IsShown() then
 			picture:BeginHold(HOLD_TIME)
 		end
-		DrawPrompts()
 	end
+	DrawPrompts()
 end
-local lureHold, foodHold = SquareHold(lurePicture), SquareHold(foodPicture)
 
 function ns.UpdatePrompts()
 	local free = not ns.IsHooking()
-	local lure = Offer("left", free and ns.SquareMacro(lureSquare) and lureSquare, lureHold)
-	local food = Offer("right", free and ns.SquareMacro(foodSquare) and foodSquare, foodHold)
-	-- What is no longer offered hears no end of the hold.
-	if holding and not (lure or food) then
-		lureHold("end")
-		foodHold("end")
-	end
+	Offer("left", free and ns.SquareMacro(lureSquare) and lureSquare, SquaresHold)
+	Offer("right", free and ns.SquareMacro(foodSquare) and foodSquare, SquaresHold)
 	DrawPrompts()
 end
 
@@ -676,7 +668,7 @@ end
 local function PoleHold(phase)
 	if phase == "begin" then
 		ShowRing()
-	elseif phase == "full" then
+	elseif phase == "full" and offered.up then
 		StopRing()
 		ringPicture:EndHold()
 		ShowPole(true)

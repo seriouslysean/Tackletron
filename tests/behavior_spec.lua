@@ -2150,15 +2150,34 @@ for _, case in ipairs({
 		before == nil and not lure and not food and KeyAction("PAD4") == nil and GameHasDpad(), before)
 end
 
+do
+	-- One hold does one thing, and it has what was offered as Y was pressed; the pictures went on naming more.
+	HoldY()
+	for _, hook in ipairs(TackletronLureSquare.hooks.OnClick) do hook(TackletronLureSquare, "LeftButton", false) end
+	Seconds(0.2)
+	local _, food = Picks()
+	check("controller mode, the lure used in a hold of Y: right does nothing more, and the food's picture is Y again",
+		not food and ns.foodPicture.inputKey == "PAD4")
+	PadLogin()
+	Y(true); Seconds(0.6)
+	state.bags[0][3] = 4593
+	Fire("BAG_UPDATE_DELAYED"); FlushFrame(); Seconds(0.2)
+	local lure
+	lure, food = Picks()
+	check("controller mode, food picked up in a hold of Y: right waits for the next hold, and so does its picture",
+		lure and not food and ns.lurePicture.inputKey == "PADDLEFT" and ns.foodPicture.inputKey == "PAD4")
+end
+
 -- The line went out under a held Y, and the squares kept the direction or a filling ring once it was in.
 for _, held in ipairs({ 0.2, 0.6 }) do
 	LoginWithFood()
 	Y(true); Seconds(held)
-	StartChannel()
+	StartChannel(); Seconds(0.1)
+	local gray = ns.lurePicture.enabled == false and ns.foodPicture.enabled == false
 	state.down = nil; Seconds(0.2)
 	StopChannel()
-	check("controller mode, the line out " .. held .. " s into a hold, then in: Y is under the squares again, its ring empty",
-		Pictures("PAD4", "PAD4", true) and rawget(ns.lurePicture, "holding") == nil)
+	check("controller mode, the line out " .. held .. " s into a hold, then in: its pictures are gray while it is out, then Y with an empty ring",
+		gray and Pictures("PAD4", "PAD4", true) and rawget(ns.lurePicture, "holding") == nil)
 end
 
 do

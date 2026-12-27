@@ -388,8 +388,9 @@ local function ShowKey(key)
 	hotkey:SetText(key and GetBindingText(key, 1) or "")
 end
 
--- What the toolkit gives a held Y's directions to, by direction; and whether Y was held until the squares have theirs.
-local offered, choosing = {}, false
+-- What the toolkit gives a held Y's directions to, by direction; what it had as Y was pressed, which is what a hold keeps
+-- to; and whether Y was held until the squares have theirs.
+local offered, atPress, choosing = {}, {}, false
 
 local function DrawPrompts()
 	UpdateBackHold()
@@ -406,7 +407,7 @@ local function DrawPrompts()
 	UpdatePrompt(keyPicture, button, ns.fishingKey, fishing or false, false)
 	for _, entry in ipairs({ { lurePicture, lureSquare, "left" }, { foodPicture, foodSquare, "right" } }) do
 		local picture, square, direction = unpack(entry)
-		local picks = choosing and offered[direction] ~= nil
+		local picks = choosing and atPress[direction] ~= nil and offered[direction] ~= nil
 		local key = ns.SquareMacro(square) and ns.toolkit.PadKey(ns.SLOTS[picks and direction or "y"])
 		UpdatePrompt(picture, square, key or nil, picks or ns.choiceFree or false, not picks)
 	end
@@ -425,6 +426,9 @@ end
 -- Holding Y fills the ring under each square, as holding Back fills its own, and then shows the direction.
 local function SquaresHold(phase)
 	choosing = phase == "full"
+	if phase == "begin" then
+		atPress = { left = offered.left, right = offered.right }
+	end
 	for _, picture in ipairs({ lurePicture, foodPicture }) do
 		if holdRings[picture] and phase ~= "begin" then
 			picture:EndHold()

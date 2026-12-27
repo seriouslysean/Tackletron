@@ -142,7 +142,7 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 - Blizzard also holds a button and picks with the D-pad (source, `GamepadPersistentInputLegend.lua`, `GamepadRadial.lua`).
 - Offer a direction only while its square has something to use and the line is in. With nothing offered, Y is the game's.
 - From Y's press until it is let go, every direction does nothing on the action bars, also while the ring fills: the toolkit holds them, so none pressed early or late runs an action (`SetPadChoice`).
-- Draw a direction only while the toolkit gave it: another addon may have it.
+- Draw a direction only while the toolkit gave it: another addon may have it, a hold keeps to the offers of its press, and it does one thing.
 - Never rebind a held Tackletron key. Take a key held from the game's own press only once it is let go.
 - An override click binding delivers the release as well as the press. Seen: 25 taps of Interact, acting on release, gave 25 casts with the bobber in reach (Deck, 2026-12-01, commit 7eeeb7d).
 - Ask `IsHUDBindingModifierDown` as well as `IsTargetingModifierDown`, which is false while both shoulders are held (source, `HoldBindings.lua`).

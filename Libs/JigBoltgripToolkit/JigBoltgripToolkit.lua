@@ -7,7 +7,7 @@
 -- The module record's fields this file reads: addon, title, short, workingSection, tester (a player's build), release, once,
 -- saved, savedHeld, openOptions, state and stateCVars. It writes category and layout (RegisterModule). A field it reads is
 -- part of the contract between the files.
-local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 164
+local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 165
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then
 	return
@@ -329,7 +329,7 @@ local PAD_FRAME, PAD_GUARD = "JigBoltgripToolkitPadHold", "Guard"
 lib.padChoices = lib.padChoices or {} -- by slot
 lib.padKeys = lib.padKeys or {} -- the key of each slot taken now, which its override hides from GetBindingKey
 lib.padTargets = lib.padTargets or {} -- what each key taken now clicks
-lib.padHooked = lib.padHooked or {} -- the addons' buttons whose clicks are heard
+lib.padButtonsHeard = lib.padButtonsHeard or {} -- the addons' buttons whose clicks are heard
 
 -- A gamepad bar slot's key, also while it is taken here. None beside ConsolePort, which owns the pad's buttons.
 function lib:PadKey(slot)
@@ -350,14 +350,21 @@ local function LogPad(...)
 	end
 end
 
--- The hold as the addons see it, which can end before Y is let go. Told to those that offered something at its start.
-local function EndPadHold(why)
+-- To the addons that offered something as Y was pressed, and never after "end".
+local function TellPad(phase)
 	local state = lib.padState
 	local hearers = state.hearers
-	if not hearers then return end
+	if phase == "end" then state.hearers = {} end
+	for onHold in pairs(hearers) do onHold(phase) end
+end
+
+-- The hold can end before Y is let go. Its offers, a button for each slot, are those of the press.
+local function EndPadHold(why)
+	local state = lib.padState
+	if not state.offers then return end
 	LogPad("pad hold end", "why", why, "held_s", ("%.2f"):format(GetTime() - state.startedAt), "picked", state.picked or "-")
-	state.hearers = nil
-	for onHold in pairs(hearers) do onHold("end") end
+	state.offers = nil
+	TellPad("end")
 end
 
 -- Why the game keeps Y. On a pet or stance bar, and with a trigger or shoulder held, Y is another action. A key binding of the
@@ -382,8 +389,8 @@ local function TakePad(slot, target, mouseButton)
 		SetOverrideBinding(lib.padWatch, true, key, nil)
 		return
 	end
-	if target ~= PAD_FRAME and not lib.padHooked[target] then
-		lib.padHooked[target] = true
+	if target ~= PAD_FRAME and not lib.padButtonsHeard[target] then
+		lib.padButtonsHeard[target] = true
 		_G[target]:HookScript("OnClick", function() lib:OnPadPick(target) end)
 	end
 	SetOverrideBindingClick(lib.padWatch, true, key, target, mouseButton)
@@ -409,17 +416,17 @@ function lib:UpdatePadHold()
 	end
 	-- A press whose last choice is taken back can still be a tap.
 	if why and why ~= "no_choice" then EndPadHold(why) end
-	if state.hearers and not state.full and GetTime() - state.startedAt >= PAD_HOLD_TIME then
+	if state.offers and not state.full and GetTime() - state.startedAt >= PAD_HOLD_TIME then
 		state.full = true
-		for onHold in pairs(state.hearers) do onHold("full") end
+		TellPad("full")
 	end
 	state.busy = state.pressed
 	for _, slot in pairs(PAD_DIRECTIONS) do
-		local choice = self.padChoices[slot]
-		if not (state.hearers and choice) then
+		local choice, offer = self.padChoices[slot], state.offers and state.offers[slot]
+		if not (offer or state.offers and choice) then
 			TakePad(slot, nil)
-		elseif state.full and not state.picked then
-			TakePad(slot, choice.button)
+		elseif state.full and not state.picked and choice and choice.button == offer then
+			TakePad(slot, offer)
 		else
 			TakePad(slot, PAD_FRAME, PAD_GUARD)
 		end
@@ -436,11 +443,12 @@ function lib:OnPadPick(button)
 	for direction, slot in pairs(PAD_DIRECTIONS) do
 		if self.padTargets[slot] == button then picked = direction end
 	end
-	if not (picked and state.hearers) or state.picked or InCombatLockdown() then return end
+	if not (picked and state.offers) or state.picked or InCombatLockdown() then return end
 	state.picked = picked
 	for direction, slot in pairs(PAD_DIRECTIONS) do
 		if direction ~= picked and self.padTargets[slot] then TakePad(slot, PAD_FRAME, PAD_GUARD) end
 	end
+	TellPad("end")
 end
 
 function lib:OnPadUpdate(elapsed)
@@ -477,11 +485,12 @@ function lib:OnPadPress(mouseButton, down)
 		-- Attributes for the left button only, so the guard's clicks find none. Cleared at the press, as they can't be in a
 		-- fight that starts before the release.
 		self.padButton:SetAttribute("type1", nil)
-		state.pressed, state.startedAt, state.full, state.picked, state.hearers = true, GetTime(), nil, nil, {}
-		for _, choice in pairs(self.padChoices) do
+		state.pressed, state.startedAt, state.full, state.picked, state.offers, state.hearers = true, GetTime(), nil, nil, {}, {}
+		for slot, choice in pairs(self.padChoices) do
+			state.offers[slot] = choice.button
 			if choice.onHold then state.hearers[choice.onHold] = true end
 		end
-		for onHold in pairs(state.hearers) do onHold("begin") end
+		TellPad("begin")
 	else
 		local tap = state.pressed and GetTime() - state.startedAt < PAD_HOLD_TIME
 		if tap then
@@ -512,8 +521,9 @@ local function WatchPad()
 end
 
 -- While Y is held, the direction ("left", "up", "right", "down") clicks the module's named button; nil gives it back. Asked
--- again whenever what the module offers changes, so Y stays the game's while nobody offers anything. onHold hears "begin",
--- "full" once the directions act, and "end". A direction is the first module's to ask, and the answer is whether it is yours.
+-- again whenever what the module offers changes, so Y stays the game's while nobody offers anything. A hold has the offers of
+-- its press. onHold hears "begin", "full" once the directions act, and "end" once they no longer do, which is at the pick or
+-- as the hold ends. A direction is the first module's to ask, and the answer is whether it is yours.
 function lib:SetPadChoice(module, direction, button, onHold)
 	local slot = PAD_DIRECTIONS[direction]
 	local choice = self.padChoices[slot]

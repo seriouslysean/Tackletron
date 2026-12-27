@@ -113,6 +113,8 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
   - Give first-use guidance as a once-only chat line. A controller never shows a tip.
 - Never hook `GamepadSharedUtility.InputBindingManager`. Hooks on `AddBindingSet`, `RemoveSet` and `ClearBindings` brought "Tackletron has been blocked" on `SetPreferredGamepadInteractTarget` from `MainActionBarFrame.lua`, `UpdateInteractIcons` (via `RemoveSet` when B closed the bags, via `AddBindingSet` when a radial opened; Deck `taint.log`, 2026-11-27).
   - Wait for `Gamepad.PreferredGamepadInteractTargetChanged`, which fires after that protected call. Seen: `taint.log` stays free of it (Deck, 2026-12-03).
+  - Listen to `EditMode.Enter` and `EditMode.Exit` too. Edit Mode counts as an open menu, and that event does not fire for it (source, `MainActionBarFrame.lua`, `EditModeManager.lua`). It does fire for the action bar editor.
+  - Ask the toolkit's `GamepadMenuOpen()` whether a menu is open. 1.60.2 removes this table (toolkit `docs/game.md`).
 - Open options only through the toolkit's `OpenOptions`: under the Gamepad UI, where selecting a page is blocked, it says where the page is (toolkit `docs/game.md`, D14).
 - Keep `UpdateTooltip` on the lure square: `GameTooltip_OnUpdate` then runs Tackletron's and never `RefreshData`, so added lines stay (source, `GameTooltip.lua`).
 
@@ -136,18 +138,20 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 - Hook a borrowed Interact on Blizzard's timing: release for a tap, 0.5 s for a hold (source, `MainActionBarFrame.lua`, `InputButtonUtility.lua`). Hook the player's own key on the press.
 - Read the keys again when Keybindings changes Tackletron's own or Interact's: compare `GetBindingKey` and, for a key an override may hide, `GetBindingAction` (source, `Blizzard_Keybindings.lua`). An override write raises no `UPDATE_BINDINGS`: 623 key changes logged, no event (Deck, 2026-12-14 to 20).
 - Count the player's own key only on its device: a keyboard key leaves X to fish, a pad button leaves F (toolkit decision 0106). Seen: a keyboard own key took X, which then said there was no target (Deck, 2026-12-02, build 04eccd1).
-- Hold Y (Inspect, slot 6), then press left for the lure or right for the food. Inspect does nothing without a target (source, `SetupNonBindableInspect`).
+- Hold Y (Inspect, slot 6), then press left for the lure or right for the food. The toolkit holds Y for its addons and passes a tap on to the game, so Y works with someone selected too (`SetPadChoice`, toolkit decision 0152).
 - Show Y with Blizzard's hold ring under each square. Holding Y fills the ring for 0.5 s, the dismiss hold's time, then the direction shows without it (source, `InputIconTexture.lua`, `BeginHold`, and `PromptedBinding.lua`).
 - Blizzard also holds a button and picks with the D-pad (source, `GamepadPersistentInputLegend.lua`, `GamepadRadial.lua`).
-- Take a direction only while it is up: `SetOverrideBinding` with no action clears one key, so the D-pad comes and goes under a held Y (source, `RestrictedFrames.lua`).
+- Offer a direction only while its square has something to use and the line is in. With nothing offered, Y is the game's.
+- From Y's press until it is let go, every direction does nothing on the action bars, also while the ring fills: the toolkit holds them, so none pressed early or late runs an action (`SetPadChoice`).
+- Draw a direction only while the toolkit gave it: another addon may have it, a hold keeps to the offers of its press, and it does one thing.
 - Never rebind a held Tackletron key. Take a key held from the game's own press only once it is let go.
 - An override click binding delivers the release as well as the press. Seen: 25 taps of Interact, acting on release, gave 25 casts with the bobber in reach (Deck, 2026-12-01, commit 7eeeb7d).
 - Ask `IsHUDBindingModifierDown` as well as `IsTargetingModifierDown`, which is false while both shoulders are held (source, `HoldBindings.lua`).
-- Gamepad Quick Equip: with no pole on, hold Back 0.5 s, then press up (slot 2, `Blizzard_GamepadActionBars/Bindings.xml`) to equip the pole. Back acts on its press and does nothing with no target, cast or taxi (source, `MainActionBarFrame.lua`, `SetupNonBindableBack`), so the hold is read, never taken.
-- Offer it only while idle: still, no target, cast or targeting cursor, not mounted, swimming or on a taxi, no gamepad menu, held trigger or shoulder modifier. A held shoulder turns up into a target-group key (`GamepadPersistentInputLegend.lua`). No zone check: no API says where water is, and a zone missing from the data would block the pole.
-- Count the hold from when the player stands still with Back down, so Back pressed while coasting to a stop still offers the pole (seen, Deck, 2026-12-25). A press that clears a target, stops a cast or closes a menu offers nothing, however long it is held.
-- Watch Back only while the option is on, out of combat, with no pole on and one in the bags. Show nothing until `GamepadTargetingModifierVisualDelay` passes, Blizzard's wait before a held modifier's legend shows (`HoldBindings.lua`). Then show the pole with Back's hold ring (`InputIconTexture.lua`, `BeginHold`) for 0.5 s, the dismiss hold's time, then with up. No API says the player faces water.
-- Take up as soon as the ring shows, to the inert guard button, so the bar's up never runs during the hold. Keep up as it is until it is let go: its release would run another target.
+- Gamepad Quick Equip: with no pole on, hold Y 0.5 s, then press up (slot 2, `Blizzard_GamepadActionBars/Bindings.xml`), which clicks the Fishing button and so equips the pole.
+- Hold Y, not B: B clears the target on its press, so a hold can't be told from a tap in time (source, `MainActionBarFrame.lua`, `SetupNonBindableBack`).
+- Offer the pole whenever the option is on, no pole is on and the bags hold one the character can use, on the move too: the toolkit takes Y before its press, so what is offered only after a stop is missed by a hold begun before it. No zone check: no API says where water is, and a zone missing from the data would block the pole.
+- Show no pole until `GamepadTargetingModifierVisualDelay` passes, Blizzard's wait before a held modifier's legend shows (`HoldBindings.lua`), so a tap that opens the target's menu shows nothing. Then show it with Y's hold ring (`InputIconTexture.lua`, `BeginHold`) for the rest of the 0.5 s, then with up.
+- See the player's own key on Y or a direction through `GetBindingAction`: the toolkit's override hides it from `GetBindingKey`, and an override write raises no event.
 
 ## Fishing skill and messages
 
@@ -259,6 +263,7 @@ Each line: what to do in game, and what it settles. Remove a line once seen.
 
 ### Controller
 
+- With the pole on, open and close Edit Mode, then the action bar editor, and cast after each: does the button fish again at once?
 - With ConsolePort on and the pole on, press its bound buttons: does it fish, with no Tackletron binding in the way?
 
 ### Fishing

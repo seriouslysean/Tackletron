@@ -166,6 +166,18 @@ function work.IsGamepadUI()
 	return core.IsGamepadUI()
 end
 
+function work.GamepadMenuOpen()
+	return core.GamepadMenuOpen()
+end
+
+function work:SetPadChoice(module, direction, button, onHold)
+	return core:SetPadChoice(module, direction, button, onHold)
+end
+
+function work.PadKey(slot)
+	return core:PadKey(slot)
+end
+
 function work.Readable(value)
 	return core.Readable(value)
 end
@@ -960,14 +972,15 @@ local function WithNote(text, note)
 	return (text and text .. "\n\n" or "") .. GREEN_FONT_COLOR:WrapTextInColorCode(note)
 end
 
--- Tooltip text of a row: its tooltip, one line per option for a choice, then its note. The tooltip is the
--- only place addon text can sit beside a Blizzard control without a row of the module's own.
+-- Tooltip text of a row: its tooltip, one line per option for a choice or per entry of a checkbox's lines ({ label,
+-- description }, the game's own text), then its note. The tooltip is the only place addon text can sit beside a Blizzard
+-- control without a row of the module's own.
 local function RowTooltip(row)
 	local lines = { row.tooltip }
-	for _, choice in ipairs(row.kind == "choice" and row.values or {}) do
-		-- Each option a blank line below the last, its name in white before its sentence, as the same function lists a dropdown's.
-		if choice.description then
-			lines[#lines + 1] = ("\n%s: %s"):format(HIGHLIGHT_FONT_COLOR:WrapTextInColorCode(choice.label), choice.description)
+	for _, named in ipairs(row.kind == "choice" and row.values or row.lines or {}) do
+		-- Each a blank line below the last, its name in white before its sentence, as the same function lists a dropdown's.
+		if named.description then
+			lines[#lines + 1] = ("\n%s: %s"):format(HIGHLIGHT_FONT_COLOR:WrapTextInColorCode(named.label), named.description)
 		end
 	end
 	return WithNote(#lines > 0 and table.concat(lines, "\n") or nil, row.note)

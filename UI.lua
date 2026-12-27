@@ -237,7 +237,7 @@ local function EndHold()
 end
 
 local ReadHold = ns.toolkit:Timed(ns.module, "hold", function(down, elapsed)
-	local menu = ns.GamepadMenuOpen()
+	local menu = ns.toolkit.GamepadMenuOpen()
 	local pressed = down and not wasDown and not wasMenu
 	wasDown, wasMenu = down, menu
 	local blocked = menu or InCombatLockdown() or ns.BarTriggerHeld()
@@ -277,7 +277,7 @@ hold:SetScript("OnHide", function()
 end)
 
 local function UpdateBackHold()
-	local key = ns.BackKey()
+	local key = ns.toolkit.PadKey(ns.SLOTS.back)
 	if key then
 		SetPictureKey(hold, key)
 	end
@@ -339,9 +339,9 @@ function ns.SquareMacro(square)
 	return holder:IsShown() and square:IsShown() and macro ~= "" and macro or nil
 end
 
--- Under each square the choice key, swapped in place for the direction that uses it while the key is
--- held, as Blizzard's radial shows one for each choice (GamepadRadial.lua). The choice key wears the
--- hold ring; a direction is a press and does not.
+-- Under each square Y, swapped in place for the direction that uses it while Y is held, as Blizzard's
+-- radial shows one for each choice (GamepadRadial.lua). Y wears the hold ring; a direction is a press and
+-- does not.
 local keyPicture, lurePicture, foodPicture = Prompt(button), Prompt(lureSquare), Prompt(foodSquare)
 ns.keyPicture, ns.lurePicture, ns.foodPicture = keyPicture, lurePicture, foodPicture
 
@@ -388,7 +388,11 @@ local function ShowKey(key)
 	hotkey:SetText(key and GetBindingText(key, 1) or "")
 end
 
-function ns.UpdatePrompts()
+-- What the toolkit gives a held Y's directions to, by direction; what it had as Y was pressed, which is what a hold keeps
+-- to; and whether Y was held until the squares have theirs.
+local offered, atPress, choosing = {}, {}, false
+
+local function DrawPrompts()
 	UpdateBackHold()
 	-- A key bound with the line out is read as the line comes in, which draws no row.
 	if ns.fishingKey ~= shownKey then
@@ -401,40 +405,45 @@ function ns.UpdatePrompts()
 		fishing = ns.swapArmed and ns.PoleEquipped()
 	end
 	UpdatePrompt(keyPicture, button, ns.fishingKey, fishing or false, false)
-	local keys = ns.padKeys or {}
-	for _, entry in ipairs({
-		{ lurePicture, lureSquare, keys.left, ns.lureKey },
-		{ foodPicture, foodSquare, keys.right, ns.foodKey },
-	}) do
-		local picture, square, direction, taken = unpack(entry)
-		local key, ours = keys.choice, ns.choiceKey ~= nil
-		if ns.choosing then
-			key, ours = direction, taken ~= nil
-		end
-		UpdatePrompt(picture, square, ns.SquareMacro(square) and key or nil, ours, not ns.choosing)
+	for _, entry in ipairs({ { lurePicture, lureSquare, "left" }, { foodPicture, foodSquare, "right" } }) do
+		local picture, square, direction = unpack(entry)
+		local picks = choosing and atPress[direction] ~= nil and offered[direction] ~= nil
+		local key = ns.SquareMacro(square) and ns.toolkit.PadKey(ns.SLOTS[picks and direction or "y"])
+		UpdatePrompt(picture, square, key or nil, picks or ns.choiceFree or false, not picks)
 	end
 end
 
--- Holding the choice key fills the squares' rings, as holding Back fills its own.
-local ChooseAfterHold, StopChoiceHold = ns.toolkit:Coalesce(ns.module, function()
-	ns.ChoiceHeld()
-end, HOLD_TIME, "choice hold")
-function ns.BeginChoiceHold()
-	StopChoiceHold()
+-- The toolkit holds Y for all its addons and gives each direction to one of them, for as long as it is offered
+-- (SetPadChoice). It hears of a change only, and of a direction another addon has until that one gives it back.
+local function Offer(direction, frame, onHold)
+	local name = frame and IsGamepadUI() and frame:GetName() or nil
+	if offered[direction] ~= name then
+		offered[direction] = ns.toolkit:SetPadChoice(ns.module, direction, name, onHold) and name or nil
+	end
+	return offered[direction] ~= nil
+end
+
+-- Holding Y fills the ring under each square, as holding Back fills its own, and then shows the direction.
+local function SquaresHold(phase)
+	choosing = phase == "full"
+	if phase == "begin" then
+		atPress = { left = offered.left, right = offered.right }
+	end
 	for _, picture in ipairs({ lurePicture, foodPicture }) do
-		if picture:IsShown() and holdRings[picture] then
+		if holdRings[picture] and phase ~= "begin" then
+			picture:EndHold()
+		elseif holdRings[picture] and picture:IsShown() then
 			picture:BeginHold(HOLD_TIME)
 		end
 	end
-	ChooseAfterHold()
+	DrawPrompts()
 end
-function ns.EndChoiceHold()
-	StopChoiceHold()
-	for _, picture in ipairs({ lurePicture, foodPicture }) do
-		if holdRings[picture] then
-			picture:EndHold()
-		end
-	end
+
+function ns.UpdatePrompts()
+	local free = not ns.IsHooking()
+	Offer("left", free and ns.SquareMacro(lureSquare) and lureSquare, SquaresHold)
+	Offer("right", free and ns.SquareMacro(foodSquare) and foodSquare, SquaresHold)
+	DrawPrompts()
 end
 
 -- Right-click steps through when the key uses the lure, shown as the pet bar shows autocast: corner
@@ -619,139 +628,69 @@ local function UpdateCombatLine()
 	end
 end
 
--- Gamepad Quick Equip: with no pole on, hold Back, then press up to put one on. Back is read each frame,
--- as the dismiss hold reads it, so Blizzard's own press stands; up is taken only while the pole shows
--- (Core.lua). Watched only while a pole could go on, and shown only while the player stands idle. While
--- Back is held past Blizzard's wait before a held modifier's legend shows (HoldBindings.lua), the pole
--- shows with Back's hold ring, as the dismiss square does, then with up. A tap shows nothing.
-local VISUAL_DELAY = "GamepadTargetingModifierVisualDelay"
+-- Gamepad Quick Equip: with no pole on, hold Y, then press up, which clicks the Fishing button and so puts one on. Y
+-- held past Blizzard's wait before a held modifier's legend shows (HoldBindings.lua) shows the pole with Y's hold ring,
+-- then with up. A tap shows nothing.
+local SHOW_AFTER = CVarCallbackRegistry:GetCVarNumberOrDefault("GamepadTargetingModifierVisualDelay")
 local offer = CreateFrame("CheckButton", nil, UIParent, "SmallActionButtonTemplate")
 offer:EnableMouse(false)
 offer:SetPoint("CENTER", holder)
 offer:Hide()
 ns.ReadStock(offer)
 ns.Dress(offer, ns.PAD_ROW.fishing)
-local upPicture = Prompt(offer)
-local backPicture = Prompt(offer)
-backPicture:SetIsHoldAction(true)
-local watch = CreateFrame("Frame")
-watch:Hide()
-local backKey, backFor
-local backWasDown, backWasTaken, backWasStill, backSinceRead = true, true, false, 0
+local upPicture, ringPicture = Prompt(offer), Prompt(offer)
+ringPicture:SetIsHoldAction(true)
 
--- Back with a target clears it, with a cast or a targeting cursor stops it, and closes a menu, on its press and before
--- this reads it, so a press counts only when it had nothing else to do the frame before. In a fight or a dungeon the
--- client may hide a cast (UnitDocumentation.lua), so a cast is tested against nil only, and a hidden one counts as a cast.
-local function BackTaken()
-	return UnitExists("target") or UnitCastingInfo("player") ~= nil or UnitChannelInfo("player") ~= nil
-		or SpellIsTargeting() or UnitOnTaxi("player") or ns.PadBlocked()
-end
-
--- These only put the hold off: its time runs from when the player stands still, B still down.
-local function Still()
-	return not IsPlayerMoving() and not IsMounted() and not IsSwimming()
-end
-
--- The press: the pole shows with Back's ring filling.
-local function ShowHold()
+local function ShowPole(full)
 	local pole = ns.PoleInBags()
 	if not pole then
 		return
 	end
 	offer.icon:SetTexture(C_Item.GetItemIconByID(pole))
-	ns.poleRingShown = true
+	local picture, key = full and upPicture or ringPicture, ns.toolkit.PadKey(full and ns.SLOTS.up or ns.SLOTS.y)
 	upPicture:Hide()
-	backPicture:SetShown(HasPicture(backKey))
-	if HasPicture(backKey) then
-		SetPictureKey(backPicture, backKey)
-		backPicture:BeginHold(HOLD_TIME)
+	ringPicture:Hide()
+	if HasPicture(key) then
+		SetPictureKey(picture, key)
+		picture:Show()
+		if not full then
+			picture:BeginHold(HOLD_TIME - SHOW_AFTER)
+		end
 	end
 	offer:Show()
-	ns.ApplyBindings()
 end
+local ShowRing, StopRing = ns.toolkit:Coalesce(ns.module, function() ShowPole(false) end, SHOW_AFTER, "pole ring")
 
-local function SetOffering(on)
-	if not on and offer:IsShown() then
-		backPicture:EndHold()
+local function HidePole()
+	StopRing()
+	if offer:IsShown() then
+		ringPicture:EndHold()
 		offer:Hide()
-		ns.poleRingShown = false
-		if not ns.offeringPole then
-			ns.ApplyBindings()
-		end
 	end
-	if (ns.offeringPole or false) == on then
-		return
-	end
-	local pole = ns.PoleInBags()
-	if on and not pole then
-		return
-	end
-	ns.offeringPole = on
-	if on then
-		ns.poleRingShown = false
-		local up = ns.padKeys.up
-		backPicture:Hide()
-		upPicture:SetShown(HasPicture(up))
-		if HasPicture(up) then
-			SetPictureKey(upPicture, up)
-		end
-		offer.icon:SetTexture(C_Item.GetItemIconByID(pole))
-		offer:Show()
-	end
-	ns.ApplyBindings()
 end
 
-watch:SetScript("OnUpdate", function(_, elapsed)
-	local down = IsKeyDown(backKey)
-	backSinceRead = backSinceRead + elapsed
-	if not down and not backWasDown and backSinceRead < READ_EVERY then
-		return
-	end
-	backSinceRead = 0
-	local taken, still = BackTaken(), Still()
-	local began = down and not backWasDown
-	local pressed = began and not backWasTaken
-	if not down or taken then
-		backFor = nil
-	elseif pressed then
-		backFor = 0
-	elseif backFor then
-		backFor = still and backWasStill and backFor + elapsed or 0
-	end
-	backWasDown, backWasTaken, backWasStill = down, taken, still
-	if not backFor or not still then
-		SetOffering(false)
-		if ns.LogBackHold then ns.LogBackHold(began, down, elapsed, false) end
-		return
-	end
-	local delay = CVarCallbackRegistry:GetCVarNumberOrDefault(VISUAL_DELAY)
-	if backFor >= delay + HOLD_TIME then
-		SetOffering(true)
-	elseif backFor >= delay and not offer:IsShown() then
-		ShowHold()
-	end
-	if ns.LogBackHold then ns.LogBackHold(began, down, elapsed, offer:IsShown()) end
-end)
--- Also on a key bound in Keybindings (Core.lua). Bag events can arrive before the saved settings load.
-local function UpdateWatch()
-	backKey = ns.BackKey()
-	local on = ns.options ~= nil and ns.options.padQuickEquip and backKey ~= nil and ns.padKeys ~= nil
-		and ns.padKeys.up ~= nil and not inCombat and not InCombatLockdown() and not ns.PoleEquipped()
-		and ns.PoleInBags() ~= nil
-	watch:SetShown(on)
-	if ns.LogBackWatch then
-		ns.LogBackWatch(on)
-	end
-	if not on then
-		backFor = nil
-		backWasDown, backWasTaken = true, true
-		SetOffering(false)
+local function PoleHold(phase)
+	if phase == "begin" then
+		ShowRing()
+	elseif phase == "full" and offered.up then
+		StopRing()
+		ringPicture:EndHold()
+		ShowPole(true)
+	else
+		HidePole()
 	end
 end
-ns.UpdateWatch = UpdateWatch
+
+-- Also on a key bound in Keybindings (Core.lua). Bag events can arrive before the saved settings load.
+function ns.OfferPole()
+	local free = ns.options ~= nil and ns.options.padQuickEquip and not ns.PoleEquipped() and ns.PoleInBags() ~= nil
+	if not Offer("up", free and button, PoleHold) then
+		HidePole()
+	end
+end
 
 function ns.RefreshButton()
-	UpdateWatch()
+	ns.OfferPole()
 	-- No pole and nothing of the row showing: nothing to update, so ordinary play costs next to nothing.
 	if not ns.PoleEquipped() and not holder:IsShown() then
 		if not InCombatLockdown() then
@@ -798,12 +737,7 @@ function ns.RefreshButton()
 	-- comes back after the fight if the pole is still on.
 	local show = ns.PoleEquipped() and not ns.dismissed and not autoSwapped
 	holder:SetShown(show)
-	-- A direction is offered for what its square holds now.
-	if ns.choosing then
-		ns.ApplyBindings()
-	else
-		ns.UpdatePrompts()
-	end
+	ns.UpdatePrompts()
 end
 
 -- Core.lua refreshes after equipment and key changes, once the fishing key is known. Login sends a

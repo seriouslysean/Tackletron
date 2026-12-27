@@ -7,7 +7,7 @@
 -- The module record's fields this file reads: addon, title, short, workingSection, tester (a player's build), release, once,
 -- saved, savedHeld, openOptions, state and stateCVars. It writes category and layout (RegisterModule). A field it reads is
 -- part of the contract between the files.
-local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 163
+local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 164
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then
 	return
@@ -22,6 +22,7 @@ do
 	for _, text in ipairs({
 		"Working Build", "Read the working log. Working builds only.", "Working Log", "Show",
 		"Opens every module's working log in the copy window.", "Once-Only Lines", "Clears every module's once-only lines and tips, so each shows again.",
+		"Camera", "Puts the camera back to the game's default view.",
 	}) do
 		english[text] = true
 	end
@@ -306,6 +307,189 @@ function lib:ReleaseCVar(module, name)
 	if not next(demands) then self.cvarDemands[name] = nil end
 	if not next(self.cvarDemands) then self.cvarFrame:UnregisterEvent("CVAR_UPDATE") end
 	self:UpdateCVar(name)
+end
+
+-- Whether a gamepad menu or window has the pad's buttons. Asked of a gamepad bar, because 1.60.2 keeps the bindings' own
+-- table from addons. The bar answers usable in Edit Mode (Blizzard_GamepadActionBars/MainActionBarFrame.lua) and, on 1.60.1,
+-- while the action bar editor takes the buttons (HoldBindings.lua, SetOverrideAllowLeftRightModifiers).
+function lib.GamepadMenuOpen()
+	local page = GamepadMainActionBarFrame
+	if not page then return false end
+	if page.editModeActive or GamepadActionBarEditFrame and GamepadActionBarEditFrame:IsVisible() then return true end
+	return not page:GetActionBars().topBar:IsActionBarUsable()
+end
+
+-- Holding Y on a controller makes each d-pad direction one addon's quick action. The core holds Y for all of them, because
+-- two addons can't take one key. It takes Y before the press: the game opens the target's menu as Y is let go, so a tap is
+-- passed on as a click on the game's own button and a hold passes nothing (MainActionBarFrame.lua, SetupNonBindableInspect).
+local PAD_HOLD_TIME = 0.5 -- as PVPHelper.lua holds
+local PAD_READ_EVERY = 0.1 -- while neither Y nor a direction is down
+local PAD_Y, PAD_DIRECTIONS = 6, { left = 1, up = 2, right = 3, down = 4 } -- the gamepad bars' slots
+local PAD_FRAME, PAD_GUARD = "JigBoltgripToolkitPadHold", "Guard"
+lib.padChoices = lib.padChoices or {} -- by slot
+lib.padKeys = lib.padKeys or {} -- the key of each slot taken now, which its override hides from GetBindingKey
+lib.padTargets = lib.padTargets or {} -- what each direction taken now clicks
+
+-- A gamepad bar slot's key, also while it is taken here. None beside ConsolePort, which owns the pad's buttons.
+function lib:PadKey(slot)
+	if not GamepadUI() or C_AddOns.IsAddOnLoaded("ConsolePort") then return nil end
+	if self.padKeys[slot] then return self.padKeys[slot] end
+	for _, key in ipairs({ GetBindingKey("GAMEPADACTIONBUTTON" .. slot, nil, Enum.BindingContext.GamepadModeInGameCore) }) do
+		if not key:find("-", 1, true) then return key end
+	end
+end
+
+local function LogPad(...)
+	local line, told = lib.LogLine(...), {}
+	for _, choice in pairs(lib.padChoices) do
+		if not told[choice.module.addon] then
+			told[choice.module.addon] = true
+			lib:Log(choice.module, line)
+		end
+	end
+end
+
+local function TellPad(phase)
+	for _, choice in pairs(lib.padChoices) do
+		if choice.onHold then choice.onHold(phase) end
+	end
+end
+
+local function EndPadHold(why)
+	local state = lib.padState
+	if not state.pressedAt then return end
+	LogPad("pad hold end", "why", why, "held_s", ("%.2f"):format(GetTime() - state.pressedAt), "picked", state.picked or "-")
+	state.pressedAt, state.full, state.picked = nil, nil, nil
+	TellPad("end")
+end
+
+-- Why the game keeps Y. A key binding of the player's own to an addon's button stays theirs.
+local function PadTaken(key)
+	if not next(lib.padChoices) then return "no_choice" end
+	if not GamepadMainActionBarFrame or not key then return "no_key" end
+	if lib.GamepadMenuOpen() then return "menu" end
+	if GamepadMode.IsLeftModifierDown() or GamepadMode.IsRightModifierDown() or GamepadMode.IsTargetingModifierDown()
+		or GamepadMode.IsHUDBindingModifierDown() then
+		return "modifier"
+	end
+	if (GetBindingAction(key) or ""):find("^CLICK ") then return "own_binding" end
+end
+
+-- A key that is down keeps what it does until it is let go, or its release would run something else.
+local function TakePad(slot, target, mouseButton)
+	local key = lib.padKeys[slot] or lib:PadKey(slot)
+	if not key or lib.padTargets[slot] == target or IsKeyDown(key) then return end
+	lib.padTargets[slot], lib.padKeys[slot] = target, target and key or nil
+	if target then
+		SetOverrideBindingClick(lib.padWatch, true, key, target, mouseButton)
+	else
+		SetOverrideBinding(lib.padWatch, true, key, nil)
+	end
+end
+
+-- Made out of a fight, where its attributes can be set.
+local function PadButton()
+	local button = CreateFrame("Button", PAD_FRAME, UIParent, "SecureActionButtonTemplate")
+	button:RegisterForClicks("AnyDown", "AnyUp")
+	button:SetAttribute("useOnKeyDown", false)
+	button:SetScript("PreClick", function(_, mouseButton, down) lib:OnPadPress(mouseButton, down) end)
+	return button
+end
+
+function lib:UpdatePadHold()
+	if InCombatLockdown() then return end
+	self.padButton = self.padButton or PadButton()
+	local state, key = self.padState, self:PadKey(PAD_Y)
+	local why = PadTaken(key)
+	if why ~= state.why then
+		state.why = why
+		if why ~= "modifier" then LogPad("pad hold", "on", why == nil, "why", why) end
+	end
+	-- A release that never came.
+	if state.pressedAt and (why or not IsKeyDown(key)) then EndPadHold(why or "lost") end
+	if state.pressedAt and not state.full and GetTime() - state.pressedAt >= PAD_HOLD_TIME then
+		state.full = true
+		TellPad("full")
+	end
+	for direction, slot in pairs(PAD_DIRECTIONS) do
+		local choice, target = self.padChoices[slot], self.padTargets[slot]
+		-- One hold does one thing, so the other directions do nothing after it. Told by what was clicked, since the module
+		-- may have changed its choice in that click.
+		if state.full and not state.picked and target and target ~= PAD_FRAME and IsKeyDown(self.padKeys[slot]) then
+			state.picked = direction
+		end
+		if not (state.pressedAt and choice) then
+			if target then TakePad(slot, nil) end
+		elseif state.full and (not state.picked or state.picked == direction) then
+			TakePad(slot, choice.button)
+		else
+			TakePad(slot, PAD_FRAME, PAD_GUARD)
+		end
+	end
+	TakePad(PAD_Y, why == nil and PAD_FRAME or nil)
+	self.padWatch:SetShown(next(self.padTargets) ~= nil or next(self.padChoices) ~= nil and GamepadUI())
+end
+
+function lib:OnPadUpdate(elapsed)
+	local state = self.padState
+	state.sinceRead = state.sinceRead + elapsed
+	if state.pressedAt or state.sinceRead >= PAD_READ_EVERY then
+		state.sinceRead = 0
+		self:UpdatePadHold()
+	end
+end
+
+-- Bindings are protected in a fight, and this event is the last moment before it.
+function lib:OnPadEvent(event)
+	if event == "PLAYER_REGEN_DISABLED" then
+		ClearOverrideBindings(self.padWatch)
+		self.padKeys, self.padTargets = {}, {}
+		EndPadHold("fight")
+	else
+		self.padWatch:SetShown(next(self.padTargets) ~= nil or next(self.padChoices) ~= nil and GamepadUI())
+	end
+end
+
+function lib:OnPadPress(mouseButton, down)
+	if InCombatLockdown() or mouseButton == PAD_GUARD then return end
+	local state = self.padState
+	-- Attributes for the left button only, so the guard's clicks find none. Cleared at the press, as they can't be in a
+	-- fight that starts before the release.
+	if down then
+		self.padButton:SetAttribute("type1", nil)
+		state.pressedAt, state.full, state.picked = GetTime(), nil, nil
+		TellPad("begin")
+		return
+	end
+	local tap = state.pressedAt ~= nil and GetTime() - state.pressedAt < PAD_HOLD_TIME
+	if tap then
+		self.padButton:SetAttribute("type1", "click")
+		self.padButton:SetAttribute("clickbutton1", GamepadMainActionBarFrame:GetActionBars().topBar.Right.ActionButton2)
+	end
+	EndPadHold(tap and "tap" or "let_go")
+end
+
+local function WatchPad()
+	lib.padState = { sinceRead = 0 }
+	lib.padWatch = CreateFrame("Frame")
+	lib.padWatch:SetScript("OnEvent", function(_, event) lib:OnPadEvent(event) end)
+	lib.padWatch:SetScript("OnUpdate", function(_, elapsed) lib:OnPadUpdate(elapsed) end)
+	lib.padWatch:RegisterEvent("PLAYER_REGEN_DISABLED")
+	lib.padWatch:RegisterEvent("INPUT_DEVICE_INTERFACE_TRANSITION")
+end
+
+-- While Y is held, the direction ("left", "up", "right", "down") clicks the module's named button; nil gives it back. Asked
+-- again whenever what the module offers changes, so Y stays the game's while nobody offers anything. onHold hears "begin",
+-- "full" once the directions act, and "end". A direction is the first module's to ask, and the answer is whether it is yours.
+function lib:SetPadChoice(module, direction, button, onHold)
+	local slot = PAD_DIRECTIONS[direction]
+	local choice = self.padChoices[slot]
+	if choice and choice.module.addon ~= module.addon then return false end
+	if not (button or choice) then return true end
+	self.padChoices[slot] = button and { module = module, button = button, onHold = onHold } or nil
+	if not self.padWatch then WatchPad() end
+	self.padWatch:Show()
+	return true
 end
 
 -- Working builds: one listener and one log record serve every module.
@@ -977,6 +1161,12 @@ local function AddKitWorkingRows()
 		L["Opens every module's working log in the copy window."], false))
 	layout:AddInitializer(CreateSettingsButtonInitializer(L["Once-Only Lines"], RESET, function() lib:ResetOnce() end,
 		L["Clears every module's once-only lines and tips, so each shows again."], false))
+	-- Zoom and pitch are awkward to put back with a controller. As the game's Reset View 2 and Set View 2 bindings do
+	-- (Blizzard_FrameXML/Bindings_Camelot.xml).
+	layout:AddInitializer(CreateSettingsButtonInitializer(L["Camera"], RESET, function()
+		ResetView(2)
+		SetView(2)
+	end, L["Puts the camera back to the game's default view."], false))
 end
 
 -- Registers the module's log in its saved table. The first call turns on the fault listeners and the toolkit page's

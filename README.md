@@ -37,7 +37,7 @@ You'll find these under AddOns, in Jig Boltgrip's Toolkit.
 
 **Character Specific Settings** lets one character keep its own settings.
 
-**Fish with Tackletron** lets you bind your own key. Without one for the device you're on, your Interact key fishes while your pole is on, or F if it has none, or your Interact button on a controller.
+**Fish with Tackletron** lets you bind your own key. Without one for the device you're on, your Interact Key fishes while your pole is on, or F if it has none, or your Interact button on a controller.
 
 **Use Lures** picks when your fishing key puts a lure on your pole.
 

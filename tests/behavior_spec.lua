@@ -1635,22 +1635,26 @@ do
 	GamepadMode.OnCrossBarModifierChanged("right", false)
 	check("a bar trigger held: Tackletron lets go of the button, so that bar's slot fires, and takes it back on release",
 		letGo and KeyAction("PAD3") == "CLICK TackletronButton")
-	state.padMenu = true
-	EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"]()
-	FlushFrame()
-	check("a gamepad menu opens: Tackletron lets go of the button", state.overrides.PAD3 == nil)
-	state.padMenu = false
-	EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"]()
-	FlushFrame()
-	GamepadMainActionBarFrame.editModeActive = true
-	EventRegistry.callbacks["EditMode.Enter"]()
-	FlushFrame()
-	letGo = state.overrides.PAD3 == nil
-	GamepadMainActionBarFrame.editModeActive = false
-	EventRegistry.callbacks["EditMode.Exit"]()
-	FlushFrame()
-	check("Edit Mode, which the bars don't announce: Tackletron lets go of the button, and takes it back as it closes",
-		letGo and KeyAction("PAD3") == "CLICK TackletronButton")
+	-- What has the buttons, how the game shows it, and what announces it opening and closing.
+	local BARS = "Gamepad.PreferredGamepadInteractTargetChanged"
+	for _, case in ipairs({
+		{ "a gamepad menu", function(open) state.padMenu = open end, BARS, BARS },
+		{ "the action bar editor", function(open) GamepadActionBarEditFrame = { IsVisible = function() return open end } end, BARS, BARS },
+		{ "Edit Mode, which the bars don't announce", function(open) GamepadMainActionBarFrame.editModeActive = open end,
+			"EditMode.Enter", "EditMode.Exit" },
+	}) do
+		local name, Set, opens, closes = unpack(case)
+		Set(true)
+		EventRegistry.callbacks[opens]()
+		FlushFrame()
+		letGo = state.overrides.PAD3 == nil
+		Set(false)
+		EventRegistry.callbacks[closes]()
+		FlushFrame()
+		check(name .. ": Tackletron lets go of the button, and takes it back as it closes",
+			letGo and KeyAction("PAD3") == "CLICK TackletronButton")
+	end
+	GamepadActionBarEditFrame = nil
 	state.units = { target = "enemy" }
 	Fire("PLAYER_TARGET_CHANGED")
 	local owner = state.wrap.header

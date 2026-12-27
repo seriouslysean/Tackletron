@@ -237,7 +237,7 @@ local function EndHold()
 end
 
 local ReadHold = ns.toolkit:Timed(ns.module, "hold", function(down, elapsed)
-	local menu = ns.GamepadMenuOpen()
+	local menu = ns.toolkit.GamepadMenuOpen()
 	local pressed = down and not wasDown and not wasMenu
 	wasDown, wasMenu = down, menu
 	local blocked = menu or InCombatLockdown() or ns.BarTriggerHeld()

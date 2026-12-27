@@ -205,10 +205,9 @@ GamepadMode = {
 	RegisterInputModifierStateChangeCallback = function(fn, owner) state.onHudModifier = function() fn(owner) end end,
 	OnCrossBarModifierChanged = function() end,
 }
-GamepadSharedUtility = { InputBindingManager = {
-	IsOnlyCoreBindingSetActive = function() return not state.padMenu end,
-	AddBindingSet = function() end, RemoveSet = function() end, ClearBindings = function() end,
-} }
+-- The bars answer for an open menu, except in Edit Mode, which they keep to themselves.
+local topBar = { IsActionBarUsable = function() return not state.padMenu end }
+GamepadMainActionBarFrame = { PageUnit = { PageTracker = {} }, GetActionBars = function() return { topBar = topBar } end }
 GetPhysicalScreenSize = function() return 1280, 800 end
 debugprofilestop = function() return 0 end
 issecurevariable = function() return true end
@@ -1643,6 +1642,15 @@ do
 	state.padMenu = false
 	EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"]()
 	FlushFrame()
+	GamepadMainActionBarFrame.editModeActive = true
+	EventRegistry.callbacks["EditMode.Enter"]()
+	FlushFrame()
+	letGo = state.overrides.PAD3 == nil
+	GamepadMainActionBarFrame.editModeActive = false
+	EventRegistry.callbacks["EditMode.Exit"]()
+	FlushFrame()
+	check("Edit Mode, which the bars don't announce: Tackletron lets go of the button, and takes it back as it closes",
+		letGo and KeyAction("PAD3") == "CLICK TackletronButton")
 	state.units = { target = "enemy" }
 	Fire("PLAYER_TARGET_CHANGED")
 	local owner = state.wrap.header
@@ -2720,7 +2728,6 @@ do
 	end
 
 	-- One second at 60 frames, no key held.
-	local menus = GamepadSharedUtility.InputBindingManager
 	for _, case in ipairs({ { "the pole on", true }, { "Quick Equip waiting", false } }) do
 		local name, poleOn = unpack(case)
 		Fresh()
@@ -2729,7 +2736,7 @@ do
 		ns.db.padQuickEquip = true
 		if poleOn then EquipPole() end
 		ns.Reapply()
-		calls = Calls(menus, "IsOnlyCoreBindingSetActive", function()
+		calls = Calls(topBar, "IsActionBarUsable", function()
 			for _ = 1, 60 do
 				for _, f in ipairs(state.frames) do
 					if f.shown and f.scripts.OnUpdate and (f == ns.holdIcon) == poleOn then f.scripts.OnUpdate(f, 1 / 60) end

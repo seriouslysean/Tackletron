@@ -191,10 +191,6 @@ local function UpdateCVars()
 end
 
 local GAMEPAD_BINDINGS = Enum.BindingContext and Enum.BindingContext.GamepadModeInGameCore
-function ns.GamepadMenuOpen()
-	local stack = GamepadSharedUtility and GamepadSharedUtility.InputBindingManager
-	return stack ~= nil and not stack:IsOnlyCoreBindingSetActive()
-end
 
 -- A held bar trigger makes the same button that bar's slot 5, chosen in the gamepad bars' own code.
 function ns.BarTriggerHeld()
@@ -254,7 +250,7 @@ end
 
 -- A gamepad menu, a bar trigger or a shoulder modifier holds the pad's buttons.
 local function PadBlocked()
-	return ns.GamepadMenuOpen() or ns.BarTriggerHeld() or PadModifierHeld()
+	return ns.toolkit.GamepadMenuOpen() or ns.BarTriggerHeld() or PadModifierHeld()
 end
 ns.PadBlocked = PadBlocked
 
@@ -343,7 +339,7 @@ local function FishingKeys()
 	local keys = bound.interact
 	interactBusy, modifierHeld = InteractBusy(), PadModifierHeld()
 	local taken = (bound.isInteract and interactBusy)
-		or (IsGamepadUI() and (ns.GamepadMenuOpen() or ns.BarTriggerHeld() or modifierHeld))
+		or (IsGamepadUI() and (ns.toolkit.GamepadMenuOpen() or ns.BarTriggerHeld() or modifierHeld))
 	return own, taken and {} or keys, keys
 end
 
@@ -425,7 +421,7 @@ local function ApplyBindings()
 		bound = ReadBound()
 	end
 	UpdateCVars()
-	menuOpen, onBobber = ns.GamepadMenuOpen(), hooking and ns.BobberTargeted()
+	menuOpen, onBobber = ns.toolkit.GamepadMenuOpen(), hooking and ns.BobberTargeted()
 	local own, borrowed, combat = FishingKeys()
 	-- The phase that acts, where the fight's swap snippet can see it. The secure click reads the attribute
 	-- before the setting (SecureTemplates.lua).
@@ -650,17 +646,20 @@ end
 -- A gamepad menu opening or closing changes who may hold the pad's buttons; the gamepad bars announce it, and every
 -- target and equipment change with it. Never hook the binding stack itself (docs/design.md, "Taint").
 local PadAnnounced = ns.toolkit:Coalesce(ns.module, function()
-	if ns.GamepadMenuOpen() ~= menuOpen then
+	if ns.toolkit.GamepadMenuOpen() ~= menuOpen then
 		ApplyBindings()
 	else
 		TargetsChanged()
 	end
 end, nil, "bindings next frame")
-EventRegistry:RegisterCallback("Gamepad.PreferredGamepadInteractTargetChanged", function()
-	if PadMatters() then
-		PadAnnounced()
-	end
-end, ns)
+-- Edit Mode counts as a menu, and the bars don't announce it.
+for _, event in ipairs({ "Gamepad.PreferredGamepadInteractTargetChanged", "EditMode.Enter", "EditMode.Exit" }) do
+	EventRegistry:RegisterCallback(event, function()
+		if PadMatters() then
+			PadAnnounced()
+		end
+	end, ns)
+end
 
 EventUtil.ContinueOnAddOnLoaded("Blizzard_Gamepad", function()
 	GamepadMode.RegisterTargetModifierStateChanged(TargetsChanged, ns)

@@ -1,5 +1,37 @@
 # Changelog
 
+## v0.1.0-beta.5 (2026-12-27)
+
+### Added
+
+- Keep one character's options its own, with Character Specific Settings in Options
+- See zone alerts in Riverglades, Mount Hyjal and Zephras Isle
+
+### Changed
+
+- Show "low" over the fishing button in place of the warning mark, red where your cast is refused and orange where some fish get away
+- All your characters now share the same options. The first one you log in with after updating sets them for the rest
+- Keep your pole on when you mount
+- Put a lure on where your skill is too low to cast without one, with Use Lures on Auto
+- Know your skill is high enough for a zone as soon as a cast works there, even if nothing bites
+
+### Fixed
+
+- The fishing key and Gamepad Quick Equip no longer pick a pole you can't use yet
+- The pole with the most Fishing now goes on, not the one with the highest item level
+- The fishing key now hooks your fish in a dungeon
+- Holding B in a dungeon no longer causes an error
+- Auto now puts a lure on in a dungeon after a fish gets away
+- A loading screen with your line out no longer stops the fishing key from working
+- Binding Interact to a key with Shift, Ctrl or Alt no longer makes F fish
+- Well Fed's time still shows after you eat your last fishing food
+- The fishing button now names a key you changed with your line out
+- Another addon's wider Interact settings no longer make the fishing key pick a player beside you
+- When your lure ran out before the fish bit, Tackletron thought you could cast there without one. Now it remembers the lure was on when you cast
+- Where your skill is too low, one lucky cast could switch off the warning for good. Now it comes back the next time the game refuses your cast
+- On a controller, the fishing button's picture no longer changes in a fight when you change Combat Weapon Swap
+- Gamepad Quick Equip now shows your pole when you press B while still moving, once you stop
+
 ## v0.1.0-beta.4 (2026-12-18)
 
 ### Added

@@ -59,12 +59,13 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 
 ## The bobber
 
-- Hook only game object 35591, the soft target on every cast (Deck, 2026-11-27); a chest or herb in reach is never taken for it.
+- Hook only game object 35591, the soft target on every cast (Deck, 2026-11-27). Where its ID can be read, a chest or herb in reach is never taken for it.
 - Where the client hides its GUID (`SecretWhenUnitIdentityRestricted`), hook the game object targeted while the line is out: `UnitIsGameObject` is never hidden (source, `UnitDocumentation.lua`).
   - Leave one whose cursor is another kind's (`SetUnitCursorTexture`), such as a herb's, an ore's or a mailbox's. The bobber's was `Crosshair_Interact` on all 344 reads, and hidden objects gave theirs (Deck logs to 2026-12-27).
   - Take one whose cursor can't be read. A chest or a door has the bobber's cursor, so such a place can't tell them apart.
 - Read the channel again after a loading screen, as Blizzard's cast bar does (source, `CastingBarFrame.lua`).
-- On a controller, let go of Interact while anything is in reach; hold it inert while the line is out and nothing is targeted.
+- On a controller, let go of Interact while anything is in reach and the line is in. With the line out, hold it inert until the bobber is targeted.
+  - Known gap: Blizzard's Interact picks its object as the button is let go, or after half a second held (source, `MainActionBarFrame.lua`). Pressed on the bobber and turned to a herb before that, it gathers the herb. A binding can't change under a held button.
 - Hold the pad's Interact inert only where it is free: a gamepad menu, a held bar trigger, a held shoulder, or a pet or stance bar in the top bar's place leaves it to the game. The pad's buttons act on the active bar (source, `PageUnit.lua`).
 - Beside an NPC, Interact hooks while the line is out and talks to the NPC once it is in (Deck, 2026-11-27).
 
@@ -175,7 +176,8 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 - Read the pole's lure from `C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND)`, only while a pole is in that hand (a weapon's poison or stone is no lure): it gives `remainingTimeMs` and no total, so the sweep starts when first seen.
 - On Auto, put a lure on after a fish gets away, or where the cast is refused and the best lure is known to make it land. A refused cast lets no fish get away, so an escape never comes there.
   - Put none on where no fish can get away at the skill, though one did in other water on the same map or before the skill rose.
-  - Where what was seen leaves it open whether the lure is enough, put none on. The lure square still does.
+  - Put none on where a refused cast may still be refused with it. The lure square still does.
+  - Known gap: in water with no known level, an escape followed by a refusal at a lower skill and then food can leave open whether casts land, and the escape still puts a lure on.
 - A dungeon has no map, so an escape in one counts for all of them until the next lure.
 
 ## Poles

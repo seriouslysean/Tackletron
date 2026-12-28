@@ -182,7 +182,8 @@ CreateKeybindingEntryInitializer = inert
 -- last, newest first, so no callback can lean on another's having run.
 EventUtil = {
 	ContinueOnAddOnLoaded = function(addon, fn)
-		if addon == "Tackletron" or addon:find("^Blizzard_Gamepad") then
+		if addon == "Tackletron" or addon == "Blizzard_Gamepad" or addon == "Blizzard_GamepadSharedUtility"
+			or addon == "Blizzard_GamepadActionBars" then
 			table.insert(state.loaded, 1, fn)
 		end
 	end,
@@ -213,9 +214,10 @@ GamepadMode = {
 }
 -- The bars answer for an open menu, except in Edit Mode, which they keep to themselves.
 local topBar = { IsActionBarUsable = function() return not state.padMenu end, Right = {} }
+local anotherBar = {}
 GamepadMainActionBarFrame = { PageUnit = { PageTracker = {},
 	RegisterActiveActionBarUpdatedCallback = function(_, fn, owner) state.onBar = function() fn(owner) end end,
-	GetActiveBar = function() return not (state.rightTrigger or state.petBar) and topBar or nil end }, GetActionBars = function() return { topBar = topBar } end }
+	GetActiveBar = function() return (state.rightTrigger or state.petBar) and anotherBar or topBar end }, GetActionBars = function() return { topBar = topBar } end }
 GetPhysicalScreenSize = function() return 1280, 800 end
 debugprofilestop = function() return 0 end
 issecurevariable = function() return true end
@@ -392,8 +394,8 @@ end
 UnitExists = function(unit) return state.units and state.units[unit] ~= nil end
 UnitIsGameObject = function() return state.softObject or false end
 -- With no cursor the texture keeps the art it had.
-SetUnitCursorTexture = function(texture)
-	local art = state.cursor
+SetUnitCursorTexture = function(texture, unit)
+	local art = unit == "softinteract" and state.cursor or nil
 	if art then texture.GetTexture = function() return art end end
 	return art ~= nil
 end
@@ -631,35 +633,51 @@ do
 		if before then before() end
 		ns.RefreshButton()
 		local _, macro = Press("G")
-		return macro == "/use item:6529\n/use 16" and ns.lureSquare.highlighted
+		local lure = macro:find("^/use item:%d+\n/use 16$") ~= nil
+		if lure ~= (ns.lureSquare.highlighted and true or false) then
+			return "the key and the highlight disagree"
+		end
+		return lure and "lure" or "cast"
 	end
 	local function Escape() Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED) end
-	-- Stranglethorn takes casts from 126; the Shiny Bauble adds 25.
-	check("casts refused at 110 and the lure makes them land: the key applies it", Next(1434, 110))
-	check("casts refused at 90, too low for the lure as well: the key casts", not Next(1434, 90))
-	check("a fish got away in a dungeon, which has no map: the key applies the lure", Next(nil, 60, Escape))
-	-- The mark of an escape covered the whole map and outlived the skill it came at.
-	check("a fish got away on Jaguero Isle at 230, then the mainland, where none can: the key casts", not Next(1434, 230, function()
-		state.area = 297; Escape(); state.area = nil
-	end))
-	check("a fish got away on the mainland at 150, then Jaguero Isle, which refuses the lure's 175 too: the key casts",
-		not Next(1434, 150, function() Escape(); state.area = 297 end))
-	-- Shen'dralas has no known level: refused at 110, it can be one that takes casts from 126 or from 201.
-	check("casts refused where the lure may not be enough: the key casts", not Next(9999, 110, function()
+	local function Refuse()
 		Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
 		Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
-	end))
-	check("the pole off and on with its lure running, then the lure ends: the lost fish still counts", Next(1429, 60, function()
-		state.lureOn = true
-		Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
-		Escape()
-		state.equipped[16] = 1001
-		Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
-		state.equipped[16] = 6256
-		Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
-		state.lureOn = false
-		Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
-	end))
+	end
+	-- Stranglethorn takes casts from 126 and Jaguero Isle in it from 201; the Shiny Bauble adds 25. Map 9999 has no known
+	-- level.
+	for _, case in ipairs({
+		{ "casts refused at 110 and the lure makes them land", 1434, 110, nil, "lure" },
+		{ "casts refused at 90, too low for the lure as well", 1434, 90, nil, "cast" },
+		{ "a fish got away in a dungeon, which has no map", nil, 60, Escape, "lure" },
+		-- The mark of an escape covered the whole map and outlived the skill it came at.
+		{ "a fish got away on Jaguero Isle at 230, then the mainland, where none can", 1434, 230,
+			function() state.area = 297; Escape(); state.area = nil end, "cast" },
+		{ "a fish got away on the mainland at 150, then Jaguero Isle, which refuses 175 too", 1434, 150,
+			function() Escape(); state.area = 297 end, "cast" },
+		-- From 126 or from 201, for all that was seen.
+		{ "casts refused where the lure may not be enough", 9999, 110, Refuse, "cast" },
+		-- From 126 or from 201 again, and the lure's 225 is enough for both, though fish get away in only one.
+		{ "casts refused at 125 where one landed at 225 with the lure", 9999, 225, function()
+			StartChannel(); StopChannel()
+			state.rank, state.bags[0][2] = 125, 6533
+			Refuse()
+		end, "lure" },
+		{ "the pole off and on with its lure running, then the lure ends", 1429, 60, function()
+			state.lureOn = true
+			Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
+			Escape()
+			state.equipped[16] = 1001
+			Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
+			state.equipped[16] = 6256
+			Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
+			state.lureOn = false
+			Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
+		end, "lure" },
+	}) do
+		local got = Next(case[2], case[3], case[4])
+		check(case[1] .. ": the key " .. (case[5] == "lure" and "applies the lure" or "casts"), got == case[5], got)
+	end
 end
 
 -- A press in combat, where the step can't be picked, does nothing.
@@ -2635,6 +2653,7 @@ do
 	end
 	-- Another spell's channel read every key and wrote the temporary CVars again, as it started and as it ended.
 	Fresh()
+	EquipPole()
 	local again = Calls(_G, "GetBindingKey", function()
 		state.channel = 5143
 		Fire("UNIT_SPELLCAST_CHANNEL_START", "player")

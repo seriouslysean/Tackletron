@@ -122,8 +122,7 @@ end
 -- Whether the best lure is known to make a refused cast land.
 local function LureLandsCast(skill)
 	local _, bonus = ns.FindLure()
-	local state = bonus and not ns.LureOn() and ns.FishingState(skill + bonus)
-	return state == "possible" or state == "easy"
+	return bonus ~= nil and not ns.LureOn() and ns.CastLands(skill + bonus) or false
 end
 
 -- Whether a lure helps here at this skill. A refused cast lets no fish get away, so there it is the lure's to land. An

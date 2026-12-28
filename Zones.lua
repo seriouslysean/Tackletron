@@ -236,47 +236,64 @@ local function PickBase(seen, expected)
 	return pick
 end
 
+local function LandsAt(skill, base)
+	return skill >= CastFrom(base)
+end
+
 local function StateAt(skill, base)
-	if skill < CastFrom(base) then
+	if not LandsAt(skill, base) then
 		return "impossible"
 	end
 	return skill >= base + NO_ESCAPE_GAP and "easy" or "possible"
 end
 
--- With no level to pick, every tier that fits what was seen must agree.
-local function StateFrom(seen, expected, skill)
+-- Ask, StateAt or LandsAt, of the level picked. With none to pick, every tier that fits what was seen must agree.
+local function AnswerFrom(seen, expected, Ask, skill)
 	local pick = PickBase(seen, expected)
 	if pick then
-		return StateAt(skill, pick)
+		return Ask(skill, pick)
 	elseif not seen then
 		return nil
 	end
-	local state
+	local answer
 	for _, base in ipairs(TIERS) do
 		if Fits(base, seen) then
-			local here = StateAt(skill, base)
-			if state and here ~= state then
+			local here = Ask(skill, base)
+			if answer ~= nil and here ~= answer then
 				return nil
 			end
-			state = here
+			answer = here
 		end
 	end
-	return state
+	return answer
 end
 
--- How the zone's fish fare against a skill: "impossible" below the cast minimum, "easy" when none get
--- away, else "possible"; nil while nothing known settles it. A subzone's own record comes first, and the zone's
--- answers while that settles nothing, except for a subzone with a base of its own.
-local function FishingState(skill)
+-- A subzone's own record comes first, and the zone's answers while that settles nothing, except for a subzone with a
+-- base of its own.
+local function AnswerHere(Ask, skill)
 	local zone, area = Where()
 	if not zone then
 		return nil
 	end
 	local expected = CommunityBase(zone, area)
-	return StateFrom(ns.ZoneFishing(zone, area), expected, skill)
-		or not OwnBase(area) and StateFrom(ns.db.zoneFishing[zone], expected, skill) or nil
+	local answer = AnswerFrom(ns.ZoneFishing(zone, area), expected, Ask, skill)
+	if answer == nil and not OwnBase(area) then
+		answer = AnswerFrom(ns.db.zoneFishing[zone], expected, Ask, skill)
+	end
+	return answer
+end
+
+-- How the zone's fish fare against a skill: "impossible" below the cast minimum, "easy" when none get
+-- away, else "possible"; nil while nothing known settles it.
+local function FishingState(skill)
+	return AnswerHere(StateAt, skill)
 end
 ns.FishingState = FishingState
+
+-- Whether a cast lands here at a skill; nil while nothing known settles it. It can be settled where the state isn't.
+function ns.CastLands(skill)
+	return AnswerHere(LandsAt, skill)
+end
 
 -- Steps 1 to 4 (docs/design.md, "Fishing skill and messages"). The rank's name (Journeyman) is the spell's subtext, in
 -- the player's language.

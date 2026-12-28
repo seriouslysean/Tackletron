@@ -20,7 +20,7 @@ local function ButtonText(key, words)
 end
 
 local DEFAULTS = { quietWhileFishing = true, lureMode = ns.LURE_NEEDED, swapInCombat = true,
-	autoSwapInCombat = true, chatAlerts = true, padQuickEquip = false, timeLeftStyle = ns.TIME_LEFT_COOLDOWNS }
+	autoSwapInCombat = true, chatAlerts = true, padQuickEquip = false, openClams = false, timeLeftStyle = ns.TIME_LEFT_COOLDOWNS }
 -- The last beta's shape; an older save starts fresh.
 local OLDEST, SCHEMA = 6, 7
 local MIGRATIONS = {
@@ -112,6 +112,8 @@ function ns.InitSettings()
 				tooltip = L["Hold down %s and press %s to equip your fishing pole."]:format(
 					ButtonText(ns.BackKey(), L["Back"]), ButtonText(ns.UpKey(), L["Up"])),
 				onChange = ns.RefreshButton },
+			{ kind = "checkbox", key = "openClams", label = L["Open Clams"], default = DEFAULTS.openClams,
+				tooltip = L["Automatically open clams in your bags after each catch while your fishing pole is equipped."] },
 		} },
 		{ heading = COMBAT_LABEL, place = "blizzard", rows = {
 			{ kind = "checkbox", key = "swapInCombat", label = L["Combat Weapon Swap"], default = DEFAULTS.swapInCombat,
@@ -141,7 +143,7 @@ ns.module.state = function()
 	local _, step = ns.NextStep()
 	local options = ns.options
 	return "lures", options.lureMode, "swap_in_combat", options.swapInCombat, "auto_swap", options.autoSwapInCombat,
-		"quiet", options.quietWhileFishing, "chat_alerts", options.chatAlerts, "quick_equip", options.padQuickEquip,
+		"quiet", options.quietWhileFishing, "chat_alerts", options.chatAlerts, "quick_equip", options.padQuickEquip, "open_clams", options.openClams,
 		"key", table.concat({ GetBindingKey(ns.BINDING) }, ","), "fishing_key", ns.fishingKey, "pole", ns.PoleEquipped(),
 		"lure", ns.LureOn(), "lure_wanted", ns.ZoneNeedsLure(), "next", step, "line_out", ns.IsHooking(),
 		"bobber", ns.BobberTargeted(), "sound_lowered", ns.SoundLowered(), "skill", skill and skill.rank, "mod", skill and skill.modifier

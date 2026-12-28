@@ -289,7 +289,8 @@ bit = {
 		return out
 	end,
 }
-Enum = { SpellBookSpellBank = { Player = 0 }, BindingContext = { GamepadModeInGameCore = 9 }, WeaponSlot = { MainHand = 0 }, SoftTargetEnableFlags = { Kbm = 2 }, ItemClass = { Weapon = 2, Consumable = 0 }, ItemWeaponSubclass = { Fishingpole = 20 }, UIMapType = { Continent = 2, Zone = 3 } }
+Enum = { SpellBookSpellBank = { Player = 0 }, BindingContext = { GamepadModeInGameCore = 9 }, WeaponSlot = { MainHand = 0 }, SoftTargetEnableFlags = { Kbm = 2 }, ItemClass = { Weapon = 2, Consumable = 0 }, ItemWeaponSubclass = { Fishingpole = 20 }, UIMapType = { Continent = 2, Zone = 3 },
+	PlayerInteractionType = { TradePartner = 1, Merchant = 5, Banker = 8, GuildBanker = 10, Vendor = 12, MailInfo = 17, Auctioneer = 21, CharacterBanker = 67, AccountBanker = 68 } }
 INVSLOT_MAINHAND, INVSLOT_OFFHAND, BACKPACK_CONTAINER, NUM_BAG_SLOTS = 16, 17, 0, 4
 ALWAYS, NEVER, SHOW = "Always", "Never", "Show"
 ERR_FISH_ESCAPED = "Your fish got away!"
@@ -403,7 +404,19 @@ C_Item = {
 C_Container = {
 	GetContainerNumSlots = function(bag) return state.bags[bag] and 4 or 0 end,
 	GetContainerItemID = function(bag, slot) return state.bags[bag] and state.bags[bag][slot] end,
+	-- The free slots and the bag's type: 0 holds anything, a quiver is 1.
+	GetContainerNumFreeSlots = function(bag)
+		local free = state.freeSlots and state.freeSlots[bag] or { 0, 0 }
+		return free[1], free[2]
+	end,
+	UseContainerItem = function(bag, slot)
+		state.used = (state.used or "") .. bag .. ":" .. slot .. (GetNumLootItems() > 0 and " over the fish's loot " or " ")
+		state.bags[bag][slot] = nil
+	end,
 }
+C_PlayerInteractionManager = { IsInteractingWithNpcOfType = function(kind) return kind == state.window end }
+GetNumLootItems = function() return state.lootItems or 0 end
+GetCursorInfo = function() end
 C_SkillInfo = { GetSkillLineInfoByID = function(id)
 	return id == 356 and { rank = state.rank or 60, modifier = state.modifier or 0 } or nil
 end }
@@ -2737,5 +2750,44 @@ do
 			end
 		end)
 		check("a second with Back up, " .. name .. ": menus are read about ten times, not sixty", calls > 5 and calls <= 25, calls)
+	end
+end
+
+-- Open Clams uses an item with no key press, so a wrong moment sells the clam or wedges the loot of a full bag.
+do
+	local CLAM, SLOTS = 5524, { [0] = { 2, 0 } }
+	-- One catch. The fish reaches the bags before its window closes, or after when landing names it.
+	local function Catch(landing)
+		state.fishingLoot, state.lootItems = true, 1
+		Fire("LOOT_READY", true)
+		if not landing then Fire("BAG_UPDATE_DELAYED"); FlushFrame() end
+		state.fishingLoot, state.lootItems = false, 0
+		Fire("LOOT_CLOSED"); FlushFrame()
+		if landing then
+			state.bags[0][4] = landing
+			Fire("BAG_UPDATE_DELAYED"); FlushFrame()
+		end
+		-- The clam's meat reaches the bags.
+		if state.used then Fire("BAG_UPDATE_DELAYED"); FlushFrame() end
+	end
+	for _, row in ipairs({
+		{ "two clams in the bags: one opens", nil, "0:3 " },
+		{ "the clam just caught lands after its window closes: it opens", function() state.bags[0][3] = nil end, "0:4 ", CLAM },
+		{ "the option off: none opens", function() ns.options.openClams = false end },
+		-- Using it there sells it.
+		{ "a merchant open: none opens", function() state.window = Enum.PlayerInteractionType.Merchant end },
+		-- Only the quiver had room, so the meat had no slot to go to.
+		{ "free slots in a quiver alone: none opens", function() state.freeSlots = { [0] = { 1, 0 }, [1] = { 8, 1 } } end },
+		{ "the line already out again: none opens", function() state.channel = 7620 end },
+		{ "a fight: none opens", function() state.combat = true end },
+	}) do
+		local name, before, expected, landing = unpack(row, 1, 4)
+		Fresh()
+		EquipPole()
+		ns.options.openClams, state.freeSlots = true, SLOTS
+		state.bags[0][3], state.bags[0][4] = CLAM, not landing and CLAM or nil
+		if before then before() end
+		Catch(landing)
+		check("a catch with " .. name, state.used == expected, state.used)
 	end
 end

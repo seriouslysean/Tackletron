@@ -51,6 +51,8 @@ You'll find these under AddOns, in Jig Boltgrip's Toolkit.
 
 **Gamepad Quick Equip** lets you hold B (Circle on PlayStation), then press up to put your pole on.
 
+**Open Clams** opens a clam from your bags after each catch.
+
 **Combat Weapon Swap** equips your weapons when you press your fishing key in combat.
 
 **Automatic Weapon Swap** equips them as soon as combat starts.

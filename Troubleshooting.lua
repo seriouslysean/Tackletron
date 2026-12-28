@@ -90,6 +90,7 @@ table.insert(ns.commands, { action = "probe", label = "Fishing Food and Lure Dat
 -- question sound: does each lower, restore and options open and close leave the player's own volumes as set?
 -- question catch: does a zone's level fit the skills fish are caught at?
 -- question escape: does a zone's level fit the skills fish get away at?
+-- question clam open: is a clam opened after a catch, once each, and never while something else is open?
 -- question test icon: was a mark in the log forced by Test Icon?
 
 -- Test Icon forces the button's zone answer, so "Low" and the refused shade can be judged in any water.

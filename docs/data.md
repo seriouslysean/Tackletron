@@ -9,7 +9,7 @@ What Tackletron saves. It sends nothing.
   - `minLanded`: lowest skill a cast landed at.
   - `maxEscape`: highest skill with an escape.
   - `maxRefused`: highest refused skill.
-- `lureMode`, `timeLeftStyle`, `chatAlerts`, `padQuickEquip`, `swapInCombat`, `autoSwapInCombat`, `quietWhileFishing`: options.
+- `lureMode`, `timeLeftStyle`, `chatAlerts`, `padQuickEquip`, `openClams`, `swapInCombat`, `autoSwapInCombat`, `quietWhileFishing`: options.
 - `testIcon`: a working build's Test Icon.
 - `firstCastTold`, `soundTold`, `soundPanelTold`: lines said once; `onceKeys` lists them.
 - `characters`: how many characters were numbered.

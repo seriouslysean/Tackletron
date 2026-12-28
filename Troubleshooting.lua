@@ -90,18 +90,16 @@ table.insert(ns.commands, { action = "probe", label = "Fishing Food and Lure Dat
 -- question sound: does each lower, restore and options open and close leave the player's own volumes as set?
 -- question catch: does a zone's level fit the skills fish are caught at?
 -- question escape: does a zone's level fit the skills fish get away at?
+-- question clam open: is a clam opened after a catch, once each, and never while something else is open?
 -- question test icon: was a mark in the log forced by Test Icon?
 -- question hidden values: in a dungeon, does the client hide the bobber or the channel, and does the key still hook?
 -- question cast pick: with an NPC selected, does the bobber take the pick, and does the key hook it?
 -- question line press: with an NPC selected, was the bobber picked as the fishing key was pressed?
 -- question zone record: does a lure that runs out with the line out leave the lowest skill a cast landed at alone?
--- question clam open: does the game let a clam be opened with no key press?
--- question clam skipped: why was no clam opened after a catch?
--- question clam loot: how does the clam's loot come, and does the game take it for a catch?
--- question clam cast: does a cast go through while a clam's loot is on its way or open?
--- question clam message: what does the game say while a clam is opened?
--- question clam done: was the clam opened, and how long did its loot window stay?
--- question test clams: which blocked action turned Test Clams off?
+-- question clam loot: how does the clam's loot come, and is the line out by then?
+-- question clam closed: how long does the clam's loot window stay?
+-- question clam message: what does the game say while a clam's loot is open?
+-- question clam cast: does a cast go through while a clam's loot is open?
 -- question test dungeon: does the game's own setting for addon tests hide what an object is outside a dungeon?
 
 -- What the client hides of a cast, never the values: read as each soft target comes, since the bobber is gone when the
@@ -144,139 +142,31 @@ local LogRecord = toolkit:Coalesce(ns.module, function()
 	lureGone = false
 end, RECORD_SECONDS, "zone record")
 
--- Test Clams opens one clam after each catch, with no key press, to see what the game allows. Off at each login and reload,
--- and at the first blocked action, since one can take the gamepad bars down until a reload.
-local CLAMS = { [5523] = true, [5524] = true, [7973] = true } -- Small Barnacled, Thick-shelled, Big-mouth
-local FREE_SLOTS, CLAM_SECONDS = 2, 3
--- With one of these windows open, using an item sells, sends, trades or stores it.
-local TAKES_ITEMS = { "TradePartner", "Merchant", "Vendor", "Banker", "CharacterBanker", "AccountBanker", "GuildBanker",
-	"VoidStorageBanker", "MailInfo", "Auctioneer", "ItemInteraction", "ScrappingMachine", "ItemUpgrade" }
-
--- A catch whose loot is still open; the clam being opened.
-local caught, clam = false, nil
-
-local function FreeSlots()
-	local free = 0
-	for bag = BACKPACK_CONTAINER, NUM_BAG_SLOTS do
-		free = free + C_Container.GetContainerNumFreeSlots(bag)
-	end
-	return free
-end
-
-local function FindClam()
-	for bag = BACKPACK_CONTAINER, NUM_BAG_SLOTS do
-		for slot = 1, C_Container.GetContainerNumSlots(bag) do
-			local itemID = C_Container.GetContainerItemID(bag, slot)
-			if CLAMS[itemID or 0] then
-				return bag, slot, itemID
-			end
-		end
-	end
-end
-
-local function WhyNoClam()
-	if InCombatLockdown() then
-		return "fight"
-	elseif not ns.PoleEquipped() then
-		return "no_pole"
-	elseif clam then
-		return "last_clam"
-	elseif UnitCastingInfo("player") ~= nil or UnitChannelInfo("player") ~= nil then
-		return "casting"
-	elseif GetNumLootItems() > 0 then
-		return "loot_open"
-	elseif SpellIsTargeting() or GetCursorInfo() ~= nil then
-		return "cursor"
-	elseif FreeSlots() < FREE_SLOTS then
-		return "bags_full"
-	end
-	for _, name in ipairs(TAKES_ITEMS) do
-		local kind = Enum.PlayerInteractionType[name]
-		if kind and C_PlayerInteractionManager.IsInteractingWithNpcOfType(kind) then
-			return name
-		end
-	end
-	return not FindClam() and "no_clam" or nil
-end
-
-local function EndClam()
-	-- Its loot window is still up.
-	if not clam or clam.loot and not clam.closed then
-		return
-	end
-	ns.module.log.working("clam done", "opened", C_Item.GetItemCount(clam.item) < clam.had, "blocked", clam.blocked,
-		"loot_s", clam.loot and clam.loot - clam.at, "shown_s", clam.loot and clam.closed - clam.loot)
-	clam = nil
-end
-local EndClamSoon, StopEndClam = toolkit:Coalesce(ns.module, EndClam, CLAM_SECONDS, "clam result")
-
--- A frame after the loot closes, so no key press is behind it.
-local OpenClam = toolkit:Coalesce(ns.module, function()
-	if not ns.options.testClams then
-		return
-	end
-	local why = WhyNoClam()
-	if why then
-		ns.module.log.working("clam skipped", "reason", why)
-		return
-	end
-	local bag, slot, item = FindClam()
-	local mine = { item = item, had = C_Item.GetItemCount(item), at = GetTime(), blocked = false }
-	clam = mine
-	C_Container.UseContainerItem(bag, slot)
-	-- The game announces a block inside the call.
-	ns.module.log.working("clam open", "item", item, "blocked", mine.blocked, "auto_loot", GetCVarBool("autoLootDefault"),
-		"pad", toolkit.IsGamepadUI(), "had", mine.had, "free", (FreeSlots()))
-	EndClamSoon()
-end, nil, "clam open")
-
--- The game may call a clam's loot fishing loot too, so loot while a clam is being opened is the clam's.
+-- With Open Clams on, loot that is not fishing loot is taken for a clam's: does a cast sent over it go through?
+local clam
 local function ClamLoot(auto, fromItem)
-	if not ns.options.testClams then
+	if not ns.options.openClams or not ns.PoleEquipped() or IsFishingLoot() then
 		return
 	end
-	if clam and not clam.closed then
-		clam.loot = clam.loot or GetTime()
-		if fromItem ~= nil then
-			ns.module.log.working("clam loot", "auto", auto, "from_item", fromItem, "fishing", IsFishingLoot(), "items",
-				(GetNumLootItems()))
-		end
-	elseif IsFishingLoot() then
-		caught = true
-	end
-end
-
-local function ClamLootClosed()
-	if clam then
-		if clam.loot and not clam.closed then
-			clam.closed = GetTime()
-			-- The bags change a moment after the window closes.
-			StopEndClam()
-			EndClamSoon()
-		end
-	elseif caught then
-		caught = false
-		OpenClam()
+	clam = clam or { at = GetTime() }
+	if fromItem ~= nil then
+		ns.module.log.working("clam loot", "auto", auto, "from_item", fromItem, "items", (GetNumLootItems()),
+			"line_out", (ns.IsHooking()))
 	end
 end
 
 local function ClamCast(result, unit, spellID)
-	if clam and unit == "player" and ns.IsFishingSpell(spellID) then
-		ns.module.log.working("clam cast", "result", result, "loot",
-			clam.closed and "closed" or clam.loot and "open" or "waiting", "after_s", GetTime() - clam.at)
-	end
-end
-
-local function ClamBlocked(addon, call)
-	if not ns.options.testClams or addon ~= addonName then
+	if not clam or unit ~= "player" or not ns.IsFishingSpell(spellID) then
 		return
 	end
-	ns.options.testClams = false
-	if clam then
-		clam.blocked = true
+	clam.cast = clam.cast or result == "sent" and not clam.closed
+	if clam.cast then
+		ns.module.log.working("clam cast", "result", result, "loot", clam.closed and "closed" or "open", "after_s",
+			GetTime() - clam.at)
 	end
-	ns.module.log.working("test clams", "state", "off", "call", call)
-	toolkit:Debug("Test Clams is off: the game blocked " .. tostring(call))
+	if result ~= "sent" then
+		clam = nil
+	end
 end
 
 -- Test Dungeon has the game hide what an object is wherever you are, as it does in a dungeon: its own setting for addon
@@ -300,18 +190,23 @@ end
 ns.workingEvents = {
 	PLAYER_ENTERING_WORLD = function(login, reload)
 		if login or reload then
-			ns.options.testClams = false
 			if ns.options.testDungeon then
 				ns.options.testDungeon = false
 				TestDungeon(false)
 			end
 		end
 	end,
-	ADDON_ACTION_BLOCKED = ClamBlocked,
-	ADDON_ACTION_FORBIDDEN = ClamBlocked,
 	LOOT_READY = function(auto) ClamLoot(auto) end,
 	LOOT_OPENED = ClamLoot,
-	LOOT_CLOSED = ClamLootClosed,
+	LOOT_CLOSED = function()
+		if clam and not clam.closed then
+			clam.closed = true
+			ns.module.log.working("clam closed", "shown_s", GetTime() - clam.at)
+			if not clam.cast then
+				clam = nil
+			end
+		end
+	end,
 	UI_ERROR_MESSAGE = function(messageType)
 		if clam then
 			ns.module.log.working("clam message", "id", (GetGameMessageInfo(messageType)))
@@ -353,8 +248,6 @@ ns.testIconSection = { heading = "Working Build", place = "working", rows = {
 			{ value = "possible", label = "Warning" },
 			{ value = "impossible", label = "Refused" },
 		} },
-	{ kind = "checkbox", key = "testClams", label = "Test Clams", default = false,
-		tooltip = "Open one clam after each catch while your fishing pole is equipped. Turns off when you log in or reload, or when the game blocks an action." },
 	{ kind = "checkbox", key = "testDungeon", label = "Test Dungeon", default = false,
 		tooltip = "Make the game hide what objects are anywhere, as it does in a dungeon. Turns off when you log in or reload.",
 		onChange = TestDungeon },
@@ -363,8 +256,6 @@ ns.testIconSection = { heading = "Working Build", place = "working", rows = {
 -- The moment that shows each open test step. A row goes once its step has passed.
 toolkit:PictureWhen(ns.module, {
 	{ "tt-lure-ends", "zone record", lure_gone = true },
-	{ "tt-clam-open", "clam loot", auto = true },
-	{ "tt-clam-open-lost", "clam done", opened = false },
 	{ "tt-clam-cast", "clam cast", result = "line_out" },
 	{ "tt-clam-cast-lost", "clam cast", result = "refused" },
 	{ "tt-clam-loot", "clam loot", auto = false },

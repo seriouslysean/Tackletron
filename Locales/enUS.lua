@@ -40,6 +40,8 @@ L["Display a message in chat when you need a lure, reach new water or enter comb
 L["Gamepad Quick Equip"] = true
 L["Hold down %s and press %s to equip your fishing pole."] = true
 L["Up"] = true
+L["Open Clams"] = true
+L["Automatically open clams in your bags after each catch while your fishing pole is equipped."] = true
 L["pings twice"] = true
 L["Sensors detect aquatic anomaly in %s, %s angling skill insufficient, some fish will escape!"] = true
 L["Sensors detect aquatic anomaly in %s, %s angling skill insufficient, some fish will escape! Countermeasure available, recommending %s!"] = true

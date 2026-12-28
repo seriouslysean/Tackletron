@@ -26,6 +26,7 @@ Gear.lua
 Data\FishingLevels.lua
 Zones.lua
 CastLog.lua
+Clams.lua
 Sound.lua
 Art.lua
 UI.lua

@@ -435,7 +435,19 @@ C_Item = {
 C_Container = {
 	GetContainerNumSlots = function(bag) return state.bags[bag] and 4 or 0 end,
 	GetContainerItemID = function(bag, slot) return state.bags[bag] and state.bags[bag][slot] end,
+	-- The free slots and the bag's type: 0 holds anything, a quiver is 1.
+	GetContainerNumFreeSlots = function(bag)
+		local free = state.freeSlots and state.freeSlots[bag] or { 0, 0 }
+		return free[1], free[2]
+	end,
+	-- A clam's loot opens and closes a window of its own, and its meat reaches the bags.
+	UseContainerItem = function(bag, slot)
+		state.used = (state.used or "") .. bag .. ":" .. slot .. " "
+		state.bags[bag][slot] = nil
+		for _, event in ipairs({ "LOOT_READY", "LOOT_OPENED", "LOOT_CLOSED", "BAG_UPDATE_DELAYED" }) do Fire(event) end
+	end,
 }
+GetCursorInfo = function() end
 C_SkillInfo = { GetSkillLineInfoByID = function(id)
 	return id == 356 and { rank = state.rank or 60, modifier = state.modifier or 0 } or nil
 end }
@@ -2076,52 +2088,6 @@ do
 		not ns.options.testDungeon and state.temp.addonMapRestrictionsForced == nil)
 end
 
--- Test Clams, a working build's alone: at a vendor its open would sell the clam, and a blocked action would come again at
--- each catch.
-do
-	local CLAM = 5523
-	C_PlayerInteractionManager = { IsInteractingWithNpcOfType = function(kind) return state.window == kind end }
-	Enum.PlayerInteractionType = { Merchant = 5 }
-	GetNumLootItems, GetCursorInfo = function() return 0 end, function() end
-	debugstack = function() return "Interface/AddOns/Tackletron/Troubleshooting.lua:1" end
-	GRAY_FONT_COLOR = NORMAL_FONT_COLOR
-	C_Container.GetContainerNumFreeSlots = function(bag) return state.bags[bag] and 2 or 0 end
-	C_Container.UseContainerItem = function(bag, slot)
-		table.insert(state.used, bag .. " " .. slot)
-		if state.blocks then Fire("ADDON_ACTION_BLOCKED", "Tackletron", "UseContainerItem()") end
-	end
-	local function LootWindow(fishing, fromItem)
-		state.fishingLoot = fishing
-		Fire("LOOT_READY", true)
-		Fire("LOOT_OPENED", true, fromItem)
-		-- The Deck raises it twice for one window.
-		Fire("LOOT_CLOSED")
-		Fire("LOOT_CLOSED")
-		FlushFrame()
-		FlushFrame()
-	end
-	local function Catch()
-		StartChannel()
-		StopChannel()
-		LootWindow(true, false)
-	end
-	for _, case in ipairs({
-		{ "off: a catch opens nothing", function() ns.options.testClams = false; Catch() end, "" },
-		{ "on: each catch opens one clam", function() Catch(); LootWindow(true, true); Wait(3); Catch() end, "0 3,0 3" },
-		{ "at a vendor nothing is used", function() state.window = 5; Catch() end, "" },
-		{ "a blocked action turns the test off", function() state.blocks = true; Catch(); Wait(3); Catch() end, "0 3" },
-	}) do
-		Fresh()
-		Fire("PLAYER_ENTERING_WORLD", true, false)
-		state.used, state.bags[0][3] = {}, CLAM
-		EquipPole()
-		ns.options.testClams = true
-		case[2]()
-		local used = table.concat(state.used, ",")
-		check("Test Clams, " .. case[1], used == case[3], used)
-	end
-end
-
 -- What a beta's log says of a cast: the key pressed with the line out, what it was bound to, and how the line came in.
 do
 	local messages = GetGameMessageInfo
@@ -2797,5 +2763,45 @@ do
 			end
 		end)
 		check("a second with no button down, " .. name .. ": menus are read about ten times, not sixty", calls > 5 and calls <= 25, calls)
+	end
+end
+
+-- Open Clams uses an item with no key press, so at the wrong moment it sells the clam or opens one no catch asked for.
+do
+	local CLAM, atLogin = 5524, nil
+	local function Bags() Fire("BAG_UPDATE_DELAYED"); FlushFrame(); FlushFrame() end
+	local function Catch()
+		state.fishingLoot = true
+		Fire("LOOT_READY"); Fire("LOOT_OPENED")
+		state.fishingLoot = false
+		Fire("LOOT_CLOSED"); FlushFrame(); FlushFrame()
+	end
+	local function Lands() state.bags[0][3] = CLAM; Bags() end
+	local function Open(window) _G[window] = { IsShown = function() return true end } end
+	for _, row in ipairs({
+		{ "two clams in the bags, two catches: one opens for each", function()
+			state.bags[0][4] = CLAM; Catch(); state.used = state.used .. "then "; Catch() end, "0:3 then 0:4 " },
+		{ "a clam that lands after its window closes: it opens", function()
+			state.bags[0][3] = nil; Catch(); state.now = 1000.5; Lands() end, "0:3 " },
+		{ "a clam looted elsewhere ten seconds after a catch: it stays closed", function()
+			state.bags[0][3] = nil; Catch(); state.now = 1010; Lands() end },
+		{ "the option never turned on: none opens", function() ns.options.openClams = atLogin; Catch() end },
+		-- Using it there sells it, or hands it to the other player.
+		{ "a merchant open: none opens", function() Open("MerchantFrame"); Catch() end },
+		{ "a trade open: none opens", function() Open("TradeFrame"); Catch() end },
+		-- The meat had no slot to go to.
+		{ "free slots in a quiver alone: none opens", function()
+			state.freeSlots = { [0] = { 1, 0 }, [1] = { 8, 1 } }; Catch() end },
+		{ "the line already out again: none opens", function() state.channel = 7620; Catch() end },
+		{ "a fight: none opens", function() state.combat = true; Catch() end },
+	}) do
+		local name, play, expected = unpack(row, 1, 3)
+		Fresh()
+		EquipPole()
+		state.now, atLogin, ns.options.openClams = 1000, ns.options.openClams, true
+		state.freeSlots, state.bags[0][3] = { [0] = { 2, 0 } }, CLAM
+		play()
+		MerchantFrame, TradeFrame = nil, nil
+		check("Open Clams, " .. name, state.used == expected, state.used)
 	end
 end

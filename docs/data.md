@@ -13,7 +13,7 @@ What Tackletron saves. It sends nothing.
 - `testIcon`: a working build's Test Icon.
 - `firstCastTold`, `soundTold`, `soundPanelTold`: lines said once; `onceKeys` lists them.
 - `characters`: how many characters were numbered.
-- `heldCVars`: soft-target values the toolkit held at a reload in a fight, taken back by the next load; empty otherwise.
+- `heldCVars`: soft-target values the toolkit held at a reload in a fight or on a controller, taken back by the next load; empty otherwise.
 - `log`, `logLevel`: the log, one text a session.
 - `schema`: steps in `Settings.lua`.
 

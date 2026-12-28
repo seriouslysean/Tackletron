@@ -12,7 +12,7 @@ Hate "fishing" for your gear instead of just enjoying yourself? Tackletron keeps
 <summary>More images</summary>
 
 ![The row above the cast bar, with a mouse](docs/media/1-row-mouse.png)
-![The row above the cast bar, on a gamepad](docs/media/2-row-gamepad.png)
+![The row above the action bars, on a gamepad](docs/media/2-row-gamepad.png)
 ![The lure line after a fish gets away](docs/media/3-lure-after-escape.png)
 ![The zone alert](docs/media/4-zone-alert.png)
 

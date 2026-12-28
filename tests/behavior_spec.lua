@@ -2064,6 +2064,18 @@ local function Wait(seconds, elapsed)
 	FlushFrame(elapsed)
 end
 
+-- Test Dungeon, a working build's alone: a reload keeps a temporary CVar, so without this the game would go on hiding what
+-- things are with the option off.
+do
+	Fresh()
+	C_Secrets = { ShouldUnitIdentityBeSecret = function() return state.temp.addonMapRestrictionsForced == "1" end }
+	ns.options.testDungeon = true
+	C_CVar.SetTempCVar("addonMapRestrictionsForced", "1")
+	Fire("PLAYER_ENTERING_WORLD", false, true)
+	check("Test Dungeon: a reload turns it off, and the game shows what things are again",
+		not ns.options.testDungeon and state.temp.addonMapRestrictionsForced == nil)
+end
+
 -- Test Clams, a working build's alone: at a vendor its open would sell the clam, and a blocked action would come again at
 -- each catch.
 do

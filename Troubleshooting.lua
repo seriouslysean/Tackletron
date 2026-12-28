@@ -102,6 +102,7 @@ table.insert(ns.commands, { action = "probe", label = "Fishing Food and Lure Dat
 -- question clam message: what does the game say while a clam is opened?
 -- question clam done: was the clam opened, and how long did its loot window stay?
 -- question test clams: which blocked action turned Test Clams off?
+-- question test dungeon: does the game's own setting for addon tests hide what an object is outside a dungeon?
 
 -- What the client hides of a cast, never the values: read as each soft target comes, since the bobber is gone when the
 -- line comes in. The first game object's answers stand. Not limited to Fishing, whose spell ID may be what is hidden.
@@ -120,7 +121,8 @@ local function LogPick()
 		end
 		ns.module.log.working("cast pick", "kind", kind or Hidden(UnitGUID("softinteract")), "id", id, "is_target",
 			selected, "has_target", UnitExists("target"),
-			"in_reach", UnitIsInInteractRange("softinteract"), "match_locked", (GetCVar("SoftTargetMatchLocked")))
+			"in_reach", UnitIsInInteractRange("softinteract"), "bobber", ns.BobberTargeted(),
+			"match_locked", (GetCVar("SoftTargetMatchLocked")))
 	end
 end
 
@@ -277,11 +279,32 @@ local function ClamBlocked(addon, call)
 	toolkit:Debug("Test Clams is off: the game blocked " .. tostring(call))
 end
 
+-- Test Dungeon has the game hide what an object is wherever you are, as it does in a dungeon: its own setting for addon
+-- tests, for this session only. Off at each login and reload, which keeps a temporary value.
+local HIDING = "addonMapRestrictionsForced"
+local function TestDungeon(on)
+	local done
+	if on then
+		done = pcall(C_CVar.SetTempCVar, HIDING, "1")
+	else
+		done = pcall(C_CVar.RemoveTempCVar, HIDING)
+	end
+	ns.module.log.working("test dungeon", "state", on, "taken", done, "value", (GetCVar(HIDING)), "hides",
+		(C_Secrets.ShouldUnitIdentityBeSecret("softinteract")))
+	if not done then
+		toolkit:Debug("Test Dungeon can't change the game's setting.")
+	end
+end
+
 -- Core.lua starts the log with these.
 ns.workingEvents = {
 	PLAYER_ENTERING_WORLD = function(login, reload)
 		if login or reload then
 			ns.options.testClams = false
+			if ns.options.testDungeon then
+				ns.options.testDungeon = false
+				TestDungeon(false)
+			end
 		end
 	end,
 	ADDON_ACTION_BLOCKED = ClamBlocked,
@@ -332,6 +355,9 @@ ns.testIconSection = { heading = "Working Build", place = "working", rows = {
 		} },
 	{ kind = "checkbox", key = "testClams", label = "Test Clams", default = false,
 		tooltip = "Open one clam after each catch while your fishing pole is equipped. Turns off when you log in or reload, or when the game blocks an action." },
+	{ kind = "checkbox", key = "testDungeon", label = "Test Dungeon", default = false,
+		tooltip = "Make the game hide what objects are anywhere, as it does in a dungeon. Turns off when you log in or reload.",
+		onChange = TestDungeon },
 } }
 
 -- The moment that shows each open test step. A row goes once its step has passed.

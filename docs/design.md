@@ -59,11 +59,14 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 
 ## The bobber
 
-- Hook only game object 35591, the soft target on every cast (Deck, 2026-11-27); a chest or herb in reach is never taken for it.
-- Where the client hides its GUID (`SecretWhenUnitIdentityRestricted`), hook the game object targeted while the line is out: `UnitIsGameObject` is never hidden (source, `UnitDocumentation.lua`). Such a place can't tell a chest from the bobber.
+- Hook only game object 35591, the soft target on every cast (Deck, 2026-11-27). Where its ID can be read, a chest or herb in reach is never taken for it.
+- Where the client hides its GUID (`SecretWhenUnitIdentityRestricted`), hook the game object targeted while the line is out: `UnitIsGameObject` is never hidden (source, `UnitDocumentation.lua`).
+  - Leave one whose cursor is another kind's (`SetUnitCursorTexture`), such as a herb's, an ore's or a mailbox's. The bobber's was `Crosshair_Interact` on all 344 reads, and hidden objects gave theirs (Deck logs to 2026-12-27).
+  - Take one whose cursor can't be read. A chest or a door has the bobber's cursor, so such a place can't tell them apart.
 - Read the channel again after a loading screen, as Blizzard's cast bar does (source, `CastingBarFrame.lua`).
-- On a controller, let go of Interact while anything is in reach; hold it inert while the line is out and nothing is targeted.
-- Hold the pad's Interact inert only where it is free: a gamepad menu, a held bar trigger or a held shoulder leaves it to the game.
+- On a controller, let go of Interact while anything is in reach and the line is in. With the line out, hold it inert until the bobber is targeted.
+  - Known gap: Blizzard's Interact picks its object as the button is let go, or after half a second held (source, `MainActionBarFrame.lua`). Pressed on the bobber and turned to a herb before that, it gathers the herb. A binding can't change under a held button.
+- Hold the pad's Interact inert only where it is free: a gamepad menu, a held bar trigger, a held shoulder, or a pet or stance bar in the top bar's place leaves it to the game. The pad's buttons act on the active bar (source, `PageUnit.lua`).
 - Beside an NPC, Interact hooks while the line is out and talks to the NPC once it is in (Deck, 2026-11-27).
 
 ## Interact's reach
@@ -115,6 +118,7 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
   - Wait for `Gamepad.PreferredGamepadInteractTargetChanged`, which fires after that protected call. Seen: `taint.log` stays free of it (Deck, 2026-12-03).
   - Listen to `EditMode.Enter` and `EditMode.Exit` too. Edit Mode counts as an open menu, and that event does not fire for it (source, `MainActionBarFrame.lua`, `EditModeManager.lua`). It does fire for the action bar editor.
   - Ask the toolkit's `GamepadMenuOpen()` whether a menu is open. 1.60.2 removes this table (toolkit `docs/game.md`).
+- Hear of the pad's active bar through its own `RegisterActiveActionBarUpdatedCallback`, never a hook on `SetActiveActionBar`: Blizzard's code goes on after it, to `UpdateInteractIcons` too (source, `MainActionBarFrame.lua`), as it did under the hooks above.
 - Open options only through the toolkit's `OpenOptions`: under the Gamepad UI, where selecting a page is blocked, it says where the page is (toolkit `docs/game.md`, D14).
 - Keep `UpdateTooltip` on the lure square: `GameTooltip_OnUpdate` then runs Tackletron's and never `RefreshData`, so added lines stay (source, `GameTooltip.lua`).
 
@@ -171,7 +175,10 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 - Leave out Wide-Brimmed Fishing Hat (259846): enchant 263, but worn.
 - Show a lure's or Well Fed's time left on its square as the action bar's cooldown, in its own child Cooldown over the item count as a bag's is (`ActionButtonTemplate.xml`, `ContainerFrame.xml`). Time Left Style's Buff Durations shows it as the buff frame shows a weapon enchant instead, as text above the square (`BuffFrame.lua`).
 - Read the pole's lure from `C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND)`, only while a pole is in that hand (a weapon's poison or stone is no lure): it gives `remainingTimeMs` and no total, so the sweep starts when first seen.
-- On Auto, put a lure on after a fish gets away, or where the cast is refused and the best lure makes it land. A refused cast lets no fish get away, so an escape never comes there.
+- On Auto, put a lure on after a fish gets away, or where the cast is refused and the best lure is known to make it land. A refused cast lets no fish get away, so an escape never comes there.
+  - Put none on where no fish can get away at the skill, though one did in other water on the same map or before the skill rose.
+  - Put none on where a refused cast may still be refused with it. The lure square still does.
+  - Known gap: in water with no known level, an escape followed by a refusal at a lower skill and then food can leave open whether casts land, and the escape still puts a lure on.
 - A dungeon has no map, so an escape in one counts for all of them until the next lure.
 
 ## Poles
@@ -264,6 +271,8 @@ Each line: what to do in game, and what it settles. Remove a line once seen.
 ### Controller
 
 - With the pole on, open and close Edit Mode, then the action bar editor, and cast after each: does the button fish again at once?
+- With the pole on, hold and let go of each bar trigger, then change the bar's page: does the button cast after each, with no blocked action in `taint.log`?
+- As a class with a pet, put the pole on and change to the pet bar's page: does Interact do the pet's action, and fish again on the first page?
 - With ConsolePort on and the pole on, press its bound buttons: does it fish, with no Tackletron binding in the way?
 
 ### Fishing

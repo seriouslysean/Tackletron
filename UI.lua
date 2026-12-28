@@ -240,7 +240,7 @@ local ReadHold = ns.toolkit:Timed(ns.module, "hold", function(down, elapsed)
 	local menu = ns.toolkit.GamepadMenuOpen()
 	local pressed = down and not wasDown and not wasMenu
 	wasDown, wasMenu = down, menu
-	local blocked = menu or InCombatLockdown() or ns.BarTriggerHeld()
+	local blocked = menu or InCombatLockdown() or ns.OtherBarActive()
 	hold:SetEnabled(not blocked)
 	local shade = blocked and UNUSABLE_SHADE or 1
 	dismiss.icon:SetVertexColor(shade, shade, shade)

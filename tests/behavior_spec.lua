@@ -38,6 +38,7 @@ local function reset()
 		frames = {},
 		loaded = {},
 		nextFrame = {},
+		onBar = function() end, -- what hears of the pad's active bar
 	}
 end
 reset()
@@ -181,7 +182,8 @@ CreateKeybindingEntryInitializer = inert
 -- last, newest first, so no callback can lean on another's having run.
 EventUtil = {
 	ContinueOnAddOnLoaded = function(addon, fn)
-		if addon == "Tackletron" or addon == "Blizzard_Gamepad" or addon == "Blizzard_GamepadSharedUtility" then
+		if addon == "Tackletron" or addon == "Blizzard_Gamepad" or addon == "Blizzard_GamepadSharedUtility"
+			or addon == "Blizzard_GamepadActionBars" then
 			table.insert(state.loaded, 1, fn)
 		end
 	end,
@@ -208,12 +210,14 @@ GamepadMode = {
 	RegisterTargetModifierStateChanged = function(fn, owner) state.onModifier = function() fn(owner) end end,
 	RegisterTargetModifierStateCancelled = function() end,
 	RegisterInputModifierStateChangeCallback = function(fn, owner) state.onHudModifier = function() fn(owner) end end,
-	OnCrossBarModifierChanged = function() end,
+	OnCrossBarModifierChanged = function() state.onBar() end,
 }
 -- The bars answer for an open menu, except in Edit Mode, which they keep to themselves.
 local topBar = { IsActionBarUsable = function() return not state.padMenu end, Right = {} }
+local anotherBar = {}
 GamepadMainActionBarFrame = { PageUnit = { PageTracker = {},
-	GetActiveBar = function() return not (state.rightTrigger or state.petBar) and topBar or nil end }, GetActionBars = function() return { topBar = topBar } end }
+	RegisterActiveActionBarUpdatedCallback = function(_, fn, owner) state.onBar = function() fn(owner) end end,
+	GetActiveBar = function() return (state.rightTrigger or state.petBar) and anotherBar or topBar end }, GetActionBars = function() return { topBar = topBar } end }
 GetPhysicalScreenSize = function() return 1280, 800 end
 debugprofilestop = function() return 0 end
 GetFramerate, Screenshot = function() return 60 end, function() end
@@ -299,6 +303,7 @@ Enum = { SpellBookSpellBank = { Player = 0 }, BindingContext = { GamepadModeInGa
 INVSLOT_MAINHAND, INVSLOT_OFFHAND, BACKPACK_CONTAINER, NUM_BAG_SLOTS = 16, 17, 0, 4
 ALWAYS, NEVER, SHOW = "Always", "Never", "Show"
 ERR_FISH_ESCAPED = "Your fish got away!"
+SPELL_FAILED_LOW_CASTLEVEL = "Skill not high enough"
 GetGameMessageInfo = function(messageType) if messageType == 418 then return "ERR_FISH_ESCAPED" end end
 NORMAL_FONT_COLOR = { WrapTextInColorCode = function(_, text) return text end, GetRGB = function() return 1, 0.82, 0 end }
 HIGHLIGHT_FONT_COLOR = { WrapTextInColorCode = function(_, text) return text end, GetRGB = function() return 1, 1, 1 end }
@@ -389,6 +394,12 @@ tCompare = function(a, b)
 end
 UnitExists = function(unit) return state.units and state.units[unit] ~= nil end
 UnitIsGameObject = function() return state.softObject or false end
+-- With no cursor the texture keeps the art it had.
+SetUnitCursorTexture = function(texture, unit)
+	local art = unit == "softinteract" and state.cursor or nil
+	if art then texture.GetTexture = function() return art end end
+	return art ~= nil
+end
 UnitIsInInteractRange = function() return true end
 UnitHasLootInteraction = function() return false end
 UnitIsUnit = function() return false end
@@ -626,24 +637,51 @@ do
 		if before then before() end
 		ns.RefreshButton()
 		local _, macro = Press("G")
-		return macro == "/use item:6529\n/use 16" and ns.lureSquare.highlighted
+		local lure = macro:find("^/use item:%d+\n/use 16$") ~= nil
+		if lure ~= (ns.lureSquare.highlighted and true or false) then
+			return "the key and the highlight disagree"
+		end
+		return lure and "lure" or "cast"
 	end
 	local function Escape() Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED) end
-	-- Stranglethorn takes casts from 126; the Shiny Bauble adds 25.
-	check("casts refused at 110 and the lure makes them land: the key applies it", Next(1434, 110))
-	check("casts refused at 90, too low for the lure as well: the key casts", not Next(1434, 90))
-	check("a fish got away in a dungeon, which has no map: the key applies the lure", Next(nil, 60, Escape))
-	check("the pole off and on with its lure running, then the lure ends: the lost fish still counts", Next(1429, 60, function()
-		state.lureOn = true
-		Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
-		Escape()
-		state.equipped[16] = 1001
-		Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
-		state.equipped[16] = 6256
-		Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
-		state.lureOn = false
-		Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
-	end))
+	local function Refuse()
+		Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
+		Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
+	end
+	-- Stranglethorn takes casts from 126 and Jaguero Isle in it from 201; the Shiny Bauble adds 25. Map 9999 has no known
+	-- level.
+	for _, case in ipairs({
+		{ "casts refused at 110 and the lure makes them land", 1434, 110, nil, "lure" },
+		{ "casts refused at 90, too low for the lure as well", 1434, 90, nil, "cast" },
+		{ "a fish got away in a dungeon, which has no map", nil, 60, Escape, "lure" },
+		-- The mark of an escape covered the whole map and outlived the skill it came at.
+		{ "a fish got away on Jaguero Isle at 230, then the mainland, where none can", 1434, 230,
+			function() state.area = 297; Escape(); state.area = nil end, "cast" },
+		{ "a fish got away on the mainland at 150, then Jaguero Isle, which refuses 175 too", 1434, 150,
+			function() Escape(); state.area = 297 end, "cast" },
+		-- From 126 or from 201, for all that was seen.
+		{ "casts refused where the lure may not be enough", 9999, 110, Refuse, "cast" },
+		-- From 126 or from 201 again, and the lure's 225 is enough for both, though fish get away in only one.
+		{ "casts refused at 125 where one landed at 225 with the lure", 9999, 225, function()
+			StartChannel(); StopChannel()
+			state.rank, state.bags[0][2] = 125, 6533
+			Refuse()
+		end, "lure" },
+		{ "the pole off and on with its lure running, then the lure ends", 1429, 60, function()
+			state.lureOn = true
+			Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
+			Escape()
+			state.equipped[16] = 1001
+			Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
+			state.equipped[16] = 6256
+			Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
+			state.lureOn = false
+			Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
+		end, "lure" },
+	}) do
+		local got = Next(case[2], case[3], case[4])
+		check(case[1] .. ": the key " .. (case[5] == "lure" and "applies the lure" or "casts"), got == case[5], got)
+	end
 end
 
 -- A press in combat, where the step can't be picked, does nothing.
@@ -707,6 +745,19 @@ do
 	check("the line out, a hidden creature targeted: the key does nothing", KeyAction("F") == "CLICK TackletronGuardButton", KeyAction("F"))
 	state.softObject = true; Fire("PLAYER_SOFT_INTERACT_CHANGED")
 	check("the line out, a hidden game object targeted: the key hooks it", KeyAction("F") == "INTERACTTARGET", KeyAction("F"))
+	-- Any hidden object was taken for the bobber, a herb beside the water too.
+	for _, case in ipairs({
+		{ "a herb", "Cursor Crosshair_UnableGatherHerbs_64", "CLICK TackletronGuardButton" },
+		{ "a mailbox", "Cursor Crosshair_Mail_64", "CLICK TackletronGuardButton" },
+		{ "no cursor read", nil, "INTERACTTARGET" },
+		{ "the bobber's cursor", "Cursor Crosshair_Interact_64", "INTERACTTARGET" },
+		{ "the bobber's cursor in another size, out of reach", "Cursor Crosshair_UnableInteract_128", "INTERACTTARGET" },
+	}) do
+		state.cursor = case[2]; Fire("PLAYER_SOFT_INTERACT_CHANGED")
+		check("the line out, a hidden game object with " .. case[1] .. ": the key " .. (case[3] == "INTERACTTARGET" and "hooks it" or "does nothing"),
+			KeyAction("F") == case[3], KeyAction("F"))
+	end
+	state.cursor = nil
 	issecretvalue = function() return false end
 	state.soft, state.softObject, state.channel = nil, nil, nil
 	Fire("PLAYER_ENTERING_WORLD", false, false); FlushFrame()
@@ -1260,7 +1311,6 @@ do
 	Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
 	local area = TackletronDB.areaFishing and TackletronDB.areaFishing[87]
 	state.area = nil
-	SPELL_FAILED_LOW_CASTLEVEL = "Skill not high enough"
 	state.equipped[16] = 6256
 	state.rank, state.modifier = 28, 25
 	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
@@ -1413,7 +1463,6 @@ do
 	Fresh()
 	state.map, state.area, state.rank, state.modifier = 1434, 88888, 100, 40
 	EquipPole()
-	SPELL_FAILED_LOW_CASTLEVEL = "Skill not high enough"
 	local function Send() Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620) end
 	Send()
 	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
@@ -1457,7 +1506,6 @@ end
 -- Where no level is known, a skill a little over a refused one was told it is too low, with the button bright.
 do
 	Fresh()
-	SPELL_FAILED_LOW_CASTLEVEL = "Skill not high enough"
 	state.map, state.rank = 99999, 40
 	EquipPole()
 	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
@@ -1662,6 +1710,12 @@ do
 	GamepadMode.OnCrossBarModifierChanged("right", false)
 	check("a bar trigger held: Tackletron lets go of the button, so that bar's slot fires, and takes it back on release",
 		letGo and KeyAction("PAD3") == "CLICK TackletronButton")
+	-- The button is that bar's pet or stance action then, and the key took it.
+	state.petBar = true; state.onBar()
+	letGo = state.overrides.PAD3 == nil
+	state.petBar = nil; state.onBar()
+	check("a pet or stance bar in the top bar's place: the button is that bar's, and fishes again after",
+		letGo and KeyAction("PAD3") == "CLICK TackletronButton")
 	-- What has the buttons, how the game shows it, and what announces it opening and closing.
 	local BARS = "Gamepad.PreferredGamepadInteractTargetChanged"
 	for _, case in ipairs({
@@ -1751,7 +1805,6 @@ do
 		ns.FishingState(1) == "possible" and ns.FishingState(24) == "possible" and ns.FishingState(25) == "easy")
 
 	-- A refusal was kept for good, and any spell's "Skill not high enough" counted.
-	SPELL_FAILED_LOW_CASTLEVEL = "Skill not high enough"
 	state.rank = 40
 	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
 	local seen = TackletronDB.zoneFishing[1411]
@@ -2281,10 +2334,7 @@ for _, case in ipairs({
 	{ "a shoulder held", function(on) state.targetModifier = on; state.onModifier() end },
 	{ "both shoulders held", function(on) state.hudModifier = on; state.onHudModifier() end },
 	{ "a trigger held", function(on) state.rightTrigger = on; GamepadMode.OnCrossBarModifierChanged("right", on) end },
-	{ "a pet bar in place of the bar", function(on)
-		state.petBar = on
-		EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"]()
-	end },
+	{ "a pet bar in place of the bar", function(on) state.petBar = on; state.onBar() end },
 	{ "another addon's key on Y", function(on)
 		state.bindings.PAD4 = on and "CLICK OtherAddonButton:LeftButton" or nil
 		ns.ApplyBindings()
@@ -2478,6 +2528,7 @@ do
 		{ "a shoulder held", function() state.targetModifier = true; state.onModifier() end, nil },
 		{ "a bar trigger held", function()
 			state.rightTrigger = true; GamepadMode.OnCrossBarModifierChanged("right", true) end, nil },
+		{ "a pet bar in the top bar's place", function() state.petBar = true; state.onBar() end, nil },
 		{ "an NPC beside the line", function() state.units = { softinteract = "npc" }; Fire("PLAYER_SOFT_INTERACT_CHANGED") end,
 			"CLICK TackletronGuardButton" },
 	}
@@ -2501,6 +2552,11 @@ do
 	EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"](); FlushFrame()
 	check("controller mode, a menu open, a keyboard own key bound, the bobber targeted: the pad prompt does not say it fishes",
 		not ns.fishes)
+	state.padMenu = nil
+	EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"](); FlushFrame()
+	local fishes = ns.fishes
+	state.petBar = true; state.onBar()
+	check("controller mode, a pet bar in the top bar's place, the bobber targeted: nor does it then", fishes and not ns.fishes)
 end
 
 do
@@ -2656,6 +2712,16 @@ do
 		owner[name] = original
 		return calls
 	end
+	-- Another spell's channel read every key and wrote the temporary CVars again, as it started and as it ended.
+	Fresh()
+	EquipPole()
+	local again = Calls(_G, "GetBindingKey", function()
+		state.channel = 5143
+		Fire("UNIT_SPELLCAST_CHANNEL_START", "player")
+		StopChannel()
+	end)
+	check("another spell's channel: no key is read again", again == 0, again)
+
 	local function Announce() EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"](); FlushFrame() end
 	local function Bobber() state.soft = "GameObject-0-1-2-3-35591-6"; Fire("PLAYER_SOFT_INTERACT_CHANGED") end
 

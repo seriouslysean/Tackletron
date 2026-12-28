@@ -12,7 +12,7 @@ Hate "fishing" for your gear instead of just enjoying yourself? Tackletron keeps
 <summary>More images</summary>
 
 ![The row above the cast bar, with a mouse](docs/media/1-row-mouse.png)
-![The row above the cast bar, on a gamepad](docs/media/2-row-gamepad.png)
+![The row above the action bars, on a gamepad](docs/media/2-row-gamepad.png)
 ![The lure line after a fish gets away](docs/media/3-lure-after-escape.png)
 ![The zone alert](docs/media/4-zone-alert.png)
 
@@ -37,7 +37,7 @@ You'll find these under AddOns, in Jig Boltgrip's Toolkit.
 
 **Character Specific Settings** lets one character keep its own settings.
 
-**Fish with Tackletron** lets you bind your own key. Without one for the device you're on, your Interact key fishes while your pole is on, or F if it has none, or your Interact button on a controller.
+**Fish with Tackletron** lets you bind your own key. Without one for the device you're on, your Interact Key fishes while your pole is on, or F if it has none, or your Interact button on a controller.
 
 **Use Lures** picks when your fishing key puts a lure on your pole.
 

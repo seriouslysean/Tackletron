@@ -195,7 +195,9 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 - The game lets an addon open one out of a fight. Seen: 4 of 4 opened in a dungeon with the Gamepad UI on, no blocked action, their loot in the bags 0.6 s later with Auto Loot on (Deck, build 71619, 2026-12-28).
 - A clam's loot is not fishing loot (`IsFishingLoot` false, seen the same day), so it counts as no catch and opens no other clam.
 - Leave Auto Loot as the player set it. With it off, the clam's loot window waits for the player.
-- Do nothing in a fight, during a cast, with something on the cursor, with fewer than two free slots in ordinary bags, or with a merchant, bank, mail, trade or auction window open: using an item there sells, stores or sends it (source, `ContainerFrame.lua`).
+- Do nothing in a fight, during a cast, with something on the cursor, or with fewer than two free slots in ordinary bags.
+- Do nothing with a merchant, bank, mail, trade or auction window open: using an item there sells, stores or sends it. Ask each frame whether it is shown, as `ContainerFrame.lua` does: a trade registers no player interaction (source).
+- Give a catch 2 seconds for its fish to reach the bags. Without an end, a clam looted long after a catch opened by itself.
 
 ## Zone levels
 

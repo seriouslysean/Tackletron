@@ -13,7 +13,7 @@ local function Status()
 		"Key: " .. (#keys > 0 and table.concat(keys, ", ") or "not bound"),
 		"Pole equipped: " .. tostring(ns.PoleEquipped()),
 		"Lure on pole: " .. tostring(ns.LureOn()),
-		"Lure wanted (a fish got away since the last lure, or a lure makes a refused cast land): " .. tostring(ns.ZoneNeedsLure()),
+		"Lure wanted (a fish got away since the last lure and more can, or a lure makes a refused cast land): " .. tostring(ns.ZoneNeedsLure()),
 		"Next press: " .. tostring(ns.NextStep()):gsub("\n", " / "),
 		"Line out (key hooks): " .. tostring(ns.IsHooking()),
 		"Bobber soft-targeted: " .. tostring(ns.BobberTargeted()),

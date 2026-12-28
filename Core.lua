@@ -151,12 +151,25 @@ local function IsFishingChannel()
 	return ns.IsFishingSpell(spellID)
 end
 
--- The bobber's GUID can be secret in restricted areas; then any game object targeted while the line is out is
--- taken for it (docs/design.md, "The bobber").
+-- The art of the bobber's cursor, in and out of reach. It ends in its size.
+local BOBBER_CURSOR = { ["cursor crosshair_interact"] = true, ["cursor crosshair_unableinteract"] = true }
+local cursorTexture
+
+-- Whether the picked object's cursor is another kind's: a herb, ore or a mailbox has its own.
+local function OtherCursor()
+	cursorTexture = cursorTexture or CreateFrame("Frame"):CreateTexture()
+	-- The object's own cursor, not the gamepad's button in its place. With none, the last one's art stays.
+	local set = SetUnitCursorTexture(cursorTexture, "softinteract", nil, true, false)
+	local art = ns.toolkit.Readable(set) and set and cursorTexture:GetTexture()
+	return ns.toolkit.Readable(art) and type(art) == "string" and not BOBBER_CURSOR[art:lower():gsub("_%d+$", "")]
+end
+
+-- The bobber's GUID can be secret in restricted areas; then a game object with its cursor, targeted while the line is
+-- out, is taken for it (docs/design.md, "The bobber").
 function ns.BobberTargeted()
 	local guid = UnitGUID("softinteract")
 	if guid ~= nil and not ns.toolkit.Readable(guid) then
-		return hooking and UnitIsGameObject("softinteract") or false
+		return hooking and UnitIsGameObject("softinteract") and not OtherCursor() or false
 	end
 	return ns.toolkit.ObjectID(guid) == ns.toolkit.BOBBER_ID
 end
@@ -190,9 +203,11 @@ end
 
 local GAMEPAD_BINDINGS = Enum.BindingContext and Enum.BindingContext.GamepadModeInGameCore
 
--- A held bar trigger makes the same button that bar's slot 5, chosen in the gamepad bars' own code.
-function ns.BarTriggerHeld()
-	return GamepadMode ~= nil and (GamepadMode.IsLeftModifierDown() or GamepadMode.IsRightModifierDown())
+-- The pad's buttons act on the active bar (PageUnit.lua): the top one, unless a trigger is held or a pet or stance bar is
+-- in its place.
+function ns.OtherBarActive()
+	local bars = GamepadMainActionBarFrame
+	return bars ~= nil and bars.PageUnit:GetActiveBar() ~= bars:GetActionBars().topBar
 end
 
 -- Interact first loots, uses or attacks what is near, in the pad's order (MainActionBarFrame.lua,
@@ -234,9 +249,9 @@ local function PadModifierHeld()
 	return GamepadMode ~= nil and (GamepadMode.IsTargetingModifierDown() or GamepadMode.IsHUDBindingModifierDown())
 end
 
--- A gamepad menu, a bar trigger or a shoulder modifier holds the pad's buttons.
+-- A gamepad menu, another bar or a shoulder modifier holds the pad's buttons.
 local function PadBlocked()
-	return ns.toolkit.GamepadMenuOpen() or ns.BarTriggerHeld() or PadModifierHeld()
+	return ns.toolkit.GamepadMenuOpen() or ns.OtherBarActive() or PadModifierHeld()
 end
 
 -- Whether holding Y picks the lure or the food now: the toolkit holds Y for its addons, and leaves it to a menu, a
@@ -246,9 +261,8 @@ local function ChoiceFree()
 	if fighting or hooking or ns.dismissed or not IsGamepadUI() or not ns.PoleEquipped() or PadBlocked() then
 		return false
 	end
-	local bars, key = GamepadMainActionBarFrame, ns.toolkit.PadKey(ns.SLOTS.y)
-	return key ~= nil and bars.PageUnit:GetActiveBar() == bars:GetActionBars().topBar
-		and not (GetBindingAction(key) or ""):find("^CLICK ")
+	local key = ns.toolkit.PadKey(ns.SLOTS.y)
+	return key ~= nil and not (GetBindingAction(key) or ""):find("^CLICK ")
 end
 
 -- Gamepad bar slot 5 in controller mode. Forever binds no key to Interact, so a keyboard without one
@@ -269,7 +283,7 @@ local function InteractKeys()
 end
 
 -- What the keys were last bound for, so an event that changes no answer rebinds nothing.
-local interactBusy, modifierHeld, choiceFree, borrowing, menuOpen, onBobber
+local interactBusy, modifierHeld, choiceFree, borrowing, menuOpen, otherBar, onBobber
 
 -- What each of Tackletron's keys is bound to now, and the player's own bindings as last read.
 local applied, bound = {}, nil
@@ -338,8 +352,7 @@ local function FishingKeys()
 	end
 	local keys = bound.interact
 	interactBusy, modifierHeld = InteractBusy(), PadModifierHeld()
-	local taken = (bound.isInteract and interactBusy)
-		or (IsGamepadUI() and (ns.toolkit.GamepadMenuOpen() or ns.BarTriggerHeld() or modifierHeld))
+	local taken = (bound.isInteract and interactBusy) or (IsGamepadUI() and PadBlocked())
 	return own, taken and {} or keys, keys
 end
 
@@ -383,7 +396,7 @@ function ns.LineKeys()
 end
 
 -- What one of them does now, whether that hooks, and whether the bobber was picked. "game" is Interact's own binding,
--- which a pad's menu, bar trigger or shoulder takes from it; "fight" is what restricted code made of it. Nil for a key
+-- which a pad's menu, another bar or shoulder takes from it; "fight" is what restricted code made of it. Nil for a key
 -- bound to something else since the line went out.
 function ns.LineKey(key)
 	if InCombatLockdown() then
@@ -416,7 +429,7 @@ local function ApplyBindings()
 		bound = ReadBound()
 	end
 	UpdateCVars()
-	menuOpen, onBobber = ns.toolkit.GamepadMenuOpen(), hooking and ns.BobberTargeted()
+	menuOpen, otherBar, onBobber = ns.toolkit.GamepadMenuOpen(), ns.OtherBarActive(), hooking and ns.BobberTargeted()
 	local own, borrowed, combat = FishingKeys()
 	-- The phase that acts, where the fight's swap snippet can see it. The secure click reads the attribute
 	-- before the setting (SecureTemplates.lua).
@@ -527,13 +540,14 @@ local function Reapply()
 end
 ns.Reapply = Reapply
 
--- A bar trigger pressed or released: let go of the pad's button at once, or take it back.
-EventUtil.ContinueOnAddOnLoaded("Blizzard_Gamepad", function()
-	hooksecurefunc(GamepadMode, "OnCrossBarModifierChanged", function()
-		if ns.PoleEquipped() then
+-- Another bar took the pad's buttons, by a trigger, a page or a form, or gave them back: let go of them at once, or take
+-- them back. The bars tell of it more often than it changes.
+EventUtil.ContinueOnAddOnLoaded("Blizzard_GamepadActionBars", function()
+	GamepadMainActionBarFrame.PageUnit:RegisterActiveActionBarUpdatedCallback(function()
+		if ns.PoleEquipped() and ns.OtherBarActive() ~= otherBar then
 			ApplyBindings()
 		end
-	end)
+	end, ns)
 end)
 
 local function StartHook()
@@ -575,6 +589,13 @@ local function SyncChannel()
 		StartHook()
 	else
 		StopHook()
+	end
+end
+
+-- Another spell's channel changes nothing here.
+local function ChannelChanged()
+	if hooking or IsFishingChannel() then
+		SyncChannel()
 	end
 end
 
@@ -638,7 +659,7 @@ local handlers = {
 		SyncChannel()
 	end,
 	UNIT_SPELLCAST_CHANNEL_START = function()
-		SyncChannel()
+		ChannelChanged()
 		if IsFishingChannel() then
 			ns.RecordLanded()
 		end
@@ -647,7 +668,7 @@ local handlers = {
 			ns.toolkit:SayOnce(ns.module, ns.db, "firstCastTold", ns.voice.firstCast)
 		end
 	end,
-	UNIT_SPELLCAST_CHANNEL_STOP = SyncChannel,
+	UNIT_SPELLCAST_CHANNEL_STOP = ChannelChanged,
 	-- The stop event can be lost behind a loading screen, so the channel is read again, as the cast bar does
 	-- (CastingBarFrame.lua).
 	PLAYER_ENTERING_WORLD = SyncChannel,

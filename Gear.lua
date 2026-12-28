@@ -119,18 +119,22 @@ function ns.LureOn()
 	return ns.PoleEquipped() and C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND) ~= nil
 end
 
--- A refused cast lets no fish get away, so there the best lure is needed when it is what makes the cast land.
-local function LureLandsCast()
-	local skill = ns.EffectiveSkill()
-	if not skill or ns.LureOn() or ns.FishingState(skill) ~= "impossible" then
-		return false
-	end
+-- Whether the best lure is known to make a refused cast land.
+local function LureLandsCast(skill)
 	local _, bonus = ns.FindLure()
-	return bonus ~= nil and ns.FishingState(skill + bonus) ~= "impossible"
+	local state = bonus and not ns.LureOn() and ns.FishingState(skill + bonus)
+	return state == "possible" or state == "easy"
 end
 
+-- Whether a lure helps here at this skill. A refused cast lets no fish get away, so there it is the lure's to land. An
+-- escape says nothing of water on the same map, or a skill since, where none can.
 function ns.ZoneNeedsLure()
-	return needsLure[LureSpot()] or LureLandsCast()
+	local skill = ns.EffectiveSkill()
+	local state = skill and ns.FishingState(skill)
+	if state == "impossible" then
+		return LureLandsCast(skill)
+	end
+	return state ~= "easy" and needsLure[LureSpot()] or false
 end
 
 -- Best first, by the Fishing gained (+18 to +3), with the level needed to eat it. No API says what a food gives

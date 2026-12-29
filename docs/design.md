@@ -160,7 +160,7 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 - Gamepad Quick Equip: with no pole on, hold Y 0.5 s, then press up (slot 2, `Blizzard_GamepadActionBars/Bindings.xml`), which clicks the Fishing button and so equips the pole.
 - Hold Y, not B: B clears the target on its press, so a hold can't be told from a tap in time (source, `MainActionBarFrame.lua`, `SetupNonBindableBack`).
 - Offer the pole whenever the option is on, no pole is on and the bags hold one the character can use, on the move too: the toolkit takes Y before its press, so what is offered only after a stop is missed by a hold begun before it. No zone check: no API says where water is, and a zone missing from the data would block the pole.
-- Show no pole until `GamepadTargetingModifierVisualDelay` passes, Blizzard's wait before a held modifier's legend shows (`HoldBindings.lua`), so a tap that opens the target's menu shows nothing. Then show it with Y's hold ring (`InputIconTexture.lua`, `BeginHold`) for the rest of the 0.5 s, then with up.
+- Show the pole from Y's press, with its hold ring (`InputIconTexture.lua`, `BeginHold`) filling for the whole 0.5 s as the game's own do (`PVPHelper.lua`), then with up. A tap shows it for as long as Y is down. Waiting for `GamepadTargetingModifierVisualDelay` first hid it from a tap, but the ring then filled in 0.25 s, which looked wrong on the Deck (2026-12-29).
 - See the player's own key on Y or a direction through `GetBindingAction`: the toolkit's override hides it from `GetBindingKey`, and an override write raises no event.
 
 ## Fishing skill and messages

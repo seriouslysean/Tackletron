@@ -656,10 +656,8 @@ local function UpdateCombatLine()
 	end
 end
 
--- Gamepad Quick Equip: with no pole on, hold Y, then press up, which clicks the Fishing button and so puts one on. Y
--- held past Blizzard's wait before a held modifier's legend shows (HoldBindings.lua) shows the pole with Y's hold ring,
--- then with up. A tap shows nothing.
-local SHOW_AFTER = CVarCallbackRegistry:GetCVarNumberOrDefault("GamepadTargetingModifierVisualDelay")
+-- Gamepad Quick Equip: with no pole on, hold Y, then press up, which clicks the Fishing button and so puts one on. The
+-- pole shows from the press with Y's hold ring, which fills as every other one does, then with up.
 local offer = CreateFrame("CheckButton", nil, UIParent, "SmallActionButtonTemplate")
 offer:EnableMouse(false)
 offer:SetPoint("CENTER", holder)
@@ -682,15 +680,13 @@ local function ShowPole(full)
 		SetPictureKey(picture, key)
 		picture:Show()
 		if not full then
-			picture:BeginHold(HOLD_TIME - SHOW_AFTER)
+			picture:BeginHold(HOLD_TIME)
 		end
 	end
 	offer:Show()
 end
-local ShowRing, StopRing = ns.toolkit:Coalesce(ns.module, function() ShowPole(false) end, SHOW_AFTER, "pole ring")
 
 local function HidePole()
-	StopRing()
 	if offer:IsShown() then
 		ringPicture:EndHold()
 		offer:Hide()
@@ -699,9 +695,8 @@ end
 
 local function PoleHold(phase)
 	if phase == "begin" then
-		ShowRing()
+		ShowPole(false)
 	elseif phase == "full" and offered.up then
-		StopRing()
 		ringPicture:EndHold()
 		ShowPole(true)
 	else

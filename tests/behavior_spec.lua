@@ -26,8 +26,7 @@ local function reset()
 		overrides = {}, -- key -> action while an addon overrides it
 		overrideOwners = {}, -- key -> the frames that do, the last one winning
 		cvars = { SoftTargetInteract = "1", SoftTargetIconGameObject = "0", Sound_MusicVolume = "0.5",
-			Sound_AmbienceVolume = "0.5", Sound_DialogVolume = "1", Sound_SFXVolume = "1", ActionButtonUseKeyDown = "1",
-			GamepadTargetingModifierVisualDelay = "0.25" },
+			Sound_AmbienceVolume = "0.5", Sound_DialogVolume = "1", Sound_SFXVolume = "1", ActionButtonUseKeyDown = "1" },
 		equipped = { [16] = 1001, [17] = 1002 }, -- sword and shield
 		bags = { [0] = { [1] = 6256, [2] = 6529 } }, -- Fishing Pole, Shiny Bauble
 		temp = {}, -- temporary CVar values
@@ -2422,14 +2421,13 @@ do
 	for _, f in ipairs(state.frames) do
 		if rawget(f, "parent") == pole and f ~= ring then up = f end
 	end
-	Y(true); Seconds(0.2)
-	local quiet = not pole.shown
-	Y(false); Seconds(0.4)
-	check("a tap of Y shows no pole", quiet and not pole.shown and GameHasDpad())
-	Y(true); Seconds(0.3)
-	check("Y held past Blizzard's delay: the pole shows, Y's ring filling for the rest of the half second, and up does nothing yet",
-		pole.shown and ring.shown and ring.inputKey == "PAD4" and ring.holding == 0.25 and not up.shown and KeyAction("PADDUP") ~= POLE)
-	Seconds(0.3)
+	Y(true)
+	-- The ring came a quarter second late and filled in the quarter that was left, twice as fast as every other one.
+	check("Y pressed: the pole shows at once, Y's ring filling for the whole half second, and up does nothing yet",
+		pole.shown and ring.shown and ring.inputKey == "PAD4" and ring.holding == 0.5 and not up.shown and KeyAction("PADDUP") ~= POLE)
+	Y(false); Seconds(0.2)
+	check("a tap of Y: the pole is gone as it is let go", not pole.shown and GameHasDpad())
+	Y(true); Seconds(0.6)
 	check("Y held for half a second: the pole shows with up, which puts it on from its bag slot",
 		pole.shown and up.shown and up.inputKey == "PADDUP" and not ring.shown and KeyAction("PADDUP") == POLE
 			and select(2, Press("PADDUP")) == "/equipslot 16 0 1")

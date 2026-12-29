@@ -857,6 +857,8 @@ local handlers = {
 		-- Lockdown starts after this event, so InCombatLockdown can't be asked yet.
 		inCombat = true
 		mover:SetFighting(true)
+		-- A pole put on later in the fight is the player's own doing, so nothing is said of it.
+		combatSaid = not ns.PoleEquipped()
 		autoSwapped = ns.AutoSwapWeapons()
 		ns.RefreshButton()
 	end,

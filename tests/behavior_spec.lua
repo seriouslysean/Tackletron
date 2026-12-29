@@ -732,6 +732,22 @@ do
 	check("in combat after an equip press: the key does nothing", macro == "")
 end
 
+-- The line tells of a fight that found the pole on. One put on in the middle of a fight is the player's own doing.
+do
+	Fresh()
+	TackletronDB.autoSwapInCombat, TackletronDB.quietWhileFishing = false, false -- its line would come after
+	Fire("PLAYER_REGEN_DISABLED")
+	state.combat, state.chat = true, nil
+	EquipPole()
+	check("a pole put on in the middle of a fight: chat says nothing of the fight",
+		not (state.chat and state.chat:find("Hostile contact", 1, true)), tostring(state.chat))
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	Fire("PLAYER_REGEN_DISABLED")
+	check("the next fight, the pole still on: chat says to press",
+		state.chat and state.chat:find("Press to retract pole!", 1, true) ~= nil)
+end
+
 -- Combat with the pole in hand: one chat line.
 do
 	Fresh()

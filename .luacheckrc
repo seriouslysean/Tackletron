@@ -18,14 +18,14 @@ read_globals = {
 	"GameTooltip_AddInstructionLine", "GameTooltip_AddNormalLine", "GameTooltip_Hide",
 	"GameTooltip_SetDefaultAnchor", "GameTooltip_SetTitle", "GetBindingAction", "GetBindingKey", "GetBindingText", "GetBuildInfo", "GetCVar", "GetCVarBool",
 	"GetCurrentKeyBoardFocus", "GetCursorInfo", "GetCVarDefault", "GetGameMessageInfo", "GetInventoryItemID", "GetNumLootItems", "GetSubZoneText", "GetTime", "HUD_EDIT_MODE_RESET_POSITION", "InCombatLockdown", "InputIconTextureSetUtility", "IsBindingForGamePad",
-	"INSPECT", "INVSLOT_MAINHAND", "INVSLOT_OFFHAND", "IsFishingLoot", "IsKeyDown",
+	"INVSLOT_MAINHAND", "INVSLOT_OFFHAND", "IsFishingLoot", "IsKeyDown", "IsMounted", "IsPlayerMoving", "IsSwimming",
 	"Item", "LibStub", "NEVER", "NORMAL_FONT_COLOR", "NUM_BAG_SLOTS",
 	"PET_DISMISS", "PlayerCastingBarFrame", "RegisterStateDriver", "SecureHandlerWrapScript",
 	"SetOverrideBinding", "SetOverrideBindingClick", "SetUnitCursorTexture", "SettingsPanel", "SHOW", "SLASH_CAST1",
 	"SLASH_EQUIP_TO_SLOT1", "SpellIsTargeting", "SpellStopCasting", "SLASH_STOPCASTING1", "SLASH_USE1", "Spell", "SPELL_FAILED_LOW_CASTLEVEL",
 	"tCompare", "tContains", "tostringall", "UIParent", "UnitCanAttack", "UnitCastingInfo", "UnitChannelInfo", "UnitExists", "UnitGUID",
 	"UnitHasLootInteraction", "UnitIsGameObject", "UnitIsInInteractRange", "UnitIsInteractable", "UnitIsUnit",
-	"UnitLevel",
+	"UnitLevel", "UnitOnTaxi",
 }
 -- The offline tests stand in for the client, so they set and read its globals on purpose.
 files["tests"] = { std = "+busted", ignore = { "111", "112", "113", "121", "122" } }

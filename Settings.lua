@@ -110,7 +110,7 @@ function ns.InitSettings()
 				tooltip = L["Display a message in chat when you need a lure, reach new water or enter combat while fishing."] },
 			{ kind = "checkbox", key = "padQuickEquip", label = L["Gamepad Quick Equip"], default = DEFAULTS.padQuickEquip,
 				tooltip = L["Hold down %s and press %s to equip your fishing pole."]:format(
-					ButtonText(ns.toolkit.PadKey(ns.SLOTS.y), INSPECT), ButtonText(ns.toolkit.PadKey(ns.SLOTS.up), L["Up"])),
+					ButtonText(ns.toolkit.PadKey(ns.SLOTS.back), L["Back"]), ButtonText(ns.toolkit.PadKey(ns.SLOTS.up), L["Up"])),
 				onChange = ns.RefreshButton },
 			{ kind = "checkbox", key = "openClams", label = L["Open Clams"], default = DEFAULTS.openClams,
 				tooltip = L["Automatically open clams in your bags after each catch while your fishing pole is equipped."] },

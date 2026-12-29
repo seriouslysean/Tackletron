@@ -67,7 +67,7 @@ Skills are in the toolkit repository, cloned beside the module, at `.claude/skil
 ## Rules
 
 - Keep friction extremely low: no journals, stats, HUDs or bars. Sound only makes the splash easier to hear.
-- Show one frame, the key's row above the cast bar, or above the pad bars on a controller, while a pole is equipped (button, dismiss square, lure and food squares, controller's hold ring). With no pole on, show only Gamepad Quick Equip's pole, while Y is held, and the row while Edit Mode is open. A row dragged there stays where the player put it.
+- Show one frame, the key's row above the cast bar, or above the pad bars on a controller, while a pole is equipped (button, dismiss square, lure and food squares, controller's hold ring). With no pole on, show only Gamepad Quick Equip's pole, while Back is held, and the row while Edit Mode is open. A row dragged there stays where the player put it.
 - Add only what answers one friction found in game.
 - Use Blizzard's own pieces: Keybindings, the Interact Key action, Settings initializers, global strings, enums. Copy a value only when no API exposes it, and mark the copy.
 - Identify things by ID or game data (item, spell, aura and skill line IDs, enums, global strings compared whole), never by words inside localized text.
@@ -81,7 +81,7 @@ Skills are in the toolkit repository, cloned beside the module, at `.claude/skil
 - Write docs and comments imperatively in one voice: no third person, no attributions or quotes of who decided (toolkit decision 0081).
 - Globals: only those `.luacheckrc` lists, `TackletronButton`, `TackletronGuardButton`, `TackletronDismissButton`, `TackletronLureSquare`, `TackletronFoodSquare`, their template children, and the `BINDING_NAME_*` string.
 - Change `Libs/JigBoltgripToolkit` in the toolkit with a MINOR bump, then copy it here; never edit these copies.
-- One key setting, Tackletron's binding: bound, it is always active and equips the pole; unbound, the Interact key fishes while a pole is equipped (F when Interact has none; the Interact button on a controller). No checkboxes for keys, no key capture of Tackletron's own. One exception, Gamepad Quick Equip, off by default: with no pole on, holding Y for 0.5 s, then up, equips the pole. The toolkit holds Y (`SetPadChoice`).
+- One key setting, Tackletron's binding: bound, it is always active and equips the pole; unbound, the Interact key fishes while a pole is equipped (F when Interact has none; the Interact button on a controller). No checkboxes for keys, no key capture of Tackletron's own. One exception, Gamepad Quick Equip, off by default: idle with no pole on, Back held past Blizzard's visual delay takes up, and up equips the pole once the 0.5 s ring is full. Holding Back with the pole on puts the weapons back, so one button does both, and Y stays the game's with no pole on.
 
 ## Layout
 

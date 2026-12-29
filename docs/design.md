@@ -157,10 +157,15 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 - Never rebind a held Tackletron key. Take a key held from the game's own press only once it is let go.
 - An override click binding delivers the release as well as the press. Seen: 25 taps of Interact, acting on release, gave 25 casts with the bobber in reach (Deck, 2026-12-01, commit 7eeeb7d).
 - Ask `IsHUDBindingModifierDown` as well as `IsTargetingModifierDown`, which is false while both shoulders are held (source, `HoldBindings.lua`).
-- Gamepad Quick Equip: with no pole on, hold Y 0.5 s, then press up (slot 2, `Blizzard_GamepadActionBars/Bindings.xml`), which clicks the Fishing button and so equips the pole.
-- Hold Y, not B: B clears the target on its press, so a hold can't be told from a tap in time (source, `MainActionBarFrame.lua`, `SetupNonBindableBack`).
-- Offer the pole whenever the option is on, no pole is on and the bags hold one the character can use, on the move too: the toolkit takes Y before its press, so what is offered only after a stop is missed by a hold begun before it. No zone check: no API says where water is, and a zone missing from the data would block the pole.
-- Show the pole from Y's press, with its hold ring (`InputIconTexture.lua`, `BeginHold`) filling for the whole 0.5 s as the game's own do (`PVPHelper.lua`), then with up. A tap shows it for as long as Y is down. Waiting for `GamepadTargetingModifierVisualDelay` first hid it from a tap, but the ring then filled in 0.25 s, which looked wrong on the Deck (2026-12-29).
+- Gamepad Quick Equip: with no pole on, hold Back 0.5 s, then press up (slot 2, `Blizzard_GamepadActionBars/Bindings.xml`), which clicks the Fishing button and so equips the pole. Back acts on its press and does nothing with no target, cast or taxi (source, `MainActionBarFrame.lua`, `SetupNonBindableBack`), so the hold is read, never taken.
+- Hold Back, not Y: the same button puts the weapons back, and Y stays the game's with no pole on.
+  - Known cost: Back's press clears a target, and that press offers nothing. The player has to stand still.
+- Offer it only while idle: still, no target, cast or targeting cursor, not mounted, swimming or on a taxi, no gamepad menu, shoulder modifier or other bar in the top bar's place. A held shoulder turns up into a target-group key (`GamepadPersistentInputLegend.lua`). No zone check: no API says where water is, and a zone missing from the data would block the pole.
+- Count the hold from when the player stands still with Back down, so Back pressed while coasting to a stop still offers the pole (seen, Deck, 2026-12-25). A press that clears a target, stops a cast or closes a menu offers nothing, however long it is held.
+- One press of Back does one thing: the press that put the pole on never takes it off, nor the other way round.
+- Watch Back only while the option is on, out of combat, with no pole on and one in the bags. Show nothing until `GamepadTargetingModifierVisualDelay` passes, Blizzard's wait before a held modifier's legend shows (`HoldBindings.lua`). Then show the pole with Back's hold ring (`InputIconTexture.lua`, `BeginHold`) for 0.5 s, the dismiss hold's time, then with up. No API says the player faces water.
+- Take up as soon as the ring shows, to the inert guard button, so the bar's up never runs during the hold. Keep up as it is until it is let go: its release would run another target.
+- Read up's key while no override of Tackletron's is on it, as one hides it from `GetBindingKey`.
 - See the player's own key on Y or a direction through `GetBindingAction`: the toolkit's override hides it from `GetBindingKey`, and an override write raises no event.
 
 ## Fishing skill and messages

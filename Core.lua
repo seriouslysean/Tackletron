@@ -257,6 +257,7 @@ end
 local function PadBlocked()
 	return ns.toolkit.GamepadMenuOpen() or ns.OtherBarActive() or PadModifierHeld()
 end
+ns.PadBlocked = PadBlocked
 
 -- Whether holding Y picks the lure or the food now: the toolkit holds Y for its addons, and leaves it to a menu, a
 -- trigger, a shoulder, a pet or stance bar and the player's own binding on it (SetPadChoice).
@@ -307,7 +308,7 @@ end
 
 local function ReadBound()
 	local interact, isInteract = InteractKeys()
-	return { own = OwnKeys(), interact = interact, isInteract = isInteract }
+	return { own = OwnKeys(), interact = interact, isInteract = isInteract, up = ns.toolkit.PadKey(ns.SLOTS.up) }
 end
 
 -- Whether a key is held. The game can raise an error for a key it was given (issue 111), and this is asked every frame. Such a
@@ -504,6 +505,18 @@ local function ApplyBindings()
 	end
 	choiceFree = ChoiceFree()
 	ns.choiceFree = choiceFree
+	-- Gamepad Quick Equip: up does nothing while Back's ring fills and puts the pole on once it is full
+	-- (UI.lua). Kept as it is until it is let go, or its release would run another target.
+	local upLast = bound.up and last[bound.up]
+	local upHeld = (upLast == BUTTON_NAME or upLast == guard:GetName()) and PadKeyDown(bound.up)
+	if upHeld then
+		Take(bound.up, upLast)
+		WaitFor(bound.up)
+	elseif ns.offeringPole then
+		Take(bound.up, BUTTON_NAME)
+	elseif ns.poleRingShown then
+		Take(bound.up, guard:GetName())
+	end
 	-- The release goes with the key, so the button would stay drawn pressed (GamepadActionBars/ActionBar.lua,
 	-- CollapseActionButtons).
 	for key, target in pairs(last) do
@@ -547,6 +560,8 @@ local function ApplyBindings()
 	-- Whether the key's press fishes: Tackletron's casts, and either Interact hooks the bobber.
 	local elsewhere = IsGamepadUI() and #ownHere == 0 and PadBlocked()
 	ns.fishes = wanted[ns.fishingKey] == BUTTON_NAME or onBobber and not elsewhere
+	-- Up as read with no override on it, which would hide it.
+	ns.upKey = bound.up
 	ns.UpdatePrompts()
 end
 ns.ApplyBindings = ApplyBindings
@@ -715,7 +730,7 @@ local handlers = {
 		if not hooking and bound and keybinds and KeybindsNow() ~= keybinds then
 			Reapply()
 		end
-		ns.OfferPole()
+		ns.UpdateWatch()
 	end,
 	PLAYER_EQUIPMENT_CHANGED = function(slot)
 		if slot == INVSLOT_MAINHAND then

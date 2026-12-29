@@ -187,11 +187,38 @@ local function TestDungeon(on)
 	end
 end
 
--- What the client answers for each of these names, since a player's raised an error for the one on Back (issue 111). Asked as
--- the session starts, on each change of interface style or controller, and once for each state a controller is on or off in.
-local KEY_NAMES = { "PAD2", "PADLSTICKUP", "PADPADDLE1", "PADLTRIGGER", "MOUSEWHEELUP", "BUTTON4", "SHIFT", "NOSUCHKEY", "" }
+-- What the client answers for each of these, since a player's raised an error for the one on Back (issue 111): every pad key
+-- by the client's names, chords, near misses, and what is no name at all. Asked as the session starts, on each change of
+-- interface style or controller, and once for each state a controller is on or off in.
+local KEYS = { "PAD1", "PAD2", "PAD3", "PAD4", "PAD5", "PAD6", "PADDUP", "PADDRIGHT", "PADDDOWN", "PADDLEFT",
+	"PADLSTICK", "PADLSTICKUP", "PADLSTICKRIGHT", "PADLSTICKDOWN", "PADLSTICKLEFT",
+	"PADRSTICK", "PADRSTICKUP", "PADRSTICKRIGHT", "PADRSTICKDOWN", "PADRSTICKLEFT",
+	"PADLSHOULDER", "PADRSHOULDER", "PADLTRIGGER", "PADRTRIGGER", "PADPADDLE1", "PADPADDLE2", "PADPADDLE3", "PADPADDLE4",
+	"PADFORWARD", "PADBACK", "PADSYSTEM", "PADSOCIAL",
+	"SHIFT-PAD2", "CTRL-PAD2", "PADLTRIGGER-PAD2", "pad2", "PAD33", " PAD2",
+	"MOUSEWHEELUP", "BUTTON4", "SHIFT", "LSHIFT", "META", "ESCAPE", "NOSUCHKEY", "", ("X"):rep(200),
+	false, true, 2, {} }
 local ERROR_LENGTH = 60
 local padActive, lastAsked, askedIn = nil, nil, {}
+
+-- Quoted, as a space in a name would not show.
+local function KeyLabel(key)
+	if type(key) == "string" then
+		return #key > ERROR_LENGTH and #key .. "_characters" or '"' .. key .. '"'
+	end
+	return type(key) == "table" and "table" or tostring(key)
+end
+
+-- Every value the client gave, as it came.
+local function RawKeys(...)
+	local raw = {}
+	for i = 1, select("#", ...) do
+		local key = select(i, ...)
+		raw[i] = key ~= nil and not toolkit.Readable(key) and "secret" or KeyLabel(key)
+	end
+	return #raw > 0 and table.concat(raw, ",") or "none"
+end
+
 local AskKeys = toolkit:Coalesce(ns.module, function()
 	local padUI, device = toolkit.IsGamepadUI() and true or false, C_GamePad.GetActiveDeviceID()
 	local style = tostring(padUI) .. " " .. tostring(device)
@@ -200,28 +227,33 @@ local AskKeys = toolkit:Coalesce(ns.module, function()
 		return
 	end
 	lastAsked, askedIn[state] = style, true
-	local answers, errors = {}, {}
-	local function Ask(label, key)
-		local read, down = pcall(IsKeyDown, key)
-		if not read then
-			local text = tostring(down):sub(1, ERROR_LENGTH)
-			if not tContains(errors, text) then
-				table.insert(errors, text)
-			end
+	local raised, errors, answered = {}, {}, 0
+	local function Ask(key)
+		local read, answer = pcall(IsKeyDown, key)
+		if read then
+			answered = answered + 1
+			return
 		end
-		table.insert(answers, label .. ":" .. (read and tostring(down) or "raised"))
+		table.insert(raised, KeyLabel(key))
+		local text = tostring(answer):sub(1, ERROR_LENGTH)
+		if not tContains(errors, text) then
+			table.insert(errors, text)
+		end
 	end
-	local back = GetBindingKey("GAMEPADACTIONBUTTON" .. ns.SLOTS.back, nil, Enum.BindingContext.GamepadModeInGameCore)
-	if back then
-		Ask("slot7(" .. back .. ")", back)
-	else
-		table.insert(answers, "slot7:unbound")
+	local slot = "GAMEPADACTIONBUTTON" .. ns.SLOTS.back
+	for _, key in ipairs({ GetBindingKey(slot, nil, Enum.BindingContext.GamepadModeInGameCore) }) do
+		if toolkit.Readable(key) then
+			Ask(key)
+		end
 	end
-	for _, key in ipairs(KEY_NAMES) do
-		Ask(key == "" and "empty" or key, key)
+	for _, key in ipairs(KEYS) do
+		Ask(key)
 	end
-	ns.module.log.working("key names", "pad_ui", padUI, "pad_active", padActive, "pad_device", device, "answers",
-		table.concat(answers, " "), "errors", #errors > 0 and table.concat(errors, " | ") or nil)
+	Ask(nil)
+	ns.module.log.working("key names", "pad_ui", padUI, "pad_active", padActive, "pad_device", device,
+		"slot7", RawKeys(GetBindingKey(slot, nil, Enum.BindingContext.GamepadModeInGameCore)), "slot7_no_context", RawKeys(GetBindingKey(slot)),
+		"answered", answered, "raised", #raised > 0 and table.concat(raised, " ") or nil,
+		"errors", #errors > 0 and table.concat(errors, " | ") or nil)
 end, nil, "key names")
 
 -- Core.lua starts the log with these.

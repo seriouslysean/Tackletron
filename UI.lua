@@ -656,64 +656,133 @@ local function UpdateCombatLine()
 	end
 end
 
--- Gamepad Quick Equip: with no pole on, hold Y, then press up, which clicks the Fishing button and so puts one on. The
--- pole shows from the press with Y's hold ring, which fills as every other one does, then with up.
+-- Gamepad Quick Equip: with no pole on, hold Back, then press up to put one on. Back is read each frame,
+-- as the dismiss hold reads it, so Blizzard's own press stands; up is taken only while the pole shows
+-- (Core.lua). Watched only while a pole could go on, and shown only while the player stands idle. While
+-- Back is held past Blizzard's wait before a held modifier's legend shows (HoldBindings.lua), the pole
+-- shows with Back's hold ring, as the dismiss square does, then with up. A tap shows nothing.
+local VISUAL_DELAY = "GamepadTargetingModifierVisualDelay"
 local offer = CreateFrame("CheckButton", nil, UIParent, "SmallActionButtonTemplate")
 offer:EnableMouse(false)
 offer:SetPoint("CENTER", holder)
 offer:Hide()
 ns.ReadStock(offer)
 ns.Dress(offer, ns.PAD_ROW.fishing)
-local upPicture, ringPicture = Prompt(offer), Prompt(offer)
-ringPicture:SetIsHoldAction(true)
+local upPicture = Prompt(offer)
+local backPicture = Prompt(offer)
+backPicture:SetIsHoldAction(true)
+local watch = CreateFrame("Frame")
+watch:Hide()
+local backKey, backFor
+local backWasDown, backWasTaken, backWasStill, backSinceRead = true, true, false, 0
 
-local function ShowPole(full)
+-- Back with a target clears it, with a cast or a targeting cursor stops it, and closes a menu, on its press and before
+-- this reads it, so a press counts only when it had nothing else to do the frame before. In a fight or a dungeon the
+-- client may hide a cast (UnitDocumentation.lua), so a cast is tested against nil only, and a hidden one counts as a cast.
+local function BackTaken()
+	return UnitExists("target") or UnitCastingInfo("player") ~= nil or UnitChannelInfo("player") ~= nil
+		or SpellIsTargeting() or UnitOnTaxi("player") or ns.PadBlocked()
+end
+
+-- These only put the hold off: its time runs from when the player stands still, B still down.
+local function Still()
+	return not IsPlayerMoving() and not IsMounted() and not IsSwimming()
+end
+
+-- The press: the pole shows with Back's ring filling.
+local function ShowHold()
 	local pole = ns.PoleInBags()
 	if not pole then
 		return
 	end
 	offer.icon:SetTexture(C_Item.GetItemIconByID(pole))
-	local picture, key = full and upPicture or ringPicture, ns.toolkit.PadKey(full and ns.SLOTS.up or ns.SLOTS.y)
+	ns.poleRingShown = true
 	upPicture:Hide()
-	ringPicture:Hide()
-	if HasPicture(key) then
-		SetPictureKey(picture, key)
-		picture:Show()
-		if not full then
-			picture:BeginHold(HOLD_TIME)
-		end
+	backPicture:SetShown(HasPicture(backKey))
+	if HasPicture(backKey) then
+		SetPictureKey(backPicture, backKey)
+		backPicture:BeginHold(HOLD_TIME)
 	end
 	offer:Show()
+	ns.ApplyBindings()
 end
 
-local function HidePole()
-	if offer:IsShown() then
-		ringPicture:EndHold()
+local function SetOffering(on)
+	if not on and offer:IsShown() then
+		backPicture:EndHold()
 		offer:Hide()
+		ns.poleRingShown = false
+		if not ns.offeringPole then
+			ns.ApplyBindings()
+		end
 	end
+	if (ns.offeringPole or false) == on then
+		return
+	end
+	local pole = ns.PoleInBags()
+	if on and not pole then
+		return
+	end
+	ns.offeringPole = on
+	if on then
+		ns.poleRingShown = false
+		local up = ns.upKey
+		backPicture:Hide()
+		upPicture:SetShown(HasPicture(up))
+		if HasPicture(up) then
+			SetPictureKey(upPicture, up)
+		end
+		offer.icon:SetTexture(C_Item.GetItemIconByID(pole))
+		offer:Show()
+	end
+	ns.ApplyBindings()
 end
 
-local function PoleHold(phase)
-	if phase == "begin" then
-		ShowPole(false)
-	elseif phase == "full" and offered.up then
-		ringPicture:EndHold()
-		ShowPole(true)
-	else
-		HidePole()
+watch:SetScript("OnUpdate", function(_, elapsed)
+	local down = ns.KeyDown(backKey)
+	backSinceRead = backSinceRead + elapsed
+	if not down and not backWasDown and backSinceRead < READ_EVERY then
+		return
 	end
-end
-
+	backSinceRead = 0
+	local taken, still = BackTaken(), Still()
+	local pressed = down and not backWasDown and not backWasTaken
+	if not down or taken then
+		backFor = nil
+	elseif pressed then
+		backFor = 0
+	elseif backFor then
+		backFor = still and backWasStill and backFor + elapsed or 0
+	end
+	backWasDown, backWasTaken, backWasStill = down, taken, still
+	if not backFor or not still then
+		SetOffering(false)
+		return
+	end
+	local delay = CVarCallbackRegistry:GetCVarNumberOrDefault(VISUAL_DELAY)
+	if backFor >= delay + HOLD_TIME then
+		SetOffering(true)
+	elseif backFor >= delay and not offer:IsShown() then
+		ShowHold()
+	end
+end)
 -- Also on a key bound in Keybindings (Core.lua). Bag events can arrive before the saved settings load.
-function ns.OfferPole()
-	local free = ns.options ~= nil and ns.options.padQuickEquip and not ns.PoleEquipped() and ns.PoleInBags() ~= nil
-	if not Offer("up", free and button, PoleHold) then
-		HidePole()
+local function UpdateWatch()
+	backKey = ns.toolkit.PadKey(ns.SLOTS.back)
+	local on = ns.options ~= nil and ns.options.padQuickEquip and backKey ~= nil and ns.upKey ~= nil
+		and not inCombat and not InCombatLockdown() and not ns.PoleEquipped()
+		and ns.PoleInBags() ~= nil
+	watch:SetShown(on)
+	if not on then
+		backFor = nil
+		backWasDown, backWasTaken = true, true
+		SetOffering(false)
 	end
 end
+ns.UpdateWatch = UpdateWatch
 
 function ns.RefreshButton()
-	ns.OfferPole()
+	UpdateWatch()
 	-- No pole and nothing of the row showing: nothing to update, so ordinary play costs next to nothing.
 	if not ns.PoleEquipped() and not holder:IsShown() and not mover:IsEditing() then
 		if not InCombatLockdown() then

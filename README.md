@@ -49,7 +49,7 @@ You'll find these under AddOns, in Jig Boltgrip's Toolkit.
 
 **Show Chat Alerts** says in chat when you need a lure, a fight starts or you reach new water.
 
-**Gamepad Quick Equip** lets you hold Y (Triangle on PlayStation), then press up to put your pole on.
+**Gamepad Quick Equip** lets you hold B (Circle on PlayStation), then press up to put your pole on.
 
 **Open Clams** opens a clam from your bags after each catch.
 

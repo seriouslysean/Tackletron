@@ -39,6 +39,7 @@ L["Show Chat Alerts"] = true
 L["Display a message in chat when you need a lure, reach new water or enter combat while fishing."] = true
 L["Gamepad Quick Equip"] = true
 L["Hold down %s and press %s to equip your fishing pole."] = true
+L["Back"] = true
 L["Up"] = true
 L["Open Clams"] = true
 L["Automatically open clams in your bags after each catch while your fishing pole is equipped."] = true

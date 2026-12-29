@@ -100,6 +100,7 @@ table.insert(ns.commands, { action = "probe", label = "Fishing Food and Lure Dat
 -- question clam closed: how long does the clam's loot window stay?
 -- question clam message: what does the game say while a clam's loot is open?
 -- question clam cast: does a cast go through while a clam's loot is open?
+-- question key names: does the client raise an error for a key name it doesn't know, or for any while no controller is active?
 -- question test dungeon: does the game's own setting for addon tests hide what an object is outside a dungeon?
 
 -- What the client hides of a cast, never the values: read as each soft target comes, since the bobber is gone when the
@@ -186,10 +187,55 @@ local function TestDungeon(on)
 	end
 end
 
+-- What the client answers for each of these names, since a player's raised an error for the one on Back (issue 111). Asked as
+-- the session starts, on each change of interface style or controller, and once for each state a controller is on or off in.
+local KEY_NAMES = { "PAD2", "PADLSTICKUP", "PADPADDLE1", "PADLTRIGGER", "MOUSEWHEELUP", "BUTTON4", "SHIFT", "NOSUCHKEY", "" }
+local ERROR_LENGTH = 60
+local padActive, lastAsked, askedIn = nil, nil, {}
+local AskKeys = toolkit:Coalesce(ns.module, function()
+	local padUI, device = toolkit.IsGamepadUI() and true or false, C_GamePad.GetActiveDeviceID()
+	local style = tostring(padUI) .. " " .. tostring(device)
+	local state = style .. " " .. tostring(padActive)
+	if style == lastAsked and askedIn[state] then
+		return
+	end
+	lastAsked, askedIn[state] = style, true
+	local answers, errors = {}, {}
+	local function Ask(label, key)
+		local read, down = pcall(IsKeyDown, key)
+		if not read then
+			local text = tostring(down):sub(1, ERROR_LENGTH)
+			if not tContains(errors, text) then
+				table.insert(errors, text)
+			end
+		end
+		table.insert(answers, label .. ":" .. (read and tostring(down) or "raised"))
+	end
+	local back = GetBindingKey("GAMEPADACTIONBUTTON" .. ns.SLOTS.back, nil, Enum.BindingContext.GamepadModeInGameCore)
+	if back then
+		Ask("slot7(" .. back .. ")", back)
+	else
+		table.insert(answers, "slot7:unbound")
+	end
+	for _, key in ipairs(KEY_NAMES) do
+		Ask(key == "" and "empty" or key, key)
+	end
+	ns.module.log.working("key names", "pad_ui", padUI, "pad_active", padActive, "pad_device", device, "answers",
+		table.concat(answers, " "), "errors", #errors > 0 and table.concat(errors, " | ") or nil)
+end, nil, "key names")
+
 -- Core.lua starts the log with these.
 ns.workingEvents = {
+	INPUT_DEVICE_INTERFACE_TRANSITION = AskKeys,
+	GAME_PAD_CONNECTED = AskKeys,
+	GAME_PAD_DISCONNECTED = AskKeys,
+	GAME_PAD_ACTIVE_CHANGED = function(isActive)
+		padActive = isActive
+		AskKeys()
+	end,
 	PLAYER_ENTERING_WORLD = function(login, reload)
 		if login or reload then
+			AskKeys()
 			if ns.options.testDungeon then
 				ns.options.testDungeon = false
 				TestDungeon(false)

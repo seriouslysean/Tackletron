@@ -296,9 +296,21 @@ local function ReadBound()
 		left = PadKey(1), up = PadKey(2), right = PadKey(3) }
 end
 
+-- Whether a key is held. The game raises an error for a key name it does not take, which a binding can hold (issue 111), and
+-- this is asked every frame. Such a key counts as up, and a beta's log names it once.
+local refused = {}
+function ns.KeyDown(key)
+	local read, down = pcall(IsKeyDown, key)
+	if not read and not refused[key] then
+		refused[key] = true
+		ns.module.log.beta("key refused", "key", key)
+	end
+	return read and down or false
+end
+
 -- A chord is not one key, so it is never read as held.
 local function PadKeyDown(key)
-	return IsGamepadUI() and not key:find("-", 1, true) and IsKeyDown(key)
+	return IsGamepadUI() and not key:find("-", 1, true) and ns.KeyDown(key)
 end
 
 local function HeldOnPad()

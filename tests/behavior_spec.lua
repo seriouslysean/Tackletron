@@ -2342,7 +2342,7 @@ end
 do
 	-- One hold does one thing, and it has what was offered as Y was pressed; the pictures went on naming more.
 	HoldY()
-	for _, hook in ipairs(TackletronLureSquare.hooks.OnClick) do hook(TackletronLureSquare, "LeftButton", false) end
+	for _, hook in ipairs(TackletronLureSquare.hooks.PreClick) do hook(TackletronLureSquare, "LeftButton", false) end
 	Seconds(0.2)
 	local _, food = Picks()
 	check("controller mode, the lure used in a hold of Y: right does nothing more, and the food's picture is Y again",

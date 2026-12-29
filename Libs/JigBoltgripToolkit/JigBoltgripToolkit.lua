@@ -7,7 +7,7 @@
 -- The module record's fields this file reads: addon, title, short, workingSection, tester (a player's build), release, once,
 -- saved, savedHeld, openOptions, state and stateCVars. It writes category and layout (RegisterModule). A field it reads is
 -- part of the contract between the files.
-local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 168
+local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 169
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then
 	return
@@ -351,8 +351,8 @@ local function LogPad(...)
 	end
 end
 
--- Whether a key is down, or nil for one the client can't read. The client can raise an error for a key its own bindings hold,
--- and keys are read again and again, so an unguarded read repeats it. What it refuses is not known, so the log has the device.
+-- Whether a key is down, or nil for no key and for one the client can't read. No name it refuses is known (docs/game.md,
+-- "Gamepad buttons and bars"), but keys are read again and again, so an unguarded error repeats. The log has the device.
 function lib.KeyDown(key)
 	if not key then return nil end
 	local read, down = pcall(IsKeyDown, key)
@@ -414,7 +414,8 @@ local function TakePad(slot, target, mouseButton)
 	end
 	if target ~= PAD_FRAME and not lib.padButtonsHeard[target] then
 		lib.padButtonsHeard[target] = true
-		_G[target]:HookScript("OnClick", function() lib:OnPadPick(target) end)
+		-- Before the click acts: its own action can open a menu, which ends the hold.
+		_G[target]:HookScript("PreClick", function() lib:OnPadPick(target) end)
 	end
 	SetOverrideBindingClick(lib.padWatch, true, key, target, mouseButton)
 end
@@ -548,8 +549,8 @@ end
 
 -- While Y is held, the direction ("left", "up", "right", "down") clicks the module's named button; nil gives it back. Asked
 -- again whenever what the module offers changes, so Y stays the game's while nobody offers anything. A hold has the offers of
--- its press. onHold hears "begin", "full" once the directions act, and "end" once they no longer do, which is at the pick or
--- as the hold ends. A direction is the first module's to ask, and the answer is whether it is yours.
+-- its press. onHold hears "begin", "full" once the directions act, and "end" once they no longer do, which is at the pick, just
+-- before its click acts, or as the hold ends. A direction is the first module's to ask, and the answer is whether it is yours.
 function lib:SetPadChoice(module, direction, button, onHold)
 	local slot = PAD_DIRECTIONS[direction]
 	local choice = self.padChoices[slot]

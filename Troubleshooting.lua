@@ -13,7 +13,7 @@ local function Status()
 		"Key: " .. (#keys > 0 and table.concat(keys, ", ") or "not bound"),
 		"Pole equipped: " .. tostring(ns.PoleEquipped()),
 		"Lure on pole: " .. tostring(ns.LureOn()),
-		"Lure wanted (a fish got away since the last lure, or a lure makes a refused cast land): " .. tostring(ns.ZoneNeedsLure()),
+		"Lure wanted (a fish got away since the last lure and more can, or a lure makes a refused cast land): " .. tostring(ns.ZoneNeedsLure()),
 		"Next press: " .. tostring(ns.NextStep()):gsub("\n", " / "),
 		"Line out (key hooks): " .. tostring(ns.IsHooking()),
 		"Bobber soft-targeted: " .. tostring(ns.BobberTargeted()),
@@ -90,7 +90,228 @@ table.insert(ns.commands, { action = "probe", label = "Fishing Food and Lure Dat
 -- question sound: does each lower, restore and options open and close leave the player's own volumes as set?
 -- question catch: does a zone's level fit the skills fish are caught at?
 -- question escape: does a zone's level fit the skills fish get away at?
+-- question clam open: is a clam opened after a catch, once each, and never while something else is open?
 -- question test icon: was a mark in the log forced by Test Icon?
+-- question hidden values: in a dungeon, does the client hide the bobber or the channel, and does the key still hook?
+-- question cast pick: with an NPC selected, does the bobber take the pick, and does the key hook it?
+-- question line press: with an NPC selected, was the bobber picked as the fishing key was pressed?
+-- question zone record: does a lure that runs out with the line out leave the lowest skill a cast landed at alone?
+-- question clam loot: how does the clam's loot come, and is the line out by then?
+-- question clam closed: how long does the clam's loot window stay?
+-- question clam message: what does the game say while a clam's loot is open?
+-- question clam cast: does a cast go through while a clam's loot is open?
+-- question key names: does the client raise an error for a key name it doesn't know, or for any while no controller is active?
+-- question test dungeon: does the game's own setting for addon tests hide what an object is outside a dungeon?
+
+-- What the client hides of a cast, never the values: read as each soft target comes, since the bobber is gone when the
+-- line comes in. The first game object's answers stand. Not limited to Fishing, whose spell ID may be what is hidden.
+local cast
+local function Hidden(value)
+	return toolkit.Readable(value) and "readable" or value ~= nil and "secret" or "none"
+end
+
+-- What holds the pick while the line is out: its kind and ID, never a name.
+local function LogPick()
+	if cast then
+		local kind, id = toolkit.GUID(UnitGUID("softinteract"))
+		local selected = UnitIsUnit("softinteract", "target")
+		if not toolkit.Readable(selected) then
+			selected = Hidden(selected)
+		end
+		ns.module.log.working("cast pick", "kind", kind or Hidden(UnitGUID("softinteract")), "id", id, "is_target",
+			selected, "has_target", UnitExists("target"),
+			"in_reach", UnitIsInInteractRange("softinteract"), "bobber", ns.BobberTargeted(),
+			"match_locked", (GetCVar("SoftTargetMatchLocked")))
+	end
+end
+
+local function ReadCast()
+	LogPick()
+	if cast and not cast.object then
+		cast.guid, cast.object = Hidden(UnitGUID("softinteract")), UnitIsGameObject("softinteract")
+		cast.hooking, cast.bobber = ns.IsHooking(), ns.BobberTargeted()
+	end
+end
+
+-- The zone's record once the catch or escape is counted.
+local RECORD_SECONDS = 2
+local lureGone = false -- the lure came off with the line out
+local LogRecord = toolkit:Coalesce(ns.module, function()
+	local seen = ns.db.zoneFishing[C_Map.GetBestMapForUnit("player")] or {}
+	ns.module.log.working("zone record", "skill_now", ns.EffectiveSkill(), "min_landed", seen.minLanded, "max_refused",
+		seen.maxRefused, "max_escape", seen.maxEscape, "lure_gone", lureGone, toolkit:Place(ns.module))
+	lureGone = false
+end, RECORD_SECONDS, "zone record")
+
+-- With Open Clams on, loot that is not fishing loot is taken for a clam's: does a cast sent over it go through?
+local clam
+local function ClamLoot(auto, fromItem)
+	if not ns.options.openClams or not ns.PoleEquipped() or IsFishingLoot() then
+		return
+	end
+	clam = clam or { at = GetTime() }
+	if fromItem ~= nil then
+		ns.module.log.working("clam loot", "auto", auto, "from_item", fromItem, "items", (GetNumLootItems()),
+			"line_out", (ns.IsHooking()))
+	end
+end
+
+local function ClamCast(result, unit, spellID)
+	if not clam or unit ~= "player" or not ns.IsFishingSpell(spellID) then
+		return
+	end
+	clam.cast = clam.cast or result == "sent" and not clam.closed
+	if clam.cast then
+		ns.module.log.working("clam cast", "result", result, "loot", clam.closed and "closed" or "open", "after_s",
+			GetTime() - clam.at)
+	end
+	if result ~= "sent" then
+		clam = nil
+	end
+end
+
+-- Test Dungeon has the game hide what an object is wherever you are, as it does in a dungeon: its own setting for addon
+-- tests, for this session only. Off at each login and reload, which keeps a temporary value.
+local HIDING = "addonMapRestrictionsForced"
+local function TestDungeon(on)
+	local done
+	if on then
+		done = pcall(C_CVar.SetTempCVar, HIDING, "1")
+	else
+		done = pcall(C_CVar.RemoveTempCVar, HIDING)
+	end
+	ns.module.log.working("test dungeon", "state", on, "taken", done, "value", (GetCVar(HIDING)), "hides",
+		(C_Secrets.ShouldUnitIdentityBeSecret("softinteract")))
+	if not done then
+		toolkit:Debug("Test Dungeon can't change the game's setting.")
+	end
+end
+
+-- What the client answers for each of these, since a player's raised an error for the one on Back (issue 111): every pad key
+-- by the client's names, chords, near misses, and what is no name at all. Asked as the session starts, on each change of
+-- interface style or controller, and once for each state a controller is on or off in.
+local KEYS = { "PAD1", "PAD2", "PAD3", "PAD4", "PAD5", "PAD6", "PADDUP", "PADDRIGHT", "PADDDOWN", "PADDLEFT",
+	"PADLSTICK", "PADLSTICKUP", "PADLSTICKRIGHT", "PADLSTICKDOWN", "PADLSTICKLEFT",
+	"PADRSTICK", "PADRSTICKUP", "PADRSTICKRIGHT", "PADRSTICKDOWN", "PADRSTICKLEFT",
+	"PADLSHOULDER", "PADRSHOULDER", "PADLTRIGGER", "PADRTRIGGER", "PADPADDLE1", "PADPADDLE2", "PADPADDLE3", "PADPADDLE4",
+	"PADFORWARD", "PADBACK", "PADSYSTEM", "PADSOCIAL",
+	"SHIFT-PAD2", "CTRL-PAD2", "PADLTRIGGER-PAD2", "pad2", "PAD33", " PAD2",
+	"MOUSEWHEELUP", "BUTTON4", "SHIFT", "LSHIFT", "META", "ESCAPE", "NOSUCHKEY", "", ("X"):rep(200),
+	false, true, 2, {} }
+local ERROR_LENGTH = 60
+local padActive, lastAsked, askedIn = nil, nil, {}
+
+-- Quoted, as a space in a name would not show.
+local function KeyLabel(key)
+	if type(key) == "string" then
+		return #key > ERROR_LENGTH and #key .. "_characters" or '"' .. key .. '"'
+	end
+	return type(key) == "table" and "table" or tostring(key)
+end
+
+-- Every value the client gave, as it came.
+local function RawKeys(...)
+	local raw = {}
+	for i = 1, select("#", ...) do
+		local key = select(i, ...)
+		raw[i] = key ~= nil and not toolkit.Readable(key) and "secret" or KeyLabel(key)
+	end
+	return #raw > 0 and table.concat(raw, ",") or "none"
+end
+
+local AskKeys = toolkit:Coalesce(ns.module, function()
+	local padUI, device = toolkit.IsGamepadUI() and true or false, C_GamePad.GetActiveDeviceID()
+	local style = tostring(padUI) .. " " .. tostring(device)
+	local state = style .. " " .. tostring(padActive)
+	if style == lastAsked and askedIn[state] then
+		return
+	end
+	lastAsked, askedIn[state] = style, true
+	local raised, errors, answered = {}, {}, 0
+	local function Ask(key)
+		local read, answer = pcall(IsKeyDown, key)
+		if read then
+			answered = answered + 1
+			return
+		end
+		table.insert(raised, KeyLabel(key))
+		local text = tostring(answer):sub(1, ERROR_LENGTH)
+		if not tContains(errors, text) then
+			table.insert(errors, text)
+		end
+	end
+	local slot = "GAMEPADACTIONBUTTON" .. ns.SLOTS.back
+	for _, key in ipairs({ GetBindingKey(slot, nil, Enum.BindingContext.GamepadModeInGameCore) }) do
+		if toolkit.Readable(key) then
+			Ask(key)
+		end
+	end
+	for _, key in ipairs(KEYS) do
+		Ask(key)
+	end
+	Ask(nil)
+	ns.module.log.working("key names", "pad_ui", padUI, "pad_active", padActive, "pad_device", device,
+		"slot7", RawKeys(GetBindingKey(slot, nil, Enum.BindingContext.GamepadModeInGameCore)), "slot7_no_context", RawKeys(GetBindingKey(slot)),
+		"answered", answered, "raised", #raised > 0 and table.concat(raised, " ") or nil,
+		"errors", #errors > 0 and table.concat(errors, " | ") or nil)
+end, nil, "key names")
+
+-- Core.lua starts the log with these.
+ns.workingEvents = {
+	INPUT_DEVICE_INTERFACE_TRANSITION = AskKeys,
+	GAME_PAD_CONNECTED = AskKeys,
+	GAME_PAD_DISCONNECTED = AskKeys,
+	GAME_PAD_ACTIVE_CHANGED = function(isActive)
+		padActive = isActive
+		AskKeys()
+	end,
+	PLAYER_ENTERING_WORLD = function(login, reload)
+		if login or reload then
+			AskKeys()
+			if ns.options.testDungeon then
+				ns.options.testDungeon = false
+				TestDungeon(false)
+			end
+		end
+	end,
+	LOOT_READY = function(auto) ClamLoot(auto) end,
+	LOOT_OPENED = ClamLoot,
+	LOOT_CLOSED = function()
+		if clam and not clam.closed then
+			clam.closed = true
+			ns.module.log.working("clam closed", "shown_s", GetTime() - clam.at)
+			if not clam.cast then
+				clam = nil
+			end
+		end
+	end,
+	UI_ERROR_MESSAGE = function(messageType)
+		if clam then
+			ns.module.log.working("clam message", "id", (GetGameMessageInfo(messageType)))
+		end
+	end,
+	UNIT_SPELLCAST_SENT = function(unit, _, _, spellID) ClamCast("sent", unit, spellID) end,
+	UNIT_SPELLCAST_FAILED = function(unit, _, spellID) ClamCast("refused", unit, spellID) end,
+	UNIT_SPELLCAST_FAILED_QUIET = function(unit, _, spellID) ClamCast("refused", unit, spellID) end,
+	UNIT_SPELLCAST_INTERRUPTED = function(unit, _, spellID) ClamCast("interrupted", unit, spellID) end,
+	PLAYER_SOFT_INTERACT_CHANGED = ReadCast,
+	UNIT_SPELLCAST_CHANNEL_START = function(unit, _, spellID)
+		ClamCast("line_out", unit, spellID)
+		if unit == "player" and ns.PoleEquipped() then
+			cast = { channel = Hidden((select(8, UnitChannelInfo("player")))), lure = ns.LureOn() }
+			ReadCast()
+		end
+	end,
+	UNIT_SPELLCAST_CHANNEL_STOP = function(unit)
+		if unit == "player" and cast then
+			ns.module.log.working("hidden values", "guid", cast.guid, "channel", cast.channel, "object", cast.object,
+				"line_out", cast.hooking, "bobber", cast.bobber, toolkit:Place(ns.module))
+			lureGone = lureGone or cast.lure and ns.PoleEquipped() and not ns.LureOn()
+			cast = nil
+			LogRecord()
+		end
+	end,
+}
 
 -- Test Icon forces the button's zone answer, so "Low" and the refused shade can be judged in any water.
 ns.testIconSection = { heading = "Working Build", place = "working", rows = {
@@ -105,4 +326,17 @@ ns.testIconSection = { heading = "Working Build", place = "working", rows = {
 			{ value = "possible", label = "Warning" },
 			{ value = "impossible", label = "Refused" },
 		} },
+	{ kind = "checkbox", key = "testDungeon", label = "Test Dungeon", default = false,
+		tooltip = "Make the game hide what objects are anywhere, as it does in a dungeon. Turns off when you log in or reload.",
+		onChange = TestDungeon },
 } }
+
+-- The moment that shows each open test step. A row goes once its step has passed.
+toolkit:PictureWhen(ns.module, {
+	{ "tt-lure-ends", "zone record", lure_gone = true },
+	{ "tt-clam-cast", "clam cast", result = "line_out" },
+	{ "tt-clam-cast-lost", "clam cast", result = "refused" },
+	{ "tt-clam-loot", "clam loot", auto = false },
+	{ "tt-dock", "line press", has_target = true, bobber = true },
+	{ "tt-dock-lost", "line press", has_target = true, bobber = false },
+})

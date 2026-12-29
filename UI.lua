@@ -5,6 +5,8 @@ local L = ns.L
 local IsGamepadUI = ns.toolkit.IsGamepadUI
 
 local CAST_BAR_GAP = 12
+-- How far the cast bar's border stands out of its frame (CastingBarFrame.xml).
+local CAST_BAR_BORDER = 2
 -- Every prompt is the template's own size, centered this far below its button.
 local PROMPT_SIZE, PROMPT_DROP = 24, 30
 
@@ -13,6 +15,27 @@ local UNUSABLE_SHADE = 0.4
 
 local holder, button = ns.holder, ns.button
 holder:Hide()
+
+-- The row can be dragged and sized in Edit Mode, with a spot and a size for each device.
+local Place
+local mover = ns.EditModeMover({
+	frame = holder,
+	Key = function() return IsGamepadUI() and "pad" or "mouse" end,
+	Load = function(key)
+		local spots = ns.charDB.rowSpots
+		return type(spots) == "table" and spots[key] or nil
+	end,
+	Save = function(key, spot)
+		if type(ns.charDB.rowSpots) ~= "table" then
+			ns.charDB.rowSpots = {}
+		end
+		ns.charDB.rowSpots[key] = spot
+	end,
+	Changed = function()
+		Place()
+		ns.RefreshButton()
+	end,
+})
 
 -- The row's art and sizes follow the device, its places never do. Mouse and keyboard wear the templates' own
 -- art, so nothing is drawn over it until a controller has been used.
@@ -50,31 +73,42 @@ local function Layout()
 	food:SetPoint("LEFT", button, "RIGHT", gap, 0)
 	dismiss:ClearAllPoints()
 	dismiss:SetPoint("LEFT", food:IsShown() and food or button, "RIGHT", gap, 0)
+	-- A controller's prompts hang below the row.
+	local height = button:GetHeight()
+	mover:SetBounds(left + button:GetWidth() + right, height, IsGamepadUI() and PROMPT_DROP + (PROMPT_SIZE - height) / 2 or 0)
 end
 
 -- The hidden cast bar has no position, so the row sits where it appears: saved per character, on the
 -- bar's container until the first cast. In controller mode that is mid-screen, so the row sits above
--- the gamepad bars' page markers instead.
-local function Place()
+-- the gamepad bars' page markers instead. A spot the player dragged it to comes before all of these.
+-- Its center stays where it is at any size, until the row would reach what it stands above. Offsets
+-- are in the row's own scale.
+function Place()
 	local spot = ns.charDB.castBarSpot
 	local bar = PlayerCastingBarFrame
 	local pad = IsGamepadUI() and GamepadMainActionBarFrame
-	if InCombatLockdown() then
+	if InCombatLockdown() or mover:IsDragging() then
 		return
 	end
 	DressForDevice()
 	-- Also with no pole on, as a pole put on mid-fight shows the row from secure code.
 	Layout()
 	holder:ClearAllPoints()
+	if mover:Place() then
+		return
+	end
+	-- From the row's center to its lowest edge, which on a controller is its prompts'.
+	local reach = pad and PROMPT_DROP + PROMPT_SIZE / 2 or button:GetHeight() / 2
+	local scale = holder:GetScale()
+	local gap = math.max(CAST_BAR_GAP + reach * (1 - scale), CAST_BAR_BORDER)
 	if pad then
-		-- The gap is the prompts', which hang below the row.
-		holder:SetPoint("CENTER", pad.PageUnit.PageTracker, "TOP", 0, CAST_BAR_GAP + PROMPT_DROP + PROMPT_SIZE / 2)
+		holder:SetPoint("CENTER", pad.PageUnit.PageTracker, "TOP", 0, gap / scale + reach)
 	elseif spot and spot.dx and spot.y then
-		holder:SetPoint("BOTTOM", UIParent, "BOTTOM", spot.dx, spot.y + CAST_BAR_GAP)
+		holder:SetPoint("BOTTOM", UIParent, "BOTTOM", spot.dx / scale, (spot.y + gap) / scale)
 	elseif bar:GetNumPoints() > 0 then
-		holder:SetPoint("BOTTOM", bar, "TOP", 0, CAST_BAR_GAP)
+		holder:SetPoint("BOTTOM", bar, "TOP", 0, gap / scale)
 	else
-		holder:SetPoint("BOTTOM", bar.layoutParent or GetBottomManagedFrameContainer(), "TOP", 0, CAST_BAR_GAP)
+		holder:SetPoint("BOTTOM", bar.layoutParent or GetBottomManagedFrameContainer(), "TOP", 0, gap / scale)
 	end
 end
 
@@ -237,10 +271,10 @@ local function EndHold()
 end
 
 local ReadHold = ns.toolkit:Timed(ns.module, "hold", function(down, elapsed)
-	local menu = ns.GamepadMenuOpen()
+	local menu = ns.toolkit.GamepadMenuOpen()
 	local pressed = down and not wasDown and not wasMenu
 	wasDown, wasMenu = down, menu
-	local blocked = menu or InCombatLockdown() or ns.BarTriggerHeld()
+	local blocked = menu or InCombatLockdown() or ns.OtherBarActive()
 	hold:SetEnabled(not blocked)
 	local shade = blocked and UNUSABLE_SHADE or 1
 	dismiss.icon:SetVertexColor(shade, shade, shade)
@@ -277,7 +311,7 @@ hold:SetScript("OnHide", function()
 end)
 
 local function UpdateBackHold()
-	local key = ns.BackKey()
+	local key = ns.toolkit.PadKey(ns.SLOTS.back)
 	if HasPicture(key) then
 		SetPictureKey(hold, key)
 	end
@@ -334,14 +368,16 @@ for _, frame in ipairs({ button, lureSquare, foodSquare, ns.dismissButton }) do
 	ns.ReadStock(frame)
 end
 
+-- A row that shows only to be moved gives a controller nothing to press.
 function ns.SquareMacro(square)
 	local macro = square:GetAttribute("macrotext")
-	return holder:IsShown() and square:IsShown() and macro ~= "" and macro or nil
+	local onlyMoved = mover:IsEditing() and (ns.dismissed or not ns.PoleEquipped())
+	return holder:IsShown() and not onlyMoved and square:IsShown() and macro ~= "" and macro or nil
 end
 
--- Under each square the choice key, swapped in place for the direction that uses it while the key is
--- held, as Blizzard's radial shows one for each choice (GamepadRadial.lua). The choice key wears the
--- hold ring; a direction is a press and does not.
+-- Under each square Y, swapped in place for the direction that uses it while Y is held, as Blizzard's
+-- radial shows one for each choice (GamepadRadial.lua). Y wears the hold ring; a direction is a press and
+-- does not.
 local keyPicture, lurePicture, foodPicture = Prompt(button), Prompt(lureSquare), Prompt(foodSquare)
 ns.keyPicture, ns.lurePicture, ns.foodPicture = keyPicture, lurePicture, foodPicture
 
@@ -388,7 +424,11 @@ local function ShowKey(key)
 	hotkey:SetText(key and GetBindingText(key, 1) or "")
 end
 
-function ns.UpdatePrompts()
+-- What the toolkit gives a held Y's directions to, by direction; what it had as Y was pressed, which is what a hold keeps
+-- to; and whether Y was held until the squares have theirs.
+local offered, atPress, choosing = {}, {}, false
+
+local function DrawPrompts()
 	UpdateBackHold()
 	-- A key bound with the line out is read as the line comes in, which draws no row.
 	if ns.fishingKey ~= shownKey then
@@ -401,40 +441,45 @@ function ns.UpdatePrompts()
 		fishing = ns.swapArmed and ns.PoleEquipped()
 	end
 	UpdatePrompt(keyPicture, button, ns.fishingKey, fishing or false, false)
-	local keys = ns.padKeys or {}
-	for _, entry in ipairs({
-		{ lurePicture, lureSquare, keys.left, ns.lureKey },
-		{ foodPicture, foodSquare, keys.right, ns.foodKey },
-	}) do
-		local picture, square, direction, taken = unpack(entry)
-		local key, ours = keys.choice, ns.choiceKey ~= nil
-		if ns.choosing then
-			key, ours = direction, taken ~= nil
-		end
-		UpdatePrompt(picture, square, ns.SquareMacro(square) and key or nil, ours, not ns.choosing)
+	for _, entry in ipairs({ { lurePicture, lureSquare, "left" }, { foodPicture, foodSquare, "right" } }) do
+		local picture, square, direction = unpack(entry)
+		local picks = choosing and atPress[direction] ~= nil and offered[direction] ~= nil
+		local key = ns.SquareMacro(square) and ns.toolkit.PadKey(ns.SLOTS[picks and direction or "y"])
+		UpdatePrompt(picture, square, key or nil, picks or ns.choiceFree or false, not picks)
 	end
 end
 
--- Holding the choice key fills the squares' rings, as holding Back fills its own.
-local ChooseAfterHold, StopChoiceHold = ns.toolkit:Coalesce(ns.module, function()
-	ns.ChoiceHeld()
-end, HOLD_TIME, "choice hold")
-function ns.BeginChoiceHold()
-	StopChoiceHold()
+-- The toolkit holds Y for all its addons and gives each direction to one of them, for as long as it is offered
+-- (SetPadChoice). It hears of a change only, and of a direction another addon has until that one gives it back.
+local function Offer(direction, frame, onHold)
+	local name = frame and IsGamepadUI() and frame:GetName() or nil
+	if offered[direction] ~= name then
+		offered[direction] = ns.toolkit:SetPadChoice(ns.module, direction, name, onHold) and name or nil
+	end
+	return offered[direction] ~= nil
+end
+
+-- Holding Y fills the ring under each square, as holding Back fills its own, and then shows the direction.
+local function SquaresHold(phase)
+	choosing = phase == "full"
+	if phase == "begin" then
+		atPress = { left = offered.left, right = offered.right }
+	end
 	for _, picture in ipairs({ lurePicture, foodPicture }) do
-		if picture:IsShown() and holdRings[picture] then
+		if holdRings[picture] and phase ~= "begin" then
+			picture:EndHold()
+		elseif holdRings[picture] and picture:IsShown() then
 			picture:BeginHold(HOLD_TIME)
 		end
 	end
-	ChooseAfterHold()
+	DrawPrompts()
 end
-function ns.EndChoiceHold()
-	StopChoiceHold()
-	for _, picture in ipairs({ lurePicture, foodPicture }) do
-		if holdRings[picture] then
-			picture:EndHold()
-		end
-	end
+
+function ns.UpdatePrompts()
+	local free = not ns.IsHooking()
+	Offer("left", free and ns.SquareMacro(lureSquare) and lureSquare, SquaresHold)
+	Offer("right", free and ns.SquareMacro(foodSquare) and foodSquare, SquaresHold)
+	DrawPrompts()
 end
 
 -- Right-click steps through when the key uses the lure, shown as the pet bar shows autocast: corner
@@ -652,13 +697,19 @@ local function Still()
 	return not IsPlayerMoving() and not IsMounted() and not IsSwimming()
 end
 
+-- In the row's place, so at the row's size.
+local function ShowPole(pole)
+	offer.icon:SetTexture(C_Item.GetItemIconByID(pole))
+	offer:SetScale(holder:GetScale())
+	offer:Show()
+end
+
 -- The press: the pole shows with Back's ring filling.
 local function ShowHold()
 	local pole = ns.PoleInBags()
 	if not pole then
 		return
 	end
-	offer.icon:SetTexture(C_Item.GetItemIconByID(pole))
 	ns.poleRingShown = true
 	upPicture:Hide()
 	backPicture:SetShown(HasPicture(backKey))
@@ -666,7 +717,7 @@ local function ShowHold()
 		SetPictureKey(backPicture, backKey)
 		backPicture:BeginHold(HOLD_TIME)
 	end
-	offer:Show()
+	ShowPole(pole)
 	ns.ApplyBindings()
 end
 
@@ -689,14 +740,13 @@ local function SetOffering(on)
 	ns.offeringPole = on
 	if on then
 		ns.poleRingShown = false
-		local up = ns.padKeys.up
+		local up = ns.upKey
 		backPicture:Hide()
 		upPicture:SetShown(HasPicture(up))
 		if HasPicture(up) then
 			SetPictureKey(upPicture, up)
 		end
-		offer.icon:SetTexture(C_Item.GetItemIconByID(pole))
-		offer:Show()
+		ShowPole(pole)
 	end
 	ns.ApplyBindings()
 end
@@ -731,9 +781,9 @@ watch:SetScript("OnUpdate", function(_, elapsed)
 end)
 -- Also on a key bound in Keybindings (Core.lua). Bag events can arrive before the saved settings load.
 local function UpdateWatch()
-	backKey = ns.BackKey()
-	local on = ns.options ~= nil and ns.options.padQuickEquip and backKey ~= nil and ns.padKeys ~= nil
-		and ns.padKeys.up ~= nil and not inCombat and not InCombatLockdown() and not ns.PoleEquipped()
+	backKey = ns.toolkit.PadKey(ns.SLOTS.back)
+	local on = ns.options ~= nil and ns.options.padQuickEquip and backKey ~= nil and ns.upKey ~= nil
+		and not inCombat and not InCombatLockdown() and not ns.PoleEquipped()
 		and ns.PoleInBags() ~= nil
 	watch:SetShown(on)
 	if not on then
@@ -747,7 +797,7 @@ ns.UpdateWatch = UpdateWatch
 function ns.RefreshButton()
 	UpdateWatch()
 	-- No pole and nothing of the row showing: nothing to update, so ordinary play costs next to nothing.
-	if not ns.PoleEquipped() and not holder:IsShown() then
+	if not ns.PoleEquipped() and not holder:IsShown() and not mover:IsEditing() then
 		if not InCombatLockdown() then
 			ns.dismissed = nil
 		end
@@ -791,13 +841,8 @@ function ns.RefreshButton()
 	-- An automatic swap lands after lockdown starts, when the row can't be hidden; hide it now. It
 	-- comes back after the fight if the pole is still on.
 	local show = ns.PoleEquipped() and not ns.dismissed and not autoSwapped
-	holder:SetShown(show)
-	-- A direction is offered for what its square holds now.
-	if ns.choosing then
-		ns.ApplyBindings()
-	else
-		ns.UpdatePrompts()
-	end
+	holder:SetShown(show or mover:IsEditing())
+	ns.UpdatePrompts()
 end
 
 -- Core.lua refreshes after equipment and key changes, once the fishing key is known. Login sends a
@@ -813,6 +858,9 @@ local handlers = {
 	PLAYER_LOGIN = Place,
 	-- The gamepad bars lay themselves out on entering the world, after login; place the row again then.
 	PLAYER_ENTERING_WORLD = Entered,
+	-- A spot the player chose is a share of the screen.
+	DISPLAY_SIZE_CHANGED = Entered,
+	UI_SCALE_CHANGED = Entered,
 	BAG_UPDATE_DELAYED = RefreshSoon,
 	ZONE_CHANGED_NEW_AREA = RefreshSoon,
 	ZONE_CHANGED = RefreshSoon,
@@ -820,7 +868,11 @@ local handlers = {
 	UNIT_INVENTORY_CHANGED = RefreshSoon,
 	PLAYER_REGEN_DISABLED = function()
 		-- Lockdown starts after this event, so InCombatLockdown can't be asked yet.
+		-- A drag ends first: it refreshes the row, which would speak of the fight before the swap below is known.
+		mover:SetFighting(true)
 		inCombat = true
+		-- A pole put on later in the fight is the player's own doing, so nothing is said of it.
+		combatSaid = not ns.PoleEquipped()
 		autoSwapped = ns.AutoSwapWeapons()
 		ns.RefreshButton()
 	end,
@@ -830,6 +882,7 @@ local handlers = {
 		ns.RefreshButton()
 	end,
 	PLAYER_REGEN_ENABLED = function()
+		mover:SetFighting(false)
 		Place()
 		inCombat = false
 		autoSwapped = false

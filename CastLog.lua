@@ -62,6 +62,7 @@ local function Pressed(base)
 		out.pressed = GetTime()
 	end
 	ns.module.log.beta("line key", "key", key, "bound", target, "bobber", bobber)
+	ns.module.log.working("line press", "has_target", UnitExists("target"), "bobber", bobber)
 end
 
 -- The Interact binding tells no addon of a press, and a hook on its function could block it, so the keys are looked at:

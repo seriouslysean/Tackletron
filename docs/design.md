@@ -24,6 +24,7 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 | Pad bars draw button pictures only with Edit Mode prompts on, off in the preset (`MainActionBarFrame.lua`) | Fishing, lure, food and dismiss squares always draw theirs | Source: no cursor, no tooltip, so the picture is the only cue | 2026-12-01 | The row follows that setting |
 | A temporary CVar leaves the saved value as it was (`C_CVar.RemoveTempCVar`) | Pole off writes the remembered volume back if the saved one moved | Seen, 2026-12-04: Audio slider saves a lowered volume snapped to 5% (`Blizzard_SettingsPanel.lua`, `Blizzard_SettingControls.lua`): 0.9, 0.2, 0.05, 0 | 2026-12-04 | Options panel stops saving a temporary value |
 | An action button shows no text over it (`ActionButton.lua`) | "low" (`LOW`, lowercased) over the Fishing button while a cast is refused or some fish get away, in a quest's difficulty colors (`QuestDifficultyColors`) | Picked in game: a one-word readout of the zone line on the device, over a mark on the button | 2026-12-19 | Blizzard marks a risky action on its button |
+| Edit Mode moves only its own registered frames, saves on Save and resets in the selected frame's dialog (`EditModeManager.lua`, `EditModeSystemTemplates.lua`) | The row has a box and a settings window of its own in Edit Mode, both in the game's look, and saves each change at once. Revert Changes goes back to how the row was as Edit Mode opened. Escape and the arrow keys do nothing to them | Source: registering puts addon code in the game's secure loops over its frames | 2026-12-29 | Edit Mode takes an addon's frame |
 | Pad bar button dims when its action is unusable (`ActionButton.lua`) | Controller icons also dim, under a greyed picture, while the press is the game's or does nothing | Look approved | 2026-12-01 | Layout reopened |
 
 `[equipped:<weapon type>]` in the fight's state driver takes the game's localized subtype name (`GetItemSubClassInfo`). Blizzard's form, not a departure: the conditional takes only a name, and the restricted environment has no equipment call.
@@ -59,17 +60,21 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 
 ## The bobber
 
-- Hook only game object 35591, the soft target on every cast (Deck, 2026-11-27); a chest or herb in reach is never taken for it.
-- Where the client hides its GUID (`SecretWhenUnitIdentityRestricted`), hook the game object targeted while the line is out: `UnitIsGameObject` is never hidden (source, `UnitDocumentation.lua`). Such a place can't tell a chest from the bobber.
+- Hook only game object 35591, the soft target on every cast (Deck, 2026-11-27). Where its ID can be read, a chest or herb in reach is never taken for it.
+- Where the client hides its GUID (`SecretWhenUnitIdentityRestricted`), hook the game object targeted while the line is out: `UnitIsGameObject` is never hidden (source, `UnitDocumentation.lua`).
+  - Leave one whose cursor is another kind's (`SetUnitCursorTexture`), such as a herb's, an ore's or a mailbox's. The bobber's was `Crosshair_Interact` on all 344 reads, and hidden objects gave theirs (Deck logs to 2026-12-27).
+  - Take one whose cursor can't be read. A chest or a door has the bobber's cursor, so such a place can't tell them apart.
 - Read the channel again after a loading screen, as Blizzard's cast bar does (source, `CastingBarFrame.lua`).
-- On a controller, let go of Interact while anything is in reach; hold it inert while the line is out and nothing is targeted.
-- Hold the pad's Interact inert only where it is free: a gamepad menu, a held bar trigger or a held shoulder leaves it to the game.
+- On a controller, let go of Interact while anything is in reach and the line is in. With the line out, hold it inert until the bobber is targeted.
+  - Known gap: Blizzard's Interact picks its object as the button is let go, or after half a second held (source, `MainActionBarFrame.lua`). Pressed on the bobber and turned to a herb before that, it gathers the herb. A binding can't change under a held button.
+- Hold the pad's Interact inert only where it is free: a gamepad menu, a held bar trigger, a held shoulder, or a pet or stance bar in the top bar's place leaves it to the game. The pad's buttons act on the active bar (source, `PageUnit.lua`).
 - Beside an NPC, Interact hooks while the line is out and talks to the NPC once it is in (Deck, 2026-11-27).
 
 ## Interact's reach
 
 - Mouse and keyboard: set `SoftTargetInteractRange` 20 and `SoftTargetInteractArc` 1 while the line is out. These are the controller's values (source). The defaults are 10 and 0 ([Ketho/BlizzardInterfaceResources, `forever`](https://github.com/Ketho/BlizzardInterfaceResources/tree/forever)).
 - Hold the arc at exactly 1, with both of the toolkit's bounds: a wider one, another addon's or the player's own, could give the key a person beside the player. It comes back when the line is in. Not seen in game.
+- Hold `SoftTargetMatchLocked` at 0 while the line is out. At 1, the default, the pick follows the selected target ([Ketho/BlizzardInterfaceResources, `forever`](https://github.com/Ketho/BlizzardInterfaceResources/tree/forever): "Match appropriate soft target to locked target"). Seen, Mac, build 71619, 2026-12-23: with an NPC selected and standing beside the player, the pick was no game object for a whole cast, and the key stayed inert. Not seen in game: the bobber picked at 0, and the key hooking it, since `INTERACTTARGET` acts on `anyinteract`, the target or the pick (`Bindings_Camelot.xml`).
 - Controller: set nothing. Blizzard's targeting sets `SoftTargetInteract` (source). Seen: it covered a Deck with Enable Interact Key off (2026-11-27).
 
 ## Temporary CVars
@@ -112,8 +117,19 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
   - Give first-use guidance as a once-only chat line. A controller never shows a tip.
 - Never hook `GamepadSharedUtility.InputBindingManager`. Hooks on `AddBindingSet`, `RemoveSet` and `ClearBindings` brought "Tackletron has been blocked" on `SetPreferredGamepadInteractTarget` from `MainActionBarFrame.lua`, `UpdateInteractIcons` (via `RemoveSet` when B closed the bags, via `AddBindingSet` when a radial opened; Deck `taint.log`, 2026-11-27).
   - Wait for `Gamepad.PreferredGamepadInteractTargetChanged`, which fires after that protected call. Seen: `taint.log` stays free of it (Deck, 2026-12-03).
+  - Listen to `EditMode.Enter` and `EditMode.Exit` too. Edit Mode counts as an open menu, and that event does not fire for it (source, `MainActionBarFrame.lua`, `EditModeManager.lua`). It does fire for the action bar editor.
+  - Ask the toolkit's `GamepadMenuOpen()` whether a menu is open. 1.60.2 removes this table (toolkit `docs/game.md`).
+- Hear of the pad's active bar through its own `RegisterActiveActionBarUpdatedCallback`, never a hook on `SetActiveActionBar`: Blizzard's code goes on after it, to `UpdateInteractIcons` too (source, `MainActionBarFrame.lua`), as it did under the hooks above.
 - Open options only through the toolkit's `OpenOptions`: under the Gamepad UI, where selecting a page is blocked, it says where the page is (toolkit `docs/game.md`, D14).
 - Keep `UpdateTooltip` on the lure square: `GameTooltip_OnUpdate` then runs Tackletron's and never `RefreshData`, so added lines stay (source, `GameTooltip.lua`).
+
+- Never register a frame with Edit Mode, and never call or write `EditModeManagerFrame`.
+  - Make the box from `EditModeSystemSelectionTemplate`, whose code writes only to itself (source, `EditModeSystemTemplates.lua`). Replace its `OnMouseDown`, which calls the manager.
+  - Parent the box to a frame of Tackletron's, since the template writes `Selection` on its parent (source, `EditModeSystemTemplates.xml`).
+  - Keep the box at the bottom of the `HIGH` strata. The game's boxes are all `MEDIUM` and rise over each other as they are pressed, and the Edit Mode window and its dialogs are `DIALOG` (source, `EditModeSystemTemplates.xml`, `EditModeManager.xml`, `EditModeDialogs.xml`).
+  - Build the settings window from `ResizeLayoutFrame`, `DialogBorderTranslucentTemplate` and `MinimalSliderWithSteppersTemplate`. Never use `EditModeBaseDialogTemplate` or `EditModeSettingSliderTemplate`, whose code calls the manager and the game's own settings (source, `EditModeDialogs.lua`, `EditModeTemplates.lua`).
+  - Replace the `OnClick` of its `UIPanelCloseButton`, which hides through the game's panels (source, `SharedUIPanelTemplates.lua`).
+  - End a drag at `PLAYER_REGEN_DISABLED`, before the lockdown blocks `StopMovingOrSizing`.
 
 ## Addon menu
 
@@ -122,7 +138,8 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 ## Row
 
 - Show a skill too low for the water as Blizzard shows an unusable action: the icon shaded 0.4, no reason line (source, `ActionBarActionButtonMixin:UpdateUsable`, `ActionButton.lua`). Blizzard's form wins over the kit's "color is never the only signal" where Blizzard's own buttons use colour alone.
-- Pin the row where the cast bar shows: read it in an `OnShow` hook and save it. Anchored to the bar, it vanished and jumped (seen). On a controller, pin it above the pad bars' page markers.
+- Pin the row where the cast bar shows: read it in an `OnShow` hook and save it. Anchored to the bar, it vanished and jumped (seen). On a controller, pin it above the pad bars' page markers. Once dragged in Edit Mode, pin it to its own spot on that device.
+- Scale the whole row with its prompts, 50% to 200% in steps of 10% as an action bar's icons (source, `EditModeSettingDisplayInfo.lua`), and keep its center in place. In the default place, raise it only where it would reach the cast bar or the page markers. Offsets, centers and clamp insets are in the row's own scale.
 - Read the mouse and keyboard art back from the buttons: the template's art depends on files the client picks (source, `Blizzard_ActionBar.toc`, `ActionButtonOverrides.lua`).
 - On a controller, draw the fishing and dismiss buttons round (38) and the lure and food squares square (40) with the pad bars' art (source, `ActionBarStyles.lua`, `ActionBarButton.lua`). An empty square shows its direction.
 - Always show the fishing button's pad picture, as Blizzard's class action button does (source, `ClassActionFlyout.lua`): bright while the press fishes, greyed with the icon dimmed while not.
@@ -135,18 +152,25 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 - Hook a borrowed Interact on Blizzard's timing: release for a tap, 0.5 s for a hold (source, `MainActionBarFrame.lua`, `InputButtonUtility.lua`). Hook the player's own key on the press.
 - Read the keys again when Keybindings changes Tackletron's own or Interact's: compare `GetBindingKey` and, for a key an override may hide, `GetBindingAction` (source, `Blizzard_Keybindings.lua`). An override write raises no `UPDATE_BINDINGS`: 623 key changes logged, no event (Deck, 2026-12-14 to 20).
 - Count the player's own key only on its device: a keyboard key leaves X to fish, a pad button leaves F (toolkit decision 0106). Seen: a keyboard own key took X, which then said there was no target (Deck, 2026-12-02, build 04eccd1).
-- Hold Y (Inspect, slot 6), then press left for the lure or right for the food. Inspect does nothing without a target (source, `SetupNonBindableInspect`).
+- Hold Y (Inspect, slot 6), then press left for the lure or right for the food. The toolkit holds Y for its addons and passes a tap on to the game, so Y works with someone selected too (`SetPadChoice`, toolkit decision 0152).
 - Show Y with Blizzard's hold ring under each square. Holding Y fills the ring for 0.5 s, the dismiss hold's time, then the direction shows without it (source, `InputIconTexture.lua`, `BeginHold`, and `PromptedBinding.lua`).
 - Blizzard also holds a button and picks with the D-pad (source, `GamepadPersistentInputLegend.lua`, `GamepadRadial.lua`).
-- Take a direction only while it is up: `SetOverrideBinding` with no action clears one key, so the D-pad comes and goes under a held Y (source, `RestrictedFrames.lua`).
+- Offer a direction only while its square has something to use and the line is in. With nothing offered, Y is the game's.
+- From Y's press until it is let go, a direction that is offered does nothing on the action bars, also while the ring fills: the toolkit holds it, so one pressed early or late runs no action (`SetPadChoice`). A direction with no offer stays the game's, so with a lure and no food, right still presses the bar.
+- Draw a direction only while the toolkit gave it: another addon may have it, a hold keeps to the offers of its press, and it does one thing.
 - Never rebind a held Tackletron key. Take a key held from the game's own press only once it is let go.
 - An override click binding delivers the release as well as the press. Seen: 25 taps of Interact, acting on release, gave 25 casts with the bobber in reach (Deck, 2026-12-01, commit 7eeeb7d).
 - Ask `IsHUDBindingModifierDown` as well as `IsTargetingModifierDown`, which is false while both shoulders are held (source, `HoldBindings.lua`).
-- Gamepad Quick Equip: with no pole on, hold Back 0.5 s, then press up (slot 2, `Blizzard_GamepadActionBars/Bindings.xml`) to equip the pole. Back acts on its press and does nothing with no target, cast or taxi (source, `MainActionBarFrame.lua`, `SetupNonBindableBack`), so the hold is read, never taken.
-- Offer it only while idle: still, no target, cast or targeting cursor, not mounted, swimming or on a taxi, no gamepad menu, held trigger or shoulder modifier. A held shoulder turns up into a target-group key (`GamepadPersistentInputLegend.lua`). No zone check: no API says where water is, and a zone missing from the data would block the pole.
+- Gamepad Quick Equip: with no pole on, hold Back 0.5 s, then press up (slot 2, `Blizzard_GamepadActionBars/Bindings.xml`), which clicks the Fishing button and so equips the pole. Back acts on its press and does nothing with no target, cast or taxi (source, `MainActionBarFrame.lua`, `SetupNonBindableBack`), so the hold is read, never taken.
+- Hold Back, not Y: the same button puts the weapons back, and Y stays the game's with no pole on.
+  - Known cost: Back's press clears a target, and that press offers nothing. The player has to stand still.
+- Offer it only while idle: still, no target, cast or targeting cursor, not mounted, swimming or on a taxi, no gamepad menu, shoulder modifier or other bar in the top bar's place. A held shoulder turns up into a target-group key (`GamepadPersistentInputLegend.lua`). No zone check: no API says where water is, and a zone missing from the data would block the pole.
 - Count the hold from when the player stands still with Back down, so Back pressed while coasting to a stop still offers the pole (seen, Deck, 2026-12-25). A press that clears a target, stops a cast or closes a menu offers nothing, however long it is held.
+- One press of Back does one thing: the press that put the pole on never takes it off, nor the other way round.
 - Watch Back only while the option is on, out of combat, with no pole on and one in the bags. Show nothing until `GamepadTargetingModifierVisualDelay` passes, Blizzard's wait before a held modifier's legend shows (`HoldBindings.lua`). Then show the pole with Back's hold ring (`InputIconTexture.lua`, `BeginHold`) for 0.5 s, the dismiss hold's time, then with up. No API says the player faces water.
 - Take up as soon as the ring shows, to the inert guard button, so the bar's up never runs during the hold. Keep up as it is until it is let go: its release would run another target.
+- Read up's key while no override of Tackletron's is on it, as one hides it from `GetBindingKey`.
+- See the player's own key on Y or a direction through `GetBindingAction`: the toolkit's override hides it from `GetBindingKey`, and an override write raises no event.
 
 ## Fishing skill and messages
 
@@ -166,7 +190,10 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 - Leave out Wide-Brimmed Fishing Hat (259846): enchant 263, but worn.
 - Show a lure's or Well Fed's time left on its square as the action bar's cooldown, in its own child Cooldown over the item count as a bag's is (`ActionButtonTemplate.xml`, `ContainerFrame.xml`). Time Left Style's Buff Durations shows it as the buff frame shows a weapon enchant instead, as text above the square (`BuffFrame.lua`).
 - Read the pole's lure from `C_PaperDollInfo.GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND)`, only while a pole is in that hand (a weapon's poison or stone is no lure): it gives `remainingTimeMs` and no total, so the sweep starts when first seen.
-- On Auto, put a lure on after a fish gets away, or where the cast is refused and the best lure makes it land. A refused cast lets no fish get away, so an escape never comes there.
+- On Auto, put a lure on after a fish gets away, or where the cast is refused and the best lure is known to make it land. A refused cast lets no fish get away, so an escape never comes there.
+  - Put none on where no fish can get away at the skill, though one did in other water on the same map or before the skill rose.
+  - Put none on where a refused cast may still be refused with it. The lure square still does.
+  - Known gap: in water with no known level, an escape followed by a refusal at a lower skill and then food can leave open whether casts land, and the escape still puts a lure on.
 - A dungeon has no map, so an escape in one counts for all of them until the next lure.
 
 ## Poles
@@ -187,6 +214,17 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 - The buff's amount is `C_UnitAuras.GetPlayerAuraBySpellID(1249521).points`: {8} for the catfish (seen).
 - `C_Item.GetFirstTriggeredSpellForItem(4593, 1)` returns 1249508, the use spell, not the buff (seen).
 - Left out: item 286732 (use spell 1321320, buff 1321323, +30). It has no `ItemSparse` row in the build.
+
+## Clams
+
+- Open one clam after a catch, once its loot window closes, with no key press. Off by default.
+- Open clams alone: 5523, 5524 and 7973 take a slot each and never stack, while their meat and pearls stack to 20 (item table, build 71619). A crate or chest can hold more kinds than the slot it frees.
+- The game lets an addon open one out of a fight. Seen: 4 of 4 opened in a dungeon with the Gamepad UI on, no blocked action, their loot in the bags 0.6 s later with Auto Loot on (Deck, build 71619, 2026-12-28).
+- A clam's loot is not fishing loot (`IsFishingLoot` false, seen the same day), so it counts as no catch and opens no other clam.
+- Leave Auto Loot as the player set it. With it off, the clam's loot window waits for the player.
+- Do nothing in a fight, during a cast, with something on the cursor, or with fewer than two free slots in ordinary bags.
+- Do nothing with a merchant, bank, mail, trade or auction window open: using an item there sells, stores or sends it. Ask each frame whether it is shown, as `ContainerFrame.lua` does: a trade registers no player interaction (source).
+- Give a catch 2 seconds for its fish to reach the bags. Without an end, a clam looted long after a catch opened by itself.
 
 ## Zone levels
 
@@ -258,10 +296,19 @@ Each line: what to do in game, and what it settles. Remove a line once seen.
 
 ### Controller
 
+- Open Edit Mode, drag the row with the trackpad, close it and put the pole on: is the row where it was dropped, with no blocked action in `taint.log`?
+- In Edit Mode, press the gamepad bar's box first, then drag the row's box with the trackpad: does the row alone move, and does the gamepad bar's box still answer around it?
+- Press the row's box with the gamepad bar's settings open: do the row's settings come up over them, all of it on the screen?
+- Set Icon Size to 200% and to 50%, close Edit Mode, put the pole on and hold B with it off: are the row, its prompts and the pole's square that size, clear of the bars, with no blocked action in `taint.log`?
+- With the pole on, open and close Edit Mode, then the action bar editor, and cast after each: does the button fish again at once?
+- With the pole on, hold and let go of each bar trigger, then change the bar's page: does the button cast after each, with no blocked action in `taint.log`?
+- As a class with a pet, put the pole on and change to the pet bar's page: does Interact do the pet's action, and fish again on the first page?
 - With ConsolePort on and the pole on, press its bound buttons: does it fish, with no Tackletron binding in the way?
 
 ### Fishing
 
+- Press the fishing key while a clam's loot window is open: does the line go out, and is the clam's loot kept?
+- Catch a clam with none in the bags and Open Clams on: does that same clam open?
 - In a dungeon with water, cast and wait for the bobber's icon, then `/dump issecretvalue(UnitGUID("softinteract")), UnitIsGameObject("softinteract"), issecretvalue((select(8, UnitChannelInfo("player"))))`: is the bobber hidden there, and can the key still tell the line is out?
 - Cast from a boat's deck just before it changes continent: does the key cast after the loading screen?
 - Fish with a pole that gives a bonus: does `modifier` show it?

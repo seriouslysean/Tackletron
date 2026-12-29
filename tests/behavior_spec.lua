@@ -24,6 +24,7 @@ local function reset()
 		combat = false,
 		bindings = {}, -- key -> action, as saved in Keybindings (Forever binds nothing to F or Interact)
 		overrides = {}, -- key -> action while an addon overrides it
+		overrideOwners = {}, -- key -> the frames that do, the last one winning
 		cvars = { SoftTargetInteract = "1", SoftTargetIconGameObject = "0", Sound_MusicVolume = "0.5",
 			Sound_AmbienceVolume = "0.5", Sound_DialogVolume = "1", Sound_SFXVolume = "1", ActionButtonUseKeyDown = "1" },
 		equipped = { [16] = 1001, [17] = 1002 }, -- sword and shield
@@ -36,6 +37,7 @@ local function reset()
 		frames = {},
 		loaded = {},
 		nextFrame = {},
+		onBar = function() end, -- what hears of the pad's active bar
 	}
 end
 reset()
@@ -47,8 +49,39 @@ local items = { [1001] = { 2, 7 }, [1002] = { 4, 6 }, [6256] = { 2, 20 }, [6367]
 local function Region(known)
 	return setmetatable(known or {}, { __index = function() return function() return inert end end })
 end
-local function NewFrame(_, name, parent)
-	local f = { scripts = {}, attributes = {}, events = {}, shown = true, name = name, parent = parent }
+-- Shown, and in nothing hidden: only then does the client run its OnUpdate.
+local function Visible(frame)
+	while type(frame) == "table" and rawget(frame, "shown") ~= false do
+		frame = rawget(frame, "parent")
+		if frame == nil then return true end
+	end
+	return false
+end
+-- OnHide reaches every frame the change takes from the screen.
+local function SetFrameShown(frame, shown)
+	local seen = {}
+	for _, each in ipairs(state.frames) do
+		if each.scripts.OnHide and Visible(each) then table.insert(seen, each) end
+	end
+	frame.shown = shown
+	for _, each in ipairs(seen) do
+		if not Visible(each) then each.scripts.OnHide(each) end
+	end
+end
+local NewFrame
+-- The slider of the options and of Edit Mode: a value set, by the addon or the player, is told to whoever listens.
+local function SliderWithSteppers(f)
+	f.Slider, f.Back, f.Forward = NewFrame(), NewFrame(), NewFrame()
+	function f:Init(value) self.value = value end
+	function f:RegisterCallback(_, fn, owner) self.changed = function(v) fn(owner, v) end end
+	function f:SetValue(value)
+		if value == self.value then return end
+		self.value = value
+		if self.changed then self.changed(value) end
+	end
+end
+function NewFrame(_, name, parent, template)
+	local f = { scripts = {}, hooks = {}, attributes = {}, events = {}, shown = true, name = name, parent = parent }
 	for _, part in ipairs({ "IconMask", "SlotBackground", "SlotArt", "NormalTexture", "PushedTexture", "HighlightTexture",
 		"CheckedTexture" }) do
 		f[part] = Region({ atlas = "own " .. part, SetAtlas = function(self, atlas) self.atlas = atlas end,
@@ -89,8 +122,12 @@ local function NewFrame(_, name, parent)
 	function f:SetEnabled(v) self.enabled = v end
 	function f:SetChecked(v) self.checked = v and true or false end
 	function f:SetScript(event, fn) self.scripts[event] = fn end
+	function f:SetOnClickHandler(fn) self.scripts.OnClick = fn end
 	function f:GetScript(event) return self.scripts[event] end
-	function f:HookScript() end
+	function f:HookScript(event, fn)
+		self.hooks[event] = self.hooks[event] or {}
+		table.insert(self.hooks[event], fn)
+	end
 	function f:SetAttribute(k, v) self.attributes[k] = v end
 	function f:GetAttribute(k) return self.attributes[k] end
 	function f:SetFrameRef(k, v) self.attributes["frameref-" .. k] = v end
@@ -100,16 +137,22 @@ local function NewFrame(_, name, parent)
 	function f:RegisterEvent(e) self.events[e] = true end
 	function f:RegisterUnitEvent(e) self.events[e] = true end
 	function f:GetName() return self.name end
-	function f:Show() self.shown = true end
-	function f:Hide() self.shown = false end
-	function f:SetShown(v) self.shown = v and true or false end
+	function f:Show() SetFrameShown(self, true) end
+	function f:Hide() SetFrameShown(self, false) end
+	function f:SetShown(v) SetFrameShown(self, v and true or false) end
 	function f:IsShown() return self.shown end
 	function f:GetSize() return 45, 45 end
 	function f:GetWidth() return 45 end
+	function f:GetHeight() return 45 end
 	function f:ClearAllPoints() self.point = nil end
 	function f:SetPoint(...) self.point = { ... } end
+	function f:SetText(text) self.text = text end
+	function f:SetScale(v) self.scale = v end
+	function f:GetScale() return self.scale or 1 end
 	setmetatable(f, { __index = function() return function() return inert end end })
 	table.insert(state.frames, f)
+	if template == "MinimalSliderWithSteppersTemplate" then SliderWithSteppers(f) end
+	if template == "EditModeSystemSelectionTemplate" then f.ShowHighlighted, f.ShowSelected = f.Show, f.Show end
 	if name then
 		_G[name] = f
 	end
@@ -135,15 +178,15 @@ local function Loot(...)
 end
 
 -- One frame as the client runs it: the timers due, then each shown frame's OnUpdate, where the kit runs delayed work.
--- It passes no time, so a hold's count moves only in the specs that count it.
-local function FlushFrame()
+-- It passes no time unless told, so a hold's count moves only in the specs that count it.
+local function FlushFrame(elapsed)
 	local queue = state.nextFrame
 	state.nextFrame = {}
 	for _, fn in ipairs(queue) do
 		fn()
 	end
 	for _, f in ipairs(state.frames) do
-		if f.shown and f.scripts.OnUpdate then f.scripts.OnUpdate(f, 0) end
+		if f.scripts.OnUpdate and Visible(f) then f.scripts.OnUpdate(f, elapsed or 0) end
 	end
 end
 
@@ -155,10 +198,11 @@ end
 CreateFrame = NewFrame
 -- The options page's headings, Blizzard's own strings; the kit asserts every section but the lead has one.
 local blizzardStrings = dofile(repo .. "/Libs/JigBoltgripToolkit/tests/globalstrings.lua")
-FISHING, COMBAT_LABEL, AUDIO_LABEL = blizzardStrings.FISHING, blizzardStrings.COMBAT_LABEL, blizzardStrings.AUDIO_LABEL
+FISHING, COMBAT_LABEL, AUDIO_LABEL, INSPECT = blizzardStrings.FISHING, blizzardStrings.COMBAT_LABEL, blizzardStrings.AUDIO_LABEL, blizzardStrings.INSPECT
 GameTooltip = inert
 Settings = setmetatable({ OpenToCategory = function() state.optionsOpened = (state.optionsOpened or 0) + 1 end }, { __index = inert })
-UIParent = setmetatable({ GetEffectiveScale = function() return 1 end, GetWidth = function() return state.screenWidth or 1000 end },
+UIParent = setmetatable({ GetEffectiveScale = function() return 1 end, GetWidth = function() return state.screenWidth or 1000 end,
+	GetHeight = function() return 800 end, GetCenter = function() return 500, 400 end },
 	{ __index = inert })
 -- The cast bar: Blizzard's layout places it only while it shows.
 local castBar = { x = 500, top = 100, hooks = {} }
@@ -176,13 +220,16 @@ CreateKeybindingEntryInitializer = inert
 -- last, newest first, so no callback can lean on another's having run.
 EventUtil = {
 	ContinueOnAddOnLoaded = function(addon, fn)
-		if addon == "Tackletron" or addon == "Blizzard_Gamepad" or addon == "Blizzard_GamepadSharedUtility" then
+		if addon == "Tackletron" or addon == "Blizzard_Gamepad" or addon == "Blizzard_GamepadSharedUtility"
+			or addon == "Blizzard_GamepadActionBars" then
 			table.insert(state.loaded, 1, fn)
 		end
 	end,
 	ContinueOnPlayerLogin = function(fn) table.insert(state.loaded, 1, fn) end,
 }
-MinimalSliderWithSteppersMixin = { Label = { Right = 1 } }
+HUD_EDIT_MODE_REVERT_CHANGES, HUD_EDIT_MODE_RESET_POSITION = "Revert Changes", "Reset To Default Position"
+MinimalSliderWithSteppersMixin = { Label = { Right = 1 }, Event = { OnValueChanged = "OnValueChanged" } }
+CreateMinimalSliderFormatter = function() end
 -- Runs the hook after the original, as the client does. The originals are kept across reloads so
 -- hooks from earlier loads don't pile up.
 local unhooked = {}
@@ -203,14 +250,17 @@ GamepadMode = {
 	RegisterTargetModifierStateChanged = function(fn, owner) state.onModifier = function() fn(owner) end end,
 	RegisterTargetModifierStateCancelled = function() end,
 	RegisterInputModifierStateChangeCallback = function(fn, owner) state.onHudModifier = function() fn(owner) end end,
-	OnCrossBarModifierChanged = function() end,
+	OnCrossBarModifierChanged = function() state.onBar() end,
 }
-GamepadSharedUtility = { InputBindingManager = {
-	IsOnlyCoreBindingSetActive = function() return not state.padMenu end,
-	AddBindingSet = function() end, RemoveSet = function() end, ClearBindings = function() end,
-} }
+-- The bars answer for an open menu, except in Edit Mode, which they keep to themselves.
+local topBar = { IsActionBarUsable = function() return not state.padMenu end, Right = {} }
+local anotherBar = {}
+GamepadMainActionBarFrame = { PageUnit = { PageTracker = {},
+	RegisterActiveActionBarUpdatedCallback = function(_, fn, owner) state.onBar = function() fn(owner) end end,
+	GetActiveBar = function() return (state.rightTrigger or state.petBar) and anotherBar or topBar end }, GetActionBars = function() return { topBar = topBar } end }
 GetPhysicalScreenSize = function() return 1280, 800 end
 debugprofilestop = function() return 0 end
+GetFramerate, Screenshot = function() return 60 end, function() end
 issecurevariable = function() return true end
 -- A zero delay runs on the next frame, as in the client; a longer timer comes due only when a spec waits (Wait).
 C_Timer = { After = function(delay, fn)
@@ -293,6 +343,7 @@ Enum = { SpellBookSpellBank = { Player = 0 }, BindingContext = { GamepadModeInGa
 INVSLOT_MAINHAND, INVSLOT_OFFHAND, BACKPACK_CONTAINER, NUM_BAG_SLOTS = 16, 17, 0, 4
 ALWAYS, NEVER, SHOW = "Always", "Never", "Show"
 ERR_FISH_ESCAPED = "Your fish got away!"
+SPELL_FAILED_LOW_CASTLEVEL = "Skill not high enough"
 GetGameMessageInfo = function(messageType) if messageType == 418 then return "ERR_FISH_ESCAPED" end end
 NORMAL_FONT_COLOR = { WrapTextInColorCode = function(_, text) return text end, GetRGB = function() return 1, 0.82, 0 end }
 HIGHLIGHT_FONT_COLOR = { WrapTextInColorCode = function(_, text) return text end, GetRGB = function() return 1, 1, 1 end }
@@ -348,20 +399,34 @@ GetBindingAction = function(key, checkOverride) return checkOverride and state.o
 GetBindingText = function(k) return k end
 IsBindingForGamePad = function(k) return k:find("PAD", 1, true) ~= nil end
 InputIconTextureSetUtility = { GetActiveInputIconButtonTextures = function(key)
-	return (key == "PAD2" or key == "PAD3" or key == "PAD4" or key == "PADDUP" or key == "PADDLEFT" or key == "PADDRIGHT") and { "gamepad-xbox1-buttonx-normal" } or nil end }
+	return (key == "PAD2" or key == "PAD3" or key == "PAD4" or key == "PADDUP" or key == "PADDLEFT" or key == "PADDRIGHT") and { "gamepad-xbox1-buttonx-normal" } or nil end,
+	GetNormalActiveInputIconButtonTexture = function() return "gamepad-xbox1-buttonx-normal" end }
+CreateAtlasMarkup = function(atlas) return "|A:" .. atlas .. "|a" end
+-- Each frame's overrides are its own: the last written wins, and clearing it uncovers another frame's. A write raises no
+-- event, as in the client (docs/design.md, "Controller buttons").
 -- rebound counts every write of a key, as a write under a held key may lose its release.
-local function Override(key, action)
+local function Override(frame, key, action)
+	local owners = state.overrideOwners[key] or {}
+	state.overrideOwners[key] = owners
+	for i = #owners, 1, -1 do
+		if owners[i].frame == frame then table.remove(owners, i) end
+	end
+	if action then table.insert(owners, { frame = frame, action = action }) end
+	state.overrides[key] = owners[1] and owners[#owners].action
+end
+SetOverrideBinding = function(frame, _, key, action) -- no action clears the key
 	state.rebound = state.rebound or {}
 	state.rebound[key] = (state.rebound[key] or 0) + 1
-	state.overrides[key] = action
-	Fire("UPDATE_BINDINGS") -- at its worst, inside the write (UNVERIFIED in game)
+	Override(frame, key, action)
 end
-SetOverrideBinding = function(_, _, key, action) Override(key, action) end -- no action clears the key
-SetOverrideBindingClick = function(_, _, key, name) Override(key, "CLICK " .. name) end
-ClearOverrideBindings = function() state.overrides = {} Fire("UPDATE_BINDINGS") end
+SetOverrideBindingClick = function(frame, _, key, name) SetOverrideBinding(frame, true, key, "CLICK " .. name) end
+ClearOverrideBindings = function(frame)
+	for key in pairs(state.overrideOwners) do Override(frame, key, nil) end
+end
 IsKeyDown = function(key) return state.down ~= nil and state.down[key] or false end
 CreateKeyChordStringUsingMetaKeyState = function(key) return (IsKeyDown("CTRL") and "CTRL-" or "") .. key end
 GetCurrentKeyBoardFocus = function() return state.typing end
+tContains = function(list, value) for _, each in ipairs(list) do if each == value then return true end end return false end
 tCompare = function(a, b)
 	for key, value in pairs(a) do if b[key] ~= value then return false end end
 	for key in pairs(b) do if a[key] == nil then return false end end
@@ -369,8 +434,15 @@ tCompare = function(a, b)
 end
 UnitExists = function(unit) return state.units and state.units[unit] ~= nil end
 UnitIsGameObject = function() return state.softObject or false end
+-- With no cursor the texture keeps the art it had.
+SetUnitCursorTexture = function(texture, unit)
+	local art = unit == "softinteract" and state.cursor or nil
+	if art then texture.GetTexture = function() return art end end
+	return art ~= nil
+end
 UnitIsInInteractRange = function() return true end
 UnitHasLootInteraction = function() return false end
+UnitIsUnit = function() return false end
 UnitIsInteractable = function(unit) return state.units and state.units[unit] == "npc" end
 UnitCanAttack = function(_, unit) return state.units and state.units[unit] == "enemy" end
 C_PetInfo = { IsPetOrderMoveToPending = function() return false end }
@@ -395,7 +467,10 @@ C_Item = {
 		return slot == 0 and state.lureOn and { { hasEnchant = true, enchantIconID = 136243 } } or {}
 	end,
 	GetItemNameByID = function(id) return id == 6529 and "Shiny Bauble" or nil end,
-	GetItemInfo = function(id) if id == 6529 then return "Shiny Bauble", "|cffffffff|Hitem:6529|h[Shiny Bauble]|h|r" end end,
+	GetItemInfo = function(id)
+		local name = id == 6529 and "Shiny Bauble" or id == 6533 and "Aquadynamic Fish Attractor"
+		if name then return name, ("|cffffffff|Hitem:%d|h[%s]|h|r"):format(id, name) end
+	end,
 	GetItemInfoInstant = function(id) local i = items[id] return id, nil, nil, nil, nil, i and i[1], i and i[2] end,
 	GetItemCount = function(id) for _, bag in pairs(state.bags) do for _, i in pairs(bag) do if i == id then return 1 end end end return 0 end,
 	GetItemIconByID = inert,
@@ -403,7 +478,19 @@ C_Item = {
 C_Container = {
 	GetContainerNumSlots = function(bag) return state.bags[bag] and 4 or 0 end,
 	GetContainerItemID = function(bag, slot) return state.bags[bag] and state.bags[bag][slot] end,
+	-- The free slots and the bag's type: 0 holds anything, a quiver is 1.
+	GetContainerNumFreeSlots = function(bag)
+		local free = state.freeSlots and state.freeSlots[bag] or { 0, 0 }
+		return free[1], free[2]
+	end,
+	-- A clam's loot opens and closes a window of its own, and its meat reaches the bags.
+	UseContainerItem = function(bag, slot)
+		state.used = (state.used or "") .. bag .. ":" .. slot .. " "
+		state.bags[bag][slot] = nil
+		for _, event in ipairs({ "LOOT_READY", "LOOT_OPENED", "LOOT_CLOSED", "BAG_UPDATE_DELAYED" }) do Fire(event) end
+	end,
 }
+GetCursorInfo = function() end
 C_SkillInfo = { GetSkillLineInfoByID = function(id)
 	return id == 356 and { rank = state.rank or 60, modifier = state.modifier or 0 } or nil
 end }
@@ -416,15 +503,13 @@ UnitLevel = function() return state.level or 20 end
 UnitClass, UnitRace = function() return "Warrior", "WARRIOR", 1 end, function() return "Gnome", "Gnome", 7 end
 GetProfessions, GetProfessionInfo = function() end, function() end
 IsInInstance = function() return false end
-IsMounted = function() return state.mounted or false end
-IsPlayerMoving = function() return (state.speed or 0) > 0 end
--- A value the client hides in a fight or a dungeon.
-local SECRET = setmetatable({}, { __index = function() error("read a hidden value") end })
-IsSwimming = function() return state.swimming or false end
-UnitOnTaxi = function() return false end
-UnitCastingInfo = function() if state.hiddenCast then return SECRET end end
+-- A cast the client hides is a value that is there and can't be read.
+UnitCastingInfo = function() if state.hiddenCast then return inert end end
+IsPlayerMoving = function() return state.moving or false end
+IsMounted, IsSwimming, UnitOnTaxi = function() return false end, function() return false end, function() return false end
 SpellIsTargeting = function() return false end
 GetTime = function() return state.now or 1000 end
+IsLoggedIn = function() return true end
 GetServerTime = os.time
 C_UnitAuras = { GetPlayerAuraBySpellID = function(id) return id == 1249521 and state.fed or nil end }
 CooldownFrame_Set = function(cooldown, start, duration) cooldown.start, cooldown.duration = start, duration end
@@ -611,24 +696,51 @@ do
 		if before then before() end
 		ns.RefreshButton()
 		local _, macro = Press("G")
-		return macro == "/use item:6529\n/use 16" and ns.lureSquare.highlighted
+		local lure = macro:find("^/use item:%d+\n/use 16$") ~= nil
+		if lure ~= (ns.lureSquare.highlighted and true or false) then
+			return "the key and the highlight disagree"
+		end
+		return lure and "lure" or "cast"
 	end
 	local function Escape() Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED) end
-	-- Stranglethorn takes casts from 126; the Shiny Bauble adds 25.
-	check("casts refused at 110 and the lure makes them land: the key applies it", Next(1434, 110))
-	check("casts refused at 90, too low for the lure as well: the key casts", not Next(1434, 90))
-	check("a fish got away in a dungeon, which has no map: the key applies the lure", Next(nil, 60, Escape))
-	check("the pole off and on with its lure running, then the lure ends: the lost fish still counts", Next(1429, 60, function()
-		state.lureOn = true
-		Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
-		Escape()
-		state.equipped[16] = 1001
-		Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
-		state.equipped[16] = 6256
-		Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
-		state.lureOn = false
-		Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
-	end))
+	local function Refuse()
+		Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
+		Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
+	end
+	-- Stranglethorn takes casts from 126 and Jaguero Isle in it from 201; the Shiny Bauble adds 25. Map 9999 has no known
+	-- level.
+	for _, case in ipairs({
+		{ "casts refused at 110 and the lure makes them land", 1434, 110, nil, "lure" },
+		{ "casts refused at 90, too low for the lure as well", 1434, 90, nil, "cast" },
+		{ "a fish got away in a dungeon, which has no map", nil, 60, Escape, "lure" },
+		-- The mark of an escape covered the whole map and outlived the skill it came at.
+		{ "a fish got away on Jaguero Isle at 230, then the mainland, where none can", 1434, 230,
+			function() state.area = 297; Escape(); state.area = nil end, "cast" },
+		{ "a fish got away on the mainland at 150, then Jaguero Isle, which refuses 175 too", 1434, 150,
+			function() Escape(); state.area = 297 end, "cast" },
+		-- From 126 or from 201, for all that was seen.
+		{ "casts refused where the lure may not be enough", 9999, 110, Refuse, "cast" },
+		-- From 126 or from 201 again, and the lure's 225 is enough for both, though fish get away in only one.
+		{ "casts refused at 125 where one landed at 225 with the lure", 9999, 225, function()
+			StartChannel(); StopChannel()
+			state.rank, state.bags[0][2] = 125, 6533
+			Refuse()
+		end, "lure" },
+		{ "the pole off and on with its lure running, then the lure ends", 1429, 60, function()
+			state.lureOn = true
+			Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
+			Escape()
+			state.equipped[16] = 1001
+			Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
+			state.equipped[16] = 6256
+			Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
+			state.lureOn = false
+			Fire("UNIT_INVENTORY_CHANGED", "player"); FlushFrame()
+		end, "lure" },
+	}) do
+		local got = Next(case[2], case[3], case[4])
+		check(case[1] .. ": the key " .. (case[5] == "lure" and "applies the lure" or "casts"), got == case[5], got)
+	end
 end
 
 -- A press in combat, where the step can't be picked, does nothing.
@@ -640,6 +752,22 @@ do
 	state.combat = true
 	local _, macro = Press("G")
 	check("in combat after an equip press: the key does nothing", macro == "")
+end
+
+-- The line tells of a fight that found the pole on. One put on in the middle of a fight is the player's own doing.
+do
+	Fresh()
+	TackletronDB.autoSwapInCombat, TackletronDB.quietWhileFishing = false, false -- its line would come after
+	Fire("PLAYER_REGEN_DISABLED")
+	state.combat, state.chat = true, nil
+	EquipPole()
+	check("a pole put on in the middle of a fight: chat says nothing of the fight",
+		not (state.chat and state.chat:find("Hostile contact", 1, true)), tostring(state.chat))
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	Fire("PLAYER_REGEN_DISABLED")
+	check("the next fight, the pole still on: chat says to press",
+		state.chat and state.chat:find("Press to retract pole!", 1, true) ~= nil)
 end
 
 -- Combat with the pole in hand: one chat line.
@@ -692,6 +820,19 @@ do
 	check("the line out, a hidden creature targeted: the key does nothing", KeyAction("F") == "CLICK TackletronGuardButton", KeyAction("F"))
 	state.softObject = true; Fire("PLAYER_SOFT_INTERACT_CHANGED")
 	check("the line out, a hidden game object targeted: the key hooks it", KeyAction("F") == "INTERACTTARGET", KeyAction("F"))
+	-- Any hidden object was taken for the bobber, a herb beside the water too.
+	for _, case in ipairs({
+		{ "a herb", "Cursor Crosshair_UnableGatherHerbs_64", "CLICK TackletronGuardButton" },
+		{ "a mailbox", "Cursor Crosshair_Mail_64", "CLICK TackletronGuardButton" },
+		{ "no cursor read", nil, "INTERACTTARGET" },
+		{ "the bobber's cursor", "Cursor Crosshair_Interact_64", "INTERACTTARGET" },
+		{ "the bobber's cursor in another size, out of reach", "Cursor Crosshair_UnableInteract_128", "INTERACTTARGET" },
+	}) do
+		state.cursor = case[2]; Fire("PLAYER_SOFT_INTERACT_CHANGED")
+		check("the line out, a hidden game object with " .. case[1] .. ": the key " .. (case[3] == "INTERACTTARGET" and "hooks it" or "does nothing"),
+			KeyAction("F") == case[3], KeyAction("F"))
+	end
+	state.cursor = nil
 	issecretvalue = function() return false end
 	state.soft, state.softObject, state.channel = nil, nil, nil
 	Fire("PLAYER_ENTERING_WORLD", false, false); FlushFrame()
@@ -739,6 +880,17 @@ do
 	local after = tonumber(GetCVar("SoftTargetInteractArc"))
 	check("another addon holds the interact arc at 2: 1 while the line is out, 2 again once it is in",
 		before == 2 and during == 1 and after == 2, ("%s, %s, %s"):format(tostring(before), tostring(during), tostring(after)))
+end
+
+-- A selected NPC in reach was picked in place of the bobber, so the key did nothing for the whole cast.
+do
+	Fresh()
+	state.cvars.SoftTargetMatchLocked = "1"
+	EquipPole(); StartChannel()
+	local during = tonumber(GetCVar("SoftTargetMatchLocked"))
+	StopChannel()
+	check("line out: the pick does not follow the selected target; line in: the player's own setting again",
+		during == 0 and state.temp.SoftTargetMatchLocked == nil, tostring(during))
 end
 
 -- A reload in a fight with the line out left reach 20 until the game closed: the next load never knew the claim.
@@ -1234,7 +1386,6 @@ do
 	Fire("UI_INFO_MESSAGE", 418, ERR_FISH_ESCAPED)
 	local area = TackletronDB.areaFishing and TackletronDB.areaFishing[87]
 	state.area = nil
-	SPELL_FAILED_LOW_CASTLEVEL = "Skill not high enough"
 	state.equipped[16] = 6256
 	state.rank, state.modifier = 28, 25
 	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
@@ -1387,7 +1538,6 @@ do
 	Fresh()
 	state.map, state.area, state.rank, state.modifier = 1434, 88888, 100, 40
 	EquipPole()
-	SPELL_FAILED_LOW_CASTLEVEL = "Skill not high enough"
 	local function Send() Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620) end
 	Send()
 	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
@@ -1431,7 +1581,6 @@ end
 -- Where no level is known, a skill a little over a refused one was told it is too low, with the button bright.
 do
 	Fresh()
-	SPELL_FAILED_LOW_CASTLEVEL = "Skill not high enough"
 	state.map, state.rank = 99999, 40
 	EquipPole()
 	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
@@ -1547,6 +1696,24 @@ do
 		lureLine:find("Sensors detect aquatic anomaly in Map 1442, Expert angling skill insufficient, some fish will escape! Countermeasure available, recommending |cffffffff|Hitem:6529|h[Shiny Bauble]|h|r!", 1, true) ~= nil)
 end
 
+-- Refused at 125 where one landed at 225: the lure is known to land it, though not whether fish get away then.
+do
+	Fresh()
+	state.map, state.rank = 9999, 225
+	EquipPole()
+	StartChannel(); StopChannel()
+	state.rank = 125
+	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
+	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
+	local account, character = TackletronDB, TackletronCharDB
+	reset(); TackletronDB, TackletronCharDB = account, character; ns = {}
+	state.map, state.rank, state.bags[0][2] = 9999, 125, 6533
+	Load()
+	EquipPole(); FlushFrame()
+	check("a refused cast that the lure is known to land: the zone's line names the lure, as Auto puts it on",
+		(state.chat or ""):find("Hitem:6533|h", 1, true) ~= nil, tostring(state.chat))
+end
+
 -- A pole on before Fishing is learned: no rank to name, and asking for its name was a Lua error.
 do
 	Fresh()
@@ -1636,13 +1803,32 @@ do
 	GamepadMode.OnCrossBarModifierChanged("right", false)
 	check("a bar trigger held: Tackletron lets go of the button, so that bar's slot fires, and takes it back on release",
 		letGo and KeyAction("PAD3") == "CLICK TackletronButton")
-	state.padMenu = true
-	EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"]()
-	FlushFrame()
-	check("a gamepad menu opens: Tackletron lets go of the button", state.overrides.PAD3 == nil)
-	state.padMenu = false
-	EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"]()
-	FlushFrame()
+	-- The button is that bar's pet or stance action then, and the key took it.
+	state.petBar = true; state.onBar()
+	letGo = state.overrides.PAD3 == nil
+	state.petBar = nil; state.onBar()
+	check("a pet or stance bar in the top bar's place: the button is that bar's, and fishes again after",
+		letGo and KeyAction("PAD3") == "CLICK TackletronButton")
+	-- What has the buttons, how the game shows it, and what announces it opening and closing.
+	local BARS = "Gamepad.PreferredGamepadInteractTargetChanged"
+	for _, case in ipairs({
+		{ "a gamepad menu", function(open) state.padMenu = open end, BARS, BARS },
+		{ "the action bar editor", function(open) GamepadActionBarEditFrame = { IsVisible = function() return open end } end, BARS, BARS },
+		{ "Edit Mode, which the bars don't announce", function(open) GamepadMainActionBarFrame.editModeActive = open end,
+			"EditMode.Enter", "EditMode.Exit" },
+	}) do
+		local name, Set, opens, closes = unpack(case)
+		Set(true)
+		EventRegistry.callbacks[opens]()
+		FlushFrame()
+		letGo = state.overrides.PAD3 == nil
+		Set(false)
+		EventRegistry.callbacks[closes]()
+		FlushFrame()
+		check(name .. ": Tackletron lets go of the button, and takes it back as it closes",
+			letGo and KeyAction("PAD3") == "CLICK TackletronButton")
+	end
+	GamepadActionBarEditFrame = nil
 	state.units = { target = "enemy" }
 	Fire("PLAYER_TARGET_CHANGED")
 	local owner = state.wrap.header
@@ -1712,7 +1898,6 @@ do
 		ns.FishingState(1) == "possible" and ns.FishingState(24) == "possible" and ns.FishingState(25) == "easy")
 
 	-- A refusal was kept for good, and any spell's "Skill not high enough" counted.
-	SPELL_FAILED_LOW_CASTLEVEL = "Skill not high enough"
 	state.rank = 40
 	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
 	local seen = TackletronDB.zoneFishing[1411]
@@ -1883,122 +2068,6 @@ do
 end
 
 do
-	-- Gamepad Quick Equip: with no pole on, a held Back offers the pole on up; a tap, a target or the option
-	-- off offers nothing, and up is the bar's again once Back is let go.
-	Fresh()
-	state.gamepad = true
-	state.padBindings = { PAD2 = "GAMEPADACTIONBUTTON7", PADDUP = "GAMEPADACTIONBUTTON2" }
-	local down = {}
-	local keyDown = IsKeyDown
-	IsKeyDown = function(key) return down[key] or false end
-	local function Frames(seconds)
-		for _ = 1, seconds * 10 do
-			for _, f in ipairs(state.frames) do
-				if f.shown and f.scripts.OnUpdate then f.scripts.OnUpdate(f, 0.1) end
-			end
-		end
-	end
-	ns.ApplyBindings(); ns.RefreshButton()
-	down.PAD2 = true; Frames(1)
-	check("option off: holding Back offers nothing", KeyAction("PADDUP") == nil)
-	down.PAD2 = false; Frames(0.2)
-	ns.db.padQuickEquip = true
-	ns.RefreshButton()
-	state.cvars.GamepadTargetingModifierVisualDelay = "0.25"
-	Frames(0.1)
-	down.PAD2 = true; Frames(0.2)
-	local tapBound = KeyAction("PADDUP")
-	down.PAD2 = false; Frames(0.2)
-	check("a tap of Back offers nothing", tapBound == nil and KeyAction("PADDUP") == nil)
-	state.units = { target = "friend" }
-	down.PAD2 = true; Frames(1)
-	check("with a target, holding Back offers nothing", KeyAction("PADDUP") == nil)
-	down.PAD2 = false; Frames(0.2)
-	-- Back clears the target on its own press, before the frame reads it.
-	state.units = nil
-	down.PAD2 = true; Frames(1)
-	check("the press that cleared a target offers nothing however long it is held", KeyAction("PADDUP") == nil)
-	down.PAD2 = false; Frames(0.2)
-	state.speed = 7; Frames(0.2)
-	-- With no delay the pole would show at once.
-	state.cvars.GamepadTargetingModifierVisualDelay = "0"
-	down.PAD2 = true; Frames(1)
-	check("moving, holding Back offers nothing", KeyAction("PADDUP") == nil)
-	state.cvars.GamepadTargetingModifierVisualDelay = "0.25"
-	-- Back pressed while coasting to a stop did nothing however long it was held.
-	state.speed = nil; Frames(0.3)
-	check("Back held as the player stops: the hold's time runs from the stop", KeyAction("PADDUP") == nil)
-	Frames(0.8)
-	local stopped = KeyAction("PADDUP")
-	state.speed = 7; Frames(0.1)
-	local moved = KeyAction("PADDUP")
-	state.speed = nil; Frames(1)
-	check("Back held as the player stops, starts and stops again: the pole is offered each time they stand still",
-		stopped == "CLICK TackletronButton" and moved == nil and KeyAction("PADDUP") == stopped, stopped)
-	down.PAD2 = false; Frames(0.2)
-	state.hiddenCast = true
-	down.PAD2 = true; Frames(1)
-	check("a cast the client hides in a dungeon: holding Back offers nothing", KeyAction("PADDUP") == nil)
-	down.PAD2 = false; Frames(0.2)
-	state.hiddenCast = nil; Frames(0.1)
-	state.targetModifier = true; Frames(0.1)
-	down.PAD2 = true; Frames(1)
-	check("a shoulder modifier held: holding Back offers nothing", KeyAction("PADDUP") == nil)
-	down.PAD2 = false; Frames(0.2)
-	state.targetModifier = nil; Frames(0.1)
-	-- The pole's square holds two pictures: up's, then Back's, the hold one.
-	local backRing, upPic
-	for _, f in ipairs(state.frames) do
-		if rawget(f, "holdAction") and f.parent ~= ns.dismissButton then backRing = f end
-	end
-	local square = backRing.parent
-	for _, f in ipairs(state.frames) do
-		if rawget(f, "parent") == square and f ~= backRing then upPic = f end
-	end
-	state.cvars.GamepadTargetingModifierVisualDelay = "0.25"
-	down.PAD2 = true; Frames(0.2)
-	local quiet = not square.shown
-	down.PAD2 = false; Frames(0.1)
-	check("a press shorter than Blizzard's visual delay shows nothing", quiet and not square.shown)
-	down.PAD2 = true; Frames(0.4)
-	check("held past the delay: the pole shows with Back's ring filling for 0.5 s, up not yet taken",
-		square.shown and backRing.shown and backRing.inputKey == "PAD2" and backRing.holding == 0.5
-		and not upPic.shown and KeyAction("PADDUP") == "CLICK TackletronGuardButton")
-	Frames(0.3)
-	check("the ring runs its full 0.5 s from when it shows: up still does nothing",
-		KeyAction("PADDUP") == "CLICK TackletronGuardButton")
-	Frames(0.2)
-	-- Up pressed early and held as the ring fills stays inert until let go, then puts the pole on.
-	local offeredAtFull = KeyAction("PADDUP")
-	down.PAD2 = false; Frames(0.1)
-	check("Back let go mid-ring: up is the bar's again", KeyAction("PADDUP") == nil and not square.shown)
-	down.PAD2 = true; Frames(0.4)
-	down.PADDUP = true; FlushFrame(); Frames(0.5)
-	local heldInert = KeyAction("PADDUP") == "CLICK TackletronGuardButton"
-	down.PADDUP = false; FlushFrame(); Frames(0.1)
-	check("up held from mid-ring past full: inert until let go, then it puts the pole on",
-		offeredAtFull == "CLICK TackletronButton" and heldInert and KeyAction("PADDUP") == "CLICK TackletronButton")
-	check("the ring full: the pole shows with up's picture instead", square.shown and not backRing.shown
-		and upPic.shown and upPic.inputKey == "PADDUP")
-	local offered = KeyAction("PADDUP") == "CLICK TackletronButton"
-	local macro = select(2, Press("PADDUP"))
-	check("held 0.5 s: up puts the pole on from its bag slot", offered and macro == "/equipslot 16 0 1")
-	down.PADDUP = true
-	EquipPole()
-	ns.RefreshButton(); Frames(0.1)
-	local kept = KeyAction("PADDUP") == "CLICK TackletronButton"
-	down.PADDUP = false; FlushFrame(); Frames(0.1)
-	check("up stays ours until it is let go, then is the bar's again", kept and KeyAction("PADDUP") == nil)
-	state.equipped[16] = nil
-	Fire("PLAYER_EQUIPMENT_CHANGED", 16); FlushFrame()
-	ns.RefreshButton()
-	down.PAD2, down.PADDUP = true, false; Frames(0.6)
-	down.PAD2 = false; Frames(0.1)
-	check("Back let go: up is the bar's again", KeyAction("PADDUP") == nil)
-	IsKeyDown = keyDown
-end
-
-do
 	-- On a pad the fishing button showed "3", the game's short name for PAD3, not the button's picture.
 	Fresh()
 	state.gamepad = true
@@ -2027,7 +2096,7 @@ local function PadLogin()
 	reset(); TackletronDB, TackletronCharDB = nil, nil; ns = {}
 	state.gamepad = true
 	state.padBindings = { PAD3 = "GAMEPADACTIONBUTTON5", PAD4 = "GAMEPADACTIONBUTTON6",
-		PADDLEFT = "GAMEPADACTIONBUTTON1", PADDRIGHT = "GAMEPADACTIONBUTTON3" }
+		PADDLEFT = "GAMEPADACTIONBUTTON1", PADDUP = "GAMEPADACTIONBUTTON2", PADDRIGHT = "GAMEPADACTIONBUTTON3" }
 	Load()
 	EquipPole()
 	ns.RefreshButton()
@@ -2057,68 +2126,6 @@ do
 end
 
 do
-	-- Y opens the target's menu, so it must be the game's whenever there is a target or a fight.
-	PadLogin()
-	state.bags[0][3] = 4593 -- Bristle Whisker Catfish
-	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
-	local free = KeyAction("PAD4") == "CLICK TackletronChoiceButton"
-	state.units = { target = "friend" }
-	Fire("PLAYER_TARGET_CHANGED")
-	local targeted = KeyAction("PAD4") == nil
-	state.units = nil
-	Fire("PLAYER_TARGET_CHANGED")
-	local again = KeyAction("PAD4") == "CLICK TackletronChoiceButton"
-	local owner = state.wrap.header
-	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
-	check("controller mode, a lure or Fishing food in the bags: Y is Tackletron's with no target, the game's with one and in a fight",
-		free and targeted and again and owner.bindings.PAD4 == nil)
-	StartChannel()
-	local out = KeyAction("PAD4")
-	StopChannel()
-	state.padMenu = true
-	EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"](); FlushFrame()
-	local menu = KeyAction("PAD4")
-	state.padMenu = false
-	EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"](); FlushFrame()
-	state.targetModifier = true
-	state.onModifier()
-	local modifier = KeyAction("PAD4")
-	state.targetModifier = false
-	state.onModifier()
-	local back = KeyAction("PAD4") == "CLICK TackletronChoiceButton"
-	state.hudModifier = true
-	state.onHudModifier()
-	local hud = KeyAction("PAD4")
-	state.hudModifier = false
-	state.onHudModifier()
-	state.rightTrigger = true
-	GamepadMode.OnCrossBarModifierChanged("right", true)
-	local trigger = KeyAction("PAD4")
-	state.rightTrigger = false
-	GamepadMode.OnCrossBarModifierChanged("right", false)
-	TackletronCharDB.weapons = nil
-	TackletronDismissButton.scripts.PostClick(TackletronDismissButton)
-	local dismissed = KeyAction("PAD4")
-	ns.dismissed = nil
-	ns.ApplyBindings()
-	state.bags[0][2], state.bags[0][3] = nil, nil
-	Fire("BAG_UPDATE_DELAYED")
-	local nothing = KeyAction("PAD4")
-	for _, row in ipairs({
-		{ "controller mode: Y is the game's with the line out", out },
-		{ "controller mode: Y is the game's with a menu open", menu },
-		{ "controller mode: Y is the game's with a targeting shoulder held", modifier },
-		{ "controller mode: Y is the game's with both shoulders held", hud },
-		{ "controller mode: Y is the game's with a trigger held", trigger },
-		{ "controller mode: Y is the game's with the row dismissed", dismissed },
-		{ "controller mode: Y is the game's with nothing to use", nothing },
-	}) do
-		check(row[1], row[2] == nil, row[2])
-	end
-	check("controller mode: Y is Tackletron's again once the shoulder is let go", back)
-end
-
-do
 	-- Every target change took the key away and gave it back, under a press still held.
 	PadLogin()
 	state.down = { PAD3 = true }
@@ -2131,7 +2138,7 @@ do
 	local letGo = KeyAction("PAD3") == nil
 	state.down, state.units = nil, nil
 	Fire("PLAYER_TARGET_CHANGED")
-	state.overrides = {} -- a fight's restricted code drops them
+	state.overrides, state.overrideOwners = {}, {} -- a fight's restricted code drops them
 	Fire("PLAYER_REGEN_ENABLED")
 	check("a key held through changes that leave it Tackletron's is never rebound; one that takes it away, and the end of a fight, are applied",
 		kept and letGo and KeyAction("PAD3") == "CLICK TackletronButton")
@@ -2164,7 +2171,7 @@ do
 end
 
 -- Time passes: the timers it brings due run, then a frame.
-local function Wait(seconds)
+local function Wait(seconds, elapsed)
 	state.now = (state.now or 1000) + seconds
 	local due, left = {}, {}
 	for _, timer in ipairs(state.timers or {}) do
@@ -2174,7 +2181,19 @@ local function Wait(seconds)
 	for _, timer in ipairs(due) do
 		timer.fn()
 	end
-	FlushFrame()
+	FlushFrame(elapsed)
+end
+
+-- Test Dungeon, a working build's alone: a reload keeps a temporary CVar, so without this the game would go on hiding what
+-- things are with the option off.
+do
+	Fresh()
+	C_Secrets = { ShouldUnitIdentityBeSecret = function() return state.temp.addonMapRestrictionsForced == "1" end }
+	ns.options.testDungeon = true
+	C_CVar.SetTempCVar("addonMapRestrictionsForced", "1")
+	Fire("PLAYER_ENTERING_WORLD", false, true)
+	check("Test Dungeon: a reload turns it off, and the game shows what things are again",
+		not ns.options.testDungeon and state.temp.addonMapRestrictionsForced == nil)
 end
 
 -- What a beta's log says of a cast: the key pressed with the line out, what it was bound to, and how the line came in.
@@ -2237,138 +2256,598 @@ do
 	state.version, GetGameMessageInfo = nil, messages
 end
 
--- Holding Y, with the lure left and the food right; a press is held until the ring fills unless told not to.
-local CHOICE_HOLD = 0.5
-local function Y(down, short)
-	state.down = down and { PAD4 = true } or nil
-	TackletronChoiceButton.scripts.OnClick(TackletronChoiceButton, "LeftButton", down)
-	if down and not short then
-		Wait(CHOICE_HOLD)
+-- The pad's Y as the game sends it: down until let go, its press and release on the toolkit's button while that has it.
+local Y_HELD = "CLICK JigBoltgripToolkitPadHold"
+local function Seconds(count)
+	for _ = 1, count * 10 do Wait(0.1, 0.1) end
+end
+local function Y(down)
+	Seconds(0.2) -- the toolkit reads the pad ten times a second
+	state.down = { PAD4 = down or nil }
+	if KeyAction("PAD4") == Y_HELD then
+		JigBoltgripToolkitPadHold.scripts.PreClick(JigBoltgripToolkitPadHold, "LeftButton", down)
 	end
 end
+local LURE, FOOD, POLE = "CLICK TackletronLureSquare", "CLICK TackletronFoodSquare", "CLICK TackletronButton"
 local function Picks()
-	return KeyAction("PADDLEFT") == "CLICK TackletronLureSquare", KeyAction("PADDRIGHT") == "CLICK TackletronFoodSquare"
+	return KeyAction("PADDLEFT") == LURE, KeyAction("PADDRIGHT") == FOOD
 end
 local function GameHasDpad()
-	return KeyAction("PADDLEFT") == nil and KeyAction("PADDRIGHT") == nil
+	return KeyAction("PADDLEFT") == nil and KeyAction("PADDRIGHT") == nil and KeyAction("PADDUP") == nil
+end
+local function LoginWithFood()
+	PadLogin()
+	state.bags[0][3] = 4593 -- Bristle Whisker Catfish
+	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
 end
 local function HoldY()
-	PadLogin()
-	state.bags[0][3] = 4593
-	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
-	Y(true); FlushFrame()
+	LoginWithFood()
+	Y(true); Seconds(0.6)
+end
+
+-- Edit Mode shows the row with no pole on, to be moved: its lure and food then took left and right on a held Y. A drag still
+-- on as a fight began left the row there for the whole fight, since nothing can be moved in one.
+do
+	LoginWithFood()
+	state.equipped[16] = 1001
+	Fire("PLAYER_EQUIPMENT_CHANGED", 16); FlushFrame()
+	local row = ns.holder
+	local hidden, place = not row.shown, row.point
+	EventRegistry.callbacks["EditMode.Enter"](); FlushFrame()
+	Y(true); Seconds(0.6)
+	check("Edit Mode with no pole on: the row shows, and with Y held left and right are the game's",
+		hidden and row.shown and KeyAction("PADDLEFT") == nil and KeyAction("PADDRIGHT") == nil)
+	Y(false); Seconds(0.2)
+
+	local moving
+	row.StartMoving = function() moving, row.point = true, {} end
+	row.StopMovingOrSizing = function() moving = state.combat and moving end
+	for _, frame in ipairs(state.frames) do
+		if frame.parent == row and frame.scripts.OnDragStart then frame.scripts.OnDragStart(frame) end
+	end
+	local dragged = moving
+	Fire("PLAYER_REGEN_DISABLED")
+	state.combat = true; FlushFrame()
+	check("a fight in the middle of a drag: the row is back in its place, hidden and let go before the lockdown",
+		dragged and not moving and not row.shown and table.concat({ row.point[1], row.point[4], row.point[5] }, " ")
+			== table.concat({ place[1], place[4], place[5] }, " "))
+end
+
+-- Ending the drag refreshes the row, which spoke of the fight before the weapons were swapped, then again after.
+do
+	Fresh()
+	EquipPole(); FlushFrame()
+	EventRegistry.callbacks["EditMode.Enter"](); FlushFrame()
+	for _, frame in ipairs(state.frames) do
+		if frame.parent == ns.holder and frame.scripts.OnDragStart then frame.scripts.OnDragStart(frame) end
+	end
+	local said, AddMessage = {}, DEFAULT_CHAT_FRAME.AddMessage
+	DEFAULT_CHAT_FRAME.AddMessage = function(_, text) table.insert(said, text:match("Hostile.*")) end
+	Fire("PLAYER_REGEN_DISABLED")
+	DEFAULT_CHAT_FRAME.AddMessage = AddMessage
+	check("a fight in the middle of a drag, the pole on: chat has one line, for the swap",
+		#said == 1 and not said[1]:find("Press to", 1, true), table.concat(said, " / "))
+end
+
+local function Pictures(left, right, ring)
+	return ns.lurePicture.inputKey == left and ns.foodPicture.inputKey == right
+		and ns.lurePicture.holdAction == ring and ns.foodPicture.holdAction == ring
 end
 
 do
-	-- The D-pad is the action bars', so it must be theirs but for a held Y.
-	PadLogin()
-	state.bags[0][3] = 4593
-	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
-	local before, rebound = GameHasDpad(), state.rebound.PAD4
-	local pictures = { ns.lurePicture, ns.foodPicture }
-	local function Pictures(left, right, ring)
-		return pictures[1].inputKey == left and pictures[2].inputKey == right
-			and pictures[1].holdAction == ring and pictures[2].holdAction == ring
-	end
-	local asks = Pictures("PAD4", "PAD4", true)
-	Y(true); FlushFrame()
-	local picks = Pictures("PADDLEFT", "PADDRIGHT", false)
+	LoginWithFood()
+	check("controller mode: Y shows its hold ring under the lure and the food, and the D-pad is the game's",
+		Pictures("PAD4", "PAD4", true) and GameHasDpad())
+	Y(true)
+	local filling = ns.lurePicture.holding == 0.5 and ns.foodPicture.holding == 0.5
+	Seconds(0.3)
 	local lure, food = Picks()
-	local steady = state.rebound.PAD4 == rebound
-	Y(false); FlushFrame()
-	check("controller mode: Y shows the hold ring under the lure and the food", asks)
-	check("controller mode, Y held: the directions show no hold ring", picks)
-	check("controller mode, Y let go: the hold ring is back", Pictures("PAD4", "PAD4", true))
-	check("controller mode: the D-pad is the game's before Y is held", before)
-	check("controller mode, Y held: left is the lure square's", lure)
-	check("controller mode, Y held: right is the food square's", food)
-	check("controller mode: letting go of Y gives the D-pad back", GameHasDpad())
-	check("controller mode: Y alone uses nothing", TackletronChoiceButton.attributes.macrotext == nil,
-		TackletronChoiceButton.attributes.macrotext)
-	check("controller mode: Y itself is never rebound while it is held", steady)
+	check("controller mode, Y pressed: the rings fill for half a second, and left and right use nothing yet",
+		filling and not lure and not food)
+	Seconds(0.3)
+	lure, food = Picks()
+	check("controller mode, Y held: left is the lure's and right the food's, each shown with no ring",
+		lure and food and Pictures("PADDLEFT", "PADDRIGHT", false) and rawget(ns.lurePicture, "holding") == nil)
 	check("controller mode: the D-pad's press uses each square's own item",
 		TackletronLureSquare.attributes.macrotext == "/use item:6529\n/use 16" and TackletronFoodSquare.attributes.macrotext == "/use item:4593")
-end
-
-do
-	-- Y fills the rings under the squares as Back fills its own; the directions come once they are full.
-	PadLogin()
-	state.bags[0][3] = 4593
-	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
-	Y(true, true); FlushFrame()
-	local filling = ns.lurePicture.holding == CHOICE_HOLD and ns.foodPicture.holding == CHOICE_HOLD
-	local early = GameHasDpad()
-	Wait(CHOICE_HOLD)
-	local lure, food = Picks()
-	Y(false); FlushFrame()
-	check("controller mode, Y pressed: the rings under the lure and the food fill for half a second", filling)
-	check("controller mode, Y pressed: the D-pad stays the game's until the rings are full", early)
-	check("controller mode, Y held until the rings fill: left and right take the squares", lure and food)
-	Y(true, true); FlushFrame()
-	Y(false); FlushFrame()
-	Wait(CHOICE_HOLD)
-	check("controller mode, Y let go before the rings fill: the D-pad stays the game's, the rings empty",
-		GameHasDpad() and type(ns.lurePicture.holding) ~= "number")
+	Y(false); Seconds(0.2)
+	check("controller mode, Y let go: the D-pad is the game's and the pictures are Y again",
+		GameHasDpad() and Pictures("PAD4", "PAD4", true) and ns.lurePicture.enabled == true)
 	-- Tapped twice, then held: the fill ended before the direction showed, or its end put the hold mark beside it.
-	Y(true, true); Y(false); FlushFrame()
-	Y(true, true); FlushFrame()
-	Wait(CHOICE_HOLD)
-	lure = Picks()
-	check("controller mode, Y tapped then held: the direction shows with no fill left on it",
-		lure and ns.lurePicture.inputKey == "PADDLEFT" and type(ns.lurePicture.holding) ~= "number")
-	Y(false); FlushFrame()
+	Y(true); Y(false)
+	local empty = rawget(ns.lurePicture, "holding") == nil
+	Y(true); Seconds(0.6)
+	check("controller mode, Y tapped then held: the tap empties the ring, and the direction shows with no fill left on it",
+		empty and Picks() and ns.lurePicture.inputKey == "PADDLEFT" and rawget(ns.lurePicture, "holding") == nil)
 end
 
 do
-	-- A direction with nothing to use took the action bar's button for nothing.
+	-- Y did nothing for the lure while a friend was targeted.
+	LoginWithFood()
+	state.units = { target = "friend" }
+	Fire("PLAYER_TARGET_CHANGED")
+	Y(true); Seconds(0.6)
+	check("controller mode, someone selected: holding Y still gives left to the lure", (Picks()))
+	state.units = nil
+end
+
+-- With nothing to use, Y is the game's, before a hold and in the middle of one.
+for _, case in ipairs({
+	{ "the line out", StartChannel },
+	{ "the row dismissed", function()
+		TackletronCharDB.weapons = nil
+		TackletronDismissButton.scripts.PostClick(TackletronDismissButton)
+	end },
+	{ "no lure and no food", function()
+		state.bags[0][2], state.bags[0][3] = nil, nil
+		Fire("BAG_UPDATE_DELAYED"); FlushFrame()
+	end },
+	{ "mouse and keyboard", function() state.gamepad = false; Fire("INPUT_DEVICE_INTERFACE_TRANSITION") end },
+}) do
+	LoginWithFood()
+	case[2](); Seconds(0.2)
+	local before = KeyAction("PAD4")
+	HoldY()
+	case[2](); Seconds(0.2)
+	local lure, food = Picks()
+	state.down = nil; Seconds(0.2)
+	check("controller mode, " .. case[1] .. ": Y and the D-pad are the game's, also from the middle of a hold",
+		before == nil and not lure and not food and KeyAction("PAD4") == nil and GameHasDpad(), before)
+end
+
+do
+	-- One hold does one thing, and it has what was offered as Y was pressed; the pictures went on naming more.
+	HoldY()
+	for _, hook in ipairs(TackletronLureSquare.hooks.PreClick) do hook(TackletronLureSquare, "LeftButton", false) end
+	Seconds(0.2)
+	local _, food = Picks()
+	check("controller mode, the lure used in a hold of Y: right does nothing more, and the food's picture is Y again",
+		not food and ns.foodPicture.inputKey == "PAD4")
 	PadLogin()
-	Y(true); FlushFrame()
-	local lure = Picks()
-	check("controller mode, Y held with a lure and no food: right stays the game's", lure and KeyAction("PADDRIGHT") == nil)
+	Y(true); Seconds(0.6)
+	state.bags[0][3] = 4593
+	Fire("BAG_UPDATE_DELAYED"); FlushFrame(); Seconds(0.2)
+	local lure
+	lure, food = Picks()
+	check("controller mode, food picked up in a hold of Y: right waits for the next hold, and so does its picture",
+		lure and not food and ns.lurePicture.inputKey == "PADDLEFT" and ns.foodPicture.inputKey == "PAD4")
+end
+
+-- The line went out under a held Y, and the squares kept the direction or a filling ring once it was in.
+for _, held in ipairs({ 0.2, 0.6 }) do
+	LoginWithFood()
+	Y(true); Seconds(held)
+	StartChannel(); Seconds(0.1)
+	local gray = ns.lurePicture.enabled == false and ns.foodPicture.enabled == false
+	state.down = nil; Seconds(0.2)
+	StopChannel()
+	check("controller mode, the line out " .. held .. " s into a hold, then in: its pictures are gray while it is out, then Y with an empty ring",
+		gray and Pictures("PAD4", "PAD4", true) and rawget(ns.lurePicture, "holding") == nil)
 end
 
 do
-	-- A D-pad button held from before Y went on to use an item when let go.
-	PadLogin()
-	state.down = { PADDLEFT = true }
-	TackletronChoiceButton.scripts.OnClick(TackletronChoiceButton, "LeftButton", true)
-	check("controller mode: a D-pad button already down is not taken", KeyAction("PADDLEFT") == nil)
+	-- Left was drawn for the lure while another addon had it, and stayed so once that one gave it back.
+	LoginWithFood()
+	local other = { addon = "Another" }
+	state.gamepad = false; Fire("INPUT_DEVICE_INTERFACE_TRANSITION")
+	CreateFrame("Button", "OtherAddonButton")
+	local theirs = ns.toolkit:SetPadChoice(other, "left", "OtherAddonButton")
+	state.gamepad = true; Fire("INPUT_DEVICE_INTERFACE_TRANSITION")
+	Y(true); Seconds(0.6)
+	theirs = theirs and KeyAction("PADDLEFT") == "CLICK OtherAddonButton" and ns.lurePicture.inputKey ~= "PADDLEFT"
+	Y(false); Seconds(0.2)
+	ns.toolkit:SetPadChoice(other, "left", nil)
+	ns.RefreshButton()
+	Y(true); Seconds(0.6)
+	check("left another addon's: no picture says it uses the lure, and once given back it does",
+		theirs and Picks() and ns.lurePicture.inputKey == "PADDLEFT")
 end
 
 do
-	-- What gives Y back gives the D-pad back, and a release that never arrives does too.
-	local ways = {
-		{ "a target", function() state.units = { target = "friend" }; Fire("PLAYER_TARGET_CHANGED") end },
-		{ "a menu", function() state.padMenu = true
-			EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"](); FlushFrame() end },
-		{ "a shoulder", function() state.targetModifier = true; state.onModifier() end },
-		{ "the line out", function() StartChannel() end },
-		{ "mouse and keyboard", function() state.gamepad = false; Fire("INPUT_DEVICE_INTERFACE_TRANSITION") end },
-	}
-	for _, way in ipairs(ways) do
-		HoldY()
-		way[2]()
-		check("controller mode, Y held, then " .. way[1] .. ": Y and the D-pad are the game's",
-			KeyAction("PAD4") == nil and GameHasDpad())
-	end
+	-- A direction with nothing to use took the action bar's button, or stayed taken after its item ran out.
 	HoldY()
-	state.units = { target = "friend" }; Fire("PLAYER_TARGET_CHANGED")
-	state.units = nil; Fire("PLAYER_TARGET_CHANGED"); FlushFrame()
-	state.down = nil; FlushFrame(); FlushFrame()
-	check("controller mode, Y lost and back: the D-pad waits for a new press of Y",
-		KeyAction("PAD4") == "CLICK TackletronChoiceButton" and GameHasDpad())
+	state.bags[0][3] = nil
+	Fire("BAG_UPDATE_DELAYED"); Seconds(0.1)
+	local lure, food = Picks()
+	local gone = lure and not food
+	state.bags[0][3] = 4593
+	Fire("BAG_UPDATE_DELAYED"); Seconds(0.1)
+	lure, food = Picks()
+	check("controller mode, Y held: the last food gone gives right back, and food picked up takes it", gone and lure and food)
+end
+
+-- The toolkit leaves Y to the game here, so its picture is gray, and lit again after.
+for _, case in ipairs({
+	{ "a menu open", function(on)
+		state.padMenu = on
+		EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"]()
+	end },
+	{ "a shoulder held", function(on) state.targetModifier = on; state.onModifier() end },
+	{ "both shoulders held", function(on) state.hudModifier = on; state.onHudModifier() end },
+	{ "a trigger held", function(on) state.rightTrigger = on; GamepadMode.OnCrossBarModifierChanged("right", on) end },
+	{ "a pet bar in place of the bar", function(on) state.petBar = on; state.onBar() end },
+	{ "another addon's key on Y", function(on)
+		state.bindings.PAD4 = on and "CLICK OtherAddonButton:LeftButton" or nil
+		ns.ApplyBindings()
+	end },
+}) do
+	LoginWithFood()
+	case[2](true); Seconds(0.2)
+	local gray = ns.lurePicture.enabled == false and ns.foodPicture.enabled == false
+	case[2](false); Seconds(0.2)
+	check("controller mode, " .. case[1] .. ": Y is gray under the lure and the food, and lit again after",
+		gray and ns.lurePicture.enabled == true and ns.foodPicture.enabled == true)
+end
+
+do
+	-- A player's own key on Y was taken from them by the choice, or not seen under the toolkit's hold.
+	LoginWithFood(); Seconds(0.2)
+	local held = KeyAction("PAD4") == Y_HELD
+	state.bindings.PAD4 = "CLICK TackletronButton:LeftButton"
+	Fire("UPDATE_BINDINGS"); Seconds(0.2)
+	check("controller mode, own key put on Y: it fishes, and no lit picture says Y picks",
+		held and KeyAction("PAD4") == "CLICK TackletronButton" and not (ns.lurePicture.shown and ns.lurePicture.enabled))
+end
+
+do
 	HoldY()
-	state.down = nil; FlushFrame(); FlushFrame()
-	check("controller mode, Y let go with no release arriving: the D-pad is the game's", GameHasDpad())
-	HoldY()
-	local owner = state.wrap.header
+	TackletronDB.autoSwapInCombat = false
 	Fire("PLAYER_REGEN_DISABLED")
-	RunSnippet(owner.attributes["_onstate-fight"], { self = owner, newstate = "armed" })
-	local inFight = owner.bindings.PAD4 == nil and owner.bindings.PADDLEFT == nil and owner.bindings.PADDRIGHT == nil
-	state.overrides = {} -- the snippet's ClearBindings
-	state.down = nil
+	check("controller mode, Y held as a fight starts: Y and the D-pad are the game's at once, and the fight's key stays armed",
+		KeyAction("PAD4") == nil and GameHasDpad() and state.wrap.header.attributes.combatkeys == "PAD3"
+			and ns.lurePicture.inputKey == "PAD4")
+end
+
+-- Gamepad Quick Equip: with no pole on, hold B, then press up. B is the game's too and is only read, so a press that did
+-- something else there must offer nothing.
+local INERT = "CLICK TackletronGuardButton"
+local function Hands(pole)
+	if pole then
+		EquipPole()
+	else
+		state.equipped[16], state.equipped[17] = 1001, 1002
+		Fire("PLAYER_EQUIPMENT_CHANGED", 16)
+	end
+	Seconds(0.3)
+	state.equips = nil
+end
+-- With the weapons in hand, after a pole was on: the square that puts them back has been drawn and hidden.
+local function QuickLogin()
+	PadLogin()
+	state.padBindings.PAD2 = "GAMEPADACTIONBUTTON7"
+	state.cvars.GamepadTargetingModifierVisualDelay = "0.25"
+	ns.db.padQuickEquip = true
+	ns.Reapply(); Seconds(0.3)
+	Hands(false)
+end
+local function B(down)
+	state.down = state.down or {}
+	state.down.PAD2 = down or nil
+end
+-- The pole's square holds two pictures: B's, the hold one, and up's.
+local function PoleSquare()
+	local ring, up
+	for _, f in ipairs(state.frames) do
+		if rawget(f, "holdAction") and f.parent ~= ns.dismissButton and f.parent ~= ns.lureSquare and f.parent ~= ns.foodSquare then ring = f end
+	end
+	for _, f in ipairs(state.frames) do
+		if rawget(f, "parent") == ring.parent and f ~= ring then up = f end
+	end
+	return ring.parent, ring, up
+end
+
+do
+	QuickLogin()
+	local pole, ring, up = PoleSquare()
+	ns.db.padQuickEquip = false; ns.RefreshButton()
+	B(true); Seconds(1)
+	check("Quick Equip off: holding B offers nothing", not pole.shown and KeyAction("PADDUP") == nil)
+	B(false); Seconds(0.2)
+	ns.db.padQuickEquip = true; ns.RefreshButton(); Seconds(0.2)
+	B(true); Seconds(0.2)
+	local quiet = not pole.shown and KeyAction("PADDUP") == nil
+	B(false); Seconds(1)
+	check("a tap of B, shorter than Blizzard's visual delay, shows nothing", quiet and not pole.shown and KeyAction("PADDUP") == nil)
+	B(true); Seconds(0.4)
+	check("B held past the delay: the pole shows with B's ring filling for 0.5 s, and up does nothing yet",
+		pole.shown and ring.shown and ring.inputKey == "PAD2" and ring.holding == 0.5 and not up.shown and KeyAction("PADDUP") == INERT)
+	-- The bags are read again in the middle of it, with up's own key hidden under the offer's.
+	Fire("BAG_UPDATE_DELAYED"); Seconds(0.3)
+	check("the ring runs its full 0.5 s from when it shows, also as the bags change: up still does nothing", ring.shown and KeyAction("PADDUP") == INERT)
+	Seconds(0.2)
+	check("the ring full: the pole shows with up, which puts it on from its bag slot",
+		pole.shown and up.shown and up.inputKey == "PADDUP" and not ring.shown and KeyAction("PADDUP") == POLE
+			and select(2, Press("PADDUP")) == "/equipslot 16 0 1")
+	-- With no pole on, Y was taken from the game for the pole.
+	check("the pole offered: Y, left and right are the game's",
+		KeyAction("PAD4") == nil and KeyAction("PADDLEFT") == nil and KeyAction("PADDRIGHT") == nil)
+	B(false); Seconds(0.1)
+	check("B let go: the pole is gone and up is the game's", not pole.shown and KeyAction("PADDUP") == nil)
+	-- Up pressed early and held as the ring fills ran the pole on its release.
+	B(true); Seconds(0.4)
+	state.down.PADDUP = true; Seconds(0.5)
+	local inertHeld = KeyAction("PADDUP") == INERT
+	state.down.PADDUP = nil; Seconds(0.1)
+	check("up held from mid-ring past full: it does nothing until let go, then puts the pole on",
+		inertHeld and KeyAction("PADDUP") == POLE)
+	-- Up let go after the offer ended ran the action bar's up.
+	state.down.PADDUP = true; Seconds(0.1)
+	local writes = state.rebound.PADDUP
+	B(false); Seconds(0.3)
+	local kept = not pole.shown and KeyAction("PADDUP") == POLE and state.rebound.PADDUP == writes
+	state.down.PADDUP = nil; Seconds(0.1)
+	check("B let go before up: up is left alone until it is let go, then is the game's", kept and KeyAction("PADDUP") == nil)
+end
+
+-- Up bound or moved with no pole on: nothing else reads the keys again.
+do
+	QuickLogin()
+	local got = {}
+	for _, key in ipairs({ "none", "PADDUP", "PADDDOWN", "none" }) do
+		state.padBindings.PADDUP, state.padBindings.PADDDOWN = nil, nil
+		if key ~= "none" then state.padBindings[key] = "GAMEPADACTIONBUTTON2" end
+		Fire("UPDATE_BINDINGS"); Seconds(0.2)
+		B(true); Seconds(1)
+		table.insert(got, KeyAction("PADDUP") == POLE and "PADDUP" or KeyAction("PADDDOWN") == POLE and "PADDDOWN" or "none")
+		B(false); Seconds(0.2)
+	end
+	got = table.concat(got, " ")
+	check("up unbound, bound, moved and unbound again: holding B puts the pole on the key up has then", got == "none PADDUP PADDDOWN none", got)
+end
+
+-- B does something else here, so its hold offers nothing. A target is gone before the press is read.
+for _, case in ipairs({
+	{ "someone selected", function(on) state.units = on and { target = "friend" } or nil end },
+	{ "the target the press clears", function(on) state.units = on and { target = "friend" } or nil end, true },
+	{ "the menu the press closes", function(on) state.padMenu = on end, true },
+	{ "a cast the client hides", function(on) state.hiddenCast = on end },
+	{ "a shoulder held", function(on) state.targetModifier = on end },
+	{ "a trigger held", function(on) state.rightTrigger = on end },
+	{ "a pet bar in place of the bar", function(on) state.petBar = on end },
+}) do
+	local name, Set, endsAtPress = unpack(case)
+	QuickLogin()
+	local pole = PoleSquare()
+	Set(true); Seconds(0.2)
+	if endsAtPress then Set(nil) end
+	B(true); Seconds(1)
+	check("holding B with " .. name .. ": no pole is offered", not pole.shown and KeyAction("PADDUP") == nil)
+end
+
+do
+	-- B pressed while coasting to a stop did nothing however long it was held.
+	QuickLogin()
+	state.moving = true; Seconds(0.2)
+	B(true); Seconds(1)
+	local moving = KeyAction("PADDUP")
+	state.moving = nil; Seconds(0.4)
+	local early = KeyAction("PADDUP")
+	Seconds(0.6)
+	local still = KeyAction("PADDUP")
+	state.moving = true; Seconds(0.1)
+	check("B held on the move: the pole is offered once the player has stood still for the hold, and not after they move on",
+		moving == nil and early ~= POLE and still == POLE and KeyAction("PADDUP") == nil, still)
+end
+
+do
+	-- One press of B put the pole on with up, then took it off again as B's other hold ran out.
+	QuickLogin()
+	local pole = PoleSquare()
+	B(true); Seconds(0.9)
+	state.down.PADDUP = true
+	EquipPole(); state.equips = nil; Seconds(0.1)
+	local kept = KeyAction("PADDUP") == POLE
+	state.down.PADDUP = nil; Seconds(1.5)
+	check("the pole put on by up, B still down: it stays on, its picture is gone, and up is the game's once let go",
+		kept and state.equips == nil and not pole.shown and KeyAction("PADDUP") == nil)
+	B(false); Seconds(0.2)
+	B(true); Seconds(0.7)
+	check("the next hold of B puts the weapons back", state.equips and state.equips[1] == "item:1001>16", state.equips and #state.equips)
+	-- And the other way round, with the pole put on from the bags.
+	B(false); Hands(false); Hands(true)
+	B(true); Seconds(0.7); Hands(false); Seconds(1.5)
+	check("the weapons back, B still down: the same press offers no pole", not pole.shown and KeyAction("PADDUP") == nil)
+	B(false); Seconds(0.2)
+	B(true); Seconds(0.9)
+	check("the next hold of B offers the pole", pole.shown and KeyAction("PADDUP") == POLE)
+end
+
+-- What ends an offer while B is down, as the ring fills and once it is full. Up stayed Tackletron's after it.
+for _, held in ipairs({ 0.4, 0.9 }) do
+	QuickLogin()
+	local pole = PoleSquare()
+	B(true); Seconds(held)
+	local offered = pole.shown and KeyAction("PADDUP") ~= nil
+	Fire("PLAYER_REGEN_DISABLED")
+	local ended = not pole.shown and KeyAction("PADDUP") == nil
+	state.combat = true; Seconds(1)
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED"); Seconds(1)
+	check("a fight " .. held .. " s into a hold of B: up is the game's before the lockdown, and that press offers nothing after it",
+		offered and ended and not pole.shown and KeyAction("PADDUP") == nil)
+	for _, case in ipairs({
+		{ "a gamepad menu", function(open) state.padMenu = open end },
+		{ "Edit Mode", function(open)
+			GamepadMainActionBarFrame.editModeActive = open
+			EventRegistry.callbacks[open and "EditMode.Enter" or "EditMode.Exit"]()
+		end },
+	}) do
+		local name, Set = unpack(case)
+		QuickLogin()
+		pole = PoleSquare()
+		B(true); Seconds(held)
+		offered = pole.shown and KeyAction("PADDUP") ~= nil
+		Set(true); Seconds(0.1)
+		ended = not pole.shown and KeyAction("PADDUP") == nil
+		Set(nil); Seconds(1)
+		check(name .. " opened " .. held .. " s into a hold of B: the pole is gone, and does not come back in that press as it closes",
+			offered and ended and not pole.shown and KeyAction("PADDUP") == nil)
+	end
+end
+
+do
+	-- Edit Mode shows the row with no pole on, and with it the square that B's hold works.
+	QuickLogin()
+	local pole = PoleSquare()
+	GamepadMainActionBarFrame.editModeActive = true
+	EventRegistry.callbacks["EditMode.Enter"](); Seconds(0.2)
+	B(true); Seconds(1)
+	local shown, quiet = ns.holder.shown, state.equips == nil and not pole.shown and KeyAction("PADDUP") == nil
+	GamepadMainActionBarFrame.editModeActive = nil
+	EventRegistry.callbacks["EditMode.Exit"](); Seconds(1)
+	check("the row shown in Edit Mode with no pole on: holding B swaps nothing and offers nothing, also as Edit Mode closes",
+		shown and quiet and state.equips == nil and not pole.shown and KeyAction("PADDUP") == nil)
+	B(false)
+end
+
+do
+	-- The pole put on from the bags in the middle of a hold of Y: the same hold never uses the lure.
+	QuickLogin()
+	Y(true); Seconds(0.2)
+	EquipPole(); Seconds(0.6)
+	check("the pole put on with Y down: left is the lure's only from the next hold",
+		ns.lurePicture.shown and KeyAction("PADDLEFT") ~= LURE)
+end
+
+local function EditMode(open)
+	EventRegistry.callbacks[open and "EditMode.Enter" or "EditMode.Exit"](); FlushFrame()
+end
+-- What the player has in hand in Edit Mode: the row's box and, once that is pressed, its settings.
+local function RowInEditMode()
+	local at = {}
+	for _, frame in ipairs(state.frames) do
+		if frame.parent == ns.holder and frame.scripts.OnDragStart then at.box = frame end
+		if frame.text == HUD_EDIT_MODE_REVERT_CHANGES then at.revert, at.settings = frame, frame.parent end
+		if frame.text == HUD_EDIT_MODE_RESET_POSITION then at.reset = frame end
+		if rawget(frame, "Forward") then at.slider = frame end
+	end
+	-- Dropped with its center at x, y on the screen; the client answers in the frame's own scale.
+	function at.Drag(x, y)
+		at.box.scripts.OnDragStart(at.box)
+		ns.holder.GetCenter = function(row) return x / row:GetScale(), y / row:GetScale() end
+		at.box.scripts.OnDragStop(at.box)
+	end
+	function at.LetGo()
+		for _, hook in ipairs(at.slider.Slider.hooks.OnMouseUp) do hook(at.slider.Slider, "LeftButton") end
+	end
+	function at.Size(size)
+		at.slider:SetValue(size)
+		at.LetGo()
+	end
+	function at.Press(button) if button.enabled then button.scripts.OnClick(button) end end
+	return at
+end
+
+do
+	-- The cast bar's own place, saved again at each cast, must never take the row from where the player dragged it.
+	Fresh()
+	EquipPole()
+	local row = ns.holder
+	local function Cast(x, top)
+		castBar.x, castBar.top = x, top
+		castBar.hooks.OnShow(PlayerCastingBarFrame)
+	end
+	local function At()
+		local point = row.point
+		return ("%s %s %d %d"):format(point[1], point[3], point[4], point[5])
+	end
+	Cast(500, 100)
+	local above = At()
+	EditMode(true)
+	local edit = RowInEditMode()
+	edit.Drag(700, 600)
+	EditMode(false)
+	local dragged = At()
+	Cast(500, 100)
+	local afterCast = At()
+	EditMode(true); Cast(400, 200); EditMode(false)
+	Cast(400, 200)
+	check("the row dragged in Edit Mode, mouse and keyboard: a cast and a moved cast bar leave it there",
+		above == "BOTTOM BOTTOM 0 112" and dragged == "CENTER CENTER 200 200" and afterCast == dragged and At() == dragged,
+		above .. ", " .. dragged .. ", " .. afterCast .. ", " .. At())
+	EditMode(true)
+	edit.Press(edit.reset)
+	EditMode(false)
+	Cast(400, 200)
+	check("its position reset: the row is above the cast bar again, where that is now", At() == "BOTTOM BOTTOM -100 212", At())
+	castBar.x, castBar.top = 500, 100
+end
+
+do
+	-- Offsets and centers are in the row's own scale, so a size moved the row off its place, or put it over the cast bar or
+	-- the pad bars. From the screen's bottom, or from the top of the pad bars' page markers.
+	local BAR_TOP = { mouse = 100, pad = 0 }
+	for _, case in ipairs({
+		-- device, dragged, size, the row's center as at 100%
+		{ "mouse", false, 50, 134.5 }, { "mouse", false, 140, 134.5 }, { "mouse", false, 200 },
+		{ "pad", false, 50, 54 }, { "pad", false, 120, 54 }, { "pad", false, 200 },
+		{ "mouse", true, 50, 200 }, { "mouse", true, 200, 200 }, { "pad", true, 200, 200 },
+	}) do
+		local device, dragged, size, center = unpack(case)
+		if device == "pad" then PadLogin() else Fresh(); EquipPole() end
+		EditMode(true)
+		local edit = RowInEditMode()
+		-- Dropped once at another size, so both the reading and the placing are at a scale.
+		if dragged then edit.Size(150); edit.Drag(700, 600) end
+		edit.Size(size)
+		EditMode(false)
+		castBar.hooks.OnShow(PlayerCastingBarFrame)
+		local scale, point = ns.holder:GetScale(), ns.holder.point
+		local x, y = point[4] * scale, point[5] * scale
+		if point[1] == "BOTTOM" then y = y + 45 / 2 * scale end
+		local lowest = y - (device == "pad" and 42 or 45 / 2) * scale
+		check(("the row at %d%%, %s, %s: its center %s"):format(size, device, dragged and "dragged" or "never dragged",
+			center and "stays" or "rises only as far as keeps it off the bar"),
+			scale == size / 100 and math.abs(x - (dragged and 200 or 0)) < 0.01
+				and (center and math.abs(y - center) < 0.01 or not center and lowest >= BAR_TOP[device] and lowest < BAR_TOP[device] + 12),
+			("scale %s, x %s, y %s, lowest %s"):format(scale, x, y, lowest))
+	end
+end
+
+do
+	-- Revert Changes went back to an earlier visit's row, or took the other device's with it.
+	reset(); TackletronDB, ns = nil, {}
+	TackletronCharDB = { schema = 7, rowSpots = { pad = { x = 0.1, y = 0.1, size = 120 }, mouse = { x = 0.2, y = 0.2, size = 80 } } }
+	state.gamepad = true
+	Load(); EquipPole()
+	local function Device(pad) state.gamepad = pad; Fire("INPUT_DEVICE_INTERFACE_TRANSITION") end
+	local function Row() return ("%d%% %d %d"):format(ns.holder.scale * 100 + 0.5, ns.holder.point[4] * ns.holder.scale + 0.5, ns.holder.point[5] * ns.holder.scale + 0.5) end
+	local opened = Row()
+	EditMode(true)
+	local edit = RowInEditMode()
+	local quiet = not edit.revert.enabled and edit.reset.enabled
+	edit.Size(150); edit.Drag(700, 600); edit.Press(edit.reset)
+	local changed = edit.revert.enabled and not edit.reset.enabled and edit.slider.value == 150
+	Device(false)
+	local other = Row() == "80% 200 160" and not edit.revert.enabled and edit.slider.value == 80
+	Device(true)
+	edit.Press(edit.revert)
+	check("Revert Changes: place and size are as Edit Mode opened, on this device alone, and it is off again",
+		quiet and changed and other and opened == "120% 100 80" and Row() == opened and not edit.revert.enabled and edit.slider.value == 120,
+		("%s, %s, %s, %s, %s"):format(tostring(quiet), tostring(changed), tostring(other), opened, Row()))
+	edit.Size(200)
+	EditMode(false); EditMode(true)
+	check("Edit Mode opened again: the last visit's change is no longer one to revert", not edit.revert.enabled and Row() == "200% 100 80", Row())
+	EditMode(false)
+end
+
+do
+	-- The settings are no part of the row, so in a fight they stayed up with a slider that moves a protected frame.
+	Fresh()
+	EquipPole()
+	EditMode(true)
+	local edit = RowInEditMode()
+	edit.box.scripts.OnMouseDown(edit.box)
+	local shown = edit.settings.shown
+	edit.slider:SetValue(150)
+	Fire("PLAYER_REGEN_DISABLED")
+	state.combat = true
+	local gone = not edit.settings.shown and not edit.box.shown
+	state.combat = false
 	Fire("PLAYER_REGEN_ENABLED")
-	check("controller mode, Y held into a fight: Y and the D-pad are the game's in it, and the D-pad after it", inFight and GameHasDpad())
+	check("a fight starting while the row is sized in Edit Mode: its settings close, and the size chosen stays",
+		shown and gone and edit.box.shown and not edit.settings.shown and ns.holder:GetScale() == 1.5)
+	EditMode(false)
 end
 
 do
@@ -2413,8 +2892,8 @@ do
 	state.units = { target = "npc" }
 	Fire("PLAYER_TARGET_CHANGED")
 	x, y = Prompts()
-	check("controller mode: the pictures are bright while the buttons are Tackletron's, greyed with the icons dimmed while they are the game's",
-		ours and x == false and y == false and ns.button.icon.shade == 0.4 and ns.lureSquare.icon.shade == 0.4)
+	check("controller mode, someone selected: the fishing button's picture is gray and its icon dim, as Interact is the game's, and Y stays bright",
+		ours and x == false and y == true and ns.button.icon.shade == 0.4 and ns.lureSquare.icon.shade == 1)
 	state.units = nil
 	Fire("PLAYER_TARGET_CHANGED")
 	StartChannel()
@@ -2470,30 +2949,6 @@ do
 end
 
 do
-	-- A direction stayed taken after its item ran out under a held Y, and one picked up was not offered.
-	HoldY()
-	state.bags[0][3] = nil
-	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
-	local gone = KeyAction("PADDRIGHT")
-	state.bags[0][3] = 4593
-	Fire("BAG_UPDATE_DELAYED"); FlushFrame()
-	local lure, food = Picks()
-	check("controller mode, Y held: the last food gone gives right back, and food picked up takes it", gone == nil and lure and food)
-end
-
-do
-	-- Y and the D-pad stayed taken until the fight's restricted code ran, a frame into it.
-	HoldY()
-	TackletronDB.autoSwapInCombat = false
-	Fire("PLAYER_REGEN_DISABLED")
-	check("controller mode, Y held as a fight starts: Y and the D-pad are the game's at once, and the fight's key stays armed",
-		KeyAction("PAD4") == nil and GameHasDpad() and state.wrap.header.attributes.combatkeys == "PAD3")
-	state.down = nil
-	Fire("PLAYER_REGEN_ENABLED")
-	check("controller mode, the fight over: Y is Tackletron's again", KeyAction("PAD4") == "CLICK TackletronChoiceButton")
-end
-
-do
 	-- The line out, nothing soft-targeted: the guard took the pad's button even where the game owns it.
 	local rows = {
 		{ "nothing held", function() end, "CLICK TackletronGuardButton" },
@@ -2503,6 +2958,7 @@ do
 		{ "a shoulder held", function() state.targetModifier = true; state.onModifier() end, nil },
 		{ "a bar trigger held", function()
 			state.rightTrigger = true; GamepadMode.OnCrossBarModifierChanged("right", true) end, nil },
+		{ "a pet bar in the top bar's place", function() state.petBar = true; state.onBar() end, nil },
 		{ "an NPC beside the line", function() state.units = { softinteract = "npc" }; Fire("PLAYER_SOFT_INTERACT_CHANGED") end,
 			"CLICK TackletronGuardButton" },
 	}
@@ -2526,6 +2982,11 @@ do
 	EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"](); FlushFrame()
 	check("controller mode, a menu open, a keyboard own key bound, the bobber targeted: the pad prompt does not say it fishes",
 		not ns.fishes)
+	state.padMenu = nil
+	EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"](); FlushFrame()
+	local fishes = ns.fishes
+	state.petBar = true; state.onBar()
+	check("controller mode, a pet bar in the top bar's place, the bobber targeted: nor does it then", fishes and not ns.fishes)
 end
 
 do
@@ -2568,14 +3029,6 @@ do
 end
 
 do
-	-- A player's own key on Y was taken from them by the choice.
-	PadLogin()
-	state.bindings.PAD4 = "CLICK TackletronButton:LeftButton"
-	Fire("UPDATE_BINDINGS")
-	check("controller mode, own key on Y: it fishes, and never picks", KeyAction("PAD4") == "CLICK TackletronButton")
-end
-
-do
 	-- Keys read on one device were kept after a switch to the other.
 	PadLogin()
 	state.down = { PAD3 = true }
@@ -2587,17 +3040,6 @@ do
 	state.down = nil
 	check("a switch of device: each has its own keys, with nothing left on the other's",
 		mouse and KeyAction("F") == nil and KeyAction("PAD3") == "CLICK TackletronButton")
-end
-
-do
-	-- The lure's picture stayed Y while left was what used it.
-	PadLogin()
-	local idle = ns.lurePicture.inputKey
-	Y(true); FlushFrame()
-	local held = ns.lurePicture.inputKey
-	Y(false); FlushFrame()
-	check("controller mode: the lure's picture is Y, left while Y is held, then Y again",
-		idle == "PAD4" and held == "PADDLEFT" and ns.lurePicture.inputKey == "PAD4" and ns.lurePicture.enabled == true)
 end
 
 do
@@ -2624,6 +3066,9 @@ do
 	local rows = {
 		{ "lures setting not a number", {}, { schema = 7, lureMode = "auto" } },
 		{ "row spot with no height", { schema = 7, castBarSpot = { dx = 0 } }, {} },
+		{ "moved row's spots not a table", { schema = 7, rowSpots = 5 }, {} },
+		{ "moved row's spot with no height", { schema = 7, rowSpots = { mouse = { x = 0 } } }, {} },
+		{ "moved row's size not a number", { schema = 7, rowSpots = { mouse = { x = 0, y = 0, size = "big" } } }, {} },
 		{ "zone record with no hook counts", {}, { schema = 7, zoneFishing = { [1429] = { minLanded = 1 } } } },
 		{ "a character's option of the wrong kind", { schema = 6, lureMode = "bad", chatAlerts = false }, { schema = 6 }, false },
 		{ "the account's start options of the wrong kind", { schema = 6 }, { schema = 6, newCharacter = { lureMode = "auto", chatAlerts = false } }, false },
@@ -2641,7 +3086,7 @@ do
 			ns.RecordHook(true)
 		end)
 		check("damaged save, " .. row[1] .. ": login and a catch run, that setting at its default and a good one kept",
-			ok and ns.options.lureMode == ns.LURE_NEEDED and ns.options.chatAlerts == (row[4] == nil))
+			ok and ns.holder:GetScale() == 1 and ns.options.lureMode == ns.LURE_NEEDED and ns.options.chatAlerts == (row[4] == nil))
 	end
 end
 
@@ -2700,6 +3145,16 @@ do
 		owner[name] = original
 		return calls
 	end
+	-- Another spell's channel read every key and wrote the temporary CVars again, as it started and as it ended.
+	Fresh()
+	EquipPole()
+	local again = Calls(_G, "GetBindingKey", function()
+		state.channel = 5143
+		Fire("UNIT_SPELLCAST_CHANNEL_START", "player")
+		StopChannel()
+	end)
+	check("another spell's channel: no key is read again", again == 0, again)
+
 	local function Announce() EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"](); FlushFrame() end
 	local function Bobber() state.soft = "GameObject-0-1-2-3-35591-6"; Fire("PLAYER_SOFT_INTERACT_CHANGED") end
 
@@ -2747,22 +3202,63 @@ do
 	end
 
 	-- One second at 60 frames, no key held.
-	local menus = GamepadSharedUtility.InputBindingManager
 	for _, case in ipairs({ { "the pole on", true }, { "Quick Equip waiting", false } }) do
 		local name, poleOn = unpack(case)
 		Fresh()
 		state.gamepad = true
-		state.padBindings = { PAD2 = "GAMEPADACTIONBUTTON7", PADDUP = "GAMEPADACTIONBUTTON2" }
+		state.padBindings = { PAD2 = "GAMEPADACTIONBUTTON7", PAD4 = "GAMEPADACTIONBUTTON6", PADDUP = "GAMEPADACTIONBUTTON2" }
 		ns.db.padQuickEquip = true
 		if poleOn then EquipPole() end
 		ns.Reapply()
-		calls = Calls(menus, "IsOnlyCoreBindingSetActive", function()
+		calls = Calls(topBar, "IsActionBarUsable", function()
 			for _ = 1, 60 do
 				for _, f in ipairs(state.frames) do
 					if f.shown and f.scripts.OnUpdate and (f == ns.holdIcon) == poleOn then f.scripts.OnUpdate(f, 1 / 60) end
 				end
 			end
 		end)
-		check("a second with Back up, " .. name .. ": menus are read about ten times, not sixty", calls > 5 and calls <= 25, calls)
+		check("a second with no button down, " .. name .. ": menus are read about ten times, not sixty", calls > 5 and calls <= 25, calls)
+	end
+end
+
+-- Open Clams uses an item with no key press, so at the wrong moment it sells the clam or opens one no catch asked for.
+do
+	local CLAM, atLogin = 5524, nil
+	local function Bags() Fire("BAG_UPDATE_DELAYED"); FlushFrame(); FlushFrame() end
+	local function Catch()
+		state.fishingLoot = true
+		Fire("LOOT_READY"); Fire("LOOT_OPENED")
+		state.fishingLoot = false
+		Fire("LOOT_CLOSED"); FlushFrame(); FlushFrame()
+	end
+	local function Lands() state.bags[0][3] = CLAM; Bags() end
+	local function Open(window) _G[window] = { IsShown = function() return true end } end
+	for _, row in ipairs({
+		{ "two clams in the bags, two catches: one opens for each", function()
+			state.bags[0][4] = CLAM; Catch(); state.used = state.used .. "then "; Catch() end, "0:3 then 0:4 " },
+		{ "a clam that lands after its window closes: it opens", function()
+			state.bags[0][3] = nil; Catch(); state.now = 1000.5; Lands() end, "0:3 " },
+		{ "a clam looted elsewhere ten seconds after a catch: it stays closed", function()
+			state.bags[0][3] = nil; Catch(); state.now = 1010; Lands() end },
+		{ "the option never turned on: none opens", function() ns.options.openClams = atLogin; Catch() end },
+		{ "turned on just after a catch: that catch opens none", function()
+			ns.options.openClams = atLogin; Catch(); ns.options.openClams = true; Bags() end },
+		-- Using it there sells it, or hands it to the other player.
+		{ "a merchant open: none opens", function() Open("MerchantFrame"); Catch() end },
+		{ "a trade open: none opens", function() Open("TradeFrame"); Catch() end },
+		-- The meat had no slot to go to.
+		{ "free slots in a quiver alone: none opens", function()
+			state.freeSlots = { [0] = { 1, 0 }, [1] = { 8, 1 } }; Catch() end },
+		{ "the line already out again: none opens", function() state.channel = 7620; Catch() end },
+		{ "a fight: none opens", function() state.combat = true; Catch() end },
+	}) do
+		local name, play, expected = unpack(row, 1, 3)
+		Fresh()
+		EquipPole()
+		state.now, atLogin, ns.options.openClams = 1000, ns.options.openClams, true
+		state.freeSlots, state.bags[0][3] = { [0] = { 2, 0 } }, CLAM
+		play()
+		MerchantFrame, TradeFrame = nil, nil
+		check("Open Clams, " .. name, state.used == expected, state.used)
 	end
 end

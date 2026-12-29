@@ -296,14 +296,16 @@ local function ReadBound()
 		left = PadKey(1), up = PadKey(2), right = PadKey(3) }
 end
 
--- Whether a key is held. The game raises an error for a key name it does not take, which a binding can hold (issue 111), and
--- this is asked every frame. Such a key counts as up, and a beta's log names it once.
+-- Whether a key is held. The game can raise an error for a key it was given (issue 111), and this is asked every frame. Such a
+-- key counts as up, and a beta's log names it once, with the device, as what makes the game refuse it is not known: the
+-- key's name, or a controller that is off.
 local refused = {}
 function ns.KeyDown(key)
 	local read, down = pcall(IsKeyDown, key)
 	if not read and not refused[tostring(key)] then
 		refused[tostring(key)] = true
-		ns.module.log.beta("key refused", "key", (tostring(key)))
+		ns.module.log.beta("key refused", "key", (tostring(key)), "pad_ui", IsGamepadUI(),
+			"pad_device", (C_GamePad.GetActiveDeviceID()))
 	end
 	return read and down or false
 end

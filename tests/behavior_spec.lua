@@ -2413,7 +2413,7 @@ do
 		not pole.shown and ns.lurePicture.shown and KeyAction("PADDLEFT") ~= LURE)
 	state.down.PADDUP = nil; Y(false); Seconds(0.2)
 	Y(true); Seconds(0.6)
-	check("the next hold of Y picks the lure", (Picks()))
+	check("the next hold of Y picks the lure, and up is the game's", (Picks()) and KeyAction("PADDUP") == nil)
 	Y(false); Seconds(0.2)
 	-- The pole put on from the bags, not by up, in the middle of a hold.
 	for _, held in ipairs({ 0.2, 0.4 }) do
@@ -2424,6 +2424,12 @@ do
 		check("the pole put on from the bags " .. held .. " s into a hold of Y: its picture is gone and stays away", not pole.shown)
 		Y(false); Seconds(0.2)
 	end
+	state.equipped[16] = 1001
+	Fire("PLAYER_EQUIPMENT_CHANGED", 16); FlushFrame()
+	Y(true); Seconds(0.6)
+	check("the pole off again, Y held: up puts it on, and left and right are the game's",
+		KeyAction("PADDUP") == POLE and KeyAction("PADDLEFT") == nil and KeyAction("PADDRIGHT") == nil)
+	Y(false); Seconds(0.2)
 end
 
 do

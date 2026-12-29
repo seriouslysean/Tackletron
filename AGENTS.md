@@ -2,9 +2,8 @@
 
 Hate "fishing" for your gear instead of just enjoying yourself? Tackletron keeps your pole, your best lure and your food handy, so you can focus on relaxing. A WoW Forever addon.
 
-- Client: WoW Forever 1.60.1 (build 71346, Interface 16001).
+- Client: WoW Forever 1.60.1 (Interface 16001).
 - Blizzard's UI source: [Gethe/wow-ui-source, `forever`](https://github.com/Gethe/wow-ui-source/tree/forever), read at 733304d (build 71346).
-- Every toolkit addon's rules are the toolkit's `docs/rules.md` (`seriouslysean/JigBoltgripToolkit`); this file adds only Tackletron's.
 
 ## Toolkit
 
@@ -68,7 +67,7 @@ Skills are in the toolkit repository, cloned beside the module, at `.claude/skil
 ## Rules
 
 - Keep friction extremely low: no journals, stats, HUDs or bars. Sound only makes the splash easier to hear.
-- Show one frame, the key's row above the cast bar, while a pole is equipped (button, dismiss square, lure and food squares, controller's hold ring). With no pole on, show only Gamepad Quick Equip's pole, while Y is held.
+- Show one frame, the key's row above the cast bar, or above the pad bars on a controller, while a pole is equipped (button, dismiss square, lure and food squares, controller's hold ring). With no pole on, show only Gamepad Quick Equip's pole, while Y is held.
 - Add only what answers one friction found in game.
 - Use Blizzard's own pieces: Keybindings, the Interact Key action, Settings initializers, global strings, enums. Copy a value only when no API exposes it, and mark the copy.
 - Identify things by ID or game data (item, spell, aura and skill line IDs, enums, global strings compared whole), never by words inside localized text.
@@ -112,7 +111,7 @@ Skills are in the toolkit repository, cloned beside the module, at `.claude/skil
 - `docs/design.md`: Tackletron's rules and choices with their evidence, taint, open checks, departures from Blizzard
 - `docs/data.md`: What is saved, and privacy
 - `docs/voice.md`: The chat lines and when they are said
-- `docs/dev.md`: Setup, checks, commands, working build, fishing levels, temporary code
+- `docs/dev.md`: Setup, checks, commands, working build, fishing levels
 - [Toolkit decisions](https://github.com/seriouslysean/JigBoltgripToolkit/blob/main/docs/decisions/README.md): Why, one file per decision; Tackletron's start at 0048
 
 ## Checks

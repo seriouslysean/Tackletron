@@ -1960,6 +1960,33 @@ do
 end
 
 do
+	-- A key name the game does not take (issue 111).
+	Fresh()
+	state.gamepad = true
+	state.padBindings = { ODDKEY = "GAMEPADACTIONBUTTON7", PADDUP = "GAMEPADACTIONBUTTON2" }
+	local keyDown = IsKeyDown
+	IsKeyDown = function(key)
+		if key == "ODDKEY" then error("bad argument #1 to 'IsKeyDown'") end
+		return false
+	end
+	ns.options.padQuickEquip = true
+	ns.RefreshButton()
+	local ran, frames = true, 0
+	for _ = 1, 2 do
+		for _, f in ipairs(state.frames) do
+			if f.shown and f.scripts.OnUpdate then
+				frames = frames + 1
+				ran = pcall(f.scripts.OnUpdate, f, 0.5) and ran
+			end
+		end
+		EquipPole()
+		ns.RefreshButton()
+	end
+	check("a key the game refuses raises no error with the pole off or on", ran and frames > 0, frames)
+	IsKeyDown = keyDown
+end
+
+do
 	-- On a pad the fishing button showed "3", the game's short name for PAD3, not the button's picture.
 	Fresh()
 	state.gamepad = true

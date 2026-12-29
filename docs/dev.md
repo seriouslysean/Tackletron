@@ -33,7 +33,7 @@ Each also works as `/boltgrip tackletron <command>`.
 - Every build loads the same Lua. `Troubleshooting.lua` alone is a working build's, in the TOC's debug block.
 - A beta keeps `line key`, `line in`, `refused`, `zone alert`, `swap`, `swap skipped`, `swap landed` and `sound`: a missed fish, a wrong fishing level, a weapon left off or a volume left low is found from them.
 - In a working build, `lib:StartLog` also turns on the game's Lua errors and taint log as temporary values, and a chat line naming any blocked action.
-- The log starts by itself and cannot be turned off. `/boltgrip log` shows it with every toolkit addon's.
+- The log starts by itself and cannot be turned off.
 
 ## Fishing levels
 

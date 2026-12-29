@@ -264,7 +264,7 @@ local ReadHold = ns.toolkit:Timed(ns.module, "hold", function(down, elapsed)
 	end
 end)
 hold:SetScript("OnUpdate", function(_, elapsed)
-	local down = IsKeyDown(holdKey)
+	local down = ns.KeyDown(holdKey)
 	sinceRead = sinceRead + elapsed
 	if down or wasDown or sinceRead >= READ_EVERY then
 		sinceRead = 0
@@ -278,7 +278,7 @@ end)
 
 local function UpdateBackHold()
 	local key = ns.toolkit.PadKey(ns.SLOTS.back)
-	if key then
+	if HasPicture(key) then
 		SetPictureKey(hold, key)
 	end
 	holdKey = key or holdKey

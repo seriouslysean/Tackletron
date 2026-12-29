@@ -18,7 +18,7 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 | `NewActionTexture` marks a new action, clears on hover (`ActionButton.lua`) | Marks a needed lure and stays; hovered and needed look alike | Look approved: spell alert glow too strong | 0054, 2026-11-23 | Blizzard has a steady suggestion mark |
 | A current action is checked; a channel fills its button (`ActionButton.lua`) | Fishing button unmarked while the line is out | Look approved: checked border rejected | 0054, 2026-11-23 | Decision reopened |
 | Hold timed from button events (`InputButtonUtility.lua`, `PVPHelper.lua`) | B hold reads `IsKeyDown` each frame, as `ClassActionFlyout.lua` does; 0.5 s is Blizzard's | Source: taking button events blocks Blizzard's press. Unmeasured on the Deck for B | 2026-12-01 | A hold is watchable without taking the press |
-| Interact reach 10 and 0 on mouse and keyboard, 20 and 1 on controller (`Blizzard_Gamepad/Core.lua`) | 20 and 1 on mouse and keyboard while the line is out, until a fight ends it | Unmeasured: the need on mouse and keyboard; Deck capture was controller mode | 2026-12-01 | Blizzard's reach covers a cast |
+| Interact reach 10 and 0 on mouse and keyboard, 20 and 1 on controller (`Blizzard_Gamepad/Core.lua`) | 20 and 1 on mouse and keyboard while the line is out, or until the fight ends if one starts | Unmeasured: the need on mouse and keyboard; Deck capture was controller mode | 2026-12-01 | Blizzard's reach covers a cast |
 | Tooltip under the cursor (`ActionButton.lua`) | Pad squares show none | Source: Smart Navigation reaches UI panels only; a held button and the D-pad use squares with no cursor | 2026-12-01 | A pad route to tooltips is decided |
 | D-pad and face buttons each sit in a cross (`ActionBarStyles.lua`) | Lure left of fishing, food right, dismiss beside food, both devices | Look approved | 2026-12-01; dismiss 2026-12-02 | Layout reopened |
 | Pad bars draw button pictures only with Edit Mode prompts on, off in the preset (`MainActionBarFrame.lua`) | Fishing, lure, food and dismiss squares always draw theirs | Source: no cursor, no tooltip, so the picture is the only cue | 2026-12-01 | The row follows that setting |
@@ -105,7 +105,7 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 - Run the fishing button's macro on the left button only (`type1`, as `SecureButton_GetModifiedAttribute` reads it, `SecureTemplates.lua`): a key arrives as a left click, a right-click opens the options out of combat and does nothing in a fight.
 - Arm the fight's swap key from the keys that would fish, pole or not: the state driver binds them once a pole is on, so a pole put on mid-fight is covered. Out of combat nothing more is borrowed.
 - In a fight the button's picture follows what the key was armed with, not the option: the options open in a fight (seen, Deck, 2026-12-13), and nothing can rearm the key there.
-- Equip the pole and weapons through `/equipslot` and `/use` in a secure macro (seen).
+- Equip the pole and weapons through `/equipslot` in a secure macro (seen).
 
 ## Taint
 
@@ -129,9 +129,9 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 ## Row
 
 - Show a skill too low for the water as Blizzard shows an unusable action: the icon shaded 0.4, no reason line (source, `ActionBarActionButtonMixin:UpdateUsable`, `ActionButton.lua`). Blizzard's form wins over the kit's "color is never the only signal" where Blizzard's own buttons use colour alone.
-- Pin the row where the cast bar shows: read it in an `OnShow` hook and save it. Anchored to the bar, it vanished and jumped (seen).
+- Pin the row where the cast bar shows: read it in an `OnShow` hook and save it. Anchored to the bar, it vanished and jumped (seen). On a controller, pin it above the pad bars' page markers.
 - Read the mouse and keyboard art back from the buttons: the template's art depends on files the client picks (source, `Blizzard_ActionBar.toc`, `ActionButtonOverrides.lua`).
-- On a controller, draw the fishing button round (38) and the squares square (40) with the pad bars' art (source, `ActionBarStyles.lua`, `ActionBarButton.lua`). An empty square shows its direction.
+- On a controller, draw the fishing and dismiss buttons round (38) and the lure and food squares square (40) with the pad bars' art (source, `ActionBarStyles.lua`, `ActionBarButton.lua`). An empty square shows its direction.
 - Always show the fishing button's pad picture, as Blizzard's class action button does (source, `ClassActionFlyout.lua`): bright while the press fishes, greyed with the icon dimmed while not.
 - Set the button state to normal when a held key is rebound, or it stays drawn pressed (seen, Deck, 2026-12-01; Blizzard does the same, source, `GamepadActionBars/ActionBar.lua`, `CollapseActionButtons`).
 

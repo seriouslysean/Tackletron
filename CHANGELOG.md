@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.0-beta.6 (2026-12-29)
+
+### Fixed
+
+- On a controller, the error "bad argument #1 to 'IsKeyDown'" no longer repeats
+
 ## v0.1.0-beta.5 (2026-12-29)
 
 ### Added

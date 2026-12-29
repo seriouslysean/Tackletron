@@ -353,6 +353,8 @@ local function KeybindsNow()
 			table.insert(text, GetBindingAction(key) or "")
 		end
 	end
+	-- Up, which Gamepad Quick Equip takes: its key, or what is bound to it now.
+	table.insert(text, bound.up and GetBindingAction(bound.up) or ns.toolkit.PadKey(ns.SLOTS.up) or "")
 	return table.concat(text, ";")
 end
 

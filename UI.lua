@@ -868,8 +868,9 @@ local handlers = {
 	UNIT_INVENTORY_CHANGED = RefreshSoon,
 	PLAYER_REGEN_DISABLED = function()
 		-- Lockdown starts after this event, so InCombatLockdown can't be asked yet.
-		inCombat = true
+		-- A drag ends first: it refreshes the row, which would speak of the fight before the swap below is known.
 		mover:SetFighting(true)
+		inCombat = true
 		-- A pole put on later in the fight is the player's own doing, so nothing is said of it.
 		combatSaid = not ns.PoleEquipped()
 		autoSwapped = ns.AutoSwapWeapons()

@@ -77,7 +77,7 @@ ns.toolkit:EventFrame(ns.module, {
 	LOOT_OPENED = Caught,
 	LOOT_CLOSED = function()
 		if caught then
-			caught, closedAt = false, GetTime()
+			caught, closedAt = false, ns.options.openClams and GetTime() or nil
 			OpenClam()
 		end
 	end,

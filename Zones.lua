@@ -343,7 +343,8 @@ local function Announce()
 		lure, bonus = ns.FindLure()
 	end
 	local better = lure and FishingState(skill + bonus)
-	local helps = better and state and RANK[better] > RANK[state]
+	-- Where the cast is refused, a lure that lands it helps, though not all known of the water says what gets away then.
+	local helps = better and state and RANK[better] > RANK[state] or lure and state == "impossible" and ns.CastLands(skill + bonus)
 	if ns.module.log.BETA then
 		ns.module.log.beta("zone alert", "skill", skill, "state", state, "rank", rank,
 			"lure", helps and lure or nil, ns.toolkit:Place(ns.module))

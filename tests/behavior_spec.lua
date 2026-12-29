@@ -467,7 +467,10 @@ C_Item = {
 		return slot == 0 and state.lureOn and { { hasEnchant = true, enchantIconID = 136243 } } or {}
 	end,
 	GetItemNameByID = function(id) return id == 6529 and "Shiny Bauble" or nil end,
-	GetItemInfo = function(id) if id == 6529 then return "Shiny Bauble", "|cffffffff|Hitem:6529|h[Shiny Bauble]|h|r" end end,
+	GetItemInfo = function(id)
+		local name = id == 6529 and "Shiny Bauble" or id == 6533 and "Aquadynamic Fish Attractor"
+		if name then return name, ("|cffffffff|Hitem:%d|h[%s]|h|r"):format(id, name) end
+	end,
 	GetItemInfoInstant = function(id) local i = items[id] return id, nil, nil, nil, nil, i and i[1], i and i[2] end,
 	GetItemCount = function(id) for _, bag in pairs(state.bags) do for _, i in pairs(bag) do if i == id then return 1 end end end return 0 end,
 	GetItemIconByID = inert,
@@ -1693,6 +1696,24 @@ do
 		lureLine:find("Sensors detect aquatic anomaly in Map 1442, Expert angling skill insufficient, some fish will escape! Countermeasure available, recommending |cffffffff|Hitem:6529|h[Shiny Bauble]|h|r!", 1, true) ~= nil)
 end
 
+-- Refused at 125 where one landed at 225: the lure is known to land it, though not whether fish get away then.
+do
+	Fresh()
+	state.map, state.rank = 9999, 225
+	EquipPole()
+	StartChannel(); StopChannel()
+	state.rank = 125
+	Fire("UNIT_SPELLCAST_SENT", "player", "", "cast", 7620)
+	Fire("UI_ERROR_MESSAGE", 57, SPELL_FAILED_LOW_CASTLEVEL)
+	local account, character = TackletronDB, TackletronCharDB
+	reset(); TackletronDB, TackletronCharDB = account, character; ns = {}
+	state.map, state.rank, state.bags[0][2] = 9999, 125, 6533
+	Load()
+	EquipPole(); FlushFrame()
+	check("a refused cast that the lure is known to land: the zone's line names the lure, as Auto puts it on",
+		(state.chat or ""):find("Hitem:6533|h", 1, true) ~= nil, tostring(state.chat))
+end
+
 -- A pole on before Fishing is learned: no rank to name, and asking for its name was a Lua error.
 do
 	Fresh()
@@ -2292,6 +2313,22 @@ do
 			== table.concat({ place[1], place[4], place[5] }, " "))
 end
 
+-- Ending the drag refreshes the row, which spoke of the fight before the weapons were swapped, then again after.
+do
+	Fresh()
+	EquipPole(); FlushFrame()
+	EventRegistry.callbacks["EditMode.Enter"](); FlushFrame()
+	for _, frame in ipairs(state.frames) do
+		if frame.parent == ns.holder and frame.scripts.OnDragStart then frame.scripts.OnDragStart(frame) end
+	end
+	local said, AddMessage = {}, DEFAULT_CHAT_FRAME.AddMessage
+	DEFAULT_CHAT_FRAME.AddMessage = function(_, text) table.insert(said, text:match("Hostile.*")) end
+	Fire("PLAYER_REGEN_DISABLED")
+	DEFAULT_CHAT_FRAME.AddMessage = AddMessage
+	check("a fight in the middle of a drag, the pole on: chat has one line, for the swap",
+		#said == 1 and not said[1]:find("Press to", 1, true), table.concat(said, " / "))
+end
+
 local function Pictures(left, right, ring)
 	return ns.lurePicture.inputKey == left and ns.foodPicture.inputKey == right
 		and ns.lurePicture.holdAction == ring and ns.foodPicture.holdAction == ring
@@ -2540,6 +2577,22 @@ do
 	local kept = not pole.shown and KeyAction("PADDUP") == POLE and state.rebound.PADDUP == writes
 	state.down.PADDUP = nil; Seconds(0.1)
 	check("B let go before up: up is left alone until it is let go, then is the game's", kept and KeyAction("PADDUP") == nil)
+end
+
+-- Up bound or moved with no pole on: nothing else reads the keys again.
+do
+	QuickLogin()
+	local got = {}
+	for _, key in ipairs({ "none", "PADDUP", "PADDDOWN", "none" }) do
+		state.padBindings.PADDUP, state.padBindings.PADDDOWN = nil, nil
+		if key ~= "none" then state.padBindings[key] = "GAMEPADACTIONBUTTON2" end
+		Fire("UPDATE_BINDINGS"); Seconds(0.2)
+		B(true); Seconds(1)
+		table.insert(got, KeyAction("PADDUP") == POLE and "PADDUP" or KeyAction("PADDDOWN") == POLE and "PADDDOWN" or "none")
+		B(false); Seconds(0.2)
+	end
+	got = table.concat(got, " ")
+	check("up unbound, bound, moved and unbound again: holding B puts the pole on the key up has then", got == "none PADDUP PADDDOWN none", got)
 end
 
 -- B does something else here, so its hold offers nothing. A target is gone before the press is read.
@@ -3188,6 +3241,8 @@ do
 		{ "a clam looted elsewhere ten seconds after a catch: it stays closed", function()
 			state.bags[0][3] = nil; Catch(); state.now = 1010; Lands() end },
 		{ "the option never turned on: none opens", function() ns.options.openClams = atLogin; Catch() end },
+		{ "turned on just after a catch: that catch opens none", function()
+			ns.options.openClams = atLogin; Catch(); ns.options.openClams = true; Bags() end },
 		-- Using it there sells it, or hands it to the other player.
 		{ "a merchant open: none opens", function() Open("MerchantFrame"); Catch() end },
 		{ "a trade open: none opens", function() Open("TradeFrame"); Catch() end },

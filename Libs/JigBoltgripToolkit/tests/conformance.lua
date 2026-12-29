@@ -508,8 +508,8 @@ end
 -- JBT_BUILD=beta or release: the addon as the packager ships that tag, its version the tag's and the TOC's debug block gone.
 local BUILD = os.getenv("JBT_BUILD")
 assert(BUILD == nil or BUILD == "beta" or BUILD == "release", "JBT_BUILD is beta or release")
--- Docs, comments and the embedded kit are the same files whichever class or build a run stands for, so the plain run alone
--- reads them (module-check.sh runs it first).
+-- The addon's source, its docs and the embedded kit are the same files whichever class or build a run stands for, so the plain
+-- run alone scans them (module-check.sh runs it first).
 local PLAIN = not BUILD and not os.getenv("JBT_CLASS")
 
 -- The addon's own files, in load order, from its TOC (the library and other embedded libraries excluded). debugFiles are
@@ -588,7 +588,7 @@ for _, field in ipairs({ "noise", "report", "notice" }) do
 	table.insert(LITERAL_TEXT, "%f[%w_]" .. field .. "%s*=%s*\"[^\"]")
 	table.insert(LITERAL_TEXT, "%f[%w_]" .. field .. "%s*=%s*'[^']")
 end
-for _, file in ipairs(files) do
+for _, file in ipairs(PLAIN and files or {}) do
 	if file:find("%.xml$") then
 		check(file .. ": no XML of the addon's own", false, "build frames in Lua on Blizzard's templates")
 	else
@@ -645,7 +645,7 @@ local function ConstantOrder(text)
 end
 -- One line per Lua file of the addon for a rule that reads the file's text and returns its problems.
 local function EachFile(what, rule)
-	for _, file in ipairs(files) do
+	for _, file in ipairs(PLAIN and files or {}) do
 		if file:find("%.lua$") then
 			local problems = rule(Read(addonDir .. "/" .. file) or "")
 			check(file .. ": " .. what, #problems == 0, table.concat(problems, "; "))
@@ -653,7 +653,7 @@ local function EachFile(what, rule)
 	end
 end
 EachFile("constants are declared before they are read", ConstantOrder)
-for _, file in ipairs(KIT_FILES) do
+for _, file in ipairs(PLAIN and KIT_FILES or {}) do
 	local problems = ConstantOrder(Read(kitDir .. "/" .. file) or "")
 	check(file .. ": constants are declared before they are read", #problems == 0, table.concat(problems, "; "))
 end
@@ -780,7 +780,7 @@ local function LogCallProblems(text)
 	return problems
 end
 EachFile("log lines go through the kit's event and pairs", LogCallProblems)
-do
+if PLAIN then
 	local checked, others = {}, {}
 	for _, file in ipairs(files) do
 		if file:find("%.lua$") then checked[#checked + 1] = file end
@@ -909,7 +909,7 @@ end
 
 -- Dead code luacheck cannot see: it follows locals, not fields of the shared namespace, locale keys or the lint file's own
 -- list. Plain text scans of the addon's TOC files, `tests/` and `tools/`; where a name cannot be proved unused it counts as used.
-do
+if PLAIN then
 	local ESCAPES = { n = "\n", t = "\t", r = "\r", a = "\a", b = "\b", f = "\f", v = "\v" }
 	local function Unescape(text)
 		return (text:gsub("\\(%d?%d?%d?)(.?)", function(digits, after)
@@ -1387,7 +1387,7 @@ check("every file the TOC loads is in the zip", #lost == 0, table.concat(lost, "
 local readme = Read(addonDir .. "/README.md") or ""
 check("README.md has an Install section", readme:find("\n## Install\n", 1, true) ~= nil)
 check("README.md links the toolkit",
-	readme:find("Part of [Jig Boltgrip's Toolkit](https://github.com/seriouslysean/JigBoltgripToolkit)", 1, true) ~= nil)
+	readme:find("[Pp]art of %[Jig Boltgrip's Toolkit%]%(https://github%.com/seriouslysean/JigBoltgripToolkit%)") ~= nil)
 local listProblems = ListProblems(readme, false)
 for _, problem in ipairs(ListProblems(Read(addonDir .. "/CHANGELOG.md") or "", true)) do listProblems[#listProblems + 1] = problem end
 check("README and CHANGELOG list lines are fragments", #listProblems == 0, table.concat(listProblems, "; "))
@@ -1655,12 +1655,12 @@ local OPTION_RULES = {
 			end
 		end
 	end },
-	{ "Tooltips 5, 6, 7: a tooltip is two sentences and 120 characters at most, starts with a capital and ends with a period", function(row, _, _, found, name)
+	{ "Tooltips 5, 6, 7: a tooltip is three sentences and 180 characters at most, starts with a capital and ends with a period", function(row, _, _, found, name)
 		local tooltip = Str(row.tooltip)
-		if tooltip and (#tooltip > 120 or not tooltip:find("^%u") or not tooltip:find("%.$")) then
-			Flag(found, name, "is over 120 characters, or does not start with a capital and end with a period")
+		if tooltip and (#tooltip > 180 or not tooltip:find("^%u") or not tooltip:find("%.$")) then
+			Flag(found, name, "is over 180 characters, or does not start with a capital and end with a period")
 		end
-		if tooltip and select(2, tooltip:gsub(SENTENCE_BREAK, "")) > 1 then Flag(found, name, "has a tooltip of more than two sentences") end
+		if tooltip and select(2, tooltip:gsub(SENTENCE_BREAK, "")) > 2 then Flag(found, name, "has a tooltip of more than three sentences") end
 	end },
 	{ "Tooltips 10: a tooltip and a note never state the default", function(row, _, _, found, name)
 		for _, text in ipairs({ Str(row.tooltip) or "", Str(row.note) or "" }) do

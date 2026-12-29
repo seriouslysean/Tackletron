@@ -7,7 +7,7 @@
 -- The module record's fields this file reads: addon, title, short, workingSection, tester (a player's build), release, once,
 -- saved, savedHeld, openOptions, state and stateCVars. It writes category and layout (RegisterModule). A field it reads is
 -- part of the contract between the files.
-local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 165
+local MAJOR, MINOR = "JigBoltgripToolkit-2.0", 168
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then
 	return
@@ -330,6 +330,7 @@ lib.padChoices = lib.padChoices or {} -- by slot
 lib.padKeys = lib.padKeys or {} -- the key of each slot taken now, which its override hides from GetBindingKey
 lib.padTargets = lib.padTargets or {} -- what each key taken now clicks
 lib.padButtonsHeard = lib.padButtonsHeard or {} -- the addons' buttons whose clicks are heard
+lib.keysRefused = lib.keysRefused or {} -- by name, once logged
 
 -- A gamepad bar slot's key, also while it is taken here. None beside ConsolePort, which owns the pad's buttons.
 function lib:PadKey(slot)
@@ -347,6 +348,18 @@ local function LogPad(...)
 			told[choice.module.addon] = true
 			lib:Log(choice.module, line)
 		end
+	end
+end
+
+-- Whether a key is down, or nil for one the client can't read. The client can raise an error for a key its own bindings hold,
+-- and keys are read again and again, so an unguarded read repeats it. What it refuses is not known, so the log has the device.
+function lib.KeyDown(key)
+	if not key then return nil end
+	local read, down = pcall(IsKeyDown, key)
+	if read then return down or false end
+	if not lib.keysRefused[key] then
+		lib.keysRefused[key] = true
+		LogPad("key refused", "key", key, "pad_ui", GamepadUI() and true or false, "pad_device", (C_GamePad.GetActiveDeviceID()))
 	end
 end
 
@@ -373,17 +386,24 @@ local function PadTaken(key)
 	local page = GamepadMainActionBarFrame
 	if not next(lib.padChoices) then return "no_choice" end
 	if not (page and key) then return "no_key" end
+	-- Nothing could tell whether such a key was let go.
+	if lib.KeyDown(key) == nil then return "unreadable" end
+	for _, taken in pairs(lib.padKeys) do
+		if lib.KeyDown(taken) == nil then return "unreadable" end
+	end
 	if lib.GamepadMenuOpen() then return "menu" end
 	if page.PageUnit:GetActiveBar() ~= page:GetActionBars().topBar then return "bar" end
 	if GamepadMode.IsTargetingModifierDown() or GamepadMode.IsHUDBindingModifierDown() then return "shoulder" end
 	if (GetBindingAction(key) or ""):find("^CLICK ") then return "own_binding" end
 end
 
--- A key that is down keeps what it does until it is let go, or its release would run something else.
+-- A key that is down keeps what it does until it is let go, or its release would run something else. One that can't be read
+-- is given back and never taken.
 local function TakePad(slot, target, mouseButton)
 	if lib.padTargets[slot] == target then return end
 	local key = lib.padKeys[slot] or lib:PadKey(slot)
-	if not key or IsKeyDown(key) then return end
+	local down = lib.KeyDown(key)
+	if not key or down or target and down == nil then return end
 	lib.padTargets[slot], lib.padKeys[slot] = target, target and key or nil
 	if not target then
 		SetOverrideBinding(lib.padWatch, true, key, nil)
@@ -454,7 +474,7 @@ end
 function lib:OnPadUpdate(elapsed)
 	local state, key = self.padState, self.padKeys[PAD_Y]
 	-- A release that never came.
-	if state.pressed and not (key and IsKeyDown(key)) then
+	if state.pressed and not self.KeyDown(key) then
 		state.pressed = nil
 		EndPadHold("lost")
 	end
@@ -487,8 +507,11 @@ function lib:OnPadPress(mouseButton, down)
 		self.padButton:SetAttribute("type1", nil)
 		state.pressed, state.startedAt, state.full, state.picked, state.offers, state.hearers = true, GetTime(), nil, nil, {}, {}
 		for slot, choice in pairs(self.padChoices) do
-			state.offers[slot] = choice.button
-			if choice.onHold then state.hearers[choice.onHold] = true end
+			-- A direction whose key can't be read stays the game's, so its addon draws nothing for it.
+			if self.KeyDown(self:PadKey(slot)) ~= nil then
+				state.offers[slot] = choice.button
+				if choice.onHold then state.hearers[choice.onHold] = true end
+			end
 		end
 		TellPad("begin")
 	else
@@ -535,6 +558,42 @@ function lib:SetPadChoice(module, direction, button, onHold)
 	self.padState.sinceRead = PAD_READ_EVERY
 	if not InCombatLockdown() then self.padWatch:Show() end
 	return true
+end
+
+-- The closed vendor window goes on redrawing itself with every bag change. Left on Buyback, each redraw puts the controller's
+-- cursor on the first button of the window that has it (MerchantFrame.lua, MerchantFrame_UpdateBuybackInfo). So it hears none
+-- while it is closed and a module wants it quiet. Its own OnShow draws it anew before it hears them again.
+local VENDOR_REDRAWS = { "BAG_UPDATE", "UNIT_INVENTORY_CHANGED" }
+lib.vendorQuiet = lib.vendorQuiet or {} -- by addon, the function that says whether it wants that now
+lib.vendorStopped = lib.vendorStopped or {} -- the events stopped here
+
+-- wanted: a function read each time the window closes, so a module's Enable option counts at once.
+function lib:QuietVendor(module, wanted)
+	self.vendorQuiet[module.addon] = wanted
+	if self.vendorHooked then return end
+	self.vendorHooked = true
+	MerchantFrame:HookScript("OnHide", function(window) lib:OnVendorHide(window) end)
+	MerchantFrame:HookScript("OnShow", function(window) lib:OnVendorShow(window) end)
+end
+
+function lib:OnVendorHide(window)
+	local quiet = false
+	for _, wanted in pairs(self.vendorQuiet) do quiet = quiet or wanted() end
+	if not quiet then return end
+	for _, event in ipairs(VENDOR_REDRAWS) do
+		-- One that another addon has already stopped is that addon's to start again.
+		if window:IsEventRegistered(event) then
+			window:UnregisterEvent(event)
+			self.vendorStopped[event] = true
+		end
+	end
+end
+
+-- Registered as the window's own OnLoad does.
+function lib:OnVendorShow(window)
+	if self.vendorStopped.BAG_UPDATE then window:RegisterEvent("BAG_UPDATE") end
+	if self.vendorStopped.UNIT_INVENTORY_CHANGED then window:RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player") end
+	self.vendorStopped = {}
 end
 
 -- Working builds: one listener and one log record serve every module.
@@ -624,27 +683,32 @@ end
 
 -- From depth 2, where the walk from GamepadSharedUtility reaches the bindings by their short name. Reached first by the long
 -- one, each binding lay past the depth limit and the table was already marked seen.
+-- Returns whether there was a table to walk: 1.60.2 keeps it from addons (docs/game.md, Gamepad), and no field found in a
+-- table nobody could read is not a clean one.
 local function BindingFields(seen, out)
 	local bindings = GamepadSharedUtility and GamepadSharedUtility.InputBindingManager
+	if not bindings then return "hidden" end
 	TaintedFields("GamepadSharedUtility.InputBindingManager", bindings, 2, seen, out)
+	return "read"
 end
 
 local function TaintRows()
 	local out, seen = {}, {}
-	BindingFields(seen, out)
+	local bindings = BindingFields(seen, out)
 	for _, root in ipairs(TAINT_ROOTS) do
 		local t = _G[root]
 		if type(t) == "table" then TaintedFields(root, t, 1, seen, out) end
 	end
-	return out
+	return out, bindings
 end
 
 function lib:ScanTaint()
+	local rows, bindings = TaintRows()
 	local lines = {}
-	for index, row in ipairs(TaintRows()) do
+	for index, row in ipairs(rows) do
 		lines[index] = lib.LogLine("tainted field", "path", row.path, "addon", row.addon)
 	end
-	return lines
+	return lines, bindings
 end
 
 -- The player's own name out of free text, such as an error's message, both parts of it (Camelot/NameUtil.lua joins the
@@ -740,6 +804,10 @@ local function NewBurst(name, stack, addon, isError, again, ...)
 	local key = name .. tag
 	local burst, now = lib.blockBursts[key], GetTime()
 	if not burst or now - burst.at >= BURST_SECONDS then
+		-- Ended ones go, or an error whose words change each time adds one for good.
+		for old, ended in pairs(lib.blockBursts) do
+			if now - ended.at >= BURST_SECONDS then lib.blockBursts[old] = nil end
+		end
 		burst = { at = now, count = 1, nextLine = 2 }
 		lib.blockBursts[key] = burst
 		return burst
@@ -804,8 +872,8 @@ function lib:OnBlocked(event, addon, action)
 end
 
 function lib:TaintReport()
-	local fields = self:ScanTaint()
-	local report = { lib.LogLine("tainted fields", "count", #fields, "capped", #fields >= TAINT_MAX) }
+	local fields, bindings = self:ScanTaint()
+	local report = { lib.LogLine("tainted fields", "count", #fields, "capped", #fields >= TAINT_MAX, "bindings", bindings) }
 	for _, field in ipairs(fields) do report[#report + 1] = field end
 	return report
 end
@@ -829,7 +897,10 @@ function lib:WatchTaint(why)
 		return
 	end
 	local started, rows = debugprofilestop(), {}
-	BindingFields({}, rows)
+	if BindingFields({}, rows) == "hidden" then
+		self:LogAll("taint scan", "why", why, "bindings", "hidden")
+		return
+	end
 	local ms = debugprofilestop() - started
 	local counts, order = {}, {}
 	for _, row in ipairs(rows) do

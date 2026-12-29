@@ -463,6 +463,7 @@ IsInInstance = function() return false end
 UnitCastingInfo = function() end
 SpellIsTargeting = function() return false end
 GetTime = function() return state.now or 1000 end
+IsLoggedIn = function() return true end
 GetServerTime = os.time
 C_UnitAuras = { GetPlayerAuraBySpellID = function(id) return id == 1249521 and state.fed or nil end }
 CooldownFrame_Set = function(cooldown, start, duration) cooldown.start, cooldown.duration = start, duration end

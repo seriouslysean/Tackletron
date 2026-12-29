@@ -1865,6 +1865,7 @@ do
 		if key == "ODDKEY" then error("bad argument #1 to 'IsKeyDown'") end
 		return false
 	end
+	ns.options.padQuickEquip = true
 	ns.RefreshButton()
 	local ran, frames = true, 0
 	for _ = 1, 2 do

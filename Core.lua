@@ -301,9 +301,9 @@ end
 local refused = {}
 function ns.KeyDown(key)
 	local read, down = pcall(IsKeyDown, key)
-	if not read and not refused[key] then
-		refused[key] = true
-		ns.module.log.beta("key refused", "key", key)
+	if not read and not refused[tostring(key)] then
+		refused[tostring(key)] = true
+		ns.module.log.beta("key refused", "key", tostring(key))
 	end
 	return read and down or false
 end

@@ -278,7 +278,7 @@ end)
 
 local function UpdateBackHold()
 	local key = ns.BackKey()
-	if key then
+	if HasPicture(key) then
 		SetPictureKey(hold, key)
 	end
 	holdKey = key or holdKey

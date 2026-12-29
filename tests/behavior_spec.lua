@@ -1878,7 +1878,7 @@ do
 		EquipPole()
 		ns.RefreshButton()
 	end
-	check("a key name the game refuses raises no error with the pole off or on", ran and frames > 0, frames)
+	check("a key the game refuses raises no error with the pole off or on", ran and frames > 0, frames)
 	IsKeyDown = keyDown
 end
 

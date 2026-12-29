@@ -5,6 +5,8 @@ local L = ns.L
 local IsGamepadUI = ns.toolkit.IsGamepadUI
 
 local CAST_BAR_GAP = 12
+-- How far the cast bar's border stands out of its frame (CastingBarFrame.xml).
+local CAST_BAR_BORDER = 2
 -- Every prompt is the template's own size, centered this far below its button.
 local PROMPT_SIZE, PROMPT_DROP = 24, 30
 
@@ -14,7 +16,7 @@ local UNUSABLE_SHADE = 0.4
 local holder, button = ns.holder, ns.button
 holder:Hide()
 
--- The row can be dragged in Edit Mode, with a spot for each device.
+-- The row can be dragged and sized in Edit Mode, with a spot and a size for each device.
 local Place
 local mover = ns.EditModeMover({
 	frame = holder,
@@ -79,6 +81,8 @@ end
 -- The hidden cast bar has no position, so the row sits where it appears: saved per character, on the
 -- bar's container until the first cast. In controller mode that is mid-screen, so the row sits above
 -- the gamepad bars' page markers instead. A spot the player dragged it to comes before all of these.
+-- Its center stays where it is at any size, until the row would reach what it stands above. Offsets
+-- are in the row's own scale.
 function Place()
 	local spot = ns.charDB.castBarSpot
 	local bar = PlayerCastingBarFrame
@@ -92,15 +96,19 @@ function Place()
 	holder:ClearAllPoints()
 	if mover:Place() then
 		return
-	elseif pad then
-		-- The gap is the prompts', which hang below the row.
-		holder:SetPoint("CENTER", pad.PageUnit.PageTracker, "TOP", 0, CAST_BAR_GAP + PROMPT_DROP + PROMPT_SIZE / 2)
+	end
+	-- From the row's center to its lowest edge, which on a controller is its prompts'.
+	local reach = pad and PROMPT_DROP + PROMPT_SIZE / 2 or button:GetHeight() / 2
+	local scale = holder:GetScale()
+	local gap = math.max(CAST_BAR_GAP + reach * (1 - scale), CAST_BAR_BORDER)
+	if pad then
+		holder:SetPoint("CENTER", pad.PageUnit.PageTracker, "TOP", 0, gap / scale + reach)
 	elseif spot and spot.dx and spot.y then
-		holder:SetPoint("BOTTOM", UIParent, "BOTTOM", spot.dx, spot.y + CAST_BAR_GAP)
+		holder:SetPoint("BOTTOM", UIParent, "BOTTOM", spot.dx / scale, (spot.y + gap) / scale)
 	elseif bar:GetNumPoints() > 0 then
-		holder:SetPoint("BOTTOM", bar, "TOP", 0, CAST_BAR_GAP)
+		holder:SetPoint("BOTTOM", bar, "TOP", 0, gap / scale)
 	else
-		holder:SetPoint("BOTTOM", bar.layoutParent or GetBottomManagedFrameContainer(), "TOP", 0, CAST_BAR_GAP)
+		holder:SetPoint("BOTTOM", bar.layoutParent or GetBottomManagedFrameContainer(), "TOP", 0, gap / scale)
 	end
 end
 
@@ -689,13 +697,19 @@ local function Still()
 	return not IsPlayerMoving() and not IsMounted() and not IsSwimming()
 end
 
+-- In the row's place, so at the row's size.
+local function ShowPole(pole)
+	offer.icon:SetTexture(C_Item.GetItemIconByID(pole))
+	offer:SetScale(holder:GetScale())
+	offer:Show()
+end
+
 -- The press: the pole shows with Back's ring filling.
 local function ShowHold()
 	local pole = ns.PoleInBags()
 	if not pole then
 		return
 	end
-	offer.icon:SetTexture(C_Item.GetItemIconByID(pole))
 	ns.poleRingShown = true
 	upPicture:Hide()
 	backPicture:SetShown(HasPicture(backKey))
@@ -703,7 +717,7 @@ local function ShowHold()
 		SetPictureKey(backPicture, backKey)
 		backPicture:BeginHold(HOLD_TIME)
 	end
-	offer:Show()
+	ShowPole(pole)
 	ns.ApplyBindings()
 end
 
@@ -732,8 +746,7 @@ local function SetOffering(on)
 		if HasPicture(up) then
 			SetPictureKey(upPicture, up)
 		end
-		offer.icon:SetTexture(C_Item.GetItemIconByID(pole))
-		offer:Show()
+		ShowPole(pole)
 	end
 	ns.ApplyBindings()
 end

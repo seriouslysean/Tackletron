@@ -22,7 +22,7 @@ What Tackletron saves. It sends nothing.
 - `character`: the character's number.
 - `weapons`: the item IDs last held with no pole on.
 - `castBarSpot`: where the cast bar shows.
-- `rowSpots`: where the player dragged the row in Edit Mode, `mouse` and `pad` apart. Each has the `x` and `y` of its center from the screen's, as shares of the screen's width and height. Absent until dragged.
+- `rowSpots`: the row as the player set it in Edit Mode, `mouse` and `pad` apart. `x` and `y` are its center from the screen's, as shares of the screen's width and height, absent until dragged. `size` is its icon size in percent, absent at 100.
 - `characterSettings`: whether this character uses its own options.
 - `settings`: its own options, under the account's names; kept while off, absent until first turned on.
 - `schema`.

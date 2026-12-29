@@ -68,7 +68,19 @@ local function SetFrameShown(frame, shown)
 		if not Visible(each) then each.scripts.OnHide(each) end
 	end
 end
-local function NewFrame(_, name, parent)
+local NewFrame
+-- The slider of the options and of Edit Mode: a value set, by the addon or the player, is told to whoever listens.
+local function SliderWithSteppers(f)
+	f.Slider, f.Back, f.Forward = NewFrame(), NewFrame(), NewFrame()
+	function f:Init(value) self.value = value end
+	function f:RegisterCallback(_, fn, owner) self.changed = function(v) fn(owner, v) end end
+	function f:SetValue(value)
+		if value == self.value then return end
+		self.value = value
+		if self.changed then self.changed(value) end
+	end
+end
+function NewFrame(_, name, parent, template)
 	local f = { scripts = {}, hooks = {}, attributes = {}, events = {}, shown = true, name = name, parent = parent }
 	for _, part in ipairs({ "IconMask", "SlotBackground", "SlotArt", "NormalTexture", "PushedTexture", "HighlightTexture",
 		"CheckedTexture" }) do
@@ -134,8 +146,13 @@ local function NewFrame(_, name, parent)
 	function f:GetHeight() return 45 end
 	function f:ClearAllPoints() self.point = nil end
 	function f:SetPoint(...) self.point = { ... } end
+	function f:SetText(text) self.text = text end
+	function f:SetScale(v) self.scale = v end
+	function f:GetScale() return self.scale or 1 end
 	setmetatable(f, { __index = function() return function() return inert end end })
 	table.insert(state.frames, f)
+	if template == "MinimalSliderWithSteppersTemplate" then SliderWithSteppers(f) end
+	if template == "EditModeSystemSelectionTemplate" then f.ShowHighlighted, f.ShowSelected = f.Show, f.Show end
 	if name then
 		_G[name] = f
 	end
@@ -210,7 +227,9 @@ EventUtil = {
 	end,
 	ContinueOnPlayerLogin = function(fn) table.insert(state.loaded, 1, fn) end,
 }
-MinimalSliderWithSteppersMixin = { Label = { Right = 1 } }
+HUD_EDIT_MODE_REVERT_CHANGES, HUD_EDIT_MODE_RESET_POSITION = "Revert Changes", "Reset To Default Position"
+MinimalSliderWithSteppersMixin = { Label = { Right = 1 }, Event = { OnValueChanged = "OnValueChanged" } }
+CreateMinimalSliderFormatter = function() end
 -- Runs the hook after the original, as the client does. The originals are kept across reloads so
 -- hooks from earlier loads don't pile up.
 local unhooked = {}
@@ -2637,6 +2656,35 @@ do
 		ns.lurePicture.shown and KeyAction("PADDLEFT") ~= LURE)
 end
 
+local function EditMode(open)
+	EventRegistry.callbacks[open and "EditMode.Enter" or "EditMode.Exit"](); FlushFrame()
+end
+-- What the player has in hand in Edit Mode: the row's box and, once that is pressed, its settings.
+local function RowInEditMode()
+	local at = {}
+	for _, frame in ipairs(state.frames) do
+		if frame.parent == ns.holder and frame.scripts.OnDragStart then at.box = frame end
+		if frame.text == HUD_EDIT_MODE_REVERT_CHANGES then at.revert, at.settings = frame, frame.parent end
+		if frame.text == HUD_EDIT_MODE_RESET_POSITION then at.reset = frame end
+		if rawget(frame, "Forward") then at.slider = frame end
+	end
+	-- Dropped with its center at x, y on the screen; the client answers in the frame's own scale.
+	function at.Drag(x, y)
+		at.box.scripts.OnDragStart(at.box)
+		ns.holder.GetCenter = function(row) return x / row:GetScale(), y / row:GetScale() end
+		at.box.scripts.OnDragStop(at.box)
+	end
+	function at.LetGo()
+		for _, hook in ipairs(at.slider.Slider.hooks.OnMouseUp) do hook(at.slider.Slider, "LeftButton") end
+	end
+	function at.Size(size)
+		at.slider:SetValue(size)
+		at.LetGo()
+	end
+	function at.Press(button) if button.enabled then button.scripts.OnClick(button) end end
+	return at
+end
+
 do
 	-- The cast bar's own place, saved again at each cast, must never take the row from where the player dragged it.
 	Fresh()
@@ -2650,22 +2698,11 @@ do
 		local point = row.point
 		return ("%s %s %d %d"):format(point[1], point[3], point[4], point[5])
 	end
-	local function EditMode(open)
-		EventRegistry.callbacks[open and "EditMode.Enter" or "EditMode.Exit"](); FlushFrame()
-	end
 	Cast(500, 100)
 	local above = At()
 	EditMode(true)
-	local box, wayBack
-	for _, frame in ipairs(state.frames) do
-		if frame.parent == row and frame.scripts.OnDragStart then box = frame end
-	end
-	for _, frame in ipairs(state.frames) do
-		if frame.parent == box and frame.scripts.OnClick then wayBack = frame end
-	end
-	box.scripts.OnDragStart(box)
-	row.GetCenter = function() return 700, 600 end
-	box.scripts.OnDragStop(box)
+	local edit = RowInEditMode()
+	edit.Drag(700, 600)
 	EditMode(false)
 	local dragged = At()
 	Cast(500, 100)
@@ -2676,11 +2713,88 @@ do
 		above == "BOTTOM BOTTOM 0 112" and dragged == "CENTER CENTER 200 200" and afterCast == dragged and At() == dragged,
 		above .. ", " .. dragged .. ", " .. afterCast .. ", " .. At())
 	EditMode(true)
-	wayBack.scripts.OnClick(wayBack)
+	edit.Press(edit.reset)
 	EditMode(false)
 	Cast(400, 200)
 	check("its position reset: the row is above the cast bar again, where that is now", At() == "BOTTOM BOTTOM -100 212", At())
 	castBar.x, castBar.top = 500, 100
+end
+
+do
+	-- Offsets and centers are in the row's own scale, so a size moved the row off its place, or put it over the cast bar or
+	-- the pad bars. From the screen's bottom, or from the top of the pad bars' page markers.
+	local BAR_TOP = { mouse = 100, pad = 0 }
+	for _, case in ipairs({
+		-- device, dragged, size, the row's center as at 100%
+		{ "mouse", false, 50, 134.5 }, { "mouse", false, 140, 134.5 }, { "mouse", false, 200 },
+		{ "pad", false, 50, 54 }, { "pad", false, 120, 54 }, { "pad", false, 200 },
+		{ "mouse", true, 50, 200 }, { "mouse", true, 200, 200 }, { "pad", true, 200, 200 },
+	}) do
+		local device, dragged, size, center = unpack(case)
+		if device == "pad" then PadLogin() else Fresh(); EquipPole() end
+		EditMode(true)
+		local edit = RowInEditMode()
+		-- Dropped once at another size, so both the reading and the placing are at a scale.
+		if dragged then edit.Size(150); edit.Drag(700, 600) end
+		edit.Size(size)
+		EditMode(false)
+		castBar.hooks.OnShow(PlayerCastingBarFrame)
+		local scale, point = ns.holder:GetScale(), ns.holder.point
+		local x, y = point[4] * scale, point[5] * scale
+		if point[1] == "BOTTOM" then y = y + 45 / 2 * scale end
+		local lowest = y - (device == "pad" and 42 or 45 / 2) * scale
+		check(("the row at %d%%, %s, %s: its center %s"):format(size, device, dragged and "dragged" or "never dragged",
+			center and "stays" or "rises only as far as keeps it off the bar"),
+			scale == size / 100 and math.abs(x - (dragged and 200 or 0)) < 0.01
+				and (center and math.abs(y - center) < 0.01 or not center and lowest >= BAR_TOP[device] and lowest < BAR_TOP[device] + 12),
+			("scale %s, x %s, y %s, lowest %s"):format(scale, x, y, lowest))
+	end
+end
+
+do
+	-- Revert Changes went back to an earlier visit's row, or took the other device's with it.
+	reset(); TackletronDB, ns = nil, {}
+	TackletronCharDB = { schema = 7, rowSpots = { pad = { x = 0.1, y = 0.1, size = 120 }, mouse = { x = 0.2, y = 0.2, size = 80 } } }
+	state.gamepad = true
+	Load(); EquipPole()
+	local function Device(pad) state.gamepad = pad; Fire("INPUT_DEVICE_INTERFACE_TRANSITION") end
+	local function Row() return ("%d%% %d %d"):format(ns.holder.scale * 100 + 0.5, ns.holder.point[4] * ns.holder.scale + 0.5, ns.holder.point[5] * ns.holder.scale + 0.5) end
+	local opened = Row()
+	EditMode(true)
+	local edit = RowInEditMode()
+	local quiet = not edit.revert.enabled and edit.reset.enabled
+	edit.Size(150); edit.Drag(700, 600); edit.Press(edit.reset)
+	local changed = edit.revert.enabled and not edit.reset.enabled and edit.slider.value == 150
+	Device(false)
+	local other = Row() == "80% 200 160" and not edit.revert.enabled and edit.slider.value == 80
+	Device(true)
+	edit.Press(edit.revert)
+	check("Revert Changes: place and size are as Edit Mode opened, on this device alone, and it is off again",
+		quiet and changed and other and opened == "120% 100 80" and Row() == opened and not edit.revert.enabled and edit.slider.value == 120,
+		("%s, %s, %s, %s, %s"):format(tostring(quiet), tostring(changed), tostring(other), opened, Row()))
+	edit.Size(200)
+	EditMode(false); EditMode(true)
+	check("Edit Mode opened again: the last visit's change is no longer one to revert", not edit.revert.enabled and Row() == "200% 100 80", Row())
+	EditMode(false)
+end
+
+do
+	-- The settings are no part of the row, so in a fight they stayed up with a slider that moves a protected frame.
+	Fresh()
+	EquipPole()
+	EditMode(true)
+	local edit = RowInEditMode()
+	edit.box.scripts.OnMouseDown(edit.box)
+	local shown = edit.settings.shown
+	edit.slider:SetValue(150)
+	Fire("PLAYER_REGEN_DISABLED")
+	state.combat = true
+	local gone = not edit.settings.shown and not edit.box.shown
+	state.combat = false
+	Fire("PLAYER_REGEN_ENABLED")
+	check("a fight starting while the row is sized in Edit Mode: its settings close, and the size chosen stays",
+		shown and gone and edit.box.shown and not edit.settings.shown and ns.holder:GetScale() == 1.5)
+	EditMode(false)
 end
 
 do
@@ -2901,6 +3015,7 @@ do
 		{ "row spot with no height", { schema = 7, castBarSpot = { dx = 0 } }, {} },
 		{ "moved row's spots not a table", { schema = 7, rowSpots = 5 }, {} },
 		{ "moved row's spot with no height", { schema = 7, rowSpots = { mouse = { x = 0 } } }, {} },
+		{ "moved row's size not a number", { schema = 7, rowSpots = { mouse = { x = 0, y = 0, size = "big" } } }, {} },
 		{ "zone record with no hook counts", {}, { schema = 7, zoneFishing = { [1429] = { minLanded = 1 } } } },
 		{ "a character's option of the wrong kind", { schema = 6, lureMode = "bad", chatAlerts = false }, { schema = 6 }, false },
 		{ "the account's start options of the wrong kind", { schema = 6 }, { schema = 6, newCharacter = { lureMode = "auto", chatAlerts = false } }, false },
@@ -2918,7 +3033,7 @@ do
 			ns.RecordHook(true)
 		end)
 		check("damaged save, " .. row[1] .. ": login and a catch run, that setting at its default and a good one kept",
-			ok and ns.options.lureMode == ns.LURE_NEEDED and ns.options.chatAlerts == (row[4] == nil))
+			ok and ns.holder:GetScale() == 1 and ns.options.lureMode == ns.LURE_NEEDED and ns.options.chatAlerts == (row[4] == nil))
 	end
 end
 

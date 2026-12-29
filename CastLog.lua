@@ -78,7 +78,7 @@ function Look()
 	end
 	for base in pairs(bases) do
 		local wasDown = out.down[base]
-		out.down[base] = IsKeyDown(base) or false
+		out.down[base] = ns.KeyDown(base)
 		-- One down as the line goes out is the press that cast.
 		if out.down[base] and not wasDown and not out.new and not GetCurrentKeyBoardFocus() then
 			Pressed(base)

@@ -264,7 +264,7 @@ local ReadHold = ns.toolkit:Timed(ns.module, "hold", function(down, elapsed)
 	end
 end)
 hold:SetScript("OnUpdate", function(_, elapsed)
-	local down = IsKeyDown(holdKey)
+	local down = ns.KeyDown(holdKey)
 	sinceRead = sinceRead + elapsed
 	if down or wasDown or sinceRead >= READ_EVERY then
 		sinceRead = 0
@@ -702,7 +702,7 @@ local function SetOffering(on)
 end
 
 watch:SetScript("OnUpdate", function(_, elapsed)
-	local down = IsKeyDown(backKey)
+	local down = ns.KeyDown(backKey)
 	backSinceRead = backSinceRead + elapsed
 	if not down and not backWasDown and backSinceRead < READ_EVERY then
 		return

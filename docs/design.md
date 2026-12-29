@@ -112,6 +112,8 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
   - Give first-use guidance as a once-only chat line. A controller never shows a tip.
 - Never hook `GamepadSharedUtility.InputBindingManager`. Hooks on `AddBindingSet`, `RemoveSet` and `ClearBindings` brought "Tackletron has been blocked" on `SetPreferredGamepadInteractTarget` from `MainActionBarFrame.lua`, `UpdateInteractIcons` (via `RemoveSet` when B closed the bags, via `AddBindingSet` when a radial opened; Deck `taint.log`, 2026-11-27).
   - Wait for `Gamepad.PreferredGamepadInteractTargetChanged`, which fires after that protected call. Seen: `taint.log` stays free of it (Deck, 2026-12-03).
+  - Listen to `EditMode.Enter` and `EditMode.Exit` too. Edit Mode counts as an open menu, and that event does not fire for it (source, `MainActionBarFrame.lua`, `EditModeManager.lua`). It does fire for the action bar editor.
+  - Ask the toolkit's `GamepadMenuOpen()` whether a menu is open. 1.60.2 removes this table (toolkit `docs/game.md`).
 - Open options only through the toolkit's `OpenOptions`: under the Gamepad UI, where selecting a page is blocked, it says where the page is (toolkit `docs/game.md`, D14).
 - Keep `UpdateTooltip` on the lure square: `GameTooltip_OnUpdate` then runs Tackletron's and never `RefreshData`, so added lines stay (source, `GameTooltip.lua`).
 
@@ -258,6 +260,7 @@ Each line: what to do in game, and what it settles. Remove a line once seen.
 
 ### Controller
 
+- With the pole on, open and close Edit Mode, then the action bar editor, and cast after each: does the button fish again at once?
 - With ConsolePort on and the pole on, press its bound buttons: does it fish, with no Tackletron binding in the way?
 
 ### Fishing

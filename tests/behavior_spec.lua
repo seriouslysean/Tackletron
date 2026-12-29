@@ -205,10 +205,9 @@ GamepadMode = {
 	RegisterInputModifierStateChangeCallback = function(fn, owner) state.onHudModifier = function() fn(owner) end end,
 	OnCrossBarModifierChanged = function() end,
 }
-GamepadSharedUtility = { InputBindingManager = {
-	IsOnlyCoreBindingSetActive = function() return not state.padMenu end,
-	AddBindingSet = function() end, RemoveSet = function() end, ClearBindings = function() end,
-} }
+-- The bars answer for an open menu, except in Edit Mode, which they keep to themselves.
+local topBar = { IsActionBarUsable = function() return not state.padMenu end }
+GamepadMainActionBarFrame = { PageUnit = { PageTracker = {} }, GetActionBars = function() return { topBar = topBar } end }
 GetPhysicalScreenSize = function() return 1280, 800 end
 debugprofilestop = function() return 0 end
 issecurevariable = function() return true end
@@ -1636,13 +1635,26 @@ do
 	GamepadMode.OnCrossBarModifierChanged("right", false)
 	check("a bar trigger held: Tackletron lets go of the button, so that bar's slot fires, and takes it back on release",
 		letGo and KeyAction("PAD3") == "CLICK TackletronButton")
-	state.padMenu = true
-	EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"]()
-	FlushFrame()
-	check("a gamepad menu opens: Tackletron lets go of the button", state.overrides.PAD3 == nil)
-	state.padMenu = false
-	EventRegistry.callbacks["Gamepad.PreferredGamepadInteractTargetChanged"]()
-	FlushFrame()
+	-- What has the buttons, how the game shows it, and what announces it opening and closing.
+	local BARS = "Gamepad.PreferredGamepadInteractTargetChanged"
+	for _, case in ipairs({
+		{ "a gamepad menu", function(open) state.padMenu = open end, BARS, BARS },
+		{ "the action bar editor", function(open) GamepadActionBarEditFrame = { IsVisible = function() return open end } end, BARS, BARS },
+		{ "Edit Mode, which the bars don't announce", function(open) GamepadMainActionBarFrame.editModeActive = open end,
+			"EditMode.Enter", "EditMode.Exit" },
+	}) do
+		local name, Set, opens, closes = unpack(case)
+		Set(true)
+		EventRegistry.callbacks[opens]()
+		FlushFrame()
+		letGo = state.overrides.PAD3 == nil
+		Set(false)
+		EventRegistry.callbacks[closes]()
+		FlushFrame()
+		check(name .. ": Tackletron lets go of the button, and takes it back as it closes",
+			letGo and KeyAction("PAD3") == "CLICK TackletronButton")
+	end
+	GamepadActionBarEditFrame = nil
 	state.units = { target = "enemy" }
 	Fire("PLAYER_TARGET_CHANGED")
 	local owner = state.wrap.header
@@ -2720,7 +2732,6 @@ do
 	end
 
 	-- One second at 60 frames, no key held.
-	local menus = GamepadSharedUtility.InputBindingManager
 	for _, case in ipairs({ { "the pole on", true }, { "Quick Equip waiting", false } }) do
 		local name, poleOn = unpack(case)
 		Fresh()
@@ -2729,7 +2740,7 @@ do
 		ns.db.padQuickEquip = true
 		if poleOn then EquipPole() end
 		ns.Reapply()
-		calls = Calls(menus, "IsOnlyCoreBindingSetActive", function()
+		calls = Calls(topBar, "IsActionBarUsable", function()
 			for _ = 1, 60 do
 				for _, f in ipairs(state.frames) do
 					if f.shown and f.scripts.OnUpdate and (f == ns.holdIcon) == poleOn then f.scripts.OnUpdate(f, 1 / 60) end

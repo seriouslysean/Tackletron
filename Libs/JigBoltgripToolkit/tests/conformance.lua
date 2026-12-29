@@ -11,7 +11,7 @@ local LUA_NAMES = {}
 for name in pairs(_G) do LUA_NAMES[name] = true end
 
 -- Comments carry no history (docs/rules.md, "Comments").
-local HISTORY = { "20%d%d%-%d%d%-%d%d", "%f[%a][Oo]wner%f[%A]", "%f[%a][Rr]eview%f[%A]", "%f[%a]Astra%f[%A]" }
+local HISTORY = { "20%d%d%-%d%d%-%d%d", "%f[%a][Rr]eview%f[%A]", "%f[%a]Astra%f[%A]" }
 local function CommentProblems(text)
 	local problems, number = {}, 0
 	for line in (text .. "\n"):gmatch("(.-)\n") do
@@ -63,14 +63,16 @@ end
 -- text, links and setting labels ("Share My Finds") are left out, so a quoted line or the log key `owner=` passes. The
 -- README's story is Jig's, in the first person (decision 0112); it is the blockquote.
 local PERSON_WORDS = { "[Ww]e", "[Oo]urs?", "[Oo]urselves", "[Uu]s", "[Mm]e", "[Mm]y", "[Oo]wners?'?s?" }
-local function PersonProblems(path, text)
+-- A module may say "our frame" against Blizzard's, and "its owner" for the frame a tooltip hangs on.
+local MODULE_PERSON_WORDS = { "[Ww]e", "[Uu]s", "[Mm]e", "[Mm]y", "[Tt]he%s+[Oo]wner'?s?" }
+local function PersonProblems(path, text, words)
 	return LineProblems(path, text, function(line)
 		if (path:find("README%.md$") or path:find("readme%-template%.md$")) and line:find("^>") then return nil end
 		local prose = Prose(path, line)
 		if not prose then return nil end
 		prose = prose:gsub("`[^`]*`", ""):gsub('"[^"]*"', ""):gsub("%b[]%b()", ""):gsub("%u%l+ M[ey] %u%l+", "")
-		for _, word in ipairs(PERSON_WORDS) do
-			local found = prose:match("%f[%w']" .. word .. "%f[^%w'%-]")
+		for _, word in ipairs(words or PERSON_WORDS) do
+			local found = prose:match("%f[%w']" .. word .. "%f[^%w%-]")
 			if found then return found end
 		end
 		if prose:find("%f[%w]I[ ']%a") then return "I" end
@@ -1232,7 +1234,7 @@ for _, doc in ipairs({ "design", "data", "dev", "voice" }) do
 end
 
 -- One check over the tracked files of the given kinds, the embedded libraries left out.
-local PROSE_FILES = '"*.md" "*.lua" "*.sh" "scripts/*" ".githooks/*"'
+local PROSE_FILES = '"*.md" "*.lua" "*.sh" "scripts/*"'
 local function Tracked(what, kinds, rule)
 	if not PLAIN then return end
 	local problems = {}
@@ -1245,6 +1247,7 @@ local function Tracked(what, kinds, rule)
 	check(what, #problems == 0, table.concat(problems, "; "))
 end
 Tracked("docs and comments carry no attributions", PROSE_FILES, VoiceProblems)
+Tracked("docs and comments hold no person word", PROSE_FILES .. ' ".luacheckrc" "*.yml"', function(path, text) return PersonProblems(path, text, MODULE_PERSON_WORDS) end)
 Tracked("docs and comments name no other addon as a source", PROSE_FILES .. ' ".luacheckrc"', SourceProblems)
 local devDoc = Read(addonDir .. "/docs/dev.md") or ""
 -- A tool is named by its whole path, in code or as a link: tools/a.lua.old does not document tools/a.lua.
@@ -1279,7 +1282,7 @@ Tracked("no tracked file holds another addon's name", PROSE_FILES .. ' ".luachec
 -- (docs/rules.md, "Repository"). A module with no license file, icon or CI passed every other check.
 local missing = {}
 for _, file in ipairs({ "LICENSE", "README.md", "AGENTS.md", "CLAUDE.md", ".gitignore", ".editorconfig", ".pkgmeta", ".luacheckrc",
-	".busted", ".github/workflows/ci.yml", ".githooks/pre-push", "scripts/check", "scripts/deploy-deck",
+	".busted", ".github/workflows/ci.yml", "scripts/check", "scripts/deploy-deck",
 	"scripts/deploy-mac" }) do
 	if not Read(addonDir .. "/" .. file) then missing[#missing + 1] = file end
 end

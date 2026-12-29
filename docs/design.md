@@ -24,6 +24,7 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 | Pad bars draw button pictures only with Edit Mode prompts on, off in the preset (`MainActionBarFrame.lua`) | Fishing, lure, food and dismiss squares always draw theirs | Source: no cursor, no tooltip, so the picture is the only cue | 2026-12-01 | The row follows that setting |
 | A temporary CVar leaves the saved value as it was (`C_CVar.RemoveTempCVar`) | Pole off writes the remembered volume back if the saved one moved | Seen, 2026-12-04: Audio slider saves a lowered volume snapped to 5% (`Blizzard_SettingsPanel.lua`, `Blizzard_SettingControls.lua`): 0.9, 0.2, 0.05, 0 | 2026-12-04 | Options panel stops saving a temporary value |
 | An action button shows no text over it (`ActionButton.lua`) | "low" (`LOW`, lowercased) over the Fishing button while a cast is refused or some fish get away, in a quest's difficulty colors (`QuestDifficultyColors`) | Picked in game: a one-word readout of the zone line on the device, over a mark on the button | 2026-12-19 | Blizzard marks a risky action on its button |
+| Edit Mode moves only its own registered frames, saves on Save and resets in the selected frame's dialog (`EditModeManager.lua`, `EditModeSystemTemplates.lua`) | The row has a box of its own in Edit Mode, saves as the drag ends, and shows Reset To Default Position over the box while it is selected | Source: registering puts addon code in the game's secure loops over its frames | Test build only, 2026-12-29 | Edit Mode takes an addon's frame |
 | Pad bar button dims when its action is unusable (`ActionButton.lua`) | Controller icons also dim, under a greyed picture, while the press is the game's or does nothing | Look approved | 2026-12-01 | Layout reopened |
 
 `[equipped:<weapon type>]` in the fight's state driver takes the game's localized subtype name (`GetItemSubClassInfo`). Blizzard's form, not a departure: the conditional takes only a name, and the restricted environment has no equipment call.
@@ -122,6 +123,11 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 - Open options only through the toolkit's `OpenOptions`: under the Gamepad UI, where selecting a page is blocked, it says where the page is (toolkit `docs/game.md`, D14).
 - Keep `UpdateTooltip` on the lure square: `GameTooltip_OnUpdate` then runs Tackletron's and never `RefreshData`, so added lines stay (source, `GameTooltip.lua`).
 
+- Never register a frame with Edit Mode, and never call or write `EditModeManagerFrame`.
+  - Make the box from `EditModeSystemSelectionTemplate`, whose code writes only to itself (source, `EditModeSystemTemplates.lua`). Replace its `OnMouseDown`, which calls the manager.
+  - Parent the box to a frame of Tackletron's, since the template writes `Selection` on its parent (source, `EditModeSystemTemplates.xml`).
+  - End a drag at `PLAYER_REGEN_DISABLED`, before the lockdown blocks `StopMovingOrSizing`.
+
 ## Addon menu
 
 - The toolkit's three functions serve the TOC's addon menu lines. A press opens the options page out of combat, or under the Gamepad UI says where the page is. Hover shows the title.
@@ -129,7 +135,7 @@ Evidence: source, seen (dated), or a look approved in game (no failure of Blizza
 ## Row
 
 - Show a skill too low for the water as Blizzard shows an unusable action: the icon shaded 0.4, no reason line (source, `ActionBarActionButtonMixin:UpdateUsable`, `ActionButton.lua`). Blizzard's form wins over the kit's "color is never the only signal" where Blizzard's own buttons use colour alone.
-- Pin the row where the cast bar shows: read it in an `OnShow` hook and save it. Anchored to the bar, it vanished and jumped (seen). On a controller, pin it above the pad bars' page markers.
+- Pin the row where the cast bar shows: read it in an `OnShow` hook and save it. Anchored to the bar, it vanished and jumped (seen). On a controller, pin it above the pad bars' page markers. Once dragged in Edit Mode, pin it to its own spot on that device.
 - Read the mouse and keyboard art back from the buttons: the template's art depends on files the client picks (source, `Blizzard_ActionBar.toc`, `ActionButtonOverrides.lua`).
 - On a controller, draw the fishing and dismiss buttons round (38) and the lure and food squares square (40) with the pad bars' art (source, `ActionBarStyles.lua`, `ActionBarButton.lua`). An empty square shows its direction.
 - Always show the fishing button's pad picture, as Blizzard's class action button does (source, `ClassActionFlyout.lua`): bright while the press fishes, greyed with the icon dimmed while not.
@@ -281,6 +287,7 @@ Each line: what to do in game, and what it settles. Remove a line once seen.
 
 ### Controller
 
+- Open Edit Mode, drag the row with the trackpad, close it and put the pole on: is the row where it was dropped, with no blocked action in `taint.log`?
 - With the pole on, open and close Edit Mode, then the action bar editor, and cast after each: does the button fish again at once?
 - With the pole on, hold and let go of each bar trigger, then change the bar's page: does the button cast after each, with no blocked action in `taint.log`?
 - As a class with a pet, put the pole on and change to the pet bar's page: does Interact do the pet's action, and fish again on the first page?

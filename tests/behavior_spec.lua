@@ -112,6 +112,7 @@ local function NewFrame(_, name, parent)
 	function f:IsShown() return self.shown end
 	function f:GetSize() return 45, 45 end
 	function f:GetWidth() return 45 end
+	function f:GetHeight() return 45 end
 	function f:ClearAllPoints() self.point = nil end
 	function f:SetPoint(...) self.point = { ... } end
 	setmetatable(f, { __index = function() return function() return inert end end })
@@ -2204,6 +2205,35 @@ local function HoldY()
 	LoginWithFood()
 	Y(true); Seconds(0.6)
 end
+
+-- Edit Mode shows the row with no pole on, to be moved: its lure and food then took left and right on a held Y. A drag still
+-- on as a fight began left the row there for the whole fight, since nothing can be moved in one.
+do
+	LoginWithFood()
+	state.equipped[16] = 1001
+	Fire("PLAYER_EQUIPMENT_CHANGED", 16); FlushFrame()
+	local row = ns.holder
+	local hidden, place = not row.shown, row.point
+	EventRegistry.callbacks["EditMode.Enter"](); FlushFrame()
+	Y(true); Seconds(0.6)
+	check("Edit Mode with no pole on: the row shows, and with Y held left and right are the game's",
+		hidden and row.shown and KeyAction("PADDLEFT") == nil and KeyAction("PADDRIGHT") == nil)
+	Y(false); Seconds(0.2)
+
+	local moving
+	row.StartMoving = function() moving, row.point = true, {} end
+	row.StopMovingOrSizing = function() moving = state.combat and moving end
+	for _, frame in ipairs(state.frames) do
+		if frame.parent == row and frame.scripts.OnDragStart then frame.scripts.OnDragStart(frame) end
+	end
+	local dragged = moving
+	Fire("PLAYER_REGEN_DISABLED")
+	state.combat = true; FlushFrame()
+	check("a fight in the middle of a drag: the row is back in its place, hidden and let go before the lockdown",
+		dragged and not moving and not row.shown and table.concat({ row.point[1], row.point[4], row.point[5] }, " ")
+			== table.concat({ place[1], place[4], place[5] }, " "))
+end
+
 local function Pictures(left, right, ring)
 	return ns.lurePicture.inputKey == left and ns.foodPicture.inputKey == right
 		and ns.lurePicture.holdAction == ring and ns.foodPicture.holdAction == ring
@@ -2648,6 +2678,8 @@ do
 	local rows = {
 		{ "lures setting not a number", {}, { schema = 7, lureMode = "auto" } },
 		{ "row spot with no height", { schema = 7, castBarSpot = { dx = 0 } }, {} },
+		{ "moved row's spots not a table", { schema = 7, rowSpots = 5 }, {} },
+		{ "moved row's spot with no height", { schema = 7, rowSpots = { mouse = { x = 0 } } }, {} },
 		{ "zone record with no hook counts", {}, { schema = 7, zoneFishing = { [1429] = { minLanded = 1 } } } },
 		{ "a character's option of the wrong kind", { schema = 6, lureMode = "bad", chatAlerts = false }, { schema = 6 }, false },
 		{ "the account's start options of the wrong kind", { schema = 6 }, { schema = 6, newCharacter = { lureMode = "auto", chatAlerts = false } }, false },

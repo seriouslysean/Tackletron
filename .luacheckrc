@@ -17,7 +17,7 @@ read_globals = {
 	"GameTooltip_AddHighlightLine",
 	"GameTooltip_AddInstructionLine", "GameTooltip_AddNormalLine", "GameTooltip_Hide",
 	"GameTooltip_SetDefaultAnchor", "GameTooltip_SetTitle", "GetBindingAction", "GetBindingKey", "GetBindingText", "GetBuildInfo", "GetCVar", "GetCVarBool",
-	"GetCurrentKeyBoardFocus", "GetCursorInfo", "GetCVarDefault", "GetGameMessageInfo", "GetInventoryItemID", "GetNumLootItems", "GetSubZoneText", "GetTime", "InCombatLockdown", "InputIconTextureSetUtility", "IsBindingForGamePad",
+	"GetCurrentKeyBoardFocus", "GetCursorInfo", "GetCVarDefault", "GetGameMessageInfo", "GetInventoryItemID", "GetNumLootItems", "GetSubZoneText", "GetTime", "HUD_EDIT_MODE_RESET_POSITION", "InCombatLockdown", "InputIconTextureSetUtility", "IsBindingForGamePad",
 	"INSPECT", "INVSLOT_MAINHAND", "INVSLOT_OFFHAND", "IsFishingLoot", "IsKeyDown",
 	"Item", "LibStub", "NEVER", "NORMAL_FONT_COLOR", "NUM_BAG_SLOTS",
 	"PET_DISMISS", "PlayerCastingBarFrame", "RegisterStateDriver", "SecureHandlerWrapScript",

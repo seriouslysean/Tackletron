@@ -29,6 +29,7 @@ CastLog.lua
 Clams.lua
 Sound.lua
 Art.lua
+EditMode.lua
 UI.lua
 Settings.lua
 #@debug@

@@ -14,6 +14,27 @@ local UNUSABLE_SHADE = 0.4
 local holder, button = ns.holder, ns.button
 holder:Hide()
 
+-- The row can be dragged in Edit Mode, with a spot for each device.
+local Place
+local mover = ns.EditModeMover({
+	frame = holder,
+	Key = function() return IsGamepadUI() and "pad" or "mouse" end,
+	Load = function(key)
+		local spots = ns.charDB.rowSpots
+		return type(spots) == "table" and spots[key] or nil
+	end,
+	Save = function(key, spot)
+		if type(ns.charDB.rowSpots) ~= "table" then
+			ns.charDB.rowSpots = {}
+		end
+		ns.charDB.rowSpots[key] = spot
+	end,
+	Changed = function()
+		Place()
+		ns.RefreshButton()
+	end,
+})
+
 -- The row's art and sizes follow the device, its places never do. Mouse and keyboard wear the templates' own
 -- art, so nothing is drawn over it until a controller has been used.
 local dressed
@@ -50,23 +71,28 @@ local function Layout()
 	food:SetPoint("LEFT", button, "RIGHT", gap, 0)
 	dismiss:ClearAllPoints()
 	dismiss:SetPoint("LEFT", food:IsShown() and food or button, "RIGHT", gap, 0)
+	-- A controller's prompts hang below the row.
+	local height = button:GetHeight()
+	mover:SetBounds(left + button:GetWidth() + right, height, IsGamepadUI() and PROMPT_DROP + (PROMPT_SIZE - height) / 2 or 0)
 end
 
 -- The hidden cast bar has no position, so the row sits where it appears: saved per character, on the
 -- bar's container until the first cast. In controller mode that is mid-screen, so the row sits above
--- the gamepad bars' page markers instead.
-local function Place()
+-- the gamepad bars' page markers instead. A spot the player dragged it to comes before all of these.
+function Place()
 	local spot = ns.charDB.castBarSpot
 	local bar = PlayerCastingBarFrame
 	local pad = IsGamepadUI() and GamepadMainActionBarFrame
-	if InCombatLockdown() then
+	if InCombatLockdown() or mover:IsDragging() then
 		return
 	end
 	DressForDevice()
 	-- Also with no pole on, as a pole put on mid-fight shows the row from secure code.
 	Layout()
 	holder:ClearAllPoints()
-	if pad then
+	if mover:Place() then
+		return
+	elseif pad then
 		-- The gap is the prompts', which hang below the row.
 		holder:SetPoint("CENTER", pad.PageUnit.PageTracker, "TOP", 0, CAST_BAR_GAP + PROMPT_DROP + PROMPT_SIZE / 2)
 	elseif spot and spot.dx and spot.y then
@@ -334,9 +360,11 @@ for _, frame in ipairs({ button, lureSquare, foodSquare, ns.dismissButton }) do
 	ns.ReadStock(frame)
 end
 
+-- A row that shows only to be moved gives a controller nothing to press.
 function ns.SquareMacro(square)
 	local macro = square:GetAttribute("macrotext")
-	return holder:IsShown() and square:IsShown() and macro ~= "" and macro or nil
+	local onlyMoved = mover:IsEditing() and (ns.dismissed or not ns.PoleEquipped())
+	return holder:IsShown() and not onlyMoved and square:IsShown() and macro ~= "" and macro or nil
 end
 
 -- Under each square Y, swapped in place for the direction that uses it while Y is held, as Blizzard's
@@ -692,7 +720,7 @@ end
 function ns.RefreshButton()
 	ns.OfferPole()
 	-- No pole and nothing of the row showing: nothing to update, so ordinary play costs next to nothing.
-	if not ns.PoleEquipped() and not holder:IsShown() then
+	if not ns.PoleEquipped() and not holder:IsShown() and not mover:IsEditing() then
 		if not InCombatLockdown() then
 			ns.dismissed = nil
 		end
@@ -736,7 +764,7 @@ function ns.RefreshButton()
 	-- An automatic swap lands after lockdown starts, when the row can't be hidden; hide it now. It
 	-- comes back after the fight if the pole is still on.
 	local show = ns.PoleEquipped() and not ns.dismissed and not autoSwapped
-	holder:SetShown(show)
+	holder:SetShown(show or mover:IsEditing())
 	ns.UpdatePrompts()
 end
 
@@ -753,6 +781,9 @@ local handlers = {
 	PLAYER_LOGIN = Place,
 	-- The gamepad bars lay themselves out on entering the world, after login; place the row again then.
 	PLAYER_ENTERING_WORLD = Entered,
+	-- A spot the player chose is a share of the screen.
+	DISPLAY_SIZE_CHANGED = Entered,
+	UI_SCALE_CHANGED = Entered,
 	BAG_UPDATE_DELAYED = RefreshSoon,
 	ZONE_CHANGED_NEW_AREA = RefreshSoon,
 	ZONE_CHANGED = RefreshSoon,
@@ -761,6 +792,7 @@ local handlers = {
 	PLAYER_REGEN_DISABLED = function()
 		-- Lockdown starts after this event, so InCombatLockdown can't be asked yet.
 		inCombat = true
+		mover:SetFighting(true)
 		autoSwapped = ns.AutoSwapWeapons()
 		ns.RefreshButton()
 	end,
@@ -770,6 +802,7 @@ local handlers = {
 		ns.RefreshButton()
 	end,
 	PLAYER_REGEN_ENABLED = function()
+		mover:SetFighting(false)
 		Place()
 		inCombat = false
 		autoSwapped = false

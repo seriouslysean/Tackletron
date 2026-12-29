@@ -1,5 +1,32 @@
 # Changelog
 
+## v0.1.0 (2026-12-29)
+
+### Added
+
+- Cast and hook with one key
+- Equip your pole with your own key when you bind one
+- Put your best lure on when you need one, with Use Lures in Options
+- Show your best lure and Fishing food beside the button, with their time left
+- On a controller, hold Y until its ring fills, then press left or right to use your lure or food
+- On a controller, hold B, then press up to put your pole on, with Gamepad Quick Equip in Options
+- Put your weapons back on for a fight, or when you dismiss Tackletron
+- Move and resize the buttons in Edit Mode
+- Open Clams opens a clam from your bags after each catch. It's off until you turn it on
+- Lower music, ambience and dialog while your pole is on
+- Say in chat when fish will get away or your skill is too low
+- Keep one character's options its own, with Character Specific Settings in Options
+- Add an addon menu entry
+- Keep a log for bug reports
+
+### Fixed
+
+- Auto no longer puts a lure on where it can't help
+- In a dungeon, the fishing key no longer gathers a nearby herb or ore while your line is out
+- On a controller, the Interact button no longer fishes while Edit Mode is open
+- Out of combat on a controller, your pet and stance bars keep the Interact button while your pole is on
+- Putting your pole on mid-fight no longer says a fight just started
+
 ## v0.1.0-beta.6 (2026-12-29)
 
 ### Fixed

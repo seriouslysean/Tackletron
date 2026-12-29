@@ -29,6 +29,7 @@ Hate "fishing" for your gear instead of just enjoying yourself? Tackletron keeps
 - Puts your best lure on when you need one
 - Warns you when fish will get away
 - Quiets music, ambience and dialog
+- Moves and resizes in Edit Mode
 - Works with a controller
 
 ## Settings

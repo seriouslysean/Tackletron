@@ -384,13 +384,16 @@ end
 -- player's own to an addon's button stays theirs.
 local function PadTaken(key)
 	local page = GamepadMainActionBarFrame
-	if not next(lib.padChoices) then return "no_choice" end
-	if not (page and key) then return "no_key" end
-	-- Nothing could tell whether such a key was let go.
-	if lib.KeyDown(key) == nil then return "unreadable" end
+	-- Nothing could tell whether a key that can't be read was let go. A direction offered is taken only once it is up.
 	for _, taken in pairs(lib.padKeys) do
 		if lib.KeyDown(taken) == nil then return "unreadable" end
 	end
+	for slot in pairs(lib.padState.offers or {}) do
+		if lib.KeyDown(lib:PadKey(slot)) == nil then return "unreadable" end
+	end
+	if not next(lib.padChoices) then return "no_choice" end
+	if not (page and key) then return "no_key" end
+	if lib.KeyDown(key) == nil then return "unreadable" end
 	if lib.GamepadMenuOpen() then return "menu" end
 	if page.PageUnit:GetActiveBar() ~= page:GetActionBars().topBar then return "bar" end
 	if GamepadMode.IsTargetingModifierDown() or GamepadMode.IsHUDBindingModifierDown() then return "shoulder" end

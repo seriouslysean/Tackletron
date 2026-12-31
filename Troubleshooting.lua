@@ -100,7 +100,6 @@ table.insert(ns.commands, { action = "probe", label = "Fishing Food and Lure Dat
 -- question clam closed: how long does the clam's loot window stay?
 -- question clam message: what does the game say while a clam's loot is open?
 -- question clam cast: does a cast go through while a clam's loot is open?
--- question key names: does the client raise an error for a key name it doesn't know, or for any while no controller is active?
 -- question test dungeon: does the game's own setting for addon tests hide what an object is outside a dungeon?
 
 -- What the client hides of a cast, never the values: read as each soft target comes, since the bobber is gone when the
@@ -187,91 +186,12 @@ local function TestDungeon(on)
 	end
 end
 
--- What the client answers for each of these, since a player's raised an error for the one on Back (issue 111): every pad key
--- by the client's names, chords, near misses, and what is no name at all. Asked as the session starts, on each change of
--- interface style or controller, and once for each state a controller is on or off in.
-local KEYS = { "PAD1", "PAD2", "PAD3", "PAD4", "PAD5", "PAD6", "PADDUP", "PADDRIGHT", "PADDDOWN", "PADDLEFT",
-	"PADLSTICK", "PADLSTICKUP", "PADLSTICKRIGHT", "PADLSTICKDOWN", "PADLSTICKLEFT",
-	"PADRSTICK", "PADRSTICKUP", "PADRSTICKRIGHT", "PADRSTICKDOWN", "PADRSTICKLEFT",
-	"PADLSHOULDER", "PADRSHOULDER", "PADLTRIGGER", "PADRTRIGGER", "PADPADDLE1", "PADPADDLE2", "PADPADDLE3", "PADPADDLE4",
-	"PADFORWARD", "PADBACK", "PADSYSTEM", "PADSOCIAL",
-	"SHIFT-PAD2", "CTRL-PAD2", "PADLTRIGGER-PAD2", "pad2", "PAD33", " PAD2",
-	"MOUSEWHEELUP", "BUTTON4", "SHIFT", "LSHIFT", "META", "ESCAPE", "NOSUCHKEY", "", ("X"):rep(200),
-	false, true, 2, {} }
-local ERROR_LENGTH = 60
-local padActive, lastAsked, askedIn = nil, nil, {}
-
--- Quoted, as a space in a name would not show.
-local function KeyLabel(key)
-	if type(key) == "string" then
-		return #key > ERROR_LENGTH and #key .. "_characters" or '"' .. key .. '"'
-	end
-	return type(key) == "table" and "table" or tostring(key)
-end
-
--- Every value the client gave, as it came.
-local function RawKeys(...)
-	local raw = {}
-	for i = 1, select("#", ...) do
-		local key = select(i, ...)
-		raw[i] = key ~= nil and not toolkit.Readable(key) and "secret" or KeyLabel(key)
-	end
-	return #raw > 0 and table.concat(raw, ",") or "none"
-end
-
-local AskKeys = toolkit:Coalesce(ns.module, function()
-	local padUI, device = toolkit.IsGamepadUI() and true or false, C_GamePad.GetActiveDeviceID()
-	local style = tostring(padUI) .. " " .. tostring(device)
-	local state = style .. " " .. tostring(padActive)
-	if style == lastAsked and askedIn[state] then
-		return
-	end
-	lastAsked, askedIn[state] = style, true
-	local raised, errors, answered = {}, {}, 0
-	local function Ask(key)
-		local read, answer = pcall(IsKeyDown, key)
-		if read then
-			answered = answered + 1
-			return
-		end
-		table.insert(raised, KeyLabel(key))
-		local text = tostring(answer):sub(1, ERROR_LENGTH)
-		if not tContains(errors, text) then
-			table.insert(errors, text)
-		end
-	end
-	local slot = "GAMEPADACTIONBUTTON" .. ns.SLOTS.back
-	for _, key in ipairs({ GetBindingKey(slot, nil, Enum.BindingContext.GamepadModeInGameCore) }) do
-		if toolkit.Readable(key) then
-			Ask(key)
-		end
-	end
-	for _, key in ipairs(KEYS) do
-		Ask(key)
-	end
-	Ask(nil)
-	ns.module.log.working("key names", "pad_ui", padUI, "pad_active", padActive, "pad_device", device,
-		"slot7", RawKeys(GetBindingKey(slot, nil, Enum.BindingContext.GamepadModeInGameCore)), "slot7_no_context", RawKeys(GetBindingKey(slot)),
-		"answered", answered, "raised", #raised > 0 and table.concat(raised, " ") or nil,
-		"errors", #errors > 0 and table.concat(errors, " | ") or nil)
-end, nil, "key names")
-
 -- Core.lua starts the log with these.
 ns.workingEvents = {
-	INPUT_DEVICE_INTERFACE_TRANSITION = AskKeys,
-	GAME_PAD_CONNECTED = AskKeys,
-	GAME_PAD_DISCONNECTED = AskKeys,
-	GAME_PAD_ACTIVE_CHANGED = function(isActive)
-		padActive = isActive
-		AskKeys()
-	end,
 	PLAYER_ENTERING_WORLD = function(login, reload)
-		if login or reload then
-			AskKeys()
-			if ns.options.testDungeon then
-				ns.options.testDungeon = false
-				TestDungeon(false)
-			end
+		if (login or reload) and ns.options.testDungeon then
+			ns.options.testDungeon = false
+			TestDungeon(false)
 		end
 	end,
 	LOOT_READY = function(auto) ClamLoot(auto) end,
